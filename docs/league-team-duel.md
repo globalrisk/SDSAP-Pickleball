@@ -46,7 +46,7 @@ Active-season administrators can rename squads without changing membership, fixt
 
 ## Results and forecasts
 
-Administrators can use **Replace player** on **Matches** or **Live**, including fixtures under **Waiting for players**. An active squadmate can stand in for one game until that game first goes on court or receives a result. The same control can restore the planned player before that cutoff. Changing the lineup voids that match’s open and accepted offers and releases reserved stakes. Apply the `replace_league_duel_match_player` migration before deploying the frontend. It preserves the planned lineups recorded by the Season 17 and 18 corrections.
+Administrators can use **Replace player** on **Matches** or **Live**, including fixtures under **Waiting for players**. An active squadmate can stand in for one scheduled game while it is off court. Use **Return to available** to edit the lineup of a game sent to court early. The same control can restore the planned player. Changing the lineup voids that match’s open and accepted offers and releases reserved stakes. Betting stays closed once a game has gone on court. Apply the `allow_requeued_duel_player_replacement` migration before deploying the frontend.
 
 Standard results require at least 11 points and a two-point margin. Forfeits award a squad point without changing ratings. All games continue after a squad clinches victory. Equal final game wins mean joint champions without a deciding game or point-differential tiebreak.
 

@@ -17,7 +17,6 @@ export function canReplaceDuelMatchPlayer(match: Match): boolean {
   return match.duel_sequence_number != null
     && match.status === 'scheduled'
     && match.live_status !== 'playing'
-    && match.betting_closed_at == null
     && match.result_recorded_at == null
     && match.home_pool_player_ids?.length === 2
     && match.away_pool_player_ids?.length === 2

@@ -13,6 +13,8 @@ import { DEFAULT_TEAM_COLORS } from './teamColors'
 import { archiveSeason, fetchSeasons, fetchTeamsWithPlayers, fetchMatches, recordResult, setMatchLiveStatus } from './api'
 import { saveSeasonRoster } from './seasonRosterApi'
 import { acceptBet, createBet, fetchWallet, linkPlayerAccount } from './betsApi'
+import { canReplaceDuelMatchPlayer } from './duelMatchReplacement'
+import { matchBettingStatus } from './matchBetting'
 import { fetchPicklePreview, savePickleSettings } from './picklePointsApi'
 import type { MatchWithTeams } from '../types'
 
@@ -100,14 +102,30 @@ describe('flexible plans through PostgreSQL and application APIs', () => {
     expect(revised.duel_planned_home_pool_player_ids).toBeNull()
 
     await setMatchLiveStatus(first!.id, 'playing')
+    expect(canReplaceDuelMatchPlayer((await read())[0]!)).toBe(false)
     const other = others.find((match) => !match.home_pool_player_ids!.includes(outgoing))!
     await expect(substitute(other, other.home_pool_player_ids![0], outgoing)).rejects.toThrow('DUEL_SUB_INELIGIBLE')
     await expect(substitute(first!, outgoing, present)).rejects.toThrow('DUEL_SUB_LOCKED')
     await setMatchLiveStatus(first!.id, 'available')
-    await expect(substitute(first!, outgoing, present)).rejects.toThrow('DUEL_SUB_LOCKED')
+    const returned = (await read())[0]!
+    expect(returned).toMatchObject({ status: 'scheduled', live_status: 'available', live_court_number: null })
+    expect(canReplaceDuelMatchPlayer(returned)).toBe(true)
+    expect(matchBettingStatus(returned)).toBe('closed')
+    await setMatchLiveStatus(first!.id, 'up_next')
+    await substitute(returned, outgoing, present)
+    const requeued = (await read())[0]!
+    expect(requeued).toMatchObject({
+      live_status: 'up_next', home_pool_player_ids: [present, first!.home_pool_player_ids![1]],
+      betting_closed_at: returned.betting_closed_at,
+    })
+    await setMatchLiveStatus(first!.id, 'playing')
+    expect((await read())[0]).toMatchObject({ live_status: 'playing', home_pool_player_ids: requeued.home_pool_player_ids })
   }, 30000)
 
-  it('voids lineup offers, releases both stakes and rates the lineup that actually played', async () => {
+  it.each([
+    { scenario: 'before play', returnedToQueue: false },
+    { scenario: 'after returning to the queue', returnedToQueue: true },
+  ])('voids lineup offers, releases both stakes and rates the lineup that actually played ($scenario)', async ({ returnedToQueue }) => {
     const season = await prepare()
     await saveFlexibleDuelPlan(season.seasonId, season.plan, ['A', 'B'], season.context.revision, season.context.fingerprint, null, true)
     const [first] = await fetchMatches(season.seasonId, season.leagueId)
@@ -128,17 +146,29 @@ describe('flexible plans through PostgreSQL and application APIs', () => {
     }
     state.client = clients[0]!
     const accepted = await createBet(fixture.id, fixture.home_team_id, '1000', '1000', crypto.randomUUID())
-    await createBet(fixture.id, fixture.home_team_id, '1000', '1000', crypto.randomUUID())
+    const open = await createBet(fixture.id, fixture.home_team_id, '1000', '1000', crypto.randomUUID())
     expect(await fetchWallet(season.leagueId)).toMatchObject({ reserved: '2000.000000' })
     state.client = clients[1]!
     await acceptBet(accepted, crypto.randomUUID())
     expect(await fetchWallet(season.leagueId)).toMatchObject({ reserved: '1000.000000' })
 
+    if (returnedToQueue) {
+      state.client = admin
+      await api.db.query('UPDATE public.players SET is_present = true WHERE season_id = $1', [season.seasonId])
+      await setMatchLiveStatus(fixture.id, 'playing')
+      await setMatchLiveStatus(fixture.id, 'available')
+      state.client = clients[0]!
+      await expect(createBet(fixture.id, fixture.home_team_id, '1000', '1000', crypto.randomUUID())).rejects.toThrow('BET_CLOSED')
+    }
     state.client = admin
     const revision = (await admin.rpc('league_duel_rating_snapshot', { p_league_id: season.leagueId })).data.revision
     await substitute(fixture, outgoing, incoming)
-    expect((await api.db.query('SELECT state, close_reason FROM public.pickle_bets WHERE match_id = $1', [fixture.id])).rows)
-      .toEqual(Array.from({ length: 2 }, () => ({ state: 'void', close_reason: 'lineup' })))
+    expect((await api.db.query('SELECT id, state, close_reason FROM public.pickle_bets WHERE match_id = $1', [fixture.id])).rows)
+      .toEqual(expect.arrayContaining([
+        { id: accepted, state: 'void', close_reason: 'lineup' },
+        returnedToQueue ? { id: open, state: 'cancelled', close_reason: 'match_closed' }
+          : { id: open, state: 'void', close_reason: 'lineup' },
+      ]))
     for (const client of clients) {
       state.client = client
       expect(await fetchWallet(season.leagueId)).toMatchObject({ balance: '5000.000000', reserved: '0' })
@@ -164,6 +194,7 @@ describe('flexible plans through PostgreSQL and application APIs', () => {
     })
     expect((await api.db.query('SELECT pool_player_id FROM public.rating_history WHERE match_id = $1 ORDER BY pool_player_id', [fixture.id])).rows)
       .toEqual([...actual.home_pool_player_ids!, ...actual.away_pool_player_ids!].sort().map((pool_player_id) => ({ pool_player_id })))
+    expect(canReplaceDuelMatchPlayer(actual)).toBe(false)
     await expect(substitute(actual, incoming, outgoing)).rejects.toThrow('DUEL_SUB_LOCKED')
 
     await api.db.query("UPDATE public.matches SET status = 'forfeit', winner_team_id = home_team_id WHERE season_id = $1 AND status = 'scheduled'", [season.seasonId])
