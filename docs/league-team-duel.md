@@ -1,6 +1,6 @@
 # League Team Duel
 
-Team Duel is a rated league season format for 8, 10, 12, or 14 selected players. Two equal squads earn one squad point per game win; individual ratings use the four actual participants. The standalone `/team-duel` tool retains its separate, unrated scheduling rules.
+Team Duel is a rated league season format for 8, 10, 12, 14, or 16 selected players. Two equal squads earn one squad point per game win; individual ratings use the four actual participants. With 16 players, the two squads of eight play 28 doubles matches over seven rounds. The standalone `/team-duel` tool retains its separate, unrated scheduling rules.
 
 ## Flexible drafts
 
@@ -10,7 +10,7 @@ Team Duel is a rated league season format for 8, 10, 12, or 14 selected players.
 
 **Maximum ranking-point difference** defaults to **No limit**. Choose **Set limit** to reveal a nonnegative whole-number input, initially **400**. Every match must satisfy `highest rating − lowest rating ≤ limit` across all four participants, using current, unrounded league ratings. Zero permits only identical ratings. Server prefilters, CP-SAT candidates and warm starts, client decoding, and database saves/generation all enforce the cap. It is saved with the plan, appears in limit summaries, and is never relaxed automatically. Changing it clears previews and feasibility proofs. Older plans without the field use No limit.
 
-A roster-wide impossibility message requires proving every split infeasible (35 splits for eight players and 1,716 for fourteen). An unfinished check reports how many splits have been ruled out and offers **Continue checking conditions**. Later requests skip only proven failures and retry unresolved splits with more time. An exhaustive shuffle result can prove that only the current split is valid. Changed roster, ratings, history, or settings invalidate previews and proofs. Identical background refetches preserve previews. Cancel or leaving the page aborts unfinished searches.
+A roster-wide impossibility message requires proving every split infeasible (35 splits for eight players and 6,435 for sixteen). An unfinished check reports how many splits have been ruled out and offers **Continue checking conditions**. Later requests skip only proven failures and retry unresolved splits with more time. An exhaustive shuffle result can prove that only the current split is valid. Changed roster, ratings, history, or settings invalidate previews and proofs. Identical background refetches preserve previews. Cancel or leaving the page aborts unfinished searches.
 
 The prefilter rejects splits with too few distinct legal matches, insufficient partner or opponent capacity, shared capacity bottlenecks, or season-win bounds that cannot reach 45–55%. The roster-wide prefilter gets up to five seconds. Any remaining splits receive the same checks before a solve. Counting the distinct pairs available in legal matchups gives a safe upper bound for ranking candidates before solving them.
 
@@ -39,6 +39,8 @@ Cards show worst and mean favorite probability, games within 40/60, opponent and
 **Save draft** persists settings, squads, and the exact schedule. Reload restores a current draft when its inputs match. **Create Matches** saves and generates the preview atomically. An unplayed draft from a retired scheduling objective or engine requires a fresh preview. Its names, colors, and limits are carried into the new preview. Historical generated plans remain readable for result corrections.
 
 Apply `supabase/migrations/20261118024352_require_variety_duel_drafts.sql` **before deploying the updated server and frontend together**. The migration requires the current `variety` objective when saving a draft or creating fixtures. Database validation checks roster, equal participation, rounds, caps, authoritative ratings, TrueSkill season chances, rating snapshot, and expected plan hash under existing locks. Failures roll back the transaction.
+
+Apply the `support_16_player_flexible_duels` migration before deploying 16-player scheduling. It allows eight ranks per squad in flexible seasons and lets completed eight-player squads receive Pickle awards.
 
 Generated seasons retain their schedule mode and planned lineups. Legacy tier-matched and mirror schedules remain valid, including result corrections and rating replay. The former tier planner remains in compatibility paths; new editable fixture-free drafts use flexible planning. Existing fixtures are never automatically replaced and the current season is never rebuilt automatically.
 

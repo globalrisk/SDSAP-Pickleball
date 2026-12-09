@@ -86,7 +86,7 @@ def load_context(body, token, reader=None):
     if fixtures:
         raise ApiError("SOLVER_SEASON_HAS_MATCHES", 409)
     ids = [row["pool_player_id"] for row in roster]
-    if len(ids) not in (8, 10, 12, 14):
+    if len(ids) not in (8, 10, 12, 14, 16):
         raise ApiError("SOLVER_INVALID_ROSTER")
     by_id = {row["pool_player_id"]: row for row in pool}
     for player in ids:
@@ -114,10 +114,11 @@ def load_context(body, token, reader=None):
             raise ApiError("SOLVER_INVALID_LIMITS")
     if settings["maxOpponentMeetings"] is not None and size * settings["maxOpponentMeetings"] < 2 * (size - 1):
         raise ApiError("SOLVER_INVALID_LIMITS")
+    split_count = math.comb(len(ids) - 1, size - 1)
     search_lists = {}
     for field in ("seenSplitIds", "skipSplitIds"):
         values = body.get(field, [])
-        if not isinstance(values, list) or len(values) > 1716 or any(not isinstance(value, str) or len(value) > 1024 for value in values):
+        if not isinstance(values, list) or len(values) > split_count or any(not isinstance(value, str) or len(value) > 1024 for value in values):
             raise ApiError("SOLVER_INVALID_REQUEST")
         search_lists[field] = values
     attempt = body.get("attempt", 0)

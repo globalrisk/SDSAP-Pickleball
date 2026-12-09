@@ -4,13 +4,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import { startLocalSupabase } from '../../scripts/test-support/local-supabase.mjs'
 import { readFile } from 'node:fs/promises'
+import skeletons from '../../server/duel_skeletons.json'
+import { decodeFastDuelOption, decodeFastDuelSplit } from './fastDuel'
 import { measureDuelSchedule, duelScheduleId, type FlexibleDuelPlan } from './flexibleDuel'
 import { teamWinProbability } from './ratings'
 const state = vi.hoisted(() => ({ client: null as SupabaseClient | null }))
 vi.mock('./supabase', () => ({ supabase: { from(table: string) { return state.client!.from(table) }, rpc(name: string, args: Record<string, unknown>) { return state.client!.rpc(name, args) } } }))
 import { clearUnplayedLeagueDuelFixtures, fetchFlexibleDuelContext, saveFlexibleDuelPlan, setSeasonFormat, renameLeagueDuelTeam, saveTeamAppearance, fetchLeagueDuelDraftPreview, saveLeagueDuelDraft, generateLeagueDuelSeasonMatches, replaceLeagueDuelMatchPlayer } from './leagueTeamDuelApi'
 import { DEFAULT_TEAM_COLORS } from './teamColors'
-import { archiveSeason, fetchSeasons, fetchTeamsWithPlayers, fetchMatches, recordResult, setMatchLiveStatus } from './api'
+import { archiveSeason, createPoolPlayer, fetchSeasons, fetchTeamsWithPlayers, fetchMatches, recordResult, setMatchLiveStatus } from './api'
 import { saveSeasonRoster } from './seasonRosterApi'
 import { acceptBet, createBet, fetchWallet, linkPlayerAccount } from './betsApi'
 import { canReplaceDuelMatchPlayer } from './duelMatchReplacement'
@@ -43,6 +45,45 @@ function substitute(match: MatchWithTeams, outgoing: string, incoming: string) {
 }
 
 describe('flexible plans through PostgreSQL and application APIs', () => {
+  it('generates 28 fixtures for 16 players and archives the season with awards for both squads', async () => {
+    const { leagueId, seasonId, players } = api.seeded!
+    const fifteenth = await createPoolPlayer(leagueId, 'Test player 15', 1500)
+    const sixteenth = await createPoolPlayer(leagueId, 'Test player 16', 1500)
+    await setSeasonFormat(seasonId, 'team_duel')
+    await saveSeasonRoster(seasonId, [...players, fifteenth, sixteenth].map(player => player.id))
+    await api.db.query('UPDATE public.league_players SET rating = 1500, rating_deviation = 90 WHERE league_id = $1', [leagueId])
+    const context = await fetchFlexibleDuelContext(leagueId, seasonId)
+    const settings = { maxPartnerMeetings: 1, maxOpponentMeetings: 2 }
+    const inputKey = JSON.stringify([1, context.key, settings])
+    const ids = context.pool.map(player => player.id).sort()
+    const input = { pool: context.pool, settings, inputKey, partnerHistory: [] }
+    const split = decodeFastDuelSplit(input, [ids.slice(0, 8), ids.slice(8)])
+    const games = skeletons['8'].map((game, index) => ({
+      roundNumber: game.round, sequenceNumber: index + 1,
+      homePoolPlayerIds: game.home.map(rank => split.squads[0][rank]),
+      awayPoolPlayerIds: game.away.map(rank => split.squads[1][rank]),
+    }))
+    const option = decodeFastDuelOption(input, split, { kind: 'variety', games, solver: { status: 'FEASIBLE', elapsedMs: 0 } })
+    expect(option.metrics.players.map(player => player.games)).toEqual(Array(16).fill(7))
+    const plan: FlexibleDuelPlan = { version: 1, engine: 'cp-sat', inputKey, settings, splitId: split.id, squads: split.squads, option }
+    const saved = await saveFlexibleDuelPlan(seasonId, plan, ['A', 'B'], context.revision, context.fingerprint, null, false)
+    expect(saved.count).toBe(0)
+    expect(await generateLeagueDuelSeasonMatches(seasonId)).toBe(28)
+    const fixtures = await fetchMatches(seasonId, leagueId)
+    expect(new Set(fixtures.map(match => match.round_number)).size).toBe(7)
+    expect(fixtures.map(match => ({
+      roundNumber: match.round_number, sequenceNumber: match.duel_sequence_number,
+      homePoolPlayerIds: match.home_pool_player_ids, awayPoolPlayerIds: match.away_pool_player_ids,
+    }))).toEqual(option.games)
+
+    await api.db.query("UPDATE public.matches SET status = 'forfeit', winner_team_id = home_team_id WHERE season_id = $1", [seasonId])
+    await savePickleSettings('season', seasonId, { matchPrize: '21000', championPrize: '0' })
+    const preview = await fetchPicklePreview(seasonId)
+    expect(preview.squads.map(squad => squad.memberCount)).toEqual([8, 8])
+    await archiveSeason(seasonId, preview.fingerprint)
+    expect((await api.db.query('SELECT pool_player_id FROM public.pickle_allocations WHERE season_id = $1', [seasonId])).rows).toHaveLength(16)
+  }, 30000)
+
   it('keeps the planned fixtures intact when two games end up with the same actual players', async () => {
     const season = await prepare()
     await saveFlexibleDuelPlan(season.seasonId, season.plan, ['A', 'B'], season.context.revision, season.context.fingerprint, null, true)

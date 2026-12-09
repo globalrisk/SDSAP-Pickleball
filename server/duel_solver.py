@@ -55,8 +55,8 @@ def solve(request, cancelled=None, *, initial=None):
     cancelled = cancelled or threading.Event()
     started = time.perf_counter()
     size = request["size"]
-    if size not in (4, 5, 6, 7):
-        raise ValueError("Squad size must be 4..7")
+    if size not in (4, 5, 6, 7, 8):
+        raise ValueError("Squad size must be 4..8")
     settings = request["settings"]
     partner_cap = settings["maxPartnerMeetings"]
     opponent_cap = settings["maxOpponentMeetings"]

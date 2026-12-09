@@ -21,6 +21,9 @@ export async function requestFastDuel(input: DuelSearchInput, context: DuelReque
   if (error) throw error
   if (!data.session) throw new Error('SOLVER_UNAUTHORIZED')
   const total = fastDuelSplitCount(input.pool.length / 2)
+  const splitIdLength = input.pool.reduce((length, player) => length + player.id.length + 1, -1)
+  // A result can include every canonical split ID, plus a schedule and metadata.
+  const maxEventLength = total * (splitIdLength + 3) + 64_000
   const response = await fetch('/api/duel-solve', { method: 'POST', signal, headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${data.session.access_token}` },
     body: JSON.stringify({ ...context, ...search, settings: input.settings, searchMode: search.currentSplitId ? 'shuffle' : 'generate' }) })
   if (!response.ok) {
@@ -34,9 +37,9 @@ export async function requestFastDuel(input: DuelSearchInput, context: DuelReque
     while (true) {
       const { value, done } = await reader.read()
       buffer += decoder.decode(value, { stream: !done })
-      if (buffer.length > 1_000_000) throw new Error('SOLVER_INVALID_RESULT')
       let newline: number
       while ((newline = buffer.indexOf('\n')) >= 0) {
+        if (newline > maxEventLength) throw new Error('SOLVER_INVALID_RESULT')
         const line = buffer.slice(0, newline); buffer = buffer.slice(newline + 1)
         if (!line.trim()) continue
         const event = JSON.parse(line)
@@ -63,6 +66,7 @@ export async function requestFastDuel(input: DuelSearchInput, context: DuelReque
           return { ...summary, preview: { split, option } }
         }
       }
+      if (buffer.length > maxEventLength) throw new Error('SOLVER_INVALID_RESULT')
       if (done) break
     }
     throw new Error('SOLVER_UNAVAILABLE')
