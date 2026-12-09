@@ -1551,6 +1551,7 @@
     "tooLong": "Nhập tối đa 60 ký tự."
   },
   "flexibleDuel": {
+    "rosterSize": "Bạn đã chọn {{count}} người. Hãy chọn 8, 10, 12, 14 hoặc 16 người đang hoạt động để chia đội.",
     "rules": "Chọn giới hạn, sau đó xem trước cách chia đội và lịch đấu. Mọi người chơi cùng số trận. Mỗi nhóm bốn người chỉ được cùng tham gia một trận trong mỗi mùa giải.",
     "maxPartnerMeetings": "Số trận tối đa cùng một đồng đội",
     "maxOpponentMeetings": "Số trận tối đa gặp cùng một đối thủ",

@@ -122,7 +122,7 @@ class ServiceTests(unittest.TestCase):
 
     def test_single_preview_for_all_supported_rosters(self):
         from server.duel_solver import solve
-        for size in range(4, 8):
+        for size in range(4, 9):
             with self.subTest(size=size):
                 reader = Reader(size)
                 preferred, *other = reader.split_ids()
@@ -136,6 +136,7 @@ class ServiceTests(unittest.TestCase):
                 with patch("server.duel_solver.solve", side_effect=checked):
                     result = self.run_search(context)
                 option, = result["options"]
+                self.assertEqual(result["totalSplits"], len(other) + 1)
                 self.assertEqual(split_id(result["squads"]), preferred)
                 self.assertEqual(len(option["games"]), size * (size - 1) // 2)
                 self.assertEqual(len({tuple(sorted(g["homePoolPlayerIds"] + g["awayPoolPlayerIds"])) for g in option["games"]}), len(option["games"]))

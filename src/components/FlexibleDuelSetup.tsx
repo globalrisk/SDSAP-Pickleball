@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { useLeague } from '../context/LeagueContext'
 import { fetchFlexibleDuelContext, saveFlexibleDuelPlan } from '../lib/leagueTeamDuelApi'
-import { FLEXIBLE_DUEL_VERSION, duelPlanMatchesInput, hasUniqueDuelMatchups, isCurrentDuelPlan, isDuelRatingDifferenceAllowed, validateDuelSettings, type DuelGenerationSettings, type DuelSearchInput, type FlexibleDuelPlan } from '../lib/flexibleDuel'
+import { FLEXIBLE_DUEL_VERSION, duelPlanMatchesInput, hasUniqueDuelMatchups, isCurrentDuelPlan, isDuelRatingDifferenceAllowed, isFlexibleDuelSquadSize, validateDuelSettings, type DuelGenerationSettings, type DuelSearchInput, type FlexibleDuelPlan } from '../lib/flexibleDuel'
 import type { MatchWithTeams, Season, TeamWithPlayers } from '../types'
 import { SeasonForecastSummary } from './SeasonForecastSummary'
 import { SeasonMatchDeletion } from './SeasonMatchDeletion'
@@ -40,8 +40,8 @@ export function FlexibleDuelSetup({ season, rosterIds, teams, fixtures, hasFixtu
   const [elapsed, setElapsed] = useState(0)
   const [hash, setHash] = useState(season.duel_draft_plan_hash ?? null)
   const requestId = useRef(0), activeKey = useRef(''), seenSplits = useRef<string[]>([])
-  const context = useQuery({ queryKey: ['flexible-duel-context', season.id, [...rosterIds].sort().join(':')], queryFn: () => fetchFlexibleDuelContext(league.id, season.id), enabled: editable && !hasFixtures && [8, 10, 12, 14].includes(rosterIds.length), staleTime: 0 })
-  const actualCount = context.data?.rosterIds.length ?? rosterIds.length, size = actualCount / 2, validSize = [8, 10, 12, 14].includes(actualCount)
+  const context = useQuery({ queryKey: ['flexible-duel-context', season.id, [...rosterIds].sort().join(':')], queryFn: () => fetchFlexibleDuelContext(league.id, season.id), enabled: editable && !hasFixtures && isFlexibleDuelSquadSize(rosterIds.length / 2), staleTime: 0 })
+  const actualCount = context.data?.rosterIds.length ?? rosterIds.length, size = actualCount / 2, validSize = isFlexibleDuelSquadSize(size)
   let invalidLimits = false
   if (validSize) { try { validateDuelSettings(size, settings) } catch { invalidLimits = true } }
   const inputKey = context.data ? JSON.stringify([FLEXIBLE_DUEL_VERSION, context.data.key, settings]) : ''
@@ -139,7 +139,7 @@ export function FlexibleDuelSetup({ season, rosterIds, teams, fixtures, hasFixtu
       <Link to={leaguePath('/matches')} className="text-green-800 underline">{t('leagueDuel.viewGames')}</Link>
     </> : editable ? <>
       <p className="text-xs text-gray-600">{t('flexibleDuel.fastHelp')}</p>
-      {!validSize ? <p>{t('leagueDuel.rosterSize', { count: rosterIds.length })}</p> : <>
+      {!validSize ? <p>{t('flexibleDuel.rosterSize', { count: actualCount })}</p> : <>
         <div className="grid gap-4 sm:grid-cols-2">{(['maxPartnerMeetings', 'maxOpponentMeetings'] as const).map(field => <label key={field} className="text-sm font-semibold">{t(`flexibleDuel.${field}`)}<select aria-label={t(`flexibleDuel.${field}`)} className="mt-1 block min-h-11 w-full rounded-lg border px-3" value={settings[field] ?? 'none'} disabled={persist.isPending} onChange={e => setSettings(s => ({ ...s, [field]: e.target.value === 'none' ? null : Number(e.target.value) }))}>
           {settings[field] !== null && settings[field]! > size - 1 ? <option value={settings[field]!} disabled>{settings[field]}</option> : null}{Array.from({ length: size - 1 }, (_, i) => i + 1).map(n => <option key={n} value={n} disabled={field === 'maxOpponentMeetings' && n * size < 2 * (size - 1)}>{n}</option>)}<option value="none">{t('flexibleDuel.noLimit')}</option>
         </select></label>)}</div>

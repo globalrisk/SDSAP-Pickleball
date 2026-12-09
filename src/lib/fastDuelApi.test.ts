@@ -59,4 +59,22 @@ describe('schedule solver stream transport', () => {
       await expect(requestFastDuel(input, context, request, new AbortController().signal, vi.fn())).rejects.toThrow('SOLVER_INVALID_RESULT')
     }
   })
+
+  it('accepts a complete 16-player feasibility report larger than the old stream limit', async () => {
+    const pool = Array.from({ length: 16 }, (_, i) => ({ ...input.pool[0]!, id: `00000000-0000-4000-8000-${String(i).padStart(12, '0')}` }))
+    const ids = pool.map(player => player.id)
+    const provenInfeasibleSplitIds: string[] = []
+    function collectSplits(home: string[], start: number) {
+      if (home.length === 8) {
+        provenInfeasibleSplitIds.push(`${home.join(':')}|${ids.filter(id => !home.includes(id)).join(':')}`)
+        return
+      }
+      for (let i = start; i <= ids.length - (8 - home.length); i++) collectSplits([...home, ids[i]!], i + 1)
+    }
+    collectSplits([ids[0]!], 1)
+    expect(provenInfeasibleSplitIds).toHaveLength(6435)
+    respond(response({ status: 'INFEASIBLE', totalSplits: 6435, provenInfeasibleSplitIds }))
+    const result = await requestFastDuel({ ...input, pool }, context, request, new AbortController().signal, vi.fn())
+    expect(result).toEqual({ status: 'INFEASIBLE', totalSplits: 6435, provenInfeasibleSplitIds })
+  })
 })

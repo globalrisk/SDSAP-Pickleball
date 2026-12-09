@@ -36,7 +36,8 @@ class handler(BaseHTTPRequestHandler):
             self.send_json(401, {"error": "SOLVER_UNAUTHORIZED"}); return
         try:
             size = int(self.headers.get("Content-Length", "0"))
-            if not 0 < size <= 2_000_000:
+            # All 6,435 splits of a 16-player roster fit in roughly 3.83 MB.
+            if not 0 < size <= 4_000_000:
                 raise ApiError("SOLVER_INVALID_REQUEST", 413)
             body = json.loads(self.rfile.read(size))
             context = load_context(body, authorization[7:])

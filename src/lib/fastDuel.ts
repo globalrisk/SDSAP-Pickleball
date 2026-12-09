@@ -1,5 +1,5 @@
 import { compareDuelPlayers, type LeagueDuelGame } from './leagueDuelSchedule'
-import { duelMatchProbabilityLimit, duelScheduleId, hasUniqueDuelMatchups, isDuelRatingDifferenceAllowed, measureDuelSchedule, orderDuelGames, validateDuelSettings, type DuelScheduleOption, type DuelSearchInput, type DuelSplit } from './flexibleDuel'
+import { duelMatchProbabilityLimit, duelScheduleId, hasUniqueDuelMatchups, isDuelRatingDifferenceAllowed, isFlexibleDuelSquadSize, measureDuelSchedule, orderDuelGames, validateDuelSettings, type DuelScheduleOption, type DuelSearchInput, type DuelSplit } from './flexibleDuel'
 import { isSeasonForecastBalanced } from './seasonForecast'
 
 /** Recompute every metric and validate received lineups before enabling Save. */
@@ -32,7 +32,7 @@ export function decodeFastDuelOption(input: DuelSearchInput, split: DuelSplit, r
 }
 
 export function fastDuelSplitCount(size: number): number {
-  if (!Number.isInteger(size) || size < 4 || size > 7) throw new Error('SOLVER_INVALID_RESULT')
+  if (!isFlexibleDuelSquadSize(size)) throw new Error('SOLVER_INVALID_RESULT')
   let count = 1
   for (let i = 0; i < size - 1; i++) count = count * (2 * size - 1 - i) / (i + 1)
   return Math.round(count)

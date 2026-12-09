@@ -54,8 +54,12 @@ export interface DuelSearchInput {
   pool: PoolPlayer[]; settings: DuelGenerationSettings; inputKey: string; partnerHistory: string[][]
 }
 export interface DuelSplit { id: string; squads: [string[], string[]] }
+export function isFlexibleDuelSquadSize(size: number): boolean {
+  return Number.isInteger(size) && size >= 4 && size <= 8
+}
+
 export function validateDuelSettings(size: number, settings: DuelGenerationSettings): void {
-  if (!Number.isInteger(size) || size < 4 || size > 7) throw new Error('DUEL_SIZE')
+  if (!isFlexibleDuelSquadSize(size)) throw new Error('DUEL_SIZE')
   for (const value of [settings.maxPartnerMeetings, settings.maxOpponentMeetings]) {
     if (value !== null && (!Number.isInteger(value) || value < 1 || value > size - 1)) throw new Error('DUEL_LIMIT_RANGE')
   }

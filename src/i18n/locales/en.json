@@ -1557,6 +1557,7 @@
     "tooLong": "Use no more than 60 characters."
   },
   "flexibleDuel": {
+    "rosterSize": "You selected {{count}} players. Select 8, 10, 12, 14, or 16 active players before drafting squads.",
     "rules": "Choose your limits, then preview the squads and matches. Everyone plays the same number of games. The same four players can play together only once per season.",
     "maxPartnerMeetings": "Maximum games with the same partner",
     "maxOpponentMeetings": "Maximum games against the same opponent",
