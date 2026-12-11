@@ -6,12 +6,15 @@ import { deleteSeasonMatchesAndBets, fetchSeasonMatchDeletionPreview, type Seaso
 import type { MatchWithTeams, Season } from '../types'
 import { ErrorState } from './Layout'
 
-export function SeasonMatchDeletionSummary({ preview }: { preview: SeasonMatchDeletionPreview }) {
+export function SeasonMatchDeletionSummary({ preview, entireSeason = false }: {
+  preview: SeasonMatchDeletionPreview
+  entireSeason?: boolean
+}) {
   const { t } = useTranslation()
   return <div className="space-y-2 text-sm">
     <p>{t('seasonDelete.counts', { matches: preview.matchCount, bets: preview.betCount, open: preview.openCount, accepted: preview.acceptedCount })}</p>
     <p>{t('seasonDelete.release', { amount: formatPicklePoints(preview.releasedPoints) })}</p>
-    <p>{t('seasonDelete.preserve')}</p>
+    <p>{t(entireSeason ? 'entireSeasonDeletion.preserve' : 'seasonDelete.preserve')}</p>
   </div>
 }
 

@@ -25,7 +25,7 @@ import { roundRating } from '../lib/ratings'
 import { ArchivedSeasonBanner } from '../components/ArchivedSeasonBanner'
 import { BalancedTeamsBuilder } from '../components/BalancedTeamsBuilder'
 import { LeagueTeamDuelSetup } from '../components/LeagueTeamDuelSetup'
-import { SeasonMatchDeletion } from '../components/SeasonMatchDeletion'
+import { SeasonMatchDeletion, SeasonMatchDeletionSummary } from '../components/SeasonMatchDeletion'
 import { PicklePrizeSettings, PickleDistribution } from '../components/PicklePrizeSettings'
 import { fetchPicklePreview } from '../lib/picklePointsApi'
 import { formatPicklePoints } from '../lib/picklePoints'
@@ -48,6 +48,7 @@ import {
   updateLeagueStatus,
 } from '../lib/leagueApi'
 import { fetchSeasonRosterIds, saveSeasonRoster, seasonRosterQueryKey } from '../lib/seasonRosterApi'
+import { deleteSeason, fetchSeasonDeletionPreview } from '../lib/seasonMatchDeletionApi'
 import { useAssignedPoolPlayerIds, usePlayerPool } from '../hooks/usePlayerPool'
 import { useTeamsWithPlayers } from '../hooks/useTeams'
 import type { PoolPlayer, SeasonFormat, TeamWithPlayers } from '../types'
@@ -597,12 +598,8 @@ export function SetupPage() {
   ).length
 
   function invalidateSeasonData() {
-    queryClient.invalidateQueries({ queryKey: ['seasons'] })
-    queryClient.invalidateQueries({ queryKey: ['teams'] })
-    queryClient.invalidateQueries({ queryKey: ['teams-with-players'] })
-    queryClient.invalidateQueries({ queryKey: ['matches'] })
-    queryClient.invalidateQueries({ queryKey: ['assigned-pool-players'] })
-    queryClient.invalidateQueries({ queryKey: ['season-roster'] })
+    return Promise.all(['seasons', 'teams', 'teams-with-players', 'matches', 'assigned-pool-players', 'season-roster']
+      .map(key => queryClient.invalidateQueries({ queryKey: [key] })))
   }
 
   const addPoolMutation = useMutation({
@@ -713,6 +710,40 @@ export function SetupPage() {
     },
     onError: (err: Error) =>
       setFeedback({ text: t('setup.archiveFailed', { message: err.message }), tone: 'error' }),
+  })
+
+  const deleteSeasonMutation = useMutation({
+    mutationFn: async (seasonId: string) => {
+      const preview = await fetchSeasonDeletionPreview(seasonId)
+      if (!preview.canDelete) throw new Error('SEASON_DELETE_BLOCKED')
+      if (!await confirm(t('entireSeasonDeletion.confirm', { name: preview.seasonName }), {
+        title: t('entireSeasonDeletion.button'),
+        confirmLabel: t('entireSeasonDeletion.button'),
+        tone: 'danger',
+        details: <SeasonMatchDeletionSummary preview={preview} entireSeason />,
+      })) return null
+
+      await deleteSeason(preview, crypto.randomUUID())
+      return preview.seasonName
+    },
+    onSuccess: async (name) => {
+      if (name === null) return
+      await Promise.all([
+        invalidateSeasonData(),
+        queryClient.invalidateQueries({ queryKey: ['bets'] }),
+        queryClient.invalidateQueries({ queryKey: ['pickle-points'] }),
+        queryClient.invalidateQueries({ queryKey: ['rotation'] }),
+      ])
+      navigateSection('overview')
+      setFeedback({ text: t('entireSeasonDeletion.success', { name }), tone: 'ok' })
+    },
+    onError: (error: Error) => {
+      void queryClient.invalidateQueries({ queryKey: ['seasons', league.id] })
+      const message = error.message.includes('SEASON_DELETE_BLOCKED') ? t('entireSeasonDeletion.blocked')
+        : error.message.includes('SEASON_DELETE_STALE') ? t('entireSeasonDeletion.stale')
+          : t('entireSeasonDeletion.failed', { message: error.message })
+      setFeedback({ text: message, tone: 'error' })
+    },
   })
 
   const createSeasonMutation = useMutation({
@@ -1287,7 +1318,7 @@ export function SetupPage() {
           <button
             type="button"
             onClick={handleArchiveSeason}
-            disabled={preparingArchive || archiveMutation.isPending || seasonBets.isPending || seasonBets.isError || unsettledBetCount !== 0 || (isDuel && (!archivePreview.data?.configured || !archivePreview.data.complete || activeSeasonMatches?.some((m) => m.status === 'scheduled')))}
+            disabled={preparingArchive || archiveMutation.isPending || deleteSeasonMutation.isPending || seasonBets.isPending || seasonBets.isError || unsettledBetCount !== 0 || (isDuel && (!archivePreview.data?.configured || !archivePreview.data.complete || activeSeasonMatches?.some((m) => m.status === 'scheduled')))}
             className="mt-4 min-h-11 w-full rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm font-medium text-amber-900 hover:bg-amber-100 active:bg-amber-200 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto sm:py-2"
           >
             {preparingArchive || archiveMutation.isPending ? t('setup.archiving') : t('workspace.reviewArchive')}
@@ -1296,6 +1327,23 @@ export function SetupPage() {
             <button type="button" onClick={() => navigateSection('prizes')} className="ml-3 inline-flex min-h-11 items-center text-sm font-semibold text-green-800 underline">{t('workspace.sections.prizes')}</button>
             {archivePreview.isLoading ? <p>{t('common.loading')}</p> : archivePreview.error ? <ErrorState message={archivePreview.error.message} /> : archivePreview.data ? <PickleDistribution preview={archivePreview.data} /> : null}
           </> : null}
+        </section>
+      )}
+
+      {activeSection === 'finish' && selectedSeason && isSelectedSeasonActive && (
+        <section className="mb-8 rounded-xl border border-red-200 bg-white p-5 shadow-sm">
+          <p className="text-sm text-red-900">{t('entireSeasonDeletion.help')}</p>
+          <button
+            type="button"
+            onClick={() => {
+              setFeedback(null)
+              deleteSeasonMutation.mutate(selectedSeason.id)
+            }}
+            disabled={deleteSeasonMutation.isPending || preparingArchive || archiveMutation.isPending}
+            className="mt-4 min-h-11 rounded-lg border border-red-300 bg-white px-4 py-2 text-sm font-semibold text-red-800 hover:bg-red-100 disabled:opacity-50"
+          >
+            {deleteSeasonMutation.isPending ? t('common.loading') : t('entireSeasonDeletion.button')}
+          </button>
         </section>
       )}
 

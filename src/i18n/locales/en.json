@@ -1544,6 +1544,16 @@
     "stale": "Matches or offers changed after review. Nothing was deleted. Review the current counts and try again.",
     "success": "Deleted {{matches}} matches and {{bets}} offers. Reserved stakes have been released."
   },
+  "entireSeasonDeletion": {
+    "button": "Delete season",
+    "help": "Permanently delete an unplayed season and its setup.",
+    "confirm": "Permanently delete {{name}} and its season roster, teams, fixtures, draft rotation schedule and prize settings?",
+    "preserve": "League members, ratings and other seasons are kept.",
+    "blocked": "Only active seasons are eligible. Recorded results, matches on court, started rotation events, awards or financial settlements prevent deletion.",
+    "stale": "Season data changed or an edit is in progress. Review the season again before deleting it.",
+    "failed": "Could not delete the season. {{message}}",
+    "success": "Deleted {{name}}."
+  },
   "badges": {
     "edit": "Edit badge",
     "loadError": "Could not load your badge.",

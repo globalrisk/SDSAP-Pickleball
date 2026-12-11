@@ -1538,6 +1538,16 @@
     "stale": "Các trận hoặc lời mời đã thay đổi sau khi xem trước. Chưa xóa dữ liệu. Hãy xem lại số lượng và thử lại.",
     "success": "Đã xóa {{matches}} trận và {{bets}} lời mời. Điểm đang giữ đã được giải phóng."
   },
+  "entireSeasonDeletion": {
+    "button": "Xóa mùa giải",
+    "help": "Xóa vĩnh viễn một mùa giải chưa thi đấu và các thiết lập của mùa đó.",
+    "confirm": "Xóa vĩnh viễn {{name}} cùng danh sách người chơi, đội, lịch đấu, lịch xoay vòng nháp và cài đặt giải thưởng của mùa này?",
+    "preserve": "Thành viên của giải, điểm xếp hạng và các mùa khác được giữ lại.",
+    "blocked": "Chỉ có thể xóa mùa đang diễn ra. Mùa có kết quả, trận đang trên sân, lịch xoay vòng đã bắt đầu, giải thưởng hoặc giao dịch đã quyết toán được bảo vệ.",
+    "stale": "Dữ liệu mùa giải đã thay đổi hoặc đang được chỉnh sửa. Hãy xem lại mùa giải trước khi xóa.",
+    "failed": "Không thể xóa mùa giải. {{message}}",
+    "success": "Đã xóa {{name}}."
+  },
   "badges": {
     "edit": "Chỉnh sửa huy hiệu",
     "loadError": "Không thể tải huy hiệu của bạn.",
