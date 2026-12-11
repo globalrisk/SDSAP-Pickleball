@@ -4,6 +4,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from 'react'
@@ -15,6 +16,8 @@ import { useLeague } from './LeagueContext'
 const STORAGE_KEY = 'pickleball-selected-season-id'
 const EMPTY_SEASONS: Season[] = []
 
+type SeasonChangeGuard = (seasonId: string, proceed: () => void) => void
+
 interface SeasonContextValue {
   seasons: Season[]
   selectedSeason: Season | null
@@ -23,6 +26,7 @@ interface SeasonContextValue {
   isError: boolean
   error: Error | null
   setSelectedSeasonId: (seasonId: string) => void
+  registerSeasonChangeGuard: (guard: SeasonChangeGuard) => () => void
   isSelectedSeasonActive: boolean
 }
 
@@ -64,9 +68,21 @@ export function SeasonProvider({ children }: { children: ReactNode }) {
     }
   }, [seasons, selectedSeasonId, activeSeason, league.id])
 
+  const seasonChangeGuard = useRef<SeasonChangeGuard | null>(null)
+  const registerSeasonChangeGuard = useCallback<SeasonContextValue['registerSeasonChangeGuard']>((guard) => {
+    seasonChangeGuard.current = guard
+    return () => {
+      if (seasonChangeGuard.current === guard) seasonChangeGuard.current = null
+    }
+  }, [])
+
   const setSelectedSeasonId = useCallback((seasonId: string) => {
-    setSelectedSeasonIdState(seasonId)
-    localStorage.setItem(`${STORAGE_KEY}:${league.id}`, seasonId)
+    const proceed = () => {
+      setSelectedSeasonIdState(seasonId)
+      localStorage.setItem(`${STORAGE_KEY}:${league.id}`, seasonId)
+    }
+    if (seasonChangeGuard.current) seasonChangeGuard.current(seasonId, proceed)
+    else proceed()
   }, [league.id])
 
   const selectedSeason = useMemo(
@@ -83,6 +99,7 @@ export function SeasonProvider({ children }: { children: ReactNode }) {
       isError: seasonsQuery.isError || activeSeasonQuery.isError,
       error: (seasonsQuery.error ?? activeSeasonQuery.error) as Error | null,
       setSelectedSeasonId,
+      registerSeasonChangeGuard,
       isSelectedSeasonActive: selectedSeason?.status === 'active',
     }),
     [
@@ -96,6 +113,7 @@ export function SeasonProvider({ children }: { children: ReactNode }) {
       seasonsQuery.error,
       activeSeasonQuery.error,
       setSelectedSeasonId,
+      registerSeasonChangeGuard,
     ],
   )
 

@@ -3,14 +3,15 @@ import { useTranslation } from 'react-i18next'
 import type { PicklePreview } from '../lib/picklePoints'
 import type { Season, TeamWithPlayers } from '../types'
 import type { SetupSection } from '../lib/setupWorkspace'
+import type { summarizeSeasonResults } from '../lib/seasonResults'
+import { SeasonResultsProgress } from './SeasonResultsProgress'
 import { SetupSectionIcon } from './SetupWorkspace'
 
-export function SetupSeasonOverview({ season, rosterCount, teams, fixtureCount, completedCount, preview, isLoading, onSectionChange, leaguePath, canCreateSeason, onCreateSeason }: {
+export function SetupSeasonOverview({ season, rosterCount, teams, results, preview, isLoading, onSectionChange, leaguePath, canCreateSeason, onCreateSeason }: {
   season: Season
   rosterCount: number
   teams: TeamWithPlayers[]
-  fixtureCount: number
-  completedCount: number
+  results: ReturnType<typeof summarizeSeasonResults>
   preview?: PicklePreview
   isLoading: boolean
   onSectionChange: (section: SetupSection) => void
@@ -21,13 +22,14 @@ export function SetupSeasonOverview({ season, rosterCount, teams, fixtureCount, 
   const { t } = useTranslation()
   const isDuel = season.format === 'team_duel'
   const archived = season.status === 'archived'
-  const complete = fixtureCount > 0 && completedCount === fixtureCount
+  const fixtureCount = results.total + results.cancelled
+  const complete = fixtureCount > 0 && results.completed === results.total
   const nextSection = rosterCount === 0 ? 'roster' : teams.length < 2 || (isDuel && fixtureCount === 0) ? 'teams' : isDuel && !preview?.configured ? 'prizes' : complete ? 'finish' : null
-  const tasks: { section: SetupSection; detail: string; done: boolean }[] = [
+  const tasks: { section: SetupSection; detail: React.ReactNode; done: boolean }[] = [
     { section: 'roster', detail: t(isDuel && fixtureCount > 0 ? 'workspace.rosterFrozen' : 'workspace.rosterCount', { count: rosterCount }), done: rosterCount > 0 },
     { section: 'teams', detail: fixtureCount > 0 ? t('workspace.teamsAndFixtures', { count: teams.length, fixtures: fixtureCount }) : t('workspace.teamsCount', { count: teams.length }), done: teams.length >= 2 && fixtureCount > 0 },
     ...(isDuel ? [{ section: 'prizes' as const, detail: t(preview?.awarded ? 'workspace.prizesAwarded' : preview?.configured ? 'workspace.prizesSaved' : 'workspace.prizesNeedSaving'), done: !!preview?.configured }] : []),
-    { section: 'finish', detail: t(archived ? 'workspace.seasonFinal' : 'workspace.resultsProgress', { completed: completedCount, total: fixtureCount }), done: archived },
+    { section: 'finish', detail: archived ? t('workspace.seasonFinal') : <SeasonResultsProgress results={results} />, done: archived },
   ]
   return <>
     <div className="mb-6 flex flex-wrap items-center gap-2 text-sm text-green-800">

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { useLeague } from '../context/LeagueContext'
@@ -14,6 +14,7 @@ function PrizeForm({ scope, id, amounts, title, locked }: {
 }) {
   const { t } = useTranslation()
   const queryClient = useQueryClient()
+  const fieldId = useId()
   const [matchPrize, setMatchPrize] = useState(amounts.matchPrize)
   const [championPrize, setChampionPrize] = useState(amounts.championPrize)
   const mutation = useMutation({ mutationFn: () => savePickleSettings(scope, id, { matchPrize, championPrize }),
@@ -24,18 +25,32 @@ function PrizeForm({ scope, id, amounts, title, locked }: {
       ])
     },
   })
-  const valid = isPicklePrize(matchPrize) && isPicklePrize(championPrize)
-  return <form onSubmit={(event) => { event.preventDefault(); if (valid && !locked) mutation.mutate() }}>
+  const fields = [
+    { key: 'matchPrize', value: matchPrize, setValue: setMatchPrize },
+    { key: 'championPrize', value: championPrize, setValue: setChampionPrize },
+  ] as const
+  const valid = fields.every(field => isPicklePrize(field.value))
+  return <form onSubmit={event => { event.preventDefault(); if (valid && !locked && !mutation.isPending) mutation.mutate() }}>
     {title ? <h3 className="font-bold text-green-950">{title}</h3> : null}
-    <div className="mt-3 grid gap-3 sm:grid-cols-2">
-      <label className="text-sm font-semibold text-gray-800">{t('pickle.matchPrize')}
-        <input type="number" min="0" max="1000000000000" step="1000" required disabled={locked || mutation.isPending} value={matchPrize} onChange={(e) => setMatchPrize(e.target.value)} className="mt-1 min-h-11 w-full rounded-lg border border-green-200 px-3" />
-      </label>
-      <label className="text-sm font-semibold text-gray-800">{t('pickle.championPrize')}
-        <input type="number" min="0" max="1000000000000" step="1000" required disabled={locked || mutation.isPending} value={championPrize} onChange={(e) => setChampionPrize(e.target.value)} className="mt-1 min-h-11 w-full rounded-lg border border-green-200 px-3" />
-      </label>
+    <p id={`${fieldId}-help`} className="mt-2 text-sm text-gray-700">{t('pickle.amountHelp')}</p>
+    <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+      {fields.map(({ key, value, setValue }) => {
+        const id = `${fieldId}-${key}`
+        const invalid = !locked && !isPicklePrize(value)
+        return (
+          <div key={key} className="min-w-0">
+            <label htmlFor={id} className="block text-sm font-semibold text-gray-800">{t(`pickle.${key}`)}</label>
+            <input id={id} type="number" inputMode="numeric" min="0" max="1000000000000" step="1000"
+              required disabled={locked || mutation.isPending} value={value}
+              aria-invalid={invalid ? true : undefined}
+              aria-describedby={`${fieldId}-help${invalid ? ` ${id}-error` : ''}`}
+              onChange={event => { setValue(event.target.value); mutation.reset() }}
+              className="mt-1 min-h-11 w-full min-w-0 rounded-lg border border-green-200 px-3 aria-invalid:border-red-700" />
+            {invalid && <p id={`${id}-error`} className="mt-1 text-sm text-red-800">{t('pickle.invalidPrizeAmount')}</p>}
+          </div>
+        )
+      })}
     </div>
-    <p className="mt-2 text-xs text-gray-600">{t('pickle.amountHelp')}</p>
     {!locked ? <button type="submit" disabled={mutation.isPending || !valid} className="mt-3 min-h-11 rounded-lg bg-green-700 px-4 text-sm font-bold text-white disabled:opacity-50">{mutation.isPending ? t('leagueSettings.saving') : t('common.save')}</button> : null}
     {mutation.isSuccess ? <p role="status" className="mt-2 text-sm text-green-700">{t('pickle.saved')}</p> : null}
     {mutation.error ? <p role="alert" className="mt-2 text-sm text-red-700">{mutation.error.message}</p> : null}
@@ -51,7 +66,7 @@ export function PickleDistribution({ preview, compact = false }: { preview: Pick
     {!preview.complete ? <p className="mt-2 text-sm text-gray-600">{t('pickle.pendingBonus')}</p> : null}
     <table className="mt-3 w-full table-fixed text-left text-sm">
       <thead className="text-xs text-gray-600"><tr><th scope="col" className="w-2/5 py-2 font-medium">{t('workspace.squad')}</th><th scope="col" className="py-2 text-right font-medium">{t('workspace.wins')}</th><th scope="col" className="py-2 text-right font-medium">{t('pickle.each')}</th></tr></thead>
-      <tbody>{preview.squads.map(squad => <tr key={squad.id} className="border-t border-green-100"><th scope="row" className="break-words py-3 pr-2 font-semibold text-green-950">{squad.name}<span className="mt-1 block text-xs font-normal text-gray-600">{t('workspace.rosterCount', { count: squad.memberCount })}</span></th><td className="py-3 text-right">{squad.wins}</td><td className="break-words py-3 pl-2 text-right font-semibold">{squad.share === null ? '—' : formatPicklePoints(squad.share)}</td></tr>)}</tbody>
+      <tbody>{preview.squads.map(squad => <tr key={squad.id} className="border-t border-green-100"><th scope="row" className="[overflow-wrap:anywhere] py-3 pr-2 font-semibold text-green-950">{squad.name}<span className="mt-1 block text-xs font-normal text-gray-600">{t('workspace.rosterCount', { count: squad.memberCount })}</span></th><td className="py-3 text-right">{squad.wins}</td><td className="[overflow-wrap:anywhere] py-3 pl-2 text-right font-semibold">{squad.share === null ? '—' : formatPicklePoints(squad.share)}</td></tr>)}</tbody>
     </table>
     <p className="mt-3 text-xs text-gray-600">{t('pickle.splitHelp')}</p>
     <details className="mt-4"><summary className="min-h-11 cursor-pointer text-sm font-semibold text-green-800">{t('workspace.fullDistribution')}</summary><PickleDistribution preview={preview} /></details>
@@ -72,7 +87,7 @@ export function PickleDistribution({ preview, compact = false }: { preview: Pick
           <div className="flex justify-between gap-3"><dt>{t('pickle.members')}</dt><dd>{squad.memberCount}</dd></div>
           <div className="flex justify-between gap-3 font-bold"><dt>{t('pickle.each')}</dt><dd>{squad.share === null ? '—' : formatPicklePoints(squad.share)}</dd></div>
         </dl>
-        <ul className="mt-3 border-t border-green-200 pt-2 text-xs text-green-900">{squad.members.map((member) => <li key={member.id} className="flex justify-between gap-2 py-1"><span className="min-w-0 flex-1 break-words">{member.name}</span><span className="shrink-0">{squad.share === null ? '—' : formatPicklePoints(squad.share)}</span></li>)}</ul>
+        <ul className="mt-3 border-t border-green-200 pt-2 text-xs text-green-900">{squad.members.map((member) => <li key={member.id} className="flex justify-between gap-2 py-1"><span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{member.name}</span><span className="shrink-0">{squad.share === null ? '—' : formatPicklePoints(squad.share)}</span></li>)}</ul>
       </div>)}
     </div>
     <p className="text-xs text-gray-600">{t('pickle.splitHelp')}</p>

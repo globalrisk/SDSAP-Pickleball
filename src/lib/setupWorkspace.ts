@@ -10,3 +10,12 @@ export function resolveSetupSection(value: string | null): SetupSection {
   const sections: readonly string[] = [...seasonSetupSections, ...leagueSetupSections]
   return value && sections.includes(value) ? value as SetupSection : 'overview'
 }
+
+export function visibleSetupSections(isDuel: boolean, archivedLeague: boolean) {
+  return {
+    season: archivedLeague
+      ? seasonSetupSections.filter(section => section === 'prizes' && isDuel)
+      : seasonSetupSections.filter(section => section !== 'prizes' || isDuel),
+    league: leagueSetupSections.filter(section => !archivedLeague || section === 'settings'),
+  }
+}

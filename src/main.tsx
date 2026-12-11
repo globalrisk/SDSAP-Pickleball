@@ -1,7 +1,7 @@
 import { StrictMode } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { BrowserRouter, Outlet, Route, Routes } from 'react-router-dom'
+import { createBrowserRouter, createRoutesFromElements, Outlet, Route, RouterProvider } from 'react-router-dom'
 import { AppLayout } from './App'
 import { ConfirmationProvider } from './components/ConfirmationProvider'
 import { AuthProvider } from './context/AuthContext'
@@ -40,17 +40,44 @@ const queryClient = new QueryClient({
   },
 })
 
-function LeagueShell() {
-  return (
-    <LeagueProvider>
-      <SeasonProvider>
-        <UndoResultProvider>
-          <Outlet />
-        </UndoResultProvider>
-      </SeasonProvider>
-    </LeagueProvider>
-  )
-}
+const router = createBrowserRouter(createRoutesFromElements(
+  <Route element={<ConfirmationProvider><Outlet /></ConfirmationProvider>}>
+    <Route path="/" element={<DefaultLeagueRedirect />} />
+    <Route path="team-duel" element={<LazyTeamDuelPage />} />
+    <Route path="team-duel/events/:eventId" element={<LazyTeamDuelPage />} />
+    <Route path="team-duel/login" element={<LazyTeamDuelLoginPage />} />
+    <Route path="players" element={<DefaultLeagueRedirect path="/players" />} />
+    <Route path="leagues/:leagueSlug" element={
+      <LeagueProvider>
+        <SeasonProvider>
+          <UndoResultProvider>
+            <Outlet />
+          </UndoResultProvider>
+        </SeasonProvider>
+      </LeagueProvider>
+    }>
+      <Route element={<AppLayout />}>
+        <Route index element={<Dashboard />} />
+        <Route path="live" element={<LiveTournamentPage />} />
+        <Route path="standings" element={<StandingsPage />} />
+        <Route path="matches" element={<MatchesPage />} />
+        <Route path="rankings" element={<RankingsPage />} />
+        <Route path="bets" element={<BetsPage />} />
+        <Route path="players" element={<AdminRoute><PlayersPage /></AdminRoute>} />
+        <Route path="players/:playerId" element={<PlayerProfilePage />} />
+        <Route path="me" element={<SignedInRoute><MyProfilePage /></SignedInRoute>} />
+        <Route path="seasons/:seasonId/recap" element={<SeasonRecapPage />} />
+        <Route path="login" element={<AdminLoginPage />} />
+        <Route path="signup" element={<PlayerSignupPage />} />
+        <Route path="setup" element={<AdminRoute><SetupPage /></AdminRoute>} />
+        <Route path="account" element={<AdminRoute><AdminAccountPage /></AdminRoute>} />
+        <Route path="admin/leagues/new" element={<AdminRoute><CreateLeaguePage /></AdminRoute>} />
+      </Route>
+      <Route path="match-planner" element={<MatchPlannerPage />} />
+    </Route>
+    <Route path="*" element={<NotFoundPage />} />
+  </Route>,
+))
 
 const root: Root = import.meta.hot?.data.root ?? createRoot(document.getElementById('root')!)
 if (import.meta.hot) import.meta.hot.data.root = root
@@ -58,38 +85,7 @@ root.render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
-        <BrowserRouter>
-          <ConfirmationProvider>
-          <Routes>
-            <Route path="/" element={<DefaultLeagueRedirect />} />
-            <Route path="team-duel" element={<LazyTeamDuelPage />} />
-            <Route path="team-duel/events/:eventId" element={<LazyTeamDuelPage />} />
-            <Route path="team-duel/login" element={<LazyTeamDuelLoginPage />} />
-            <Route path="players" element={<DefaultLeagueRedirect path="/players" />} />
-            <Route path="leagues/:leagueSlug" element={<LeagueShell />}>
-              <Route element={<AppLayout />}>
-                <Route index element={<Dashboard />} />
-                <Route path="live" element={<LiveTournamentPage />} />
-                <Route path="standings" element={<StandingsPage />} />
-                <Route path="matches" element={<MatchesPage />} />
-                <Route path="rankings" element={<RankingsPage />} />
-                <Route path="bets" element={<BetsPage />} />
-                <Route path="players" element={<AdminRoute><PlayersPage /></AdminRoute>} />
-                <Route path="players/:playerId" element={<PlayerProfilePage />} />
-                <Route path="me" element={<SignedInRoute><MyProfilePage /></SignedInRoute>} />
-                <Route path="seasons/:seasonId/recap" element={<SeasonRecapPage />} />
-                <Route path="login" element={<AdminLoginPage />} />
-                <Route path="signup" element={<PlayerSignupPage />} />
-                <Route path="setup" element={<AdminRoute><SetupPage /></AdminRoute>} />
-                <Route path="account" element={<AdminRoute><AdminAccountPage /></AdminRoute>} />
-                <Route path="admin/leagues/new" element={<AdminRoute><CreateLeaguePage /></AdminRoute>} />
-              </Route>
-              <Route path="match-planner" element={<MatchPlannerPage />} />
-            </Route>
-            <Route path="*" element={<NotFoundPage />} />
-          </Routes>
-          </ConfirmationProvider>
-        </BrowserRouter>
+        <RouterProvider router={router} />
       </AuthProvider>
     </QueryClientProvider>
   </StrictMode>,

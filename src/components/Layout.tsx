@@ -1,3 +1,4 @@
+import type { Ref } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { isSupabaseConfigured } from '../lib/supabase'
@@ -15,9 +16,11 @@ export function SetupBanner() {
 }
 
 export function LoadingState() {
+  const { t } = useTranslation()
   return (
-    <div className="flex items-center justify-center py-16">
-      <div className="h-8 w-8 animate-spin rounded-full border-4 border-green-200 border-t-green-600" />
+    <div role="status" className="flex items-center justify-center py-16">
+      <span className="sr-only">{t('common.loading')}</span>
+      <div aria-hidden="true" className="h-8 w-8 animate-spin rounded-full border-4 border-green-200 border-t-green-600" />
     </div>
   )
 }
@@ -36,15 +39,17 @@ export function PageHeader({
   title,
   subtitle,
   action,
+  headingRef,
 }: {
   title: string
   subtitle?: string
   action?: { label: string; to: string }
+  headingRef?: Ref<HTMLHeadingElement>
 }) {
   return (
     <div className="mb-5 flex flex-col gap-3 sm:mb-6 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between">
       <div className="min-w-0">
-        <h1 className="text-xl font-bold text-green-900 sm:text-2xl">{title}</h1>
+        <h1 ref={headingRef} tabIndex={-1} className="break-words text-xl font-bold text-green-900 sm:text-2xl">{title}</h1>
         {subtitle && <p className="mt-1 text-sm text-green-700">{subtitle}</p>}
       </div>
       {action && (
