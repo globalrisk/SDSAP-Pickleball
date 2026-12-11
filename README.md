@@ -93,6 +93,7 @@ The authorization check uses `app_metadata`, not user-editable metadata. Databas
 - Removing or deactivating a player from one league does not remove them from another.
 - Leave someone out of a season in **League setup → Season → Players**. Use **Inactive** under **League members** only when their league membership is unavailable longer term. Round-robin players already on a team must be removed from that team first. Changing an unstarted Team Duel roster clears its draft squads; generated duel rosters are frozen.
 - Archiving a season preserves its history. Permanent league deletion is intentionally not supported.
+- Administrators can permanently remove an active, unplayed season in **Manage → League setup → Season → Finish season → Delete season**. Review the matches, offers and reserved stakes before confirming. The action removes the season's roster, teams, fixtures, draft rotation schedule and prize settings. Seasons with recorded results, matches on court, started rotation events, awards or settlements are protected. Apply the `delete_unplayed_season` migration before releasing the updated app.
 
 ## Player tournament view
 
