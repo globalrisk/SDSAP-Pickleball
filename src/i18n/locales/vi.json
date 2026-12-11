@@ -1224,6 +1224,7 @@
     "void": "Đã vô hiệu · không mất điểm",
     "unavailable": "Chưa có thông tin kết quả",
     "backed": "Bạn chọn {{pair}} thắng",
+    "betAgainst": "Bạn đặt cược với {{name}}",
     "netChange": "Điểm thực nhận hoặc mất: {{amount}}",
     "empty": "Chưa có lời mời nào kết thúc."
   },

@@ -1228,6 +1228,7 @@
     "void": "Voided · no points lost",
     "unavailable": "Result unavailable",
     "backed": "You backed {{pair}}",
+    "betAgainst": "You bet against {{name}}",
     "netChange": "Net points: {{amount}}",
     "empty": "No finished bets yet."
   },
