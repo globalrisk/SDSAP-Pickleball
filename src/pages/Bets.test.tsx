@@ -47,6 +47,7 @@ describe('Simple personal bet history', () => {
     expect(html).toContain('You won')
     expect(html).toContain('+5.000 🥒')
     expect(html).toContain('You backed Alex + Bo')
+    expect(html).toContain('You bet against Opponent')
     expect(html).not.toContain(en.betSlip.profitIfWon)
     expect(html).not.toContain(en.betSlip.totalReturn)
     expect(html).not.toContain(en.matchBets.startTitle)
@@ -54,13 +55,22 @@ describe('Simple personal bet history', () => {
     expect(html).not.toMatch(/<details[^>]*\bopen/)
   })
 
-  it('uses the acceptor’s own payout and backed pair for a loss', () => {
-    state.bets = [{ ...bet, creatorId: 'opponent', acceptorId: 'player' }]
+  it('shows the payout, backed pair and offer creator for an acceptor’s loss', () => {
+    state.bets = [{ ...bet, creatorId: 'opponent', creatorName: 'Opponent', acceptorId: 'player', acceptorName: 'Player' }]
     state.transactions = [{ ...payout, amount: '-5000' }]
     const html = render()
     expect(html).toContain('You lost')
     expect(html).toContain('-5.000 🥒')
     expect(html).toContain('You backed Cam + Drew')
+    expect(html).toContain('You bet against Opponent')
+  })
+
+  it('omits the other bettor when nobody accepted the offer', () => {
+    state.bets = [{ ...bet, state: 'cancelled', acceptorId: null, acceptorName: null }]
+    state.transactions = []
+    const html = render()
+    expect(html).toContain(en.betHistory.cancelled)
+    expect(html).not.toContain('You bet against')
   })
 
   it('shows a wallet payout without a season or a bet result', () => {
@@ -103,6 +113,7 @@ describe('Simple personal bet history', () => {
     const html = render('history', 'vi')
     expect(html).toContain(viLocale.betHistory.won)
     expect(html).toContain('Bạn chọn Alex + Bo thắng')
+    expect(html).toContain('Bạn đặt cược với Opponent')
     expect(html).not.toContain('betHistory.')
   })
 
