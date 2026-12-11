@@ -45,13 +45,14 @@ import {
   addExistingPlayerToLeague,
   fetchSharedPlayerIdentities,
   updateLeagueBranding,
+  updateLeagueDuelGamesPerFixture,
   updateLeagueStatus,
 } from '../lib/leagueApi'
 import { fetchSeasonRosterIds, saveSeasonRoster, seasonRosterQueryKey } from '../lib/seasonRosterApi'
 import { deleteSeason, fetchSeasonDeletionPreview } from '../lib/seasonMatchDeletionApi'
 import { useAssignedPoolPlayerIds, usePlayerPool } from '../hooks/usePlayerPool'
 import { useTeamsWithPlayers } from '../hooks/useTeams'
-import type { PoolPlayer, SeasonFormat, TeamWithPlayers } from '../types'
+import type { DuelGamesPerFixture, PoolPlayer, SeasonFormat, TeamWithPlayers } from '../types'
 import { TeamColorField } from '../components/TeamColorField'
 import { DEFAULT_TEAM_COLORS } from '../lib/teamColors'
 
@@ -78,6 +79,48 @@ function pickNextTeamColor(usedColors: string[]): string {
 
 const selectClass =
   'min-h-11 w-full rounded-lg border border-green-200 bg-white px-3 py-2 text-base sm:text-sm'
+
+function LeagueDuelGamesSettings() {
+  const { t } = useTranslation()
+  const { league } = useLeague()
+  const client = useQueryClient()
+  const saved = league.duel_games_per_fixture ?? 1
+  const [choice, setChoice] = useState<DuelGamesPerFixture | null>(null)
+  const games = choice ?? saved
+  const save = useMutation({
+    mutationFn: (value: DuelGamesPerFixture) => updateLeagueDuelGamesPerFixture(league.id, value),
+    onSuccess: async () => {
+      await client.invalidateQueries({ queryKey: ['leagues'] })
+      setChoice(null)
+    },
+  })
+
+  return <section className="mb-6 rounded-xl border border-green-200 bg-white p-5 shadow-sm">
+    <h2 className="text-lg font-semibold text-green-900">{t('leagueDuel.title')}</h2>
+    <form className="mt-3 grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end" onSubmit={event => {
+      event.preventDefault()
+      save.mutate(games)
+    }}>
+      <div>
+        <label htmlFor="duel-games-per-fixture" className="block text-sm font-semibold text-gray-800">{t('leagueSettings.gamesPerFixture')}</label>
+        <p id="duel-games-help" className="mb-2 mt-1 text-sm text-gray-600">{t('leagueSettings.gamesPerFixtureHelp')}</p>
+        <Select id="duel-games-per-fixture" aria-describedby="duel-games-help" className={selectClass}
+          value={String(games)} disabled={save.isPending} onValueChange={value => {
+            setChoice(value === '2' ? 2 : 1)
+            save.reset()
+          }}>
+          <option value="1">{t('leagueSettings.oneGame')}</option>
+          <option value="2">{t('leagueSettings.twoGames')}</option>
+        </Select>
+      </div>
+      <button type="submit" disabled={games === saved || save.isPending} className="min-h-11 rounded-lg bg-green-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
+        {t(save.isPending ? 'leagueSettings.saving' : 'common.save')}
+      </button>
+    </form>
+    {save.isSuccess ? <p className="mt-3 text-sm text-green-700" role="status">{t('leagueSettings.gamesPerFixtureSaved')}</p> : null}
+    {save.error ? <p className="mt-3 text-sm text-red-700" role="alert">{save.error.message}</p> : null}
+  </section>
+}
 
 function LeagueBrandingForm() {
   const confirm = useConfirm()
@@ -1008,6 +1051,7 @@ export function SetupPage() {
       {activeSection === 'settings' ? (
         <div>
           <LeagueBrandingForm />
+          <LeagueDuelGamesSettings key={league.id} />
           <PicklePrizeSettings scope="league" />
           <Link to={leaguePath('/admin/leagues/new')} className="inline-flex min-h-11 items-center rounded-lg border border-green-200 bg-white px-4 py-2 text-sm font-semibold text-green-800 hover:bg-green-50">
             {t('league.create')}

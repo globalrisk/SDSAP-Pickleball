@@ -87,6 +87,7 @@ The authorization check uses `app_metadata`, not user-editable metadata. Databas
 
 ## League administration
 
+- Choose **1 or 2 games per fixture** under **Manage → League setup → League settings → Team Duel**. The default is 1. The choice is saved when generating the schedule. At 2, the same scheduled pairs play twice, and each game has its own result, squad point, rating update, prize eligibility and offers. Game 2 becomes available after Game 1 is resolved. Apply the `team_duel_games_per_fixture` migration before releasing the updated app.
 - Use **Manage → League setup → League settings** to change the current league's name or logo. Its slug and shareable link stay unchanged. League archive/restore controls are under **Advanced league actions**.
 - Use **Manage → Create league** for the guided first-season flow.
 - Renaming a shared player updates that identity across every league and historical roster display.

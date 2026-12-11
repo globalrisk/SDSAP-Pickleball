@@ -4,6 +4,7 @@ export type SeasonStatus = 'active' | 'archived'
 export type SeasonFormat = 'round_robin' | 'team_duel'
 export type DuelTier = 'top' | 'middle' | 'bottom'
 export type DuelDraftPriority = 'balance' | 'opponent_variety'
+export type DuelGamesPerFixture = 1 | 2
 export type LeagueStatus = 'active' | 'archived'
 export type PoolPlayerStatus = 'active' | 'inactive'
 
@@ -16,6 +17,7 @@ export interface League {
   is_default: boolean
   created_at: string
   updated_at: string
+  duel_games_per_fixture?: DuelGamesPerFixture
 }
 
 export interface Season {
@@ -244,6 +246,7 @@ export interface Match {
   result_recorded_at: string | null
   created_at: string
   duel_sequence_number?: number | null
+  duel_game_in_fixture?: DuelGamesPerFixture
   duel_planned_home_pool_player_ids?: string[] | null
   duel_planned_away_pool_player_ids?: string[] | null
 }

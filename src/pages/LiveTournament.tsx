@@ -23,6 +23,7 @@ import {
   setPlayerPresence,
 } from '../lib/api'
 import { rankAvailableMatches } from '../lib/matchRecommendation'
+import { blockedDuelGameIds } from '../lib/duelFixtureGames'
 import { buildTournamentView, shouldReleaseQueuedMatch } from '../lib/tournamentMode'
 import type { MatchLiveStatus, MatchWithTeams } from '../types'
 import { useAuth } from '../context/AuthContext'
@@ -57,10 +58,13 @@ export function LiveTournamentPage() {
   const canManage = isAdmin && league.status === 'active' && isSelectedSeasonActive
   const attendancePlayers = teamsQuery.data?.flatMap((team) => team.players) ?? []
   const presentCount = attendancePlayers.filter((player) => player.is_present === true).length
+  const gamesPerFixture = selectedSeason?.duel_draft_plan?.settings.gamesPerFixture
   const rankedMatches = useMemo(
-    () => rankAvailableMatches(matchesQuery.data ?? [], standingsQuery.standings),
-    [matchesQuery.data, standingsQuery.standings],
+    () => rankAvailableMatches(matchesQuery.data ?? [], standingsQuery.standings, gamesPerFixture),
+    [matchesQuery.data, standingsQuery.standings, gamesPerFixture],
   )
+  const blockedGames = useMemo(() => blockedDuelGameIds(matchesQuery.data ?? [], gamesPerFixture), [matchesQuery.data, gamesPerFixture])
+  const waitingForPlayers = tournament.waiting.filter(match => !blockedGames.has(match.id))
   const upNextMatch = tournament.upNext ?? rankedMatches[0] ?? null
   const availableMatches = rankedMatches.filter((match) => match.id !== upNextMatch?.id)
 
@@ -401,11 +405,11 @@ export function LiveTournamentPage() {
               </div>
             </section>
 
-            {selectedSeason?.format === 'team_duel' && tournament.waiting.length > 0 && (
+            {selectedSeason?.format === 'team_duel' && waitingForPlayers.length > 0 && (
               <section aria-labelledby="live-waiting-players">
                 <h2 id="live-waiting-players" className="mb-3 text-lg font-black text-green-950">{t('live.waitingForPlayers')}</h2>
                 <div className="space-y-3">
-                  {tournament.waiting.map((match) => {
+                  {waitingForPlayers.map((match) => {
                     const missing = [...(match.home_team.players ?? []), ...(match.away_team.players ?? [])]
                       .filter((player) => !player.is_present).map((player) => player.name)
                     return <LiveMatchCard

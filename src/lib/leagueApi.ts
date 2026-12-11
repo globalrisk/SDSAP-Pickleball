@@ -1,6 +1,6 @@
 import { buildRoundRobinMatches } from './schedule'
 import { supabase } from './supabase'
-import type { League } from '../types'
+import type { DuelGamesPerFixture, League } from '../types'
 
 export interface SharedPlayerIdentity {
   id: string
@@ -179,6 +179,16 @@ export async function updateLeagueStatus(
     .from('leagues')
     .update({ status })
     .eq('id', leagueId)
+  if (error) throw error
+}
+
+export async function updateLeagueDuelGamesPerFixture(leagueId: string, games: DuelGamesPerFixture): Promise<void> {
+  const { error } = await supabase.from('leagues')
+    .update({ duel_games_per_fixture: games })
+    .eq('id', leagueId)
+    .eq('status', 'active')
+    .select('id')
+    .single()
   if (error) throw error
 }
 

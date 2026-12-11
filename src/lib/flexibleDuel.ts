@@ -1,4 +1,4 @@
-import type { PoolPlayer } from '../types'
+import type { DuelGamesPerFixture, PoolPlayer } from '../types'
 import { teamWinProbability } from './ratings'
 import { forecastSeason, type SeasonForecast } from './seasonForecast'
 import { type LeagueDuelGame } from './leagueDuelSchedule'
@@ -6,7 +6,13 @@ import { type LeagueDuelGame } from './leagueDuelSchedule'
 export const FLEXIBLE_DUEL_VERSION = 1
 const EPS = 1e-12
 export const DEFAULT_MAX_MATCH_PROBABILITY = .65
-export interface DuelGenerationSettings { maxPartnerMeetings: number | null; maxOpponentMeetings: number | null; maxMatchProbability?: number; maxRatingDifference?: number | null }
+export interface DuelGenerationSettings {
+  maxPartnerMeetings: number | null
+  maxOpponentMeetings: number | null
+  maxMatchProbability?: number
+  maxRatingDifference?: number | null
+  gamesPerFixture?: DuelGamesPerFixture
+}
 export function duelMatchProbabilityLimit(settings: DuelGenerationSettings): number {
   return settings.maxMatchProbability ?? DEFAULT_MAX_MATCH_PROBABILITY
 }
@@ -41,6 +47,7 @@ export function duelPlanMatchesInput(plan: FlexibleDuelPlan, contextKey: string,
     a.maxPartnerMeetings === b.maxPartnerMeetings && a.maxOpponentMeetings === b.maxOpponentMeetings
     && duelMatchProbabilityLimit(a) === duelMatchProbabilityLimit(b)
     && (a.maxRatingDifference ?? null) === (b.maxRatingDifference ?? null)
+    && (a.gamesPerFixture ?? 1) === (b.gamesPerFixture ?? 1)
   try {
     const snapshot = JSON.parse(plan.inputKey)
     if (!Array.isArray(snapshot) || snapshot.length !== 3) return false
@@ -68,6 +75,7 @@ export function validateDuelSettings(size: number, settings: DuelGenerationSetti
   if (gap != null && (!Number.isFinite(gap) || !Number.isInteger(gap) || gap < 0)) throw new Error('DUEL_RATING_LIMIT_RANGE')
   const limit = duelMatchProbabilityLimit(settings)
   if (!Number.isFinite(limit) || limit < .5 || limit > 1) throw new Error('DUEL_MATCH_LIMIT_RANGE')
+  if (settings.gamesPerFixture !== undefined && settings.gamesPerFixture !== 1 && settings.gamesPerFixture !== 2) throw new Error('DUEL_LIMIT_RANGE')
 }
 
 export function hasUniqueDuelMatchups(games: readonly LeagueDuelGame[]): boolean {
@@ -116,7 +124,7 @@ export function orderDuelGames(games: LeagueDuelGame[]): LeagueDuelGame[] {
   return visit(0, -1).path.flatMap((v, r) => variants[Math.floor(v / width)]![v % width]!.map(g => ({ ...g, roundNumber: r + 1 }))).map((g, i) => ({ ...g, sequenceNumber: i + 1 }))
 }
 
-export function measureDuelSchedule(squads: [PoolPlayer[], PoolPlayer[]], games: LeagueDuelGame[]): DuelMetrics {
+export function measureDuelSchedule(squads: [PoolPlayer[], PoolPlayer[]], games: LeagueDuelGame[], gamesPerFixture: DuelGamesPerFixture = 1): DuelMetrics {
   const size = squads[0].length, pool = new Map(squads.flat().map(p => [p.id, p]))
   const partnerCounts = squads.map(() => Array.from({ length: size }, () => Array<number>(size).fill(0))), opponentCounts = Array.from({ length: size }, () => Array<number>(size).fill(0))
   const players: DuelPlayerExperience[] = squads.flat().map(p => ({ id: p.id, games: 0, expectedWins: 0, below40: 0, disadvantage: 0, partners: 0, opponents: 0 }))
@@ -133,5 +141,6 @@ export function measureDuelSchedule(squads: [PoolPlayer[], PoolPlayer[]], games:
   })
   squads.forEach((s, side) => s.forEach((p, i) => { const row = byId.get(p.id)!; row.partners = partnerCounts[side]![i]!.filter(n => n > 0).length; row.opponents = (side === 0 ? opponentCounts[i]! : opponentCounts.map(r => r[i]!)).filter(n => n > 0).length }))
   const gaps = [...appearances.values()].flatMap(a => a.slice(1).map((v, i) => v - a[i]! - 1)), favorites = probabilities.map(p => Math.max(p, 1 - p))
-  return { worstFavorite: Math.max(...favorites), within60: favorites.filter(p => p <= .6 + EPS).length, averageFavorite: favorites.reduce((s, p) => s + p, 0) / favorites.length, forecast: forecastSeason(probabilities), partnerCounts, opponentCounts, coveredOpponents: opponentCounts.flat().filter(n => n > 0).length, usedPartners: partnerCounts.reduce((sum, m) => sum + m.reduce((s, row, i) => s + row.slice(i + 1).filter(n => n > 0).length, 0), 0), maxPartnerMeetings: Math.max(...partnerCounts.flat(2)), maxOpponentMeetings: Math.max(...opponentCounts.flat()), players, backToBack: gaps.filter(n => n === 0).length, maxIdleGames: Math.max(0, ...gaps) }
+  const gameProbabilities = gamesPerFixture === 2 ? probabilities.flatMap(p => [p, p]) : probabilities
+  return { worstFavorite: Math.max(...favorites), within60: favorites.filter(p => p <= .6 + EPS).length, averageFavorite: favorites.reduce((s, p) => s + p, 0) / favorites.length, forecast: forecastSeason(gameProbabilities), partnerCounts, opponentCounts, coveredOpponents: opponentCounts.flat().filter(n => n > 0).length, usedPartners: partnerCounts.reduce((sum, m) => sum + m.reduce((s, row, i) => s + row.slice(i + 1).filter(n => n > 0).length, 0), 0), maxPartnerMeetings: Math.max(...partnerCounts.flat(2)), maxOpponentMeetings: Math.max(...opponentCounts.flat()), players, backToBack: gaps.filter(n => n === 0).length, maxIdleGames: Math.max(0, ...gaps) }
 }

@@ -12,7 +12,7 @@ import { ErrorState } from './Layout'
 import { Select } from './Select'
 import { resolveMatchLineups } from '../lib/playerMatches'
 
-export function BetSettlementReview({ match }: { match: MatchWithTeams }) {
+export function BetSettlementReview({ match, gameLabel }: { match: MatchWithTeams; gameLabel?: string | null }) {
   const { t } = useTranslation()
   const client = useQueryClient()
   const confirm = useConfirm()
@@ -58,7 +58,7 @@ export function BetSettlementReview({ match }: { match: MatchWithTeams }) {
   if (preview.error) return <ErrorState message={betErrorMessage(preview.error, t)} />
   if (!preview.data?.bets.length) return null
   return <article className="rounded-xl border border-amber-200 bg-white p-4">
-    <h3 className="break-words font-bold text-green-950">{names(ids.homeIds)} vs {names(ids.awayIds)} · {t('personal.round',{number:match.round_number})}</h3>
+    <h3 className="break-words font-bold text-green-950">{names(ids.homeIds)} vs {names(ids.awayIds)} · {gameLabel ?? t('personal.round',{number:match.round_number})}</h3>
     <p className="mt-1 text-sm text-gray-600">{t('bets.result')}: {preview.data.status === 'forfeit' ? t('bets.refunded') : `${preview.data.homeScore}–${preview.data.awayScore}`} · {t('bets.revision',{number:preview.data.revision})}</p>
     <p className="mt-1 text-xs text-gray-600">{t('bets.refundHelp')}</p>
     <ul className="mt-3 space-y-2 text-sm">{preview.data.bets.map(b => <li key={b.id} className="grid gap-1 rounded-lg bg-green-50 p-3 sm:grid-cols-2">

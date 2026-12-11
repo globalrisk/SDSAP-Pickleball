@@ -4,6 +4,7 @@ import unittest
 import uuid
 from collections import Counter
 from itertools import combinations
+from math import comb
 from unittest.mock import patch
 
 from server.duel_service import ApiError, generate, load_context, normal_cdf, split_id
@@ -92,10 +93,20 @@ class ServiceTests(unittest.TestCase):
             ("maxOpponentMeetings", [1]),
             ("maxMatchProbability", [None, True, "65", .49, 1.01, float("nan"), float("inf")]),
             ("maxRatingDifference", [-1, .5, True, "400", float("nan"), float("inf")]),
+            ("gamesPerFixture", [None, 0, 3, True, "2"]),
         ):
             for value in invalid:
                 with self.subTest(key=key, value=value), self.assertRaisesRegex(ApiError, "SOLVER_INVALID_LIMITS"):
                     self.context(settings={**defaults, key: value})
+
+    def test_two_game_fixture_forecast_counts_both_games(self):
+        from server.duel_solver import forecast
+
+        probabilities = [.5] * 6
+        season = forecast(probabilities, 2)
+        self.assertAlmostEqual(season["tie"], comb(12, 6) / 2**12)
+        self.assertAlmostEqual(season["decisiveHome"], .5)
+        self.assertNotEqual(season["tie"], forecast(probabilities)["tie"])
 
     def test_ranking_point_cap_prefilters_all_splits(self):
         self.reader.ratings[0] = 1900.01
