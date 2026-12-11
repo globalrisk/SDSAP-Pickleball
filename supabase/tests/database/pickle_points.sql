@@ -125,7 +125,7 @@ BEGIN
     BEGIN UPDATE public.seasons SET status='active' WHERE id=season; RAISE EXCEPTION 'Final season reopened'; EXCEPTION WHEN check_violation THEN NULL; END;
     BEGIN UPDATE public.pickle_season_settings SET match_prize=0 WHERE season_id=season; RAISE EXCEPTION 'Final prizes changed'; EXCEPTION WHEN check_violation THEN NULL; END;
     BEGIN DELETE FROM public.teams WHERE season_id=season; RAISE EXCEPTION 'Final squad deleted'; EXCEPTION WHEN check_violation THEN NULL; END;
-    BEGIN DELETE FROM public.player_pool WHERE id=ids[1]; RAISE EXCEPTION 'Award recipient deleted'; EXCEPTION WHEN check_violation OR foreign_key_violation THEN NULL; END;
+    BEGIN DELETE FROM public.player_pool WHERE id=ids[1]; RAISE EXCEPTION 'Award recipient deleted'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
     UPDATE public.player_pool SET name='Renamed award recipient' WHERE id=ids[1];
     IF first_season IS NULL THEN first_season:=season; first_player:=ids[1]; first_league:=league; END IF;
   END LOOP;

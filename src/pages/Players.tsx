@@ -1,9 +1,10 @@
 import { useRef, useState, type FormEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { ErrorState, LoadingState, PageHeader, SetupBanner } from '../components/Layout'
-import { createSharedPlayer, fetchSharedPlayerIdentities } from '../lib/leagueApi'
+import { useConfirm } from '../lib/confirmation'
+import { createSharedPlayer, fetchSharedPlayerIdentities, manageDirectoryPlayer, type DirectoryAction, type SharedPlayerIdentity } from '../lib/leagueApi'
 import { teamDuelPlayersQueryKey } from '../lib/teamDuelApi'
 
 import { findPlayersWithName, playerIdentityLabels } from '../lib/playerIdentity'
@@ -17,6 +18,12 @@ export function PlayersPage() {
   const { t } = useTranslation()
   const queryClient = useQueryClient()
   const { league, leagues } = useLeague()
+  const confirm = useConfirm()
+  const [params] = useSearchParams()
+  const archivedId = params.get('archived')
+  const [archived, setArchived] = useState(Boolean(archivedId))
+  const [editing, setEditing] = useState(archivedId ?? '')
+  const [keepId, setKeepId] = useState('')
   const [membership, setMembership] = useState<{ playerId: string; leagueId: string } | null>(null)
   const directorySearch = useRef<HTMLInputElement>(null)
   const [name, setName] = useState('')
@@ -27,6 +34,8 @@ export function PlayersPage() {
   const createMutation = useMutation({
     mutationFn: createSharedPlayer,
     onSuccess: async (_, playerName) => {
+      setArchived(false)
+      setUnassignedOnly(false)
       setName('')
       setSearch(playerName)
       setCreatedName(playerName)
@@ -36,13 +45,42 @@ export function PlayersPage() {
       ])
     },
   })
+  const change = useMutation({
+    mutationFn: manageDirectoryPlayer,
+    onSuccess: async () => {
+      setCreatedName(null)
+      setEditing('')
+      setMembership(null)
+      setKeepId('')
+      await queryClient.invalidateQueries()
+      directorySearch.current?.focus()
+    },
+  })
   const players = playersQuery.data ?? []
   const matchingNames = findPlayersWithName(players, name)
-  const names = playerIdentityLabels(players.map(({ id, name }) => ({ id, name })))
+  const names = playerIdentityLabels(players)
   const visiblePlayers = players.filter((player) =>
-    (!unassignedOnly || player.leagueNames.length === 0)
+    (player.status === 'archived') === archived
+    && (!unassignedOnly || player.leagueNames.length === 0)
     && player.name.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()),
   )
+
+  const selectedIndex = visiblePlayers.findIndex(player => player.id === archivedId)
+  if (archived && selectedIndex > 0) visiblePlayers.unshift(...visiblePlayers.splice(selectedIndex, 1))
+
+  const candidates = players.filter(player => player.id !== editing && player.status !== 'archived')
+  const destination = candidates.find(player => player.id === keepId)
+
+  async function applyAction(player: SharedPlayerIdentity, action: DirectoryAction) {
+    const keep = action === 'merge' ? destination : undefined
+    if (change.isPending || (action === 'merge' && !keep)) return
+    const label = t(`directoryActions.${action}`)
+    if (await confirm(t(`directoryActions.${action}Confirm`, {
+      name: names.get(player.id), keep: keep && names.get(keep.id),
+    }), { title: label, confirmLabel: label, tone: action === 'restore' ? 'default' : 'danger' })) {
+      change.mutate({ player, action, keep })
+    }
+  }
 
   function handleCreate(allowMatchingName = false) {
     const trimmedName = name.trim()
@@ -54,6 +92,7 @@ export function PlayersPage() {
   function findInDirectory(id: string) {
     const player = players.find(item => item.id === id)
     if (!player) return
+    setArchived(player.status === 'archived')
     setSearch(player.name)
     setUnassignedOnly(false)
     setName('')
@@ -111,12 +150,24 @@ export function PlayersPage() {
             <input type="checkbox" checked={unassignedOnly} onChange={(event) => setUnassignedOnly(event.target.checked)} className="size-5 shrink-0 accent-green-700" />
             {t('players.unassignedOnly')}
           </label>
+          <label className="flex min-h-11 items-center gap-2 text-sm font-semibold text-green-900">
+            <input type="checkbox" checked={archived} onChange={event => {
+              setArchived(event.target.checked)
+              setEditing('')
+              setMembership(null)
+              change.reset()
+            }} disabled={change.isPending} className="size-5 accent-green-700" />
+            {t('directoryActions.archived')}
+          </label>
+          {change.isSuccess && <p role="status" className="text-sm font-semibold text-green-800">
+            {t(`directoryActions.${change.variables.action}Done`, { name: change.variables.player.name, keep: change.variables.keep?.name })}
+          </p>}
           {playersQuery.isLoading ? <LoadingState /> : null}
           {playersQuery.error ? <div className="mt-4"><ErrorState message={(playersQuery.error as Error).message} /></div> : null}
           {playersQuery.isSuccess ? (
             <div className="mt-4 divide-y divide-green-100 border-t border-green-100">
               {visiblePlayers.map(player => {
-                const eligible = leagues.filter(item => item.status === 'active' && !player.leagueIds?.includes(item.id))
+                const eligible = archived ? [] : leagues.filter(item => item.status === 'active' && !player.leagueIds?.includes(item.id))
                 const target = eligible.find(item => item.id === membership?.leagueId)
                 const adding = membership?.playerId === player.id
                 return (
@@ -128,6 +179,15 @@ export function PlayersPage() {
                         <span className={`max-w-full [overflow-wrap:anywhere] rounded-full px-2 py-1 ${player.leagueNames.length === 0 ? 'bg-amber-50 text-amber-900' : 'bg-green-50 text-green-900'}`}>
                           {player.leagueNames.length === 0 ? t('players.noLeague') : player.leagueNames.join(', ')}
                         </span>
+                        <button type="button" aria-expanded={editing === player.id} disabled={change.isPending}
+                          aria-label={t('directoryActions.manageNamed', { name: names.get(player.id) })}
+                          className="min-h-11 rounded-lg border border-green-200 px-3 font-semibold text-green-900"
+                          onClick={() => {
+                            change.reset()
+                            setMembership(null)
+                            setEditing(editing === player.id ? '' : player.id)
+                            setKeepId('')
+                          }}>{t(editing === player.id ? 'common.close' : 'directoryActions.manage')}</button>
                         {eligible.length === 1 && <Link
                           aria-label={t('players.addNamedToLeague', { name: names.get(player.id) })}
                           to={`/leagues/${eligible[0]!.slug}/setup?section=members&member=${encodeURIComponent(player.id)}`}
@@ -138,6 +198,35 @@ export function PlayersPage() {
                         })} className="min-h-11 font-semibold text-green-800 underline">{t(adding ? 'common.close' : 'players.addToLeague')}</button>}
                       </div>
                     </div>
+                    {editing === player.id && <fieldset disabled={change.isPending}
+                      className="mt-3 min-w-0 space-y-3 rounded-xl border border-gray-200 bg-gray-50 p-3 text-sm">
+                      <legend className="px-1 font-semibold text-gray-800">#{player.id.slice(0, 8)}</legend>
+                      {archived ? <button type="button" className="min-h-11 font-semibold text-green-800"
+                        onClick={() => applyAction(player, 'restore')}>{t('directoryActions.restore')}</button> : <>
+                        <p className="text-gray-700">{t('directoryActions.help')}</p>
+                        <div className="flex flex-wrap gap-2">
+                          <button type="button" className="min-h-11 rounded-lg border bg-white px-3 font-semibold text-gray-800"
+                            onClick={() => applyAction(player, 'archive')}>{t('directoryActions.archive')}</button>
+                          <button type="button" className="min-h-11 rounded-lg border border-red-200 bg-white px-3 font-semibold text-red-800"
+                            onClick={() => applyAction(player, 'delete')}>{t('directoryActions.delete')}</button>
+                        </div>
+                        {candidates.length > 0 && <div className="flex flex-wrap items-end gap-2 border-t pt-3">
+                          <label className="min-w-0 flex-[1_1_14rem] font-semibold">{t('directoryActions.keep')}
+                            <Select className="mt-1" value={destination?.id ?? ''} onValueChange={setKeepId}>
+                              <option value="">{t('directoryActions.choose')}</option>
+                              {candidates.map(item => <option key={item.id} value={item.id}>{names.get(item.id)}</option>)}
+                            </Select>
+                          </label>
+                          <button type="button" disabled={!destination} onClick={() => applyAction(player, 'merge')}
+                            className="min-h-11 rounded-lg bg-green-800 px-3 font-semibold text-white disabled:opacity-50">
+                            {t('directoryActions.merge')}
+                          </button>
+                        </div>}
+                      </>}
+                      {change.isError && <p role="alert" className="font-semibold text-red-800">
+                        {t(`directoryActions.${change.error.message}`, { defaultValue: t('directoryActions.failed') })}
+                      </p>}
+                    </fieldset>}
                     {adding && eligible.length > 1 && <div className="mt-2 flex flex-wrap items-end gap-2 rounded-lg bg-green-50 p-3">
                       <label className="min-w-0 flex-[1_1_10rem] text-sm font-semibold">
                         {t('league.label')}

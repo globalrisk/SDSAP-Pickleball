@@ -6,7 +6,7 @@ import type { DuelGamesPerFixture, League } from '../types'
 export interface SharedPlayerIdentity {
   id: string
   name: string
-  status: 'active' | 'inactive'
+  status: 'active' | 'inactive' | 'archived'
   leagueNames: string[]
   leagueIds: string[]
 }
@@ -66,7 +66,7 @@ export async function fetchSharedPlayerIdentities(): Promise<SharedPlayerIdentit
   return (data ?? []).map((player) => ({
     id: player.id,
     name: player.name,
-    status: player.status as 'active' | 'inactive',
+    status: player.status as 'active' | 'inactive' | 'archived',
     leagueIds: [...new Set((player.league_players ?? []).map(membership => membership.league_id))],
     leagueNames: [
       ...new Set(
@@ -261,4 +261,21 @@ export async function createLeagueWithSetup(
   if (leagueError) throw leagueError
 
   return { league: league as League, logoWarning }
+}
+
+export type DirectoryAction = 'archive' | 'restore' | 'delete' | 'merge'
+
+export async function manageDirectoryPlayer({ player, action, keep }: {
+  player: SharedPlayerIdentity
+  action: DirectoryAction
+  keep?: SharedPlayerIdentity
+}) {
+  const { error } = await supabase.rpc('manage_directory_player', {
+    p_id: player.id,
+    p_name: player.name,
+    p_action: action,
+    p_keep: keep?.id ?? null,
+    p_keep_name: keep?.name ?? null,
+  })
+  if (error) throw error
 }
