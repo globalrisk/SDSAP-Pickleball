@@ -89,3 +89,17 @@ body {
     animation-iteration-count: 1 !important;
   }
 }
+
+html:has(.league-app) {
+  scroll-padding-block-start: calc(var(--league-header-height, 0px) + 0.75rem);
+  scroll-padding-block-end: calc(var(--league-nav-height, 0px) + 0.75rem);
+}
+
+html:has([data-roster-actions]) {
+  scroll-padding-block-end: calc(var(--league-nav-height, 0px) + 6rem);
+}
+
+.league-app :where(a, button, input, select, textarea, summary):focus-visible {
+  outline: 2px solid #166534;
+  outline-offset: 2px;
+}

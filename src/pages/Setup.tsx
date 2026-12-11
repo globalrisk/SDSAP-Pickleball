@@ -1,7 +1,9 @@
+import { LeagueLogoField } from '../components/LeagueLogoField'
+import { validateLeagueLogo } from '../lib/leagueLogo'
 import { Select } from '../components/Select'
 import { useConfirm } from '../lib/confirmation'
-import { useEffect, useMemo, useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { Link, useBeforeUnload, useLocation, useBlocker, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
@@ -34,6 +36,9 @@ import { SeasonFormatSelector } from '../components/SeasonFormatSelector'
 import { PlayerAccountLinks } from '../components/PlayerAccountLinks'
 import { SetupWorkspace } from '../components/SetupWorkspace'
 import { SetupSeasonOverview } from '../components/SetupSeasonOverview'
+import { RosterLeaveDialog } from '../components/RosterLeaveDialog'
+import { SeasonResultsProgress } from '../components/SeasonResultsProgress'
+import { summarizeSeasonResults } from '../lib/seasonResults'
 import { resolveSetupSection, type SetupSection } from '../lib/setupWorkspace'
 import { useMatches } from '../hooks/useMatches'
 import { useAuth } from '../context/AuthContext'
@@ -55,6 +60,8 @@ import { useTeamsWithPlayers } from '../hooks/useTeams'
 import type { DuelGamesPerFixture, PoolPlayer, SeasonFormat, TeamWithPlayers } from '../types'
 import { TeamColorField } from '../components/TeamColorField'
 import { DEFAULT_TEAM_COLORS } from '../lib/teamColors'
+import { findPlayersWithName, playerIdentityLabels } from '../lib/playerIdentity'
+import { MatchingPlayers } from '../components/MatchingPlayers'
 
 type PoolStatusFilter = 'active' | 'inactive' | 'all'
 
@@ -68,6 +75,7 @@ const TEAM_COLORS = [
   '#14b8a6',
 ]
 
+const EMPTY_ROSTER: string[] = []
 const EMPTY_PARTNERSHIP_COUNTS = new Map<string, number>()
 
 function pickNextTeamColor(usedColors: string[]): string {
@@ -78,7 +86,12 @@ function pickNextTeamColor(usedColors: string[]): string {
 }
 
 const selectClass =
-  'min-h-11 w-full rounded-lg border border-green-200 bg-white px-3 py-2 text-base sm:text-sm'
+  'min-h-11 w-full rounded-lg border border-green-200 bg-white px-3 py-2 text-base sm:text-sm [&>span:first-child]:break-words [&>span:first-child]:whitespace-normal'
+
+function validStartingRating(value: string) {
+  const rating = Number(value)
+  return Number.isInteger(rating) && rating >= 800 && rating <= 2500
+}
 
 function LeagueDuelGamesSettings() {
   const { t } = useTranslation()
@@ -127,14 +140,30 @@ function LeagueBrandingForm() {
   const { t } = useTranslation()
   const queryClient = useQueryClient()
   const { league } = useLeague()
+  const [params, setParams] = useSearchParams()
+  const { hash } = useLocation()
   const [name, setName] = useState(league.name)
   const [logoFile, setLogoFile] = useState<File | null>(null)
 
   useEffect(() => setName(league.name), [league.name])
 
+  useEffect(() => {
+    if (hash !== '#league-logo') return
+    const logoInput = document.getElementById('league-logo')
+    logoInput?.scrollIntoView({ block: 'center' })
+    logoInput?.focus({ preventScroll: true })
+  }, [hash])
+
   const mutation = useMutation({
     mutationFn: () => updateLeagueBranding(league.id, name, logoFile),
     onSuccess: async () => {
+      if (logoFile && params.has('logoWarning')) {
+        setParams(previous => {
+          const next = new URLSearchParams(previous)
+          next.delete('logoWarning')
+          return next
+        }, { replace: true })
+      }
       setLogoFile(null)
       await queryClient.invalidateQueries({ queryKey: ['leagues'] })
     },
@@ -149,28 +178,31 @@ function LeagueBrandingForm() {
     },
   })
 
+  const canSave = name.trim() && !mutation.isPending && (!logoFile || !validateLeagueLogo(logoFile))
+
   return (
     <section className="mb-6 rounded-xl border border-green-200 bg-white p-5 shadow-sm">
       <h2 className="text-lg font-semibold text-green-900">{t('workspace.leagueIdentity')}</h2>
       <p className="mt-1 text-sm text-gray-600">{t('leagueSettings.description')}</p>
       <form
-        className="mt-4 grid gap-4 sm:grid-cols-[1fr_auto] sm:items-end"
+        className="mt-4 grid gap-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end"
         onSubmit={(event) => {
           event.preventDefault()
-          mutation.mutate()
+          if (canSave) mutation.mutate()
         }}
       >
         <div className="space-y-3">
           <label className="block text-sm font-semibold text-gray-800">
             {t('leagueSettings.name')}
-            <input value={name} onChange={(event) => setName(event.target.value)} className="mt-1 min-h-11 w-full rounded-lg border border-green-200 px-3" required />
+            <input value={name} disabled={mutation.isPending} onChange={event => { setName(event.target.value); mutation.reset() }}
+              aria-invalid={!name.trim() || undefined} aria-describedby={!name.trim() ? 'league-branding-name-error' : undefined}
+              className="mt-1 min-h-11 w-full rounded-lg border border-green-200 px-3 aria-invalid:border-red-700" required />
+            {!name.trim() && <span id="league-branding-name-error" className="mt-1 block font-normal text-red-800">{t('leagueCreate.leagueNameRequired')}</span>}
           </label>
-          <label className="block text-sm font-semibold text-gray-800">
-            {t('leagueSettings.logo')}
-            <input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" onChange={(event) => setLogoFile(event.target.files?.[0] ?? null)} className="mt-1 block w-full text-sm" />
-          </label>
+          <LeagueLogoField file={logoFile} label={t('leagueSettings.logo')} inputId="league-logo" disabled={mutation.isPending}
+            onChange={file => { setLogoFile(file); mutation.reset() }} />
         </div>
-        <button type="submit" disabled={mutation.isPending || !name.trim()} className="min-h-11 rounded-lg bg-green-600 px-4 py-2 text-sm font-bold text-white disabled:opacity-50">
+        <button type="submit" disabled={!canSave} className="min-h-11 rounded-lg bg-green-700 px-4 py-2 text-sm font-bold text-white disabled:opacity-50">
           {mutation.isPending ? t('leagueSettings.saving') : t('common.save')}
         </button>
       </form>
@@ -218,6 +250,8 @@ function poolOptionsForSlot(
 function PoolPlayerRow({
   player,
   isAssigned,
+  seasonName,
+  playerLabel,
   isOnActiveSeasonTeam,
   isSaving,
   isStatusSaving,
@@ -227,6 +261,8 @@ function PoolPlayerRow({
 }: {
   player: PoolPlayer
   isAssigned: boolean
+  seasonName?: string
+  playerLabel: string
   isOnActiveSeasonTeam: boolean
   isSaving: boolean
   isStatusSaving: boolean
@@ -257,13 +293,13 @@ function PoolPlayerRow({
     >
       <details>
         <summary className="flex min-h-14 cursor-pointer flex-wrap items-center gap-2 px-3 py-3">
-          <span className="w-full min-w-0 break-words font-semibold text-gray-900 sm:w-auto sm:flex-1">{player.name}</span>
+          <span className="w-full min-w-0 break-words font-semibold text-gray-900 sm:w-auto sm:flex-1">{playerLabel}</span>
           <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${isActive ? 'bg-emerald-100 text-emerald-800' : 'bg-gray-200 text-gray-700'}`}>
             {isActive ? t('pool.statusActive') : t('pool.statusInactive')}
           </span>
-          <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${isAssigned ? 'bg-amber-100 text-amber-800' : 'bg-green-100 text-green-800'}`}>
-            {isAssigned ? t('pool.assigned') : t('pool.available')}
-          </span>
+          {seasonName && <span className="text-xs font-medium text-gray-700">
+            {t(isAssigned ? 'pool.assignedThisSeason' : 'pool.unassignedThisSeason', { season: seasonName })}
+          </span>}
         </summary>
         <div className="flex flex-col gap-3 border-t border-green-100 px-3 py-3 sm:flex-row sm:flex-wrap sm:items-end">
           <label className="min-w-0 flex-1 text-xs font-medium text-gray-700">
@@ -307,7 +343,7 @@ function PoolPlayerRow({
         type="button"
         onClick={() => onSave(player.id, trimmed)}
         disabled={isSaving || !trimmed || !isDirty}
-        className="min-h-11 rounded-lg bg-green-600 px-3 py-2 text-sm font-medium text-white hover:bg-green-700 active:bg-green-800 disabled:opacity-50"
+        className="min-h-11 rounded-lg bg-green-700 px-3 py-2 text-sm font-medium text-white hover:bg-green-800 active:bg-green-900 disabled:opacity-50"
       >
         {isSaving ? t('pool.saving') : t('common.save')}
       </button>
@@ -347,6 +383,7 @@ function TeamEditForm({
   const confirm = useConfirm()
   const { t } = useTranslation()
   const queryClient = useQueryClient()
+  const labels = useMemo(() => playerIdentityLabels(pool), [pool])
   const teamPoolIds = useMemo(
     () => new Set(team.players.map((player) => player.pool_player_id)),
     [team.players],
@@ -450,7 +487,7 @@ function TeamEditForm({
           <option value="">{t('setup.pickPlayer1')}</option>
           {slot1Options.map((player) => (
             <option key={player.id} value={player.id}>
-              {player.name}
+              {labels.get(player.id)}
             </option>
           ))}
         </Select>
@@ -466,7 +503,7 @@ function TeamEditForm({
           <option value="">{t('setup.pickPlayer2')}</option>
           {slot2Options.map((player) => (
             <option key={player.id} value={player.id}>
-              {player.name}
+              {labels.get(player.id)}
             </option>
           ))}
         </Select>
@@ -482,7 +519,7 @@ function TeamEditForm({
             !poolPlayerIds[1] ||
             poolPlayerIds[0] === poolPlayerIds[1]
           }
-          className="min-h-11 w-full rounded-lg bg-green-600 px-4 py-3 text-sm font-medium text-white hover:bg-green-700 active:bg-green-800 disabled:opacity-50 sm:py-2"
+          className="min-h-11 w-full rounded-lg bg-green-700 px-4 py-3 text-sm font-medium text-white hover:bg-green-800 active:bg-green-900 disabled:opacity-50 sm:py-2"
         >
           {saveMutation.isPending ? t('setup.savingTeam') : t('setup.saveTeam')}
         </button>
@@ -512,12 +549,12 @@ export function SetupPage() {
   const queryClient = useQueryClient()
   const { league, leaguePath } = useLeague()
   const { user } = useAuth()
-  const { selectedSeason, activeSeason, isSelectedSeasonActive, setSelectedSeasonId, isLoading: seasonsLoading, isError: seasonsError, error: seasonsQueryError } =
+  const { selectedSeason, activeSeason, isSelectedSeasonActive, setSelectedSeasonId, registerSeasonChangeGuard, isLoading: seasonsLoading, isError: seasonsError, error: seasonsQueryError } =
     useSeason()
   const { data: teams, isError, error, refetch: refetchTeams } = useTeamsWithPlayers()
   const selectedMatchesQuery = useMatches()
   const selectedMatches = selectedMatchesQuery.data
-  const { data: pool = [], isError: poolError, error: poolQueryError, refetch: refetchPool } = usePlayerPool()
+  const { data: pool = [], isSuccess: membersReady, isError: poolError, error: poolQueryError, refetch: refetchPool } = usePlayerPool()
   const { data: assignedPoolIds = [] } = useAssignedPoolPlayerIds()
   const seasonRosterQuery = useQuery({
     queryKey: seasonRosterQueryKey(selectedSeason?.id),
@@ -561,6 +598,17 @@ export function SetupPage() {
   const duelRosterLocked = isDuel && (!selectedMatches || selectedMatches.length > 0)
   const rosterReadOnly = !isSelectedSeasonActive || duelRosterLocked
   const activeSection = resolveSetupSection(searchParams.get('section'))
+  const sectionHeading = useRef<HTMLHeadingElement>(null)
+  const previousSection = useRef(activeSection)
+  useEffect(() => {
+    if (previousSection.current === activeSection) return
+    previousSection.current = activeSection
+    if (window.location.hash) return
+    window.scrollTo(0, 0)
+    if (document.activeElement?.id !== 'setup-section') {
+      sectionHeading.current?.focus({ preventScroll: true })
+    }
+  }, [activeSection])
   const selectedPreview = usePicklePreview(isDuel ? selectedSeason?.id : undefined)
   const seasonBets = useQuery({
     queryKey: ['bets', 'setup-review', league.id, user?.id],
@@ -570,24 +618,49 @@ export function SetupPage() {
   })
   const unsettledBetCount = seasonBets.data?.filter(bet => bet.seasonId === selectedSeason?.id && (bet.state === 'accepted' || bet.state === 'review')).length
   const [showAddPlayer, setShowAddPlayer] = useState(false)
+  const [addedMemberId, setAddedMemberId] = useState<string | null>(null)
+  const memberParam = activeSection === 'members' ? searchParams.get('member') : null
   const [showNewSeason, setShowNewSeason] = useState(false)
   function navigateSection(section: SetupSection) {
     setFeedback(null)
     setSearchParams(previous => {
       const next = new URLSearchParams(previous)
       next.set('section', section)
+      next.delete('member')
       return next
     })
-    window.scrollTo({ top: 0, behavior: 'instant' })
   }
   const [newPoolName, setNewPoolName] = useState('')
   const [newPoolRating, setNewPoolRating] = useState('1500')
   const [existingPoolPlayerId, setExistingPoolPlayerId] = useState('')
   const [existingPoolRating, setExistingPoolRating] = useState('1500')
   const [addPlayerMode, setAddPlayerMode] = useState<'existing' | 'new'>('existing')
+  useEffect(() => {
+    if (!memberParam) return
+    setShowAddPlayer(true)
+    setAddPlayerMode('existing')
+    setExistingPoolPlayerId(memberParam)
+  }, [memberParam, league.id])
   const [poolStatusFilter, setPoolStatusFilter] = useState<PoolStatusFilter>('active')
   const [poolSearch, setPoolSearch] = useState('')
-  const [seasonRosterDraft, setSeasonRosterDraft] = useState<string[]>([])
+  const [rosterEdit, setRosterEdit] = useState<{ seasonId: string; ids: string[] } | null>(null)
+  const [pendingSeasonChange, setPendingSeasonChange] = useState<(() => void) | null>(null)
+  const [rosterSearch, setRosterSearch] = useState('')
+  const [selectedOnly, setSelectedOnly] = useState(false)
+  const seasonRosterDraft = rosterEdit && rosterEdit.seasonId === selectedSeason?.id
+    ? rosterEdit.ids
+    : seasonRosterQuery.data ?? EMPTY_ROSTER
+
+  function setSeasonRosterDraft(ids: string[] | ((current: string[]) => string[])) {
+    if (!selectedSeason) return
+    setFeedback(null)
+    setRosterEdit(current => {
+      const draft = current?.seasonId === selectedSeason.id ? current.ids : seasonRosterDraft
+      const updated = typeof ids === 'function' ? ids(draft) : ids
+      const changed = updated.length !== seasonRosterIds.size || updated.some(id => !seasonRosterIds.has(id))
+      return changed ? { seasonId: selectedSeason.id, ids: updated } : null
+    })
+  }
   const [newTeam, setNewTeam] = useState({
     name: '',
     color: '',
@@ -604,9 +677,27 @@ export function SetupPage() {
   const seasonRosterDirty = seasonRosterDraft.length !== seasonRosterIds.size
     || seasonRosterDraft.some((id) => !seasonRosterIds.has(id))
 
-  useEffect(() => {
-    setSeasonRosterDraft(seasonRosterQuery.data ?? [])
-  }, [seasonRosterQuery.data, selectedSeason?.id])
+  const blocker = useBlocker(({ currentLocation, nextLocation }) =>
+    seasonRosterDirty && (currentLocation.pathname !== nextLocation.pathname
+      || currentLocation.search !== nextLocation.search),
+  )
+  useBeforeUnload(event => {
+    if (!seasonRosterDirty) return
+    event.preventDefault()
+    event.returnValue = ''
+  })
+  useEffect(() => registerSeasonChangeGuard((seasonId, proceed) => {
+    if (seasonId === selectedSeason?.id) return
+    if (seasonRosterDirty) setPendingSeasonChange(() => proceed)
+    else proceed()
+  }), [registerSeasonChangeGuard, seasonRosterDirty, selectedSeason?.id])
+
+  const rosterSearchTerm = rosterSearch.trim().toLowerCase()
+  const visibleRoster = pool.filter(player =>
+    (!rosterReadOnly || seasonRosterIds.has(player.id))
+    && (!selectedOnly || draftRosterIds.has(player.id))
+    && player.name.toLowerCase().includes(rosterSearchTerm),
+  )
   const activeSeasonAssigned = useMemo(
     () => new Set(activeSeasonAssignedIds),
     [activeSeasonAssignedIds],
@@ -620,6 +711,10 @@ export function SetupPage() {
       ),
     [pool, assignedIds, seasonRosterIds],
   )
+  const poolLabels = useMemo(() => playerIdentityLabels(pool), [pool])
+  const sharedLabels = useMemo(() => playerIdentityLabels(sharedPlayerIdentities), [sharedPlayerIdentities])
+  const matchingMembers = findPlayersWithName(sharedPlayerIdentities, newPoolName)
+
   const activeCount = useMemo(
     () => pool.filter((player) => player.status === 'active').length,
     [pool],
@@ -629,16 +724,15 @@ export function SetupPage() {
     const query = poolSearch.trim().toLocaleLowerCase()
     return pool.filter((player) => {
       if (poolStatusFilter !== 'all' && player.status !== poolStatusFilter) return false
-      return !query || player.name.toLocaleLowerCase().includes(query)
+      return !query || poolLabels.get(player.id)?.toLocaleLowerCase().includes(query)
     })
-  }, [pool, poolSearch, poolStatusFilter])
+  }, [pool, poolLabels, poolSearch, poolStatusFilter])
   const availableSharedPlayers = useMemo(() => {
     const leaguePlayerIds = new Set(pool.map((player) => player.id))
     return sharedPlayerIdentities.filter((player) => !leaguePlayerIds.has(player.id))
   }, [pool, sharedPlayerIdentities])
-  const recordedCount = (activeSeasonMatches ?? []).filter(
-    (m) => m.status === 'completed' || m.status === 'forfeit',
-  ).length
+  const seasonResults = summarizeSeasonResults(selectedMatches ?? [])
+  const recordedCount = summarizeSeasonResults(activeSeasonMatches ?? []).completed
 
   function invalidateSeasonData() {
     return Promise.all(['seasons', 'teams', 'teams-with-players', 'matches', 'assigned-pool-players', 'season-roster']
@@ -650,6 +744,7 @@ export function SetupPage() {
       createPoolPlayer(league.id, name, rating),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['player-pool'] })
+      queryClient.invalidateQueries({ queryKey: ['shared-player-identities'] })
       setNewPoolName('')
       setNewPoolRating('1500')
       setShowAddPlayer(false)
@@ -665,12 +760,20 @@ export function SetupPage() {
   const addExistingPoolMutation = useMutation({
     mutationFn: ({ playerId, rating }: { playerId: string; rating: number }) =>
       addExistingPlayerToLeague(league.id, playerId, rating),
-    onSuccess: (_data, variables) => {
+    onSuccess: async (_data, variables) => {
       const playerName = sharedPlayerIdentities.find(
         (player) => player.id === variables.playerId,
       )?.name
-      queryClient.invalidateQueries({ queryKey: ['player-pool', league.id] })
-      queryClient.invalidateQueries({ queryKey: ['shared-player-identities'] })
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['player-pool', league.id] }),
+        queryClient.invalidateQueries({ queryKey: ['shared-player-identities'] }),
+      ])
+      setAddedMemberId(variables.playerId)
+      if (memberParam) setSearchParams(previous => {
+        const next = new URLSearchParams(previous)
+        next.delete('member')
+        return next
+      }, { replace: true })
       setExistingPoolPlayerId('')
       setExistingPoolRating('1500')
       setShowAddPlayer(false)
@@ -690,6 +793,7 @@ export function SetupPage() {
     mutationFn: ({ id, name }: { id: string; name: string }) => updatePoolPlayer(id, name),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['player-pool'] })
+      queryClient.invalidateQueries({ queryKey: ['shared-player-identities'] })
       setFeedback({ text: t('pool.updated'), tone: 'ok' })
     },
     onError: (err: Error) =>
@@ -733,6 +837,7 @@ export function SetupPage() {
     mutationFn: (id: string) => deletePoolPlayer(league.id, id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['player-pool'] })
+      queryClient.invalidateQueries({ queryKey: ['shared-player-identities'] })
       setFeedback({ text: t('pool.deleted'), tone: 'ok' })
     },
     onError: (err: Error) =>
@@ -804,14 +909,43 @@ export function SetupPage() {
   })
 
   const seasonRosterMutation = useMutation({
-    mutationFn: (playerIds: string[]) => saveSeasonRoster(selectedSeason!.id, playerIds),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: seasonRosterQueryKey(selectedSeason?.id) })
-      invalidateSeasonData()
-      queryClient.invalidateQueries({ queryKey: ['league-duel-draft'] })
+    mutationFn: ({ seasonId, ids }: { seasonId: string; ids: string[] }) => saveSeasonRoster(seasonId, ids),
+    onSuccess: async (_data, { seasonId, ids }) => {
+      const key = seasonRosterQueryKey(seasonId)
+      await queryClient.cancelQueries({ queryKey: key, exact: true })
+      queryClient.setQueryData(key, ids)
+      setRosterEdit(null)
       setFeedback({ text: t('setup.seasonRosterSaved'), tone: 'ok' })
+      await Promise.all([
+        invalidateSeasonData(),
+        queryClient.invalidateQueries({ queryKey: ['league-duel-draft'] }),
+      ])
     },
   })
+  const canSaveRoster = !!selectedSeason && !rosterReadOnly && seasonRosterQuery.isSuccess
+
+  function closeRosterDialog() {
+    setPendingSeasonChange(null)
+    blocker.reset?.()
+  }
+
+  function continueAfterRoster() {
+    setPendingSeasonChange(null)
+    if (blocker.state === 'blocked') blocker.proceed()
+    else pendingSeasonChange?.()
+  }
+
+  async function saveRosterAndContinue() {
+    if (seasonRosterDirty) {
+      if (!selectedSeason || !canSaveRoster) return
+      try {
+        await seasonRosterMutation.mutateAsync({ seasonId: selectedSeason.id, ids: seasonRosterDraft })
+      } catch {
+        return
+      }
+    }
+    continueAfterRoster()
+  }
 
   const createTeamMutation = useMutation({
     mutationFn: (payload: {
@@ -903,23 +1037,35 @@ export function SetupPage() {
     createSeasonMutation.mutate(name)
   }
 
-  function handleAddPoolPlayer(e: React.FormEvent) {
-    e.preventDefault()
+  function addPoolPlayer(allowMatchingName = false) {
     const name = newPoolName.trim()
-    if (!name) return
+    if (!name || addPoolMutation.isPending || sharedPlayersLoading || sharedPlayersError || (!allowMatchingName && matchingMembers.length)) return
     const rating = Number(newPoolRating)
-    if (!Number.isFinite(rating) || rating < 800 || rating > 2500) {
+    if (!validStartingRating(newPoolRating)) {
       setFeedback({ text: t('pool.ratingInvalid'), tone: 'error' })
       return
     }
     addPoolMutation.mutate({ name, rating })
   }
 
+  function chooseMatchingMember(id: string) {
+    const member = pool.find(player => player.id === id)
+    if (member) {
+      setPoolSearch(member.name)
+      setPoolStatusFilter('all')
+      setShowAddPlayer(false)
+    } else {
+      setExistingPoolPlayerId(id)
+      setAddPlayerMode('existing')
+    }
+    setNewPoolName('')
+  }
+
   function handleAddExistingPoolPlayer(e: React.FormEvent) {
     e.preventDefault()
-    if (!existingPoolPlayerId) return
+    if (!membersReady || addExistingPoolMutation.isPending || !availableSharedPlayers.some(player => player.id === existingPoolPlayerId)) return
     const rating = Number(existingPoolRating)
-    if (!Number.isFinite(rating) || rating < 800 || rating > 2500) {
+    if (!validStartingRating(existingPoolRating)) {
       setFeedback({ text: t('pool.ratingInvalid'), tone: 'error' })
       return
     }
@@ -980,19 +1126,39 @@ export function SetupPage() {
     (player) => player.id !== newTeam.poolPlayerId1,
   )
 
+  const addedMember = activeSection === 'members' ? pool.find(player => player.id === addedMemberId) : undefined
+  const canStageAddedMember = canSaveRoster && addedMember?.status === 'active' && !seasonRosterIds.has(addedMember.id)
+
+  function stageAddedMember() {
+    if (!addedMember || !canStageAddedMember) return
+    navigateSection('roster')
+    setRosterSearch(addedMember.name)
+    setSelectedOnly(false)
+    setSeasonRosterDraft([...seasonRosterDraft, addedMember.id])
+    setAddedMemberId(null)
+  }
+
   const sectionError = ['overview', 'roster', 'teams', 'prizes', 'finish'].includes(activeSection) && seasonsError ? seasonsQueryError
     : ['overview', 'teams'].includes(activeSection) && isError ? error
     : ['overview', 'roster', 'teams', 'members'].includes(activeSection) && poolError ? poolQueryError : null
 
   if (league.status === 'archived') {
-    const archivedSection = activeSection === 'prizes' && isDuel ? 'prizes' : 'settings'
+    const archivedSection = activeSection === 'prizes' ? 'prizes' : 'settings'
     return (
       <SetupWorkspace section={archivedSection} onSectionChange={navigateSection} season={selectedSeason} leagueName={league.name} archivedLeague>
-        <PageHeader title={t(`workspace.titles.${archivedSection}`)} subtitle={t(`workspace.descriptions.${archivedSection}`)} />
+        <PageHeader headingRef={sectionHeading} title={t(`workspace.titles.${archivedSection}`)} subtitle={t(`workspace.descriptions.${archivedSection}`)} />
         <p className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
           {t('leagueSettings.archivedReadOnly')}
         </p>
-        <div className="mt-5">{archivedSection === 'settings' ? <><LeagueBrandingForm /><PicklePrizeSettings scope="league" /></> : <PicklePrizeSettings scope="season" />}</div>
+        <div className="mt-5">
+          {archivedSection === 'settings' ? <><LeagueBrandingForm /><PicklePrizeSettings scope="league" /></>
+            : seasonsLoading ? <p role="status">{t('common.loading')}</p>
+            : isDuel ? <PicklePrizeSettings scope="season" />
+            : <section className="rounded-xl border border-green-200 bg-white p-5">
+              <p className="text-sm text-gray-700">{t('workspace.prizesTeamDuelOnly')}</p>
+              <button type="button" onClick={() => navigateSection('settings')} className="mt-2 min-h-11 font-semibold text-green-800 underline">{t('workspace.sections.settings')}</button>
+            </section>}
+        </div>
       </SetupWorkspace>
     )
   }
@@ -1001,8 +1167,23 @@ export function SetupPage() {
     <div>
       <SetupBanner />
       <SetupWorkspace section={activeSection} onSectionChange={navigateSection} season={selectedSeason} leagueName={league.name}>
+      <RosterLeaveDialog
+        open={blocker.state === 'blocked' || pendingSeasonChange !== null}
+        canSave={!seasonRosterDirty || canSaveRoster}
+        dirty={seasonRosterDirty}
+        saving={seasonRosterMutation.isPending}
+        error={seasonRosterMutation.error ? (seasonRosterMutation.error as Error).message : null}
+        onStay={closeRosterDialog}
+        onDiscard={() => {
+          setRosterEdit(null)
+          seasonRosterMutation.reset()
+          continueAfterRoster()
+        }}
+        onSave={() => void saveRosterAndContinue()}
+      />
       <ArchivedSeasonBanner />
       <PageHeader
+        headingRef={sectionHeading}
         title={t(`workspace.titles.${activeSection}`)}
         subtitle={t(`workspace.descriptions.${activeSection}`)}
       />
@@ -1034,8 +1215,7 @@ export function SetupPage() {
           season={selectedSeason}
           rosterCount={seasonRosterIds.size}
           teams={teams ?? []}
-          fixtureCount={selectedMatches?.length ?? 0}
-          completedCount={selectedMatches?.filter(match => match.status !== 'scheduled').length ?? 0}
+          results={seasonResults}
           preview={selectedPreview.data}
           isLoading={seasonRosterQuery.isPending || selectedMatchesQuery.isPending || !teams || (isDuel && selectedPreview.isPending)}
           onSectionChange={navigateSection}
@@ -1046,7 +1226,12 @@ export function SetupPage() {
       ) : null}
 
       {activeSection === 'accounts' ? <PlayerAccountLinks key={league.id} /> : null}
-      {activeSection === 'prizes' ? <PicklePrizeSettings scope="season" /> : null}
+      {activeSection === 'prizes' && !seasonsLoading && selectedSeason && (isDuel
+        ? <PicklePrizeSettings scope="season" />
+        : <section className="rounded-xl border border-green-200 bg-white p-5">
+          <p className="text-sm text-gray-700">{t('workspace.prizesTeamDuelOnly')}</p>
+          <button type="button" onClick={() => navigateSection('overview')} className="mt-2 min-h-11 font-semibold text-green-800 underline">{t('workspace.backToOverview')}</button>
+        </section>)}
 
       {activeSection === 'settings' ? (
         <div>
@@ -1067,6 +1252,9 @@ export function SetupPage() {
         <button type="button" aria-expanded={showAddPlayer} aria-controls="add-league-player" onClick={() => setShowAddPlayer(value => !value)} className="min-h-11 rounded-lg bg-green-700 px-4 py-2 text-sm font-semibold text-white hover:bg-green-800">{t(showAddPlayer ? 'common.close' : 'workspace.addPlayer')}</button>
         </div>
         <p className="mt-1 text-sm text-gray-600">{t('pool.description')}</p>
+        {canStageAddedMember && <button type="button" onClick={stageAddedMember} className="mt-2 min-h-11 text-sm font-semibold text-green-800 underline">
+          {t('pool.addToRoster', { name: addedMember?.name, season: selectedSeason?.name })}
+        </button>}
 
         {showAddPlayer ? <div id="add-league-player" className="mt-4 rounded-xl border border-blue-200 bg-blue-50 p-4">
           <h3 className="text-sm font-bold text-blue-950">{t('pool.addToLeagueTitle')}</h3>
@@ -1082,7 +1270,9 @@ export function SetupPage() {
           <div className="mt-4">
           <h3 className="text-sm font-bold text-blue-950">{t('pool.addExistingTitle')}</h3>
           <p className="mt-1 text-sm text-blue-800">{t('pool.addExistingDescription')}</p>
-          {sharedPlayersLoading ? (
+          {memberParam && membersReady && !sharedPlayersLoading && !sharedPlayersError && !availableSharedPlayers.some(player => player.id === memberParam)
+            && <p role="status" className="mt-2 text-sm text-amber-900">{t('pool.memberUnavailable')}</p>}
+          {sharedPlayersLoading || !membersReady ? (
             <p className="mt-3 text-sm text-blue-800">{t('common.loading')}</p>
           ) : sharedPlayersError ? (
             <p className="mt-3 text-sm text-red-800">{t('pool.sharedPlayersLoadFailed')}</p>
@@ -1106,9 +1296,9 @@ export function SetupPage() {
                   <option value="">{t('pool.existingPlayerPlaceholder')}</option>
                   {availableSharedPlayers.map((player) => (
                     <option key={player.id} value={player.id}>
-                      {player.name}
-                      {player.leagueNames.length > 0
-                        ? ` — ${player.leagueNames.join(', ')}`
+                      {sharedLabels.get(player.id)}
+                      {sharedLabels.get(player.id) === player.name && player.leagueNames.length > 0
+                        ? ` · ${player.leagueNames.join(', ')}`
                         : ''}
                     </option>
                   ))}
@@ -1122,14 +1312,18 @@ export function SetupPage() {
                   max={2500}
                   step={1}
                   value={existingPoolRating}
+                  inputMode="numeric"
+                  aria-invalid={!validStartingRating(existingPoolRating) || undefined}
+                  aria-describedby={!validStartingRating(existingPoolRating) ? 'existing-rating-error' : undefined}
                   onChange={(event) => setExistingPoolRating(event.target.value)}
-                  className="min-h-11 w-full rounded-lg border border-blue-200 bg-white px-3 py-2 text-base sm:text-sm"
+                  className="min-h-11 w-full rounded-lg border border-blue-200 bg-white px-3 py-2 text-base aria-invalid:border-red-700 sm:text-sm"
                   required
                 />
+                {!validStartingRating(existingPoolRating) && <span id="existing-rating-error" className="text-xs text-red-800">{t('pool.ratingInvalid')}</span>}
               </label>
               <button
                 type="submit"
-                disabled={addExistingPoolMutation.isPending || !existingPoolPlayerId}
+                disabled={addExistingPoolMutation.isPending || !validStartingRating(existingPoolRating) || !availableSharedPlayers.some(player => player.id === existingPoolPlayerId)}
                 className="min-h-11 rounded-lg bg-blue-700 px-4 py-3 text-sm font-medium text-white hover:bg-blue-800 active:bg-blue-900 disabled:opacity-50 sm:py-2"
               >
                 {addExistingPoolMutation.isPending
@@ -1142,13 +1336,14 @@ export function SetupPage() {
           ) : (
           <div className="mt-4">
         <h3 className="text-sm font-bold text-green-950">{t('pool.addNewTitle')}</h3>
-        <form onSubmit={handleAddPoolPlayer} className="mt-2 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
+        <form onSubmit={event => { event.preventDefault(); addPoolPlayer() }} className="mt-2 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
           <input
             value={newPoolName}
             aria-label={t('pool.addPlaceholder')}
             onChange={(e) => setNewPoolName(e.target.value)}
             placeholder={t('pool.addPlaceholder')}
-            className="min-h-11 flex-1 rounded-lg border border-green-200 px-3 py-2 text-base sm:text-sm"
+            className="min-h-11 min-w-0 flex-1 rounded-lg border border-green-200 px-3 py-2 text-base sm:text-sm"
+            maxLength={120}
             required
           />
           <label className="flex w-full flex-col gap-1 sm:w-36">
@@ -1159,19 +1354,28 @@ export function SetupPage() {
               max={2500}
               step={1}
               value={newPoolRating}
+              inputMode="numeric"
+              aria-invalid={!validStartingRating(newPoolRating) || undefined}
+              aria-describedby={!validStartingRating(newPoolRating) ? 'new-rating-error' : undefined}
               onChange={(e) => setNewPoolRating(e.target.value)}
-              className="min-h-11 w-full rounded-lg border border-green-200 px-3 py-2 text-base sm:text-sm"
+              className="min-h-11 w-full rounded-lg border border-green-200 px-3 py-2 text-base aria-invalid:border-red-700 sm:text-sm"
               required
             />
+            {!validStartingRating(newPoolRating) && <span id="new-rating-error" className="text-xs text-red-800">{t('pool.ratingInvalid')}</span>}
           </label>
           <button
-            type="submit"
-            disabled={addPoolMutation.isPending}
-            className="min-h-11 rounded-lg bg-green-600 px-4 py-3 text-sm font-medium text-white hover:bg-green-700 active:bg-green-800 disabled:opacity-50 sm:py-2"
+            type={matchingMembers.length ? 'button' : 'submit'}
+            onClick={matchingMembers.length ? () => addPoolPlayer(true) : undefined}
+            disabled={sharedPlayersLoading || sharedPlayersError || addPoolMutation.isPending || !validStartingRating(newPoolRating)}
+            className="min-h-11 rounded-lg bg-green-700 px-4 py-3 text-sm font-medium text-white hover:bg-green-800 active:bg-green-900 disabled:opacity-50 sm:py-2"
           >
-            {addPoolMutation.isPending ? t('pool.adding') : t('pool.addButton')}
+            {addPoolMutation.isPending ? t('pool.adding') : t(matchingMembers.length ? 'players.createDifferent' : 'pool.addButton')}
           </button>
         </form>
+        <MatchingPlayers matches={matchingMembers} labels={sharedLabels}
+          actionLabel={id => t(pool.some(player => player.id === id) ? 'players.viewExisting' : 'pool.useExisting')}
+          onUse={chooseMatchingMember} />
+        {sharedPlayersError && <p className="mt-2 text-sm text-red-800">{t('pool.sharedPlayersLoadFailed')}</p>}
           </div>
           )}
         </div> : null}
@@ -1197,7 +1401,7 @@ export function SetupPage() {
                     onClick={() => setPoolStatusFilter(status)}
                     className={`min-h-11 rounded-lg px-2 py-2 text-sm font-semibold transition-colors ${
                       poolStatusFilter === status
-                        ? 'bg-green-600 text-white shadow-sm'
+                        ? 'bg-green-700 text-white shadow-sm'
                         : 'bg-white text-green-800 hover:bg-green-100'
                     }`}
                   >
@@ -1232,6 +1436,8 @@ export function SetupPage() {
                 key={player.id}
                 player={player}
                 isAssigned={assignedIds.has(player.id)}
+                seasonName={selectedSeason?.name}
+                playerLabel={poolLabels.get(player.id) ?? player.name}
                 isOnActiveSeasonTeam={activeSeasonAssigned.has(player.id)}
                 isSaving={
                   updatePoolMutation.isPending &&
@@ -1267,20 +1473,30 @@ export function SetupPage() {
           {seasonRosterQuery.isSuccess ? (
             <>
               <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
-                <p className="text-sm font-semibold text-green-900">
+                {rosterReadOnly && <p className="text-sm font-semibold text-green-900">
                   {t('setup.seasonRosterCount', { count: seasonRosterDraft.length })}
-                </p>
+                </p>}
                 {!rosterReadOnly ? <div className="flex flex-wrap gap-2">
-                  <button type="button" disabled={!isSelectedSeasonActive || duelRosterLocked} onClick={() => setSeasonRosterDraft(pool.filter((player) => player.status === 'active').map((player) => player.id))} className="min-h-11 rounded-lg border border-green-200 px-3 py-2 text-sm font-semibold text-green-800 hover:bg-green-50 disabled:opacity-50">
+                  <button type="button" disabled={seasonRosterMutation.isPending} onClick={() => setSeasonRosterDraft(pool.filter((player) => player.status === 'active').map((player) => player.id))} className="min-h-11 rounded-lg border border-green-200 px-3 py-2 text-sm font-semibold text-green-800 hover:bg-green-50 disabled:opacity-50">
                     {t('setup.seasonRosterSelectAll')}
                   </button>
-                  <button type="button" disabled={!isSelectedSeasonActive || duelRosterLocked} onClick={() => setSeasonRosterDraft([...assignedIds])} className="min-h-11 rounded-lg border border-green-200 px-3 py-2 text-sm font-semibold text-green-800 hover:bg-green-50 disabled:opacity-50">
+                  <button type="button" disabled={seasonRosterMutation.isPending} onClick={() => setSeasonRosterDraft([...assignedIds])} className="min-h-11 rounded-lg border border-green-200 px-3 py-2 text-sm font-semibold text-green-800 hover:bg-green-50 disabled:opacity-50">
                     {t('setup.seasonRosterClearUnassigned')}
                   </button>
                 </div> : null}
               </div>
+              <div className="mt-4 flex flex-wrap items-end gap-3">
+                <label className="min-w-0 flex-1 text-sm font-semibold text-green-950">
+                  {t('pool.searchLabel')}
+                  <input type="search" value={rosterSearch} onChange={event => setRosterSearch(event.target.value)} className="mt-1 block min-h-11 w-full rounded-lg border border-green-200 px-3" />
+                </label>
+                {!rosterReadOnly && <label className="flex min-h-11 items-center gap-2 text-sm font-semibold text-green-950">
+                  <input type="checkbox" checked={selectedOnly} onChange={event => setSelectedOnly(event.target.checked)} />
+                  {t('setup.rosterSelectedOnly')}
+                </label>}
+              </div>
               <div className="mt-4 grid gap-2 sm:grid-cols-2">
-                {(rosterReadOnly ? pool.filter(player => seasonRosterIds.has(player.id)) : pool).map((player) => {
+                {visibleRoster.map((player) => {
                   const isAssigned = assignedIds.has(player.id)
                   const isInactive = player.status !== 'active'
                   return (
@@ -1289,14 +1505,15 @@ export function SetupPage() {
                         type="checkbox"
                         checked={draftRosterIds.has(player.id)}
                         disabled={!isSelectedSeasonActive || duelRosterLocked || (!isDuel && isAssigned) || (isInactive && !draftRosterIds.has(player.id)) || seasonRosterMutation.isPending}
-                        onChange={(event) => setSeasonRosterDraft((current) =>
-                          event.target.checked
+                        onChange={event => {
+                          const checked = event.currentTarget.checked
+                          setSeasonRosterDraft(current => checked
                             ? [...current, player.id]
-                            : current.filter((id) => id !== player.id),
-                        )}
+                            : current.filter(id => id !== player.id))
+                        }}
                         className="size-5 shrink-0 accent-green-700"
                       />
-                      <span className="min-w-0 flex-1 break-words font-semibold">{player.name}</span>
+                      <span className="min-w-0 flex-1 [overflow-wrap:anywhere] font-semibold">{poolLabels.get(player.id)}</span>
                       {isAssigned ? <span className="text-xs text-green-800">{t('setup.seasonRosterOnTeam')}</span> : null}
                       {isInactive ? <span className="text-xs">{t('pool.statusInactive')}</span> : null}
                     </label>
@@ -1304,22 +1521,33 @@ export function SetupPage() {
                 })}
               </div>
               {pool.length === 0 ? <p className="mt-4 text-sm text-gray-600">{t('setup.seasonRosterEmpty')}</p> : null}
-              {!rosterReadOnly ? <div className="mt-4 flex flex-wrap items-center gap-3">
-                <button
-                  type="button"
-                  disabled={!isSelectedSeasonActive || duelRosterLocked || !seasonRosterDirty || seasonRosterMutation.isPending}
-                  onClick={() => seasonRosterMutation.mutate(seasonRosterDraft)}
-                  className="min-h-11 rounded-lg bg-green-700 px-4 py-2 text-sm font-semibold text-white hover:bg-green-800 disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  {seasonRosterMutation.isPending ? t('common.loading') : t('setup.seasonRosterSave')}
-                </button>
-                <p className="text-sm text-gray-600">{t('setup.seasonRosterNext')}</p>
-              </div> : <button type="button" onClick={() => navigateSection('teams')} className="mt-4 min-h-11 font-semibold text-green-800 underline">{t('workspace.sections.teams')} ›</button>}
-              {seasonRosterMutation.error ? <div className="mt-3"><ErrorState message={(seasonRosterMutation.error as Error).message} /></div> : null}
+              {pool.length > 0 && visibleRoster.length === 0 && <p className="mt-4 text-sm text-gray-600">{t('setup.rosterNoMatches')}</p>}
+              {rosterReadOnly && <button type="button" onClick={() => navigateSection('teams')} className="mt-4 min-h-11 font-semibold text-green-800 underline">
+                {t('workspace.sections.teams')} ›
+              </button>}
             </>
           ) : null}
         </section>
       ) : null}
+
+      {activeSection === 'roster' && selectedSeason && canSaveRoster && (
+        <div data-roster-actions className="sticky bottom-[var(--league-nav-height,0px)] z-10 -mt-4 rounded-xl border border-green-200 bg-white px-4 py-3 shadow-md">
+          {seasonRosterMutation.error && <p role="alert" className="mb-2 text-sm text-red-800">
+            {t('setup.rosterSaveError')}
+          </p>}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p role="status" className="text-sm font-semibold text-green-950">
+              {t('setup.seasonRosterCount', { count: seasonRosterDraft.length })}
+              {seasonRosterDirty && <span className="block text-xs text-amber-800">{t('setup.rosterUnsaved')}</span>}
+            </p>
+            <button type="button" disabled={!seasonRosterDirty || seasonRosterMutation.isPending}
+              onClick={() => seasonRosterMutation.mutate({ seasonId: selectedSeason.id, ids: seasonRosterDraft })}
+              className="min-h-11 rounded-lg bg-green-700 px-4 py-2 text-sm font-semibold text-white hover:bg-green-800 disabled:cursor-not-allowed disabled:opacity-50">
+              {seasonRosterMutation.isPending ? t('common.loading') : t('setup.seasonRosterSave')}
+            </button>
+          </div>
+        </div>
+      )}
 
       {activeSection === 'roster' && activeSeason && !isSelectedSeasonActive ? (
         <section className="mb-8 rounded-xl border border-amber-200 bg-amber-50 p-5 text-sm text-amber-900">
@@ -1340,7 +1568,10 @@ export function SetupPage() {
       {activeSection === 'finish' && activeSeason && isSelectedSeasonActive ? <section className="mb-6 rounded-xl border border-green-200 bg-white p-5">
         <h2 className="font-bold text-green-950">{t('workspace.finishChecklist')}</h2>
         <ul className="mt-2 divide-y divide-green-100">
-          <li className="flex flex-wrap items-center justify-between gap-3 py-4"><div><h3 className="font-semibold text-green-950">{t('workspace.matchResults')}</h3><p className="mt-1 text-sm text-gray-600">{selectedMatchesQuery.isLoading ? t('common.loading') : selectedMatchesQuery.error ? t('workspace.resultsUnavailable') : t('workspace.resultsProgress', { completed: recordedCount, total: activeSeasonMatches?.length ?? 0 })}</p></div><Link to={leaguePath('/matches')} className="min-h-11 content-center rounded-lg px-2 text-sm font-semibold text-green-800 hover:bg-green-50">{t('nav.matches')} ›</Link></li>
+          <li className="flex flex-wrap items-center justify-between gap-3 py-4"><div><h3 className="font-semibold text-green-950">{t('workspace.matchResults')}</h3><p className="mt-1 text-sm text-gray-600">{selectedMatchesQuery.isLoading ? t('common.loading') : selectedMatchesQuery.error ? t('workspace.resultsUnavailable') : <SeasonResultsProgress results={seasonResults} />}</p></div>{selectedMatches?.length === 0 ? (
+            isDuel ? <button type="button" onClick={() => navigateSection('teams')} className="min-h-11 px-2 text-sm font-semibold text-green-800">{t('workspace.sections.teams')} ›</button>
+              : <Link to={leaguePath('/matches#create-fixtures')} className="min-h-11 content-center px-2 text-sm font-semibold text-green-800">{t('workspace.generateInMatches')} ›</Link>
+          ) : <Link to={leaguePath('/matches')} className="min-h-11 content-center px-2 text-sm font-semibold text-green-800">{t('nav.matches')} ›</Link>}</li>
           <li className="flex flex-wrap items-center justify-between gap-3 py-4"><div><h3 className="font-semibold text-green-950">{t('workspace.betSettlements')}</h3><p className="mt-1 text-sm text-gray-600">{seasonBets.isLoading ? t('common.loading') : seasonBets.error ? t('workspace.betsUnavailable') : unsettledBetCount === 0 ? t('workspace.betsReady') : t('workspace.betsPending', { count: unsettledBetCount })}</p></div><Link to={leaguePath('/bets?tab=history')} className="min-h-11 content-center rounded-lg px-2 text-sm font-semibold text-green-800 hover:bg-green-50">{t('workspace.reviewBets')} ›</Link></li>
           {isDuel ? <li className="flex flex-wrap items-center justify-between gap-3 py-4"><div><h3 className="font-semibold text-green-950">{t('workspace.prizeDistribution')}</h3><p className="mt-1 text-sm text-gray-600">{t(archivePreview.data?.configured && archivePreview.data.complete && archivePreview.data.valid ? 'workspace.prizesReady' : 'workspace.prizesReview')}</p></div><button type="button" onClick={() => navigateSection('prizes')} className="min-h-11 rounded-lg px-2 text-sm font-semibold text-green-800 hover:bg-green-50">{t('workspace.sections.prizes')} ›</button></li> : null}
         </ul>
@@ -1375,7 +1606,8 @@ export function SetupPage() {
       )}
 
       {activeSection === 'finish' && selectedSeason && isSelectedSeasonActive && (
-        <section className="mb-8 rounded-xl border border-red-200 bg-white p-5 shadow-sm">
+        <details className="mb-8 rounded-xl border border-red-200 bg-white p-5 shadow-sm">
+          <summary className="min-h-11 cursor-pointer content-center font-semibold text-red-900">{t('setup.dangerZone')}</summary>
           <p className="text-sm text-red-900">{t('entireSeasonDeletion.help')}</p>
           <button
             type="button"
@@ -1388,7 +1620,7 @@ export function SetupPage() {
           >
             {deleteSeasonMutation.isPending ? t('common.loading') : t('entireSeasonDeletion.button')}
           </button>
-        </section>
+        </details>
       )}
 
       {activeSection === 'overview' && !seasonsLoading && !activeSeason && (showNewSeason || !selectedSeason) && (
@@ -1404,13 +1636,13 @@ export function SetupPage() {
               aria-label={t('setup.newSeasonPlaceholder')}
               onChange={(e) => setNewSeasonName(e.target.value)}
               placeholder={t('setup.newSeasonPlaceholder')}
-              className="min-h-11 flex-1 rounded-lg border border-green-200 px-3 py-2 text-base sm:text-sm"
+              className="min-h-11 min-w-0 flex-1 rounded-lg border border-green-200 px-3 py-2 text-base sm:text-sm"
               required
             />
             <button
               type="submit"
               disabled={createSeasonMutation.isPending}
-              className="min-h-11 rounded-lg bg-green-600 px-4 py-3 text-sm font-medium text-white hover:bg-green-700 active:bg-green-800 disabled:opacity-50 sm:py-2"
+              className="min-h-11 rounded-lg bg-green-700 px-4 py-3 text-sm font-medium text-white hover:bg-green-800 active:bg-green-900 disabled:opacity-50 sm:py-2"
             >
               {createSeasonMutation.isPending
                 ? t('setup.creatingSeason')
@@ -1421,6 +1653,24 @@ export function SetupPage() {
       )}
 
       {activeSection === 'teams' && isDuel && selectedSeason ? <LeagueTeamDuelSetup key={selectedSeason.id} season={selectedSeason} rosterIds={seasonRosterQuery.data ?? []} teams={teams ?? []} fixtures={selectedMatches} hasFixtures={!selectedMatches || selectedMatches.length > 0 || !isSelectedSeasonActive} editable={isSelectedSeasonActive} /> : null}
+
+      {activeSection === 'teams' && !isDuel && selectedSeason && isSelectedSeasonActive && selectedMatchesQuery.isSuccess && (
+        <section className="mb-5 rounded-xl border border-green-200 bg-white p-4">
+          <h2 className="font-semibold text-green-950">{t('matches.createTitle')}</h2>
+          {selectedMatches?.length ? (
+            <Link to={leaguePath('/matches')} className="inline-flex min-h-11 items-center text-sm font-semibold text-green-800 underline">{t('workspace.viewFixtures')}</Link>
+          ) : !teams ? (
+            <p className="text-sm text-gray-600">{t('common.loading')}</p>
+          ) : teams.length < 2 ? (
+            <p className="mt-1 text-sm text-gray-700">{t('matches.createNeedTeams')}</p>
+          ) : (
+            <>
+              <p className="mt-1 text-sm text-gray-700">{t('matches.createDescription')}</p>
+              <Link to={leaguePath('/matches#create-fixtures')} className="mt-3 inline-flex min-h-11 items-center rounded-lg bg-green-700 px-3 text-sm font-bold text-white">{t('workspace.generateInMatches')}</Link>
+            </>
+          )}
+        </section>
+      )}
 
       {activeSection === 'teams' && !isDuel ? (
         <section className="mb-6">
@@ -1465,6 +1715,7 @@ export function SetupPage() {
             <button type="button" onClick={() => navigateSection('roster')} className="text-sm font-bold text-blue-800 underline underline-offset-2">
               {t('setup.seasonRosterManage')}
             </button>
+            {activeUnassigned.length % 2 !== 0 && <p className="mt-2 text-sm text-amber-800">{t('setup.rosterOddPlayers')}</p>}
           </div>
           {seasonRosterQuery.error ? <div className="mt-3"><ErrorState message={(seasonRosterQuery.error as Error).message} /></div> : null}
           {activeUnassigned.length < 2 && (
@@ -1509,7 +1760,7 @@ export function SetupPage() {
               <option value="">{t('setup.pickPlayer1')}</option>
               {createSlot1Options.map((player) => (
                 <option key={player.id} value={player.id}>
-                  {player.name}
+                  {poolLabels.get(player.id)}
                 </option>
               ))}
             </Select>
@@ -1525,7 +1776,7 @@ export function SetupPage() {
               <option value="">{t('setup.pickPlayer2')}</option>
               {createSlot2Options.map((player) => (
                 <option key={player.id} value={player.id}>
-                  {player.name}
+                  {poolLabels.get(player.id)}
                 </option>
               ))}
             </Select>
@@ -1538,7 +1789,7 @@ export function SetupPage() {
                 !newTeam.poolPlayerId2 ||
                 newTeam.poolPlayerId1 === newTeam.poolPlayerId2
               }
-              className="min-h-11 w-full rounded-lg bg-green-600 px-4 py-3 text-sm font-medium text-white hover:bg-green-700 active:bg-green-800 disabled:opacity-50 sm:py-2"
+              className="min-h-11 w-full rounded-lg bg-green-700 px-4 py-3 text-sm font-medium text-white hover:bg-green-800 active:bg-green-900 disabled:opacity-50 sm:py-2"
             >
               {createTeamMutation.isPending
                 ? t('setup.creatingTeam')

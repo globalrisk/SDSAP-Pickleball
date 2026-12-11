@@ -1,3 +1,4 @@
+import { validateLeagueLogo } from './leagueLogo'
 import { buildRoundRobinMatches } from './schedule'
 import { supabase } from './supabase'
 import type { DuelGamesPerFixture, League } from '../types'
@@ -7,6 +8,7 @@ export interface SharedPlayerIdentity {
   name: string
   status: 'active' | 'inactive'
   leagueNames: string[]
+  leagueIds: string[]
 }
 
 export interface LeagueSetupPlayer {
@@ -58,13 +60,14 @@ export async function fetchDefaultLeague(): Promise<League | null> {
 export async function fetchSharedPlayerIdentities(): Promise<SharedPlayerIdentity[]> {
   const { data, error } = await supabase
     .from('player_pool')
-    .select('id, name, status, league_players(leagues(name))')
+    .select('id, name, status, league_players(league_id, leagues(name))')
     .order('name')
   if (error) throw error
   return (data ?? []).map((player) => ({
     id: player.id,
     name: player.name,
     status: player.status as 'active' | 'inactive',
+    leagueIds: [...new Set((player.league_players ?? []).map(membership => membership.league_id))],
     leagueNames: [
       ...new Set(
         (player.league_players ?? [])
@@ -123,12 +126,9 @@ export function buildLeagueSetupMatches(seasonId: string, teamIds: string[]) {
 }
 
 export async function uploadLeagueLogo(leagueId: string, file: File): Promise<string> {
-  if (!file.type.startsWith('image/')) {
-    throw new Error('League logo must be an image file.')
-  }
-  if (file.size > 2 * 1024 * 1024) {
-    throw new Error('League logo must be 2 MB or smaller.')
-  }
+  const validationError = validateLeagueLogo(file)
+  if (validationError === 'type') throw new Error('League logo must be PNG, JPG, WebP, or SVG.')
+  if (validationError === 'size') throw new Error('League logo must be 2 MB or smaller.')
 
   const objectPath = `${leagueId}/logo`
   const { error: uploadError } = await supabase.storage

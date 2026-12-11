@@ -19,6 +19,13 @@ import { decodeFastDuelSplit } from '../lib/fastDuel'
 import type { DuelSearchProgress, FastDuelResult } from '../lib/fastDuelApi'
 
 const button = 'min-h-11 rounded-lg border border-green-300 px-4 py-2 font-semibold text-green-900 disabled:opacity-50'
+const recommendedSettings: DuelGenerationSettings = {
+  maxPartnerMeetings: 2,
+  maxOpponentMeetings: 3,
+  maxRatingDifference: null,
+  maxMatchProbability: .65,
+}
+
 export function FlexibleDuelSetup({ season, rosterIds, teams, fixtures, hasFixtures, editable }: {
   season: Season; rosterIds: string[]; teams: TeamWithPlayers[]; fixtures: MatchWithTeams[] | undefined; hasFixtures: boolean; editable: boolean
 }) {
@@ -29,7 +36,7 @@ export function FlexibleDuelSetup({ season, rosterIds, teams, fixtures, hasFixtu
   const abort = useRef<AbortController | null>(null)
   const orderedTeams = saved ? saved.squads.map(s => teams.find(team => team.players.some(p => p.pool_player_id === s[0]))) : teams
   const gamesPerFixture = (hasFixtures ? saved?.settings.gamesPerFixture : league.duel_games_per_fixture) ?? 1
-  const [draftSettings, setSettings] = useState<DuelGenerationSettings>({ maxPartnerMeetings: 2, maxOpponentMeetings: 3, ...saved?.settings, maxMatchProbability: saved?.settings.maxMatchProbability ?? .65, maxRatingDifference: saved?.settings.maxRatingDifference ?? null })
+  const [draftSettings, setSettings] = useState<DuelGenerationSettings>({ ...recommendedSettings, ...saved?.settings, maxMatchProbability: saved?.settings.maxMatchProbability ?? recommendedSettings.maxMatchProbability, maxRatingDifference: saved?.settings.maxRatingDifference ?? null })
   const settings: DuelGenerationSettings = { ...draftSettings, gamesPerFixture: gamesPerFixture === 2 ? 2 : undefined }
   const [names, setNames] = useState<[string, string]>([orderedTeams[0]?.name ?? t('leagueDuel.squadA'), orderedTeams[1]?.name ?? t('leagueDuel.squadB')])
   const named = useRef(teams.length > 0)
@@ -130,6 +137,18 @@ export function FlexibleDuelSetup({ season, rosterIds, teams, fixtures, hasFixtu
     feedbackRef.current?.focus({ preventScroll: true })
     feedbackRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'center' })
   }, [noScheduleNotice, feedbackError])
+  const recommended = settings.maxPartnerMeetings === recommendedSettings.maxPartnerMeetings
+    && settings.maxOpponentMeetings === recommendedSettings.maxOpponentMeetings
+    && settings.maxRatingDifference === recommendedSettings.maxRatingDifference
+    && settings.maxMatchProbability === recommendedSettings.maxMatchProbability
+  const limitSummary = {
+    partner: settings.maxPartnerMeetings ?? t('flexibleDuel.noLimit'),
+    opponent: settings.maxOpponentMeetings ?? t('flexibleDuel.noLimit'),
+    gap: settings.maxRatingDifference ?? t('flexibleDuel.noLimit'),
+    max: Number.isFinite(settings.maxMatchProbability) ? Math.round(settings.maxMatchProbability! * 10000) / 100 : '—',
+    min: Number.isFinite(settings.maxMatchProbability) ? Math.round((1 - settings.maxMatchProbability!) * 10000) / 100 : '—',
+  }
+
   return <section className="mb-8 space-y-4 rounded-xl border border-green-200 bg-white p-5">
     <h2 className="text-lg font-bold text-green-950">{t('leagueDuel.title')}</h2>
     <p className="text-sm text-gray-600">{t(gamesPerFixture === 2 ? 'flexibleDuel.twoGameFormat' : 'flexibleDuel.rules')}</p>
@@ -142,6 +161,15 @@ export function FlexibleDuelSetup({ season, rosterIds, teams, fixtures, hasFixtu
     </> : editable ? <>
       <p className="text-xs text-gray-600">{t('flexibleDuel.fastHelp')}</p>
       {!validSize ? <p>{t('flexibleDuel.rosterSize', { count: actualCount })}</p> : <>
+        <div className="rounded-lg bg-green-50 p-3">
+          <h3 className="text-sm font-bold text-green-950">{t(recommended ? 'flexibleDuel.recommended' : 'flexibleDuel.customSettings')}</h3>
+          <p className="mt-1 text-sm text-green-950">{t('flexibleDuel.searchLimits', limitSummary)}</p>
+        </div>
+        <details className="space-y-3 rounded-lg border border-green-200 px-3 py-2">
+          <summary className="min-h-11 cursor-pointer content-center text-sm font-semibold text-green-900">{t('flexibleDuel.advancedSettings')}</summary>
+          {!recommended && <button type="button" onClick={() => setSettings(recommendedSettings)} disabled={persist.isPending} className="min-h-11 text-sm font-semibold text-green-800 underline">
+            {t('flexibleDuel.resetRecommended')}
+          </button>}
         <div className="grid gap-4 sm:grid-cols-2">{(['maxPartnerMeetings', 'maxOpponentMeetings'] as const).map(field => {
           const label = t(`flexibleDuel.${gamesPerFixture === 2 ? `${field}PerFixture` : field}`)
           return <label key={field} className="text-sm font-semibold">{label}<select aria-label={label} className="mt-1 block min-h-11 w-full rounded-lg border px-3" value={settings[field] ?? 'none'} disabled={persist.isPending} onChange={e => setSettings(s => ({ ...s, [field]: e.target.value === 'none' ? null : Number(e.target.value) }))}>
@@ -164,6 +192,7 @@ export function FlexibleDuelSetup({ season, rosterIds, teams, fixtures, hasFixtu
         </label>
         <p className="text-xs text-gray-600">{t('flexibleDuel.matchProbabilityHelp', { max: Number.isFinite(settings.maxMatchProbability) ? Math.round(settings.maxMatchProbability! * 10000) / 100 : '—', min: Number.isFinite(settings.maxMatchProbability) ? Math.round((1 - settings.maxMatchProbability!) * 10000) / 100 : '—' })}</p>
         <p className="text-xs text-gray-600">{t(gamesPerFixture === 2 ? 'flexibleDuel.fixtureLimitHelp' : 'flexibleDuel.limitHelp')}</p>
+        </details>
         {invalidLimits ? <p role="alert" className="text-sm text-red-800">{t('flexibleDuel.invalidLimits')}</p> : null}
         <p className="text-xs">{t('flexibleDuel.participation', { games: (size - 1) * gamesPerFixture })} {t('flexibleDuel.seasonBalanceLimit')}</p>
         <div className="flex flex-wrap gap-3"><button type="button" className={button} disabled={invalidLimits || !context.data || context.isFetching || busy || persist.isPending} onClick={() => void fastSearch()}>{t(split ? 'flexibleDuel.shuffle' : notice === 'rosterLimited' ? 'flexibleDuel.continueConditions' : 'flexibleDuel.search')}</button>{busy ? <button type="button" className={button} onClick={() => { stop(); setNotice(split ? 'shuffleCancelled' : 'cancelled') }}>{t('flexibleDuel.cancel')}</button> : null}</div>
@@ -174,7 +203,7 @@ export function FlexibleDuelSetup({ season, rosterIds, teams, fixtures, hasFixtu
           <p className="font-bold">{t(feedbackError ? 'error.title' : noScheduleNotice === 'rosterLimited' ? 'flexibleDuel.searchTimeLimitTitle' : 'flexibleDuel.conditionsImpossibleTitle')}</p>
           <p className="mt-1">{feedbackError || t(`flexibleDuel.notice.${noScheduleNotice}`)}</p>
           {noScheduleNotice === 'rosterLimited' && squadProgress ? <p className="mt-2">{t('flexibleDuel.conditionCoverage', { checked: squadProgress.checked, total: squadProgress.total })}</p> : null}
-          {!feedbackError ? <p className="mt-2 font-medium">{t('flexibleDuel.searchLimits', { partner: settings.maxPartnerMeetings ?? t('flexibleDuel.noLimit'), opponent: settings.maxOpponentMeetings ?? t('flexibleDuel.noLimit'), gap: settings.maxRatingDifference ?? t('flexibleDuel.noLimit'), max: Math.round((settings.maxMatchProbability ?? .65) * 10000) / 100, min: Math.round((1 - (settings.maxMatchProbability ?? .65)) * 10000) / 100 })}</p> : null}
+          {!feedbackError ? <p className="mt-2 font-medium">{t('flexibleDuel.searchLimits', limitSummary)}</p> : null}
         </div> : null}
         {notice && !noScheduleNotice ? <p role="status" className="text-sm text-green-900">{t(`flexibleDuel.notice.${notice}`)}</p> : null}
         {split ? <div className="grid gap-4 sm:grid-cols-2">{split.squads.map((s, side) => <div key={side}><label className="text-sm font-bold">{t(side ? 'leagueDuel.nameB' : 'leagueDuel.nameA')}<input className="mt-1 block min-h-11 w-full rounded-lg border px-3" value={names[side]} maxLength={120} disabled={persist.isPending} onChange={e => { named.current = true; setNames(ns => side === 0 ? [e.target.value, ns[1]] : [ns[0], e.target.value]) }} /></label><div className="mt-3"><TeamColorField value={colors[side]!} disabled={persist.isPending} onChange={color => { setColors(side === 0 ? [color, colors[1]] : [colors[0], color]); persist.reset() }} /></div><ul className="mt-2 text-sm">{s.map(id => <li key={id}>{playerName(id)} <span className="text-gray-500">{pool.get(id) ? Math.round(pool.get(id)!.rating) : ''}</span></li>)}</ul></div>)}</div> : null}

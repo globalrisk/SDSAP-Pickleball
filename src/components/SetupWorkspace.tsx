@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { leagueSetupSections, seasonSetupSections, type SetupSection } from '../lib/setupWorkspace'
+import { visibleSetupSections, seasonSetupSections, type SetupSection } from '../lib/setupWorkspace'
 import type { Season } from '../types'
 
 export function SetupSectionIcon({ section }: { section: SetupSection }) {
@@ -26,22 +26,23 @@ export function SetupWorkspace({ section, onSectionChange, season, leagueName, c
   archivedLeague?: boolean
 }) {
   const { t } = useTranslation()
-  const seasonSections = archivedLeague ? season?.format === 'team_duel' ? ['prizes'] as const : [] : seasonSetupSections
-  const leagueSections = archivedLeague ? ['settings'] as const : leagueSetupSections
+  const { season: seasonSections, league: leagueSections } = visibleSetupSections(season?.format === 'team_duel', archivedLeague)
+  const availableSections: SetupSection[] = [...seasonSections, ...leagueSections]
   return <div className="overflow-clip rounded-xl border border-green-200 bg-white md:grid md:grid-cols-[12rem_minmax(0,1fr)] lg:grid-cols-[13rem_minmax(0,1fr)]">
     <div className="border-b border-green-100 bg-green-50/30 p-4 md:hidden">
       <label htmlFor="setup-section" className="mb-1.5 block text-xs font-semibold text-green-800">{t('setup.title')}</label>
-      <select id="setup-section" value={section} onChange={event => onSectionChange(event.target.value as SetupSection)} className="min-h-11 w-full rounded-lg border border-green-200 bg-white px-3 py-2 text-base font-semibold text-green-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600">
-        <optgroup label={season?.name ?? t('workspace.seasonGroup')}>
+      <select id="setup-section" value={availableSections.includes(section) ? section : ''} onChange={event => onSectionChange(event.target.value as SetupSection)} className="min-h-11 w-full min-w-0 rounded-lg border border-green-200 bg-white px-3 py-2 text-base font-semibold text-green-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600">
+        {!availableSections.includes(section) && <option value="" disabled>{t('workspace.unavailableSection')}</option>}
+        {seasonSections.length > 0 && <optgroup label={season?.name ?? t('workspace.seasonGroup')}>
           {seasonSections.map(item => <option key={item} value={item}>{t('workspace.mobileSeasonSection', { section: t(`workspace.sections.${item}`) })}</option>)}
-        </optgroup>
+        </optgroup>}
         <optgroup label={t('workspace.leagueGroup')}>
           {leagueSections.map(item => <option key={item} value={item}>{t(`workspace.sections.${item}`)}</option>)}
         </optgroup>
       </select>
     </div>
     <aside className="hidden border-r border-green-100 bg-green-50/20 p-3 md:block">
-      <nav aria-label={t('setup.sectionsLabel')} className="sticky top-36 space-y-6 lg:top-32">
+      <nav aria-label={t('setup.sectionsLabel')} className="sticky top-[calc(var(--league-header-height,8rem)+0.75rem)] space-y-6">
         {[{ scope: 'season', label: season?.name ?? t('workspace.seasonGroup'), items: seasonSections }, { scope: 'league', label: t('workspace.leagueGroup'), items: leagueSections }].filter(group => group.items.length > 0).map(group => <div key={group.scope}>
           <p className="mb-2 break-words px-3 text-xs font-semibold uppercase tracking-wide text-green-700">{group.label}</p>
           <ul className="space-y-1">{group.items.map(item => <li key={item}>

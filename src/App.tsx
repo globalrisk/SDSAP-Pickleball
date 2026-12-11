@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
-import { NavLink, Outlet, useLocation } from 'react-router-dom'
+import { useEffect, useLayoutEffect, useRef, useState, type FocusEvent, type KeyboardEvent } from 'react'
+import { Link, NavLink, Outlet, useLocation, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { GlobalLoadingOverlay } from './components/GlobalLoadingOverlay'
 import { LanguageSwitcher } from './components/LanguageSwitcher'
@@ -8,6 +8,9 @@ import { SeasonSelector } from './components/SeasonSelector'
 import { ProfileMenu } from './components/ProfileMenu'
 import { useAuth } from './context/AuthContext'
 import { useLeague } from './context/LeagueContext'
+import { useSeason } from './context/SeasonContext'
+import { resolveSetupSection, visibleSetupSections } from './lib/setupWorkspace'
+import { SetupSectionIcon } from './components/SetupWorkspace'
 
 const navItems = [
   { to: '/', labelKey: 'nav.home', desktopKey: 'nav.dashboard', end: true },
@@ -20,8 +23,7 @@ const navItems = [
   { to: '/team-duel', labelKey: 'nav.teamDuel', desktopKey: 'nav.teamDuel', global: true },
 ] as const
 
-const manageItems = [
-  { to: '/setup', labelKey: 'nav.setup' },
+const globalManageItems = [
   { to: '/players', labelKey: 'nav.players' },
   { to: '/admin/leagues/new', labelKey: 'league.create' },
   { to: '/account', labelKey: 'nav.account' },
@@ -29,46 +31,115 @@ const manageItems = [
 
 function navClassName(isActive: boolean, mobile = false) {
   const base = mobile
-    ? 'flex flex-1 flex-col items-center justify-center gap-0.5 rounded-lg px-1 py-2 text-xs font-medium transition-colors min-h-12 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600 focus-visible:ring-offset-1'
+    ? 'flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-lg px-1 py-2 text-center text-[11px] leading-tight font-medium sm:text-xs transition-colors min-h-12 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600 focus-visible:ring-offset-1'
     : 'whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium transition-colors min-h-10 inline-flex items-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600 focus-visible:ring-offset-1'
 
   return isActive
-    ? `${base} ${mobile ? 'bg-green-50 text-green-700' : 'bg-green-600 text-white'}`
-    : `${base} ${mobile ? 'text-gray-500 active:bg-gray-50' : 'text-green-800 hover:bg-green-100'}`
+    ? `${base} ${mobile ? 'bg-green-50 text-green-700' : 'bg-green-700 text-white'}`
+    : `${base} ${mobile ? 'text-gray-700 active:bg-gray-50' : 'text-green-800 hover:bg-green-100'}`
 }
 
 export function AppLayout() {
   const { t } = useTranslation()
   const location = useLocation()
+  const [params, setParams] = useSearchParams()
   const { league, leaguePath } = useLeague()
   const { user, isAdmin, signOut } = useAuth()
+  const { selectedSeason } = useSeason()
   const [moreOpen, setMoreOpen] = useState(false)
   const [manageOpen, setManageOpen] = useState(false)
   const [mobileManageOpen, setMobileManageOpen] = useState(false)
   const moreTrigger = useRef<HTMLButtonElement>(null)
+  const manageTrigger = useRef<HTMLButtonElement>(null)
+  const morePanel = useRef<HTMLDivElement>(null)
+  const managePanel = useRef<HTMLDivElement>(null)
+  const header = useRef<HTMLElement>(null)
+  const bottomNav = useRef<HTMLElement>(null)
+  const main = useRef<HTMLElement>(null)
+  const currentPath = useRef(location.pathname)
   const mobilePrimaryItems = navItems.slice(0, 4)
   const mobileMoreItems = navItems.slice(4)
   const itemPath = (item: (typeof navItems)[number]) =>
     'global' in item && item.global ? item.to : leaguePath(item.to)
-  const manageActive = manageItems.some((item) => location.pathname.startsWith(leaguePath(item.to)))
+  const globalManagement = globalManageItems.some(item => location.pathname === leaguePath(item.to))
+  const manageActive = globalManagement || location.pathname === leaguePath('/setup')
+  const showLogoWarning = isAdmin && params.get('logoWarning') === '1' && !league.logo_url
+  const showRosterShortcut = league.status === 'active' && !!selectedSeason
   const moreActive = mobileMoreItems.some((item) => location.pathname.startsWith(itemPath(item))) || (isAdmin && manageActive)
 
+  useLayoutEffect(() => {
+    const root = document.documentElement
+    function updateInsets() {
+      root.style.setProperty('--league-header-height', `${header.current?.getBoundingClientRect().height ?? 0}px`)
+      root.style.setProperty('--league-nav-height', `${bottomNav.current?.getBoundingClientRect().height ?? 0}px`)
+    }
+    updateInsets()
+    const observer = new ResizeObserver(updateInsets)
+    if (header.current) observer.observe(header.current)
+    if (bottomNav.current) observer.observe(bottomNav.current)
+    return () => {
+      observer.disconnect()
+      root.style.removeProperty('--league-header-height')
+      root.style.removeProperty('--league-nav-height')
+    }
+  }, [])
+
   useEffect(() => {
+    if (currentPath.current === location.pathname) return
+    currentPath.current = location.pathname
     setMoreOpen(false)
     setManageOpen(false)
     setMobileManageOpen(false)
-  }, [location.pathname])
+    if (!location.hash) {
+      window.scrollTo(0, 0)
+      const heading = main.current?.querySelector('h1') ?? main.current
+      heading?.focus({ preventScroll: true })
+    }
+  }, [location.hash, location.pathname])
+
+  useEffect(() => {
+    if (manageOpen) managePanel.current?.querySelector('a')?.focus()
+  }, [manageOpen])
+
+  useEffect(() => {
+    if (moreOpen) morePanel.current?.querySelector<HTMLElement>('button, a')?.focus()
+  }, [moreOpen])
+
+  function closeManage() {
+    manageTrigger.current?.focus()
+    setManageOpen(false)
+  }
+
+  function closeMore() {
+    moreTrigger.current?.focus()
+    setMoreOpen(false)
+  }
+
+  function closeOnEscape(event: KeyboardEvent, close: () => void) {
+    if (event.key !== 'Escape' || event.defaultPrevented) return
+    event.preventDefault()
+    close()
+  }
+
+  function leavesPanel(event: FocusEvent, trigger: HTMLButtonElement | null) {
+    const next = event.relatedTarget
+    return next instanceof Node && next !== trigger && !event.currentTarget.contains(next)
+  }
 
   useEffect(() => {
     document.title = `${league.name} · Pickleball`
   }, [league.name])
 
   return (
-    <div className="min-h-dvh bg-gradient-to-b from-green-50 to-green-100">
+    <div className="league-app min-h-dvh bg-gradient-to-b from-green-50 to-green-100">
+      <a href="#league-main" onClick={event => {
+        event.preventDefault()
+        main.current?.focus()
+      }} className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[85] focus:rounded-lg focus:bg-white focus:px-4 focus:py-3 focus:font-semibold focus:text-green-900">{t('nav.skipToContent')}</a>
       <GlobalLoadingOverlay />
       <header
+        ref={header}
         className="sticky top-0 z-20 border-b border-green-200 bg-white/90 backdrop-blur supports-[backdrop-filter]:bg-white/80"
-        onKeyDown={(event) => { if (event.key === 'Escape') setManageOpen(false) }}
       >
         <div className="mx-auto max-w-5xl px-4 sm:px-6">
           <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 py-2 lg:flex lg:min-h-14">
@@ -84,7 +155,9 @@ export function AppLayout() {
             </div>
             <div className="order-3 col-span-2 flex min-w-0 gap-2 lg:order-2 lg:ml-auto">
               <LeagueSelector />
-              <SeasonSelector />
+              {globalManagement
+                ? <span className="inline-flex min-h-9 items-center rounded-lg border border-green-200 bg-green-50 px-3 text-sm font-semibold text-green-900">{t('workspace.globalGroup')}</span>
+                : <SeasonSelector />}
             </div>
             <div className="order-2 flex shrink-0 items-center gap-1.5 lg:order-3 lg:gap-2">
               <LanguageSwitcher />
@@ -97,7 +170,7 @@ export function AppLayout() {
               )}
             </div>
           </div>
-          <nav className="hidden gap-1 overflow-x-auto pb-3 lg:flex">
+          <nav aria-label={t('nav.primary')} className="hidden gap-1 overflow-x-auto p-1 pb-3 lg:flex">
             {navItems.map((item) => (
               <NavLink
                 key={item.to}
@@ -110,10 +183,12 @@ export function AppLayout() {
             ))}
             {isAdmin ? (
               <button
+                ref={manageTrigger}
                 type="button"
                 className={navClassName(manageActive || manageOpen)}
                 aria-expanded={manageOpen}
-                aria-controls="desktop-manage-menu"
+                aria-controls={manageOpen ? 'desktop-manage-menu' : undefined}
+                onKeyDown={event => { if (manageOpen) closeOnEscape(event, closeManage) }}
                 onClick={() => setManageOpen((open) => !open)}
               >
                 {t('nav.manage')}
@@ -124,24 +199,33 @@ export function AppLayout() {
         </div>
         {isAdmin && manageOpen ? (
           <>
-            <button
-              type="button"
-              className="fixed inset-0 z-20 hidden cursor-default lg:block"
-              aria-label={t('common.close')}
-              onClick={() => setManageOpen(false)}
-            />
-            <div id="desktop-manage-menu" className="absolute right-4 top-full z-30 hidden w-64 rounded-b-2xl border border-green-200 bg-white p-2 shadow-xl lg:block">
-              <ManageLinks onNavigate={() => setManageOpen(false)} />
+            <div aria-hidden="true" className="fixed inset-0 z-20 hidden lg:block" onClick={closeManage} />
+            <div id="desktop-manage-menu" ref={managePanel}
+              onKeyDown={event => closeOnEscape(event, closeManage)}
+              onBlur={event => { if (leavesPanel(event, manageTrigger.current)) setManageOpen(false) }}
+              className="absolute right-4 top-full z-30 hidden max-h-[calc(100dvh-var(--league-header-height,8rem)-1rem)] w-[min(46rem,calc(100vw-2rem))] overflow-y-auto rounded-b-2xl border border-green-200 bg-white p-2 shadow-xl lg:block">
+              <ManageLinks onNavigate={closeManage} />
             </div>
           </>
         ) : null}
       </header>
 
-      <main className="mx-auto max-w-5xl px-4 py-4 pb-24 sm:px-6 sm:py-6 lg:pb-6">
+      <main id="league-main" ref={main} tabIndex={-1} className="mx-auto max-w-5xl px-4 pt-4 pb-[calc(var(--league-nav-height,4rem)+1rem)] sm:px-6 sm:pt-6">
+        {showLogoWarning && (
+          <div role="status" className="mb-4 flex flex-wrap items-center gap-x-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-2 text-sm text-amber-950">
+            <p className="flex-1">{t('leagueCreate.logoUploadFailed')}</p>
+            <Link to={leaguePath('/setup?section=settings&logoWarning=1#league-logo')} className="inline-flex min-h-11 items-center font-semibold underline">{t('leagueCreate.retryLogo')}</Link>
+            <button type="button" onClick={() => setParams(previous => {
+              const next = new URLSearchParams(previous)
+              next.delete('logoWarning')
+              return next
+            }, { replace: true })} className="min-h-11 font-semibold">{t('common.close')}</button>
+          </div>
+        )}
         <Outlet />
       </main>
 
-      <nav className="fixed inset-x-0 bottom-0 z-20 border-t border-green-200 bg-white/95 px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 backdrop-blur lg:hidden">
+      <nav ref={bottomNav} aria-label={t('nav.primary')} className="fixed inset-x-0 bottom-0 z-20 border-t border-green-200 bg-white/95 px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 backdrop-blur lg:hidden">
         <div className="mx-auto flex max-w-lg items-stretch justify-between gap-1">
           {mobilePrimaryItems.map((item) => (
             <NavLink
@@ -151,7 +235,7 @@ export function AppLayout() {
               className={({ isActive }) => navClassName(isActive, true)}
             >
               <NavIcon to={item.to} />
-              <span>{t(item.labelKey)}</span>
+              <span className="max-w-full [overflow-wrap:anywhere]">{t(item.labelKey)}</span>
             </NavLink>
           ))}
           <button
@@ -159,8 +243,12 @@ export function AppLayout() {
             type="button"
             className={navClassName(moreActive || moreOpen, true)}
             aria-expanded={moreOpen}
-            aria-controls="mobile-more-menu"
-            onClick={() => setMoreOpen((open) => !open)}
+            aria-controls={moreOpen ? 'mobile-more-menu' : undefined}
+            onKeyDown={event => { if (moreOpen) closeOnEscape(event, closeMore) }}
+            onClick={() => {
+              if (!moreOpen) setMobileManageOpen(isAdmin && manageActive)
+              setMoreOpen(!moreOpen)
+            }}
           >
             <MoreIcon />
             <span>{t('nav.more')}</span>
@@ -170,37 +258,16 @@ export function AppLayout() {
 
       {moreOpen ? (
         <>
-          <button
-            type="button"
-            className="fixed inset-0 z-20 bg-green-950/10 lg:hidden"
-            aria-label={t('common.close')}
-            onClick={() => setMoreOpen(false)}
-          />
+          <div aria-hidden="true" className="fixed inset-0 z-20 bg-green-950/10 lg:hidden" onClick={closeMore} />
           <div
             id="mobile-more-menu"
-            onKeyDown={event => { if (event.key === 'Escape') { setMoreOpen(false); moreTrigger.current?.focus() } }}
-            className="fixed inset-x-3 bottom-20 z-30 mx-auto max-h-[calc(100dvh-6rem)] max-w-sm overflow-y-auto rounded-2xl border border-green-200 bg-white p-2 shadow-xl lg:hidden"
+            ref={morePanel}
+            onKeyDown={event => closeOnEscape(event, closeMore)}
+            onBlur={event => { if (leavesPanel(event, moreTrigger.current)) setMoreOpen(false) }}
+            className="fixed inset-x-3 bottom-[calc(var(--league-nav-height,4rem)+0.5rem)] z-30 mx-auto max-h-[calc(100dvh-var(--league-nav-height,4rem)-1rem)] max-w-sm overflow-y-auto overscroll-contain rounded-2xl border border-green-200 bg-white p-2 shadow-xl lg:hidden"
           >
-            {user ? <div className="mb-1 border-b border-green-100 pb-1"><NavLink to={leaguePath('/me?tab=overview')} onClick={() => setMoreOpen(false)} className="flex min-h-12 items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold text-green-900 hover:bg-green-50 focus-visible:ring-2 focus-visible:ring-green-600"><NavIcon to="/account" />{t('me.title')}</NavLink></div> : null}
-            {mobileMoreItems.map((item) => (
-              <NavLink
-                key={item.to}
-                to={itemPath(item)}
-                className={({ isActive }) =>
-                  `flex min-h-12 items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600 ${
-                    isActive
-                      ? 'bg-green-600 text-white'
-                      : 'text-green-900 hover:bg-green-50'
-                  }`
-                }
-              >
-                <NavIcon to={item.to} />
-                {t(item.labelKey)}
-              </NavLink>
-            ))}
-            {isAdmin ? (
-              <>
-                <div className="border-t border-green-100 pt-1">
+            {isAdmin && (
+              <div className="mb-1 border-b border-green-100 pb-1">
                   <button
                     type="button"
                     className={`flex min-h-12 w-full items-center gap-3 rounded-xl px-4 py-3 text-left text-sm font-semibold ${manageActive || mobileManageOpen ? 'bg-green-50 text-green-800' : 'text-green-900 hover:bg-green-50'}`}
@@ -214,10 +281,35 @@ export function AppLayout() {
                   </button>
                   {mobileManageOpen ? (
                     <div id="mobile-manage-menu" className="border-l-2 border-green-100 pl-2">
-                      <ManageLinks onNavigate={() => setMoreOpen(false)} />
+                      <ManageLinks onNavigate={closeMore} />
                     </div>
+                  ) : showRosterShortcut ? (
+                    <Link to={leaguePath('/setup?section=roster')} onClick={closeMore} className="flex min-h-11 items-center gap-2 px-4 text-sm font-semibold text-green-800 underline">
+                      <SetupSectionIcon section="roster" />{t('workspace.sections.roster')}
+                    </Link>
                   ) : null}
                 </div>
+            )}
+            {user ? <div className="mb-1 border-b border-green-100 pb-1"><NavLink to={leaguePath('/me?tab=overview')} onClick={closeMore} className="flex min-h-12 items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold text-green-900 hover:bg-green-50 focus-visible:ring-2 focus-visible:ring-green-600"><NavIcon to="/account" />{t('me.title')}</NavLink></div> : null}
+            {mobileMoreItems.map((item) => (
+              <NavLink
+                key={item.to}
+                to={itemPath(item)}
+                onClick={closeMore}
+                className={({ isActive }) =>
+                  `flex min-h-12 items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600 ${
+                    isActive
+                      ? 'bg-green-700 text-white'
+                      : 'text-green-900 hover:bg-green-50'
+                  }`
+                }
+              >
+                <NavIcon to={item.to} />
+                {t(item.labelKey)}
+              </NavLink>
+            ))}
+            {isAdmin ? (
+              <>
                 <button type="button" onClick={() => void signOut()} className="flex min-h-12 w-full items-center gap-3 rounded-xl px-4 py-3 text-left text-sm font-semibold text-red-700 hover:bg-red-50">
                   <span aria-hidden="true">↪</span>{t('auth.signOut')}
                 </button>
@@ -235,24 +327,54 @@ export function AppLayout() {
 
 function ManageLinks({ onNavigate }: { onNavigate: () => void }) {
   const { t } = useTranslation()
-  const { leaguePath } = useLeague()
+  const { league, leaguePath } = useLeague()
+  const { selectedSeason } = useSeason()
+  const { pathname, search } = useLocation()
+  const selectedSection = pathname === leaguePath('/setup')
+    ? resolveSetupSection(new URLSearchParams(search).get('section'))
+    : null
+  const sections = visibleSetupSections(selectedSeason?.format === 'team_duel', league.status === 'archived')
+  const groups = [
+    {
+      label: selectedSeason?.name ?? t('workspace.seasonGroup'),
+      items: sections.season.map(section => ({
+        to: `/setup?section=${section}`, label: t(`workspace.sections.${section}`), active: selectedSection === section,
+        icon: <SetupSectionIcon section={section} />,
+      })),
+    },
+    {
+      label: league.name,
+      items: sections.league.map(section => ({
+        to: `/setup?section=${section}`, label: t(`workspace.sections.${section}`), active: selectedSection === section,
+        icon: <SetupSectionIcon section={section} />,
+      })),
+    },
+    {
+      label: t('workspace.globalGroup'),
+      items: globalManageItems.map(item => ({
+        to: item.to, label: t(item.labelKey), active: pathname === leaguePath(item.to),
+        icon: <NavIcon to={item.to} />,
+      })),
+    },
+  ].filter(group => group.items.length > 0)
 
   return (
-    <nav aria-label={t('nav.manage')} className="space-y-1">
-      {manageItems.map((item) => (
-        <NavLink
-          key={item.to}
-          to={leaguePath(item.to)}
-          onClick={onNavigate}
-          className={({ isActive }) =>
-            `flex min-h-11 items-center gap-3 rounded-xl px-3 py-2 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600 ${
-              isActive ? 'bg-green-600 text-white' : 'text-green-900 hover:bg-green-50'
-            }`
-          }
-        >
-          <NavIcon to={item.to} />
-          {t(item.labelKey)}
-        </NavLink>
+    <nav aria-label={t('nav.manage')} className="grid gap-4 p-2 lg:grid-cols-[repeat(auto-fit,minmax(10rem,1fr))]">
+      {groups.map((group, index) => (
+        <div key={index}>
+          <p className="mb-1 break-words px-3 text-xs font-semibold text-green-700">{group.label}</p>
+          <ul className="space-y-1">
+            {group.items.map(item => (
+              <li key={item.to}>
+                <Link to={leaguePath(item.to)} onClick={onNavigate} aria-current={item.active ? 'page' : undefined}
+                  className={`flex min-h-11 items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold ${item.active ? 'bg-green-700 text-white' : 'text-green-900 hover:bg-green-50'}`}>
+                  <span aria-hidden="true" className="shrink-0">{item.icon}</span>
+                  <span className="min-w-0 break-words">{item.label}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
       ))}
     </nav>
   )

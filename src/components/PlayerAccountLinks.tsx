@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { useLeague } from '../context/LeagueContext'
@@ -8,6 +8,7 @@ import { betErrorMessage, fetchPlayerAccountDirectory, fetchPlayerAccounts, link
 import { useConfirm } from '../lib/confirmation'
 import { Select } from './Select'
 import { ErrorState } from './Layout'
+import { playerIdentityLabels } from '../lib/playerIdentity'
 import { PlayerPasswordReset } from './PlayerPasswordReset'
 
 export function PlayerAccountLinks() {
@@ -19,24 +20,55 @@ export function PlayerAccountLinks() {
   const confirm = useConfirm()
   const [playerId, setPlayerId] = useState('')
   const [email, setEmail] = useState('')
+  const [linkedSearch, setLinkedSearch] = useState('')
+  const [playerSearch, setPlayerSearch] = useState('')
   const [searchInput, setSearchInput] = useState('')
   const [search, setSearch] = useState('')
   const [offset, setOffset] = useState(0)
   const [showLinkForm, setShowLinkForm] = useState(false)
   const [directoryOpen, setDirectoryOpen] = useState(false)
-  const formRef = useRef<HTMLFormElement>(null)
-  useEffect(() => { if (showLinkForm) formRef.current?.scrollIntoView({ block: 'nearest' }) }, [showLinkForm])
+  const linkTrigger = useRef<HTMLButtonElement>(null)
+  const playerQueryInput = useRef<HTMLInputElement>(null)
+  const [invalidEmail, setInvalidEmail] = useState(false)
+  useEffect(() => {
+    if (showLinkForm) playerQueryInput.current?.focus()
+  }, [showLinkForm])
+
+  function closeLinkForm() {
+    setShowLinkForm(false)
+    linkTrigger.current?.focus()
+  }
   const accounts = useQuery({ queryKey: ['player-account-links', league.id, user?.id], queryFn: () => fetchPlayerAccounts(league.id), enabled: isAdmin })
   const directory = useQuery({ queryKey: ['player-account-directory', user?.id, search, offset], queryFn: () => fetchPlayerAccountDirectory(search, offset), enabled: isAdmin && directoryOpen })
   const refreshAccounts = () => Promise.all(['player-account-links', 'player-account', 'player-account-directory', 'bets'].map(key => client.invalidateQueries({ queryKey: [key] })))
-  const save = useMutation({ mutationFn: () => linkPlayerAccount(playerId, email), onSuccess: async () => {
-    setEmail(''); setPlayerId(''); setShowLinkForm(false)
+  const players = pool.data ?? []
+  const playerLabels = playerIdentityLabels(players)
+  const unlinkedPlayers = players.filter(player => !accounts.data?.some(account => account.player_id === player.id))
+  const normalizedPlayerSearch = playerSearch.trim().toLowerCase()
+  const normalizedLinkedSearch = linkedSearch.trim().toLowerCase()
+  const visiblePlayers = unlinkedPlayers.filter(player => player.id === playerId
+    || playerLabels.get(player.id)?.toLowerCase().includes(normalizedPlayerSearch))
+  const visibleAccounts = (accounts.data ?? []).filter(account =>
+    account.email.toLowerCase().includes(normalizedLinkedSearch)
+    || playerLabels.get(account.player_id)?.toLowerCase().includes(normalizedLinkedSearch))
+  const save = useMutation({ mutationFn: (link: { playerId: string; email: string }) => linkPlayerAccount(link.playerId, link.email), onSuccess: async () => {
+    setEmail(''); setPlayerId(''); setPlayerSearch(''); setInvalidEmail(false); closeLinkForm()
     await refreshAccounts()
   } })
   const unlink = useMutation({
     mutationFn: (account: { playerId: string; email: string; requestId: string }) => unlinkPlayerAccount(account.playerId, account.email, account.requestId),
     onSuccess: refreshAccounts,
   })
+  async function confirmLink(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const name = playerLabels.get(playerId)
+    if (!name || !unlinkedPlayers.some(player => player.id === playerId) || save.isPending || unlink.isPending) return
+    const link = { playerId, email: email.trim() }
+    if (!await confirm(t('bets.linkAccountConfirm', { name, email: link.email }), { title: t('bets.linkAccount'), confirmLabel: t('bets.linkAccount') })) return
+    unlink.reset()
+    save.mutate(link)
+  }
+
   async function confirmUnlink(account: { playerId: string; email: string; name: string }) {
     if (save.isPending || unlink.isPending) return
     if (!await confirm(t('bets.unlinkConfirm', { email: account.email, name: account.name }), { title: t('bets.unlinkAccount'), confirmLabel: t('bets.unlinkAccount'), tone: 'danger' })) return
@@ -47,20 +79,39 @@ export function PlayerAccountLinks() {
   return <section className="mb-6 rounded-xl border border-green-200 bg-white p-5">
     <div className="flex flex-wrap items-center justify-between gap-3">
       <h2 className="text-lg font-bold text-green-950">{t('workspace.linkedAccounts')}</h2>
-      <button type="button" aria-expanded={showLinkForm} aria-controls="player-account-form" onClick={() => setShowLinkForm(value => !value)} className="min-h-11 rounded-lg bg-green-700 px-4 py-2 text-sm font-semibold text-white hover:bg-green-800">{t(showLinkForm ? 'common.close' : 'bets.linkAccount')}</button>
+      <button ref={linkTrigger} type="button" aria-expanded={showLinkForm} aria-controls={showLinkForm ? 'player-account-form' : undefined}
+        onClick={() => { if (showLinkForm) closeLinkForm(); else setShowLinkForm(true) }} className="min-h-11 rounded-lg bg-green-700 px-4 py-2 text-sm font-semibold text-white hover:bg-green-800">{t(showLinkForm ? 'common.close' : 'bets.linkAccount')}</button>
     </div>
     <p className="mt-2 text-sm text-gray-600">{t('workspace.accountLinksHelp')}</p>
     {accounts.isLoading ? <p>{t('common.loading')}</p> : accounts.error ? <ErrorState message={betErrorMessage(accounts.error, t)} /> : <>
-      {showLinkForm ? <form id="player-account-form" ref={formRef} className="mt-4 grid gap-3 rounded-lg bg-green-50 p-4 lg:grid-cols-2 lg:items-end" onSubmit={e => { e.preventDefault(); if (save.isPending || unlink.isPending) return; unlink.reset(); save.mutate() }}>
-        <label className="text-sm font-semibold">{t('bets.player')}<Select value={playerId} onValueChange={setPlayerId} className="mt-1 min-h-11 w-full rounded-lg border border-green-200 px-3">
+      {showLinkForm ? <form id="player-account-form" className="mt-4 grid grid-cols-1 gap-3 rounded-lg bg-green-50 p-4 lg:grid-cols-2 lg:items-end" onSubmit={confirmLink}>
+        <label className="text-sm font-semibold lg:col-span-2">
+          {t('pool.searchLabel')}
+          <input ref={playerQueryInput} type="search" value={playerSearch} onChange={event => setPlayerSearch(event.target.value)} className="mt-1 min-h-11 w-full rounded-lg border border-green-200 bg-white px-3" />
+        </label>
+        <label className="min-w-0 text-sm font-semibold">{t('bets.player')}<Select value={playerId} onValueChange={value => { setPlayerId(value); save.reset() }} disabled={!pool.isSuccess || save.isPending} className="mt-1 min-w-0 [&>span:first-child]:[overflow-wrap:anywhere] [&>span:first-child]:whitespace-normal">
           <option value="">{t('personal.chooseName')}</option>
-          {(pool.data ?? []).filter(p => !accounts.data?.some(a => a.player_id === p.id)).map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
-        </Select></label>
-        <label className="text-sm font-semibold">{t('bets.email')}<input type="email" value={email} onChange={e => setEmail(e.target.value)} required className="mt-1 min-h-11 w-full rounded-lg border border-green-200 px-3" /></label>
+          {visiblePlayers.map(player => <option key={player.id} value={player.id}>{playerLabels.get(player.id)}</option>)}
+        </Select>
+        {pool.isSuccess && visiblePlayers.length === 0 && <span className="mt-1 block font-normal text-gray-600">{t('bets.noMatchingPlayers')}</span>}
+        </label>
+        <div className="min-w-0">
+          <label htmlFor="player-account-email" className="block text-sm font-semibold">{t('bets.email')}</label>
+          <input id="player-account-email" type="email" autoComplete="off" value={email}
+            aria-invalid={invalidEmail ? true : undefined} aria-describedby={invalidEmail ? 'player-account-email-error' : undefined}
+            onChange={event => { setEmail(event.target.value); setInvalidEmail(false); save.reset() }}
+            onInvalid={event => { event.preventDefault(); setInvalidEmail(true); event.currentTarget.focus() }}
+            disabled={save.isPending} required className="mt-1 min-h-11 w-full rounded-lg border border-green-200 px-3 aria-invalid:border-red-700" />
+          {invalidEmail && <p id="player-account-email-error" role="alert" className="mt-1 text-sm text-red-800">{t('bets.validAccountEmail')}</p>}
+        </div>
         <button disabled={!playerId || save.isPending || unlink.isPending} className="min-h-11 rounded-lg bg-green-700 px-4 font-bold text-white disabled:opacity-50">{t('bets.linkAccount')}</button>
       </form> : null}
-      <ul className="mt-4 space-y-2 text-sm">{accounts.data?.map(a => <li key={a.player_id} className="rounded-lg border border-green-100"><details><summary className="flex min-h-14 cursor-pointer items-center gap-3 p-3"><div className="min-w-0 flex-1"><strong className="break-words">{pool.data?.find(p => p.id === a.player_id)?.name}</strong><p className="break-all text-gray-600">{a.email}</p></div><span aria-hidden="true" className="text-green-700">⌄</span></summary><div className="border-t border-green-100 p-3"><button type="button" disabled={save.isPending || unlink.isPending} onClick={() => void confirmUnlink({ playerId: a.player_id, email: a.email, name: pool.data?.find(p => p.id === a.player_id)?.name ?? a.email })} className="min-h-11 rounded-lg border border-red-200 px-3 font-bold text-red-700 hover:bg-red-50 disabled:opacity-50">{t('bets.unlinkAccount')}</button></div></details></li>)}</ul>
-      {!accounts.data?.length ? <p className="mt-4 text-sm text-gray-600">{t('workspace.noLinkedAccounts')}</p> : null}
+      {!!accounts.data?.length && <label className="mt-4 block text-sm font-semibold">
+        {t('bets.searchLinkedAccounts')}
+        <input type="search" value={linkedSearch} onChange={event => setLinkedSearch(event.target.value)} className="mt-1 min-h-11 w-full rounded-lg border border-green-200 px-3 sm:max-w-md" />
+      </label>}
+      <ul className="mt-4 space-y-2 text-sm">{visibleAccounts.map(a => <li key={a.player_id} className="rounded-lg border border-green-100"><details><summary className="flex min-h-14 cursor-pointer items-center gap-3 p-3"><div className="min-w-0 flex-1"><strong className="[overflow-wrap:anywhere]">{playerLabels.get(a.player_id)}</strong><p className="break-all text-gray-600">{a.email}</p></div><span aria-hidden="true" className="text-green-700">⌄</span></summary><div className="border-t border-green-100 p-3"><button type="button" disabled={save.isPending || unlink.isPending} onClick={() => void confirmUnlink({ playerId: a.player_id, email: a.email, name: playerLabels.get(a.player_id) ?? a.email })} className="min-h-11 rounded-lg border border-red-200 px-3 font-bold text-red-700 hover:bg-red-50 disabled:opacity-50">{t('bets.unlinkAccount')}</button></div></details></li>)}</ul>
+      {visibleAccounts.length === 0 && <p className="mt-4 text-sm text-gray-600">{t(accounts.data?.length ? 'bets.noMatchingAccounts' : 'workspace.noLinkedAccounts')}</p>}
     </>}
     {save.error ? <ErrorState message={betErrorMessage(save.error, t)} /> : save.isSuccess ? <p role="status" className="mt-2 text-sm text-green-800">{t('bets.linked')}</p> : null}
     {unlink.error ? <ErrorState message={betErrorMessage(unlink.error, t)} /> : unlink.isSuccess ? <p role="status" className="mt-2 text-sm text-green-800">{t('bets.unlinkedAccount')}</p> : null}
@@ -77,9 +128,9 @@ export function PlayerAccountLinks() {
       </form>
       {directory.isLoading ? <p role="status" className="mt-3">{t('common.loading')}</p> : directory.error ? <ErrorState message={betErrorMessage(directory.error, t)} /> : <>
         <ul className="mt-3 space-y-2 text-sm">{directory.data?.accounts.map(account => <li key={account.email} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-green-100 p-3">
-          <div className="min-w-0"><p className="break-all font-semibold text-green-950">{account.email}</p><p className="mt-1 break-words text-xs text-gray-600">{account.playerId ? t('bets.linkedToPlayer', { name: account.playerName }) : t('bets.accountNotLinked')}</p></div>
+          <div className="min-w-0"><p className="break-all font-semibold text-green-950">{account.email}</p><p className="mt-1 [overflow-wrap:anywhere] text-xs text-gray-600">{account.playerId ? t('bets.linkedToPlayer', { name: playerLabels.get(account.playerId) ?? account.playerName }) : t('bets.accountNotLinked')}</p></div>
           <div className="flex flex-wrap items-center gap-2">
-            {!account.playerId ? <button type="button" onClick={() => { setEmail(account.email); setShowLinkForm(true); if (showLinkForm) formRef.current?.scrollIntoView({ block: 'nearest' }) }} className="min-h-11 rounded-lg bg-green-50 px-3 font-bold text-green-800">{t('bets.useEmail')}</button> : <button type="button" disabled={save.isPending || unlink.isPending} onClick={() => void confirmUnlink({ playerId: account.playerId!, email: account.email, name: account.playerName ?? account.email })} className="min-h-11 rounded-lg border border-red-200 px-3 font-bold text-red-700 hover:bg-red-50 disabled:opacity-50">{t('bets.unlinkAccount')}</button>}
+            {!account.playerId ? <button type="button" onClick={() => { setEmail(account.email); setInvalidEmail(false); setShowLinkForm(true); if (showLinkForm) playerQueryInput.current?.focus() }} className="min-h-11 rounded-lg bg-green-50 px-3 font-bold text-green-800">{t('bets.useEmail')}</button> : <button type="button" disabled={save.isPending || unlink.isPending} onClick={() => void confirmUnlink({ playerId: account.playerId!, email: account.email, name: playerLabels.get(account.playerId!) ?? account.playerName ?? account.email })} className="min-h-11 rounded-lg border border-red-200 px-3 font-bold text-red-700 hover:bg-red-50 disabled:opacity-50">{t('bets.unlinkAccount')}</button>}
             {account.passwordResetUserId ? <PlayerPasswordReset key={account.passwordResetUserId}
               email={account.email} userId={account.passwordResetUserId} /> : null}
           </div>

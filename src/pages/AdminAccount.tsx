@@ -37,7 +37,7 @@ export function AdminAccountPage() {
 
   function handleSave(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!userId || !isValid) return
+    if (!userId || !isValid || !usernameQuery.isSuccess || saveMutation.isPending || normalized === usernameQuery.data) return
     setSaved(false)
     saveMutation.mutate()
   }
@@ -60,13 +60,18 @@ export function AdminAccountPage() {
             <input
               type="text"
               value={username}
-              onChange={(event) => { setUsername(event.target.value); setSaved(false) }}
+              onChange={event => { setUsername(event.target.value); setSaved(false); saveMutation.reset() }}
               autoComplete="username"
+              autoCapitalize="none"
+              spellCheck={false}
+              disabled={!usernameQuery.isSuccess || saveMutation.isPending}
+              aria-describedby="admin-username-rules"
+              aria-invalid={normalized.length > 0 && !isValid || undefined}
               maxLength={32}
-              className="mt-1 min-h-11 w-full rounded-lg border border-green-200 px-3 text-base focus:border-green-600 focus:outline-none focus:ring-2 focus:ring-green-100"
+              className="mt-1 min-h-11 w-full rounded-lg border border-green-200 px-3 text-base focus:border-green-600 focus:outline-none focus:ring-2 focus:ring-green-700 aria-invalid:border-red-700"
             />
           </label>
-          <p className="text-xs text-gray-600">{t('adminAccount.usernameRules')}</p>
+          <p id="admin-username-rules" className="text-sm text-gray-700">{t('adminAccount.usernameRules')}</p>
           <button
             type="submit"
             disabled={!userId || !isValid || !usernameQuery.isSuccess || saveMutation.isPending || normalized === usernameQuery.data}

@@ -1,5 +1,8 @@
+import { TeamColorField } from '../components/TeamColorField'
+import { LeagueLogoField } from '../components/LeagueLogoField'
+import { validateLeagueLogo } from '../lib/leagueLogo'
 import { Select } from '../components/Select'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
@@ -7,16 +10,14 @@ import {
   createLeagueWithSetup,
   fetchSharedPlayerIdentities,
   type LeagueSetupPlayer,
-  type LeagueSetupTeam,
 } from '../lib/leagueApi'
 import { ErrorState, LoadingState, PageHeader } from '../components/Layout'
 import { DEFAULT_TEAM_COLORS } from '../lib/teamColors'
+import { findPlayersWithName, playerIdentityLabels } from '../lib/playerIdentity'
+import { MatchingPlayers } from '../components/MatchingPlayers'
+import { reconcileLeagueTeamDrafts, type TeamDraft } from '../lib/leagueTeamDraft'
 
 const TEAM_COLORS = [...DEFAULT_TEAM_COLORS, '#eab308', '#22c55e', '#a855f7', '#ec4899', '#14b8a6', '#ef4444']
-
-interface TeamDraft extends LeagueSetupTeam {
-  key: string
-}
 
 export function CreateLeaguePage() {
   const { t } = useTranslation()
@@ -34,7 +35,22 @@ export function CreateLeaguePage() {
   const [newPlayers, setNewPlayers] = useState<LeagueSetupPlayer[]>([])
   const [newPlayerName, setNewPlayerName] = useState('')
   const [teams, setTeams] = useState<TeamDraft[]>([])
-  const [validationError, setValidationError] = useState<string | null>(null)
+  const [teamRoster, setTeamRoster] = useState<string[]>([])
+  const [playerSearch, setPlayerSearch] = useState('')
+  const stepHeading = useRef<HTMLHeadingElement>(null)
+  const leagueNameInput = useRef<HTMLInputElement>(null)
+  const seasonNameInput = useRef<HTMLInputElement>(null)
+  const [showNameErrors, setShowNameErrors] = useState(false)
+  const missingLeagueName = showNameErrors && !name.trim()
+  const missingSeasonName = showNameErrors && !seasonName.trim()
+  const invalidLogo = logoFile && validateLeagueLogo(logoFile)
+
+  useEffect(() => {
+    if (stepHeading.current) {
+      window.scrollTo(0, 0)
+      stepHeading.current.focus({ preventScroll: true })
+    }
+  }, [step])
 
   const selectedPlayers = useMemo<LeagueSetupPlayer[]>(() => {
     const identities = identitiesQuery.data ?? []
@@ -46,6 +62,29 @@ export function CreateLeaguePage() {
     ]
   }, [identitiesQuery.data, newPlayers, selectedIds])
 
+  const knownPlayers = [...(identitiesQuery.data ?? []), ...newPlayers]
+  const labels = playerIdentityLabels(knownPlayers)
+  const matchingPlayers = findPlayersWithName(knownPlayers, newPlayerName)
+
+  const visiblePlayers = (identitiesQuery.data ?? []).filter(player =>
+    labels.get(player.id)?.toLowerCase().includes(playerSearch.trim().toLowerCase()))
+  const validPlayerCount = selectedPlayers.length >= 4 && selectedPlayers.length % 2 === 0
+  const assignments = new Map<string, number>()
+  for (const team of teams) {
+    for (const id of team.poolPlayerIds) assignments.set(id, (assignments.get(id) ?? 0) + 1)
+  }
+  const missingPlayers = selectedPlayers.filter(player => !assignments.has(player.id))
+  const duplicatePlayers = selectedPlayers.filter(player => (assignments.get(player.id) ?? 0) > 1)
+  const validTeams = teams.length * 2 === selectedPlayers.length
+    && !missingPlayers.length && !duplicatePlayers.length && teams.every(team => team.name.trim())
+
+  function useMatchingPlayer(id: string) {
+    if (!newPlayers.some(player => player.id === id)) {
+      setSelectedIds(current => current.includes(id) ? current : [...current, id])
+    }
+    setNewPlayerName('')
+  }
+
   const mutation = useMutation({
     mutationFn: ({ setupLater }: { setupLater: boolean }) => createLeagueWithSetup({
       name,
@@ -55,17 +94,20 @@ export function CreateLeaguePage() {
       teams: setupLater ? [] : teams,
     }),
     onSuccess: async ({ league, logoWarning }, { setupLater }) => {
-      await queryClient.invalidateQueries({ queryKey: ['leagues'] })
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['leagues'] }),
+        queryClient.invalidateQueries({ queryKey: ['shared-player-identities'] }),
+      ])
       const destination = setupLater
-        ? `/leagues/${league.slug}/setup?section=players${logoWarning ? '&logoWarning=1' : ''}`
+        ? `/leagues/${league.slug}/setup?section=members${logoWarning ? '&logoWarning=1' : ''}`
         : `/leagues/${league.slug}${logoWarning ? '?logoWarning=1' : ''}`
       navigate(destination, { replace: true })
     },
   })
 
-  function addNewPlayer() {
+  function addNewPlayer(allowMatchingName = false) {
     const trimmed = newPlayerName.trim()
-    if (!trimmed) return
+    if (!trimmed || trimmed.length > 120 || (!allowMatchingName && matchingPlayers.length)) return
     setNewPlayers((current) => [
       ...current,
       {
@@ -78,37 +120,36 @@ export function CreateLeaguePage() {
     setNewPlayerName('')
   }
 
-  function prepareTeams() {
-    setValidationError(null)
-    if (selectedPlayers.length < 4 || selectedPlayers.length % 2 !== 0) {
-      setValidationError(t('leagueCreate.playerCountError'))
+  function submitLeagueDetails(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (mutation.isPending || invalidLogo) return
+    if (!name.trim() || !seasonName.trim()) {
+      setShowNameErrors(true)
+      const field = name.trim() ? seasonNameInput.current : leagueNameInput.current
+      field?.focus()
       return
     }
-    const nextTeams: TeamDraft[] = []
-    for (let index = 0; index < selectedPlayers.length; index += 2) {
-      nextTeams.push({
-        key: crypto.randomUUID(),
-        name: t('leagueCreate.defaultTeamName', { number: index / 2 + 1 }),
-        color: TEAM_COLORS[(index / 2) % TEAM_COLORS.length]!,
-        poolPlayerIds: [selectedPlayers[index]!.id, selectedPlayers[index + 1]!.id],
-      })
-    }
-    setTeams(nextTeams)
+    mutation.reset()
+    const submitter = (event.nativeEvent as SubmitEvent).submitter
+    if (submitter?.getAttribute('value') === 'setup-later') mutation.mutate({ setupLater: true })
+    else setStep(2)
+  }
+
+  function prepareTeams() {
+    if (!validPlayerCount) return
+    const playerIds = selectedPlayers.map(player => player.id)
+    setTeams(current => reconcileLeagueTeamDrafts(current, teamRoster, playerIds, index => ({
+      key: crypto.randomUUID(),
+      name: t('leagueCreate.defaultTeamName', { number: index + 1 }),
+      color: TEAM_COLORS[index % TEAM_COLORS.length]!,
+      poolPlayerIds: ['', ''],
+    })))
+    setTeamRoster(playerIds)
     setStep(3)
   }
 
   function submit() {
-    setValidationError(null)
-    const used = teams.flatMap((team) => team.poolPlayerIds)
-    if (used.length !== selectedPlayers.length || new Set(used).size !== selectedPlayers.length) {
-      setValidationError(t('leagueCreate.teamAssignmentError'))
-      return
-    }
-    if (teams.some((team) => !team.name.trim())) {
-      setValidationError(t('leagueCreate.teamNameError'))
-      return
-    }
-    mutation.mutate({ setupLater: false })
+    if (validTeams && !invalidLogo && !mutation.isPending) mutation.mutate({ setupLater: false })
   }
 
   if (identitiesQuery.isLoading) return <LoadingState />
@@ -119,7 +160,7 @@ export function CreateLeaguePage() {
       <PageHeader title={t('leagueCreate.title')} subtitle={t('leagueCreate.subtitle')} />
       <ol className="mb-6 grid grid-cols-3 gap-2" aria-label={t('leagueCreate.progress')}>
         {[1, 2, 3].map((number) => (
-          <li key={number} className={`rounded-xl px-3 py-2 text-center text-xs font-bold ${step === number ? 'bg-green-600 text-white' : step > number ? 'bg-green-100 text-green-800' : 'bg-white text-gray-500'}`}>
+          <li key={number} aria-current={step === number ? 'step' : undefined} className={`rounded-xl px-3 py-2 text-center text-xs font-bold ${step === number ? 'bg-green-700 text-white' : step > number ? 'bg-green-100 text-green-800' : 'bg-white text-gray-500'}`}>
             {t(`leagueCreate.step${number}`)}
           </li>
         ))}
@@ -127,95 +168,143 @@ export function CreateLeaguePage() {
 
       <section className="rounded-2xl border border-green-200 bg-white p-5 shadow-sm sm:p-6">
         {step === 1 ? (
-          <div className="space-y-4">
-            <label className="block text-sm font-semibold text-gray-800">
-              {t('leagueCreate.leagueName')}
-              <input value={name} onChange={(event) => setName(event.target.value)} className="mt-1 min-h-11 w-full rounded-xl border border-green-200 px-3" required />
-            </label>
-            <label className="block text-sm font-semibold text-gray-800">
-              {t('leagueCreate.firstSeason')}
-              <input value={seasonName} onChange={(event) => setSeasonName(event.target.value)} className="mt-1 min-h-11 w-full rounded-xl border border-green-200 px-3" required />
-            </label>
-            <label className="block text-sm font-semibold text-gray-800">
-              {t('leagueCreate.logo')}
-              <input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" onChange={(event) => setLogoFile(event.target.files?.[0] ?? null)} className="mt-1 block w-full text-sm" />
-              <span className="mt-1 block text-xs font-normal text-gray-500">{t('leagueCreate.logoHint')}</span>
-            </label>
+          <form noValidate onSubmit={submitLeagueDetails} className="space-y-4">
+            <h2 ref={stepHeading} tabIndex={-1} className="sr-only">{t('leagueCreate.step1')}</h2>
+            <div>
+              <label htmlFor="league-create-name" className="block text-sm font-semibold text-gray-800">{t('leagueCreate.leagueName')}</label>
+              <input ref={leagueNameInput} id="league-create-name" value={name} disabled={mutation.isPending} required
+                onChange={event => { setName(event.target.value); mutation.reset() }}
+                aria-invalid={missingLeagueName ? true : undefined} aria-describedby={missingLeagueName ? 'league-create-name-error' : undefined}
+                className="mt-1 min-h-11 w-full rounded-xl border border-green-200 px-3 aria-invalid:border-red-700" />
+              {missingLeagueName && <p id="league-create-name-error" role="alert" className="mt-1 text-sm text-red-800">{t('leagueCreate.leagueNameRequired')}</p>}
+            </div>
+            <div>
+              <label htmlFor="league-create-season" className="block text-sm font-semibold text-gray-800">{t('leagueCreate.firstSeason')}</label>
+              <input ref={seasonNameInput} id="league-create-season" value={seasonName} disabled={mutation.isPending} required
+                onChange={event => { setSeasonName(event.target.value); mutation.reset() }}
+                aria-invalid={missingSeasonName ? true : undefined} aria-describedby={missingSeasonName ? 'league-create-season-error' : undefined}
+                className="mt-1 min-h-11 w-full rounded-xl border border-green-200 px-3 aria-invalid:border-red-700" />
+              {missingSeasonName && <p id="league-create-season-error" role="alert" className="mt-1 text-sm text-red-800">{t('leagueCreate.seasonNameRequired')}</p>}
+            </div>
+            <LeagueLogoField file={logoFile} label={t('leagueCreate.logo')} disabled={mutation.isPending}
+              onChange={file => { setLogoFile(file); mutation.reset() }} />
             <div className="grid gap-3 sm:grid-cols-2">
-              <button
-                type="button"
-                disabled={!name.trim() || !seasonName.trim() || mutation.isPending}
-                onClick={() => mutation.mutate({ setupLater: true })}
-                className="min-h-11 rounded-xl bg-green-600 px-5 font-bold text-white disabled:opacity-50"
-              >
-                {mutation.isPending ? t('leagueCreate.creating') : t('leagueCreate.createNow')}
-              </button>
-              <button
-                type="button"
-                disabled={!name.trim() || !seasonName.trim() || mutation.isPending}
-                onClick={() => setStep(2)}
-                className="min-h-11 rounded-xl border border-green-300 px-5 font-bold text-green-800 disabled:opacity-50"
-              >
+              <button type="submit" disabled={!!invalidLogo || mutation.isPending}
+                className="min-h-11 rounded-xl bg-green-700 px-3 py-2 font-bold text-white hover:bg-green-800 disabled:opacity-50">
                 {t('leagueCreate.addPlayersNow')}
               </button>
+              <button type="submit" value="setup-later" disabled={!!invalidLogo || mutation.isPending}
+                className="min-h-11 rounded-xl border border-green-300 px-3 py-2 font-bold text-green-800 disabled:opacity-50">
+                {t(mutation.isPending ? 'leagueCreate.creating' : 'leagueCreate.createNow')}
+              </button>
             </div>
-            <p className="text-sm text-gray-600">{t('leagueCreate.setupLaterHint')}</p>
-            {mutation.error ? (
-              <p className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-800" role="alert">
-                {(mutation.error as Error).message}
-              </p>
-            ) : null}
-          </div>
+            <p className="text-sm text-gray-700">{t('leagueCreate.setupLaterHint')}</p>
+            {mutation.error && <ErrorState message={(mutation.error as Error).message} />}
+          </form>
         ) : null}
 
         {step === 2 ? (
           <div>
-            <h2 className="text-lg font-bold text-green-950">{t('leagueCreate.choosePlayers')}</h2>
+            <h2 ref={stepHeading} tabIndex={-1} className="text-lg font-bold text-green-950">{t('leagueCreate.choosePlayers')}</h2>
             <p className="mt-1 text-sm text-gray-600">{t('leagueCreate.choosePlayersHint')}</p>
-            <div className="mt-4 grid max-h-64 gap-2 overflow-y-auto sm:grid-cols-2">
-              {(identitiesQuery.data ?? []).map((player) => (
+            <label className="mt-4 block text-sm font-semibold text-green-950">
+              {t('pool.searchLabel')}
+              <input type="search" value={playerSearch} onChange={event => setPlayerSearch(event.target.value)} className="mt-1 min-h-11 w-full rounded-lg border border-green-200 px-3" />
+            </label>
+            {visiblePlayers.length === 0 && <p className="mt-2 text-sm text-gray-600">{t('players.empty')}</p>}
+            <div className="mt-2 grid max-h-64 grid-cols-1 gap-2 overflow-y-auto overscroll-contain p-1 sm:grid-cols-2">
+              {visiblePlayers.map((player) => (
                 <label key={player.id} className="flex min-h-11 items-center gap-3 rounded-xl border border-gray-200 px-3 py-2">
-                  <input type="checkbox" checked={selectedIds.includes(player.id)} onChange={(event) => setSelectedIds((current) => event.target.checked ? [...current, player.id] : current.filter((id) => id !== player.id))} />
-                  <span className="text-sm font-semibold">{player.name}</span>
+                  <input className="size-5 shrink-0 accent-green-700" type="checkbox" checked={selectedIds.includes(player.id)} onChange={event => {
+                    const checked = event.currentTarget.checked
+                    setSelectedIds(current => checked ? [...current, player.id] : current.filter(id => id !== player.id))
+                  }} />
+                  <span className="min-w-0 text-sm font-semibold [overflow-wrap:anywhere]">{labels.get(player.id)}</span>
                 </label>
               ))}
             </div>
             <div className="mt-5 rounded-xl bg-green-50 p-4">
               <p className="text-sm font-bold text-green-950">{t('leagueCreate.addNewPlayer')}</p>
-              <div className="mt-2 flex gap-2">
-                <input value={newPlayerName} onChange={(event) => setNewPlayerName(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); addNewPlayer() } }} className="min-h-11 min-w-0 flex-1 rounded-xl border border-green-200 px-3" />
-                <button type="button" onClick={addNewPlayer} className="rounded-xl bg-green-700 px-4 text-sm font-bold text-white">{t('common.add')}</button>
+              <div className="mt-2 grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
+                <input value={newPlayerName} aria-label={t('players.name')} maxLength={120} onChange={(event) => setNewPlayerName(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); addNewPlayer() } }} className="min-h-11 w-full min-w-0 rounded-xl border border-green-200 px-3" />
+                <button type="button" onClick={() => addNewPlayer(matchingPlayers.length > 0)} disabled={!newPlayerName.trim()} className="min-h-11 rounded-xl bg-green-700 px-4 text-sm font-bold text-white disabled:opacity-50">{t(matchingPlayers.length ? 'players.createDifferent' : 'common.add')}</button>
               </div>
-              {newPlayers.length > 0 ? <ul className="mt-3 flex flex-wrap gap-2">{newPlayers.map((player) => <li key={player.id} className="rounded-full bg-white px-3 py-1 text-xs font-semibold">{player.name} <button type="button" onClick={() => setNewPlayers((current) => current.filter((item) => item.id !== player.id))} aria-label={t('common.remove')}>×</button></li>)}</ul> : null}
+              <MatchingPlayers matches={matchingPlayers} labels={labels}
+                actionLabel={id => t(selectedIds.includes(id) || newPlayers.some(player => player.id === id) ? 'players.alreadySelected' : 'pool.useExisting')}
+                onUse={useMatchingPlayer} />
+              {newPlayers.length > 0 && <ul className="mt-3 space-y-1">
+                {newPlayers.map(player => (
+                  <li key={player.id} className="flex items-center justify-between gap-2 rounded-lg bg-white px-3 text-sm font-semibold">
+                    <span className="min-w-0 [overflow-wrap:anywhere]">{labels.get(player.id)}</span>
+                    <button type="button" onClick={() => setNewPlayers(current => current.filter(item => item.id !== player.id))}
+                      className="min-h-11 shrink-0 px-2 text-green-800 underline"
+                      aria-label={t('leagueCreate.removePlayer', { name: labels.get(player.id) })}>{t('common.remove')}</button>
+                  </li>
+                ))}
+              </ul>}
             </div>
-            <p className="mt-4 text-sm font-semibold text-green-800">{t('leagueCreate.selectedCount', { count: selectedPlayers.length })}</p>
-            <div className="mt-5 flex gap-3"><button type="button" onClick={() => setStep(1)} className="min-h-11 flex-1 rounded-xl border border-green-300 font-bold text-green-800">{t('common.back')}</button><button type="button" onClick={prepareTeams} className="min-h-11 flex-1 rounded-xl bg-green-600 font-bold text-white">{t('common.next')}</button></div>
+            <p role="status" className="mt-4 text-sm font-semibold text-green-800">{t('leagueCreate.selectedCount', { count: selectedPlayers.length })}</p>
+            {!validPlayerCount && <p className="mt-1 text-sm text-gray-700">{t('leagueCreate.playerCountError')}</p>}
+            <div className="mt-5 flex gap-3"><button type="button" onClick={() => setStep(1)} className="min-h-11 min-w-0 flex-1 rounded-xl border border-green-300 font-bold text-green-800">{t('common.back')}</button><button type="button" onClick={prepareTeams} disabled={!validPlayerCount} className="min-h-11 min-w-0 flex-1 rounded-xl bg-green-700 font-bold text-white disabled:opacity-50">{t('common.next')}</button></div>
           </div>
         ) : null}
 
         {step === 3 ? (
           <div>
-            <h2 className="text-lg font-bold text-green-950">{t('leagueCreate.formTeams')}</h2>
+            <h2 ref={stepHeading} tabIndex={-1} className="text-lg font-bold text-green-950">{t('leagueCreate.formTeams')}</h2>
             <p className="mt-1 text-sm text-gray-600">{t('leagueCreate.formTeamsHint')}</p>
             <div className="mt-5 space-y-4">
-              {teams.map((team, teamIndex) => (
-                <div key={team.key} className="rounded-xl border border-green-100 p-4">
-                  <div className="grid gap-3 sm:grid-cols-[1fr_4rem]">
-                    <input value={team.name} onChange={(event) => setTeams((current) => current.map((item, index) => index === teamIndex ? { ...item, name: event.target.value } : item))} className="min-h-11 rounded-xl border border-green-200 px-3 font-semibold" aria-label={t('leagueCreate.teamName')} />
-                    <input type="color" value={team.color} onChange={(event) => setTeams((current) => current.map((item, index) => index === teamIndex ? { ...item, color: event.target.value } : item))} className="h-11 w-full rounded-xl border border-green-200 p-1" aria-label={t('leagueCreate.teamColor')} />
-                  </div>
-                  <div className="mt-3 grid gap-2 sm:grid-cols-2">
-                    {[0, 1].map((slot) => <Select key={slot} value={team.poolPlayerIds[slot]} onValueChange={(value) => setTeams((current) => current.map((item, index) => index === teamIndex ? { ...item, poolPlayerIds: slot === 0 ? [value, item.poolPlayerIds[1]] : [item.poolPlayerIds[0], value] } : item))} className="min-h-11 rounded-xl border border-green-200 px-3">{selectedPlayers.map((player) => <option key={player.id} value={player.id}>{player.name}</option>)}</Select>)}
-                  </div>
-                </div>
-              ))}
+              {teams.map((team, teamIndex) => {
+                const nameError = !team.name.trim()
+                const nameId = `team-${team.key}-name`
+                return (
+                  <fieldset key={team.key} disabled={mutation.isPending} className="min-w-0 space-y-3 rounded-xl border border-green-200 p-4">
+                    <legend className="px-1 text-sm font-semibold text-green-950">{t('leagueCreate.defaultTeamName', { number: teamIndex + 1 })}</legend>
+                    <div>
+                      <label htmlFor={nameId} className="block text-sm font-semibold text-green-950">{t('leagueCreate.teamName')}</label>
+                      <input id={nameId} value={team.name} required
+                        onChange={event => setTeams(current => current.map(item => item.key === team.key ? { ...item, name: event.target.value } : item))}
+                        className="mt-1 min-h-11 w-full min-w-0 rounded-xl border border-green-200 px-3 aria-invalid:border-red-700"
+                        aria-invalid={nameError ? true : undefined} aria-describedby={nameError ? `${nameId}-error` : undefined} />
+                      {nameError && <p id={`${nameId}-error`} className="mt-1 text-sm text-red-800">{t('leagueCreate.teamNameError')}</p>}
+                    </div>
+                    <TeamColorField value={team.color} onChange={color => setTeams(current => current.map(item => item.key === team.key ? { ...item, color } : item))} />
+                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                      {team.poolPlayerIds.map((playerId, slot) => {
+                        const label = t('leagueCreate.teamSlot', { team: teamIndex + 1, slot: slot + 1 })
+                        const slotId = `team-${team.key}-player-${slot}`
+                        const duplicate = (assignments.get(playerId) ?? 0) > 1
+                        const unavailable = !selectedPlayers.some(player => player.id === playerId)
+                        const error = duplicate || unavailable
+                        return (
+                          <div key={slot} className="min-w-0">
+                            <label htmlFor={slotId} className="block text-sm font-semibold text-green-950">{label}</label>
+                            <Select id={slotId} aria-label={label} value={unavailable ? '' : playerId}
+                              aria-invalid={error ? true : undefined} aria-describedby={error ? `${slotId}-error` : undefined}
+                              onValueChange={value => setTeams(current => current.map(item => item.key === team.key
+                                ? { ...item, poolPlayerIds: slot === 0 ? [value, item.poolPlayerIds[1]] : [item.poolPlayerIds[0], value] }
+                                : item))}
+                              className="mt-1 aria-invalid:border-red-700 [&>span:first-child]:whitespace-normal [&>span:first-child]:[overflow-wrap:anywhere]">
+                              <option value="" disabled>{t('personal.chooseName')}</option>
+                              {selectedPlayers.map(player => <option key={player.id} value={player.id}>{labels.get(player.id)}</option>)}
+                            </Select>
+                            {error && <p id={`${slotId}-error`} className="mt-1 text-sm text-red-800">{t(unavailable ? 'leagueCreate.playerUnavailable' : 'leagueCreate.duplicateSlot')}</p>}
+                          </div>
+                        )
+                      })}
+                    </div>
+                  </fieldset>
+                )
+              })}
             </div>
-            {validationError ? <p className="mt-4 rounded-xl bg-red-50 px-3 py-2 text-sm text-red-800" role="alert">{validationError}</p> : null}
+            {(duplicatePlayers.length > 0 || missingPlayers.length > 0) && <div className="mt-4 space-y-1 rounded-xl bg-red-50 px-3 py-2 text-sm text-red-800" role="status">
+              {duplicatePlayers.length > 0 && <p>{t('leagueCreate.duplicateAssignments', { players: duplicatePlayers.map(player => labels.get(player.id)).join(', ') })}</p>}
+              {missingPlayers.length > 0 && <p>{t('leagueCreate.missingAssignments', { players: missingPlayers.map(player => labels.get(player.id)).join(', ') })}</p>}
+            </div>}
             {mutation.error ? <p className="mt-4 rounded-xl bg-red-50 px-3 py-2 text-sm text-red-800" role="alert">{(mutation.error as Error).message}</p> : null}
-            <div className="mt-5 flex gap-3"><button type="button" onClick={() => setStep(2)} disabled={mutation.isPending} className="min-h-11 flex-1 rounded-xl border border-green-300 font-bold text-green-800">{t('common.back')}</button><button type="button" onClick={submit} disabled={mutation.isPending} className="min-h-11 flex-1 rounded-xl bg-green-600 px-3 font-bold text-white disabled:opacity-60">{mutation.isPending ? t('leagueCreate.creating') : t('leagueCreate.create')}</button></div>
+            <div className="mt-5 flex gap-3"><button type="button" onClick={() => setStep(2)} disabled={mutation.isPending} className="min-h-11 min-w-0 flex-1 rounded-xl border border-green-300 font-bold text-green-800">{t('common.back')}</button><button type="button" onClick={submit} disabled={!validTeams || mutation.isPending} className="min-h-11 min-w-0 flex-1 rounded-xl bg-green-700 px-3 font-bold text-white disabled:opacity-60">{mutation.isPending ? t('leagueCreate.creating') : t('leagueCreate.create')}</button></div>
           </div>
         ) : null}
-        {validationError && step !== 3 ? <p className="mt-4 rounded-xl bg-red-50 px-3 py-2 text-sm text-red-800" role="alert">{validationError}</p> : null}
       </section>
     </div>
   )

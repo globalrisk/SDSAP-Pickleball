@@ -1,7 +1,7 @@
 import { Select } from '../components/Select'
 import { useConfirm } from '../lib/confirmation'
-import { Link, useSearchParams } from 'react-router-dom'
-import { useMemo, useState } from 'react'
+import { Link, useLocation, useSearchParams } from 'react-router-dom'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { createSeasonMatches } from '../lib/api'
@@ -41,6 +41,8 @@ export function MatchesPage() {
   const queryClient = useQueryClient()
   const { isAdmin, user } = useAuth()
   const { league, leaguePath } = useLeague()
+  const { hash } = useLocation()
+  const scheduleSection = useRef<HTMLElement>(null)
   const [params, setParams] = useSearchParams()
   const bettingOnly = params.get('betting') === 'open'
   const betMatchId = params.get('betMatch')
@@ -97,12 +99,15 @@ export function MatchesPage() {
   const activeStatusFilter = statusFilter === 'forfeit' && !hasForfeits ? 'all' : statusFilter
   const statusFilters = STATUS_FILTERS.filter(({ key }) => key !== 'forfeit' || hasForfeits)
   const teamCount = teams?.length ?? 0
-  const canCreateMatches =
-    isAdmin &&
-    league.status === 'active' &&
-    isSelectedSeasonActive &&
-    matchCount === 0 &&
-    teamCount >= 2
+  const showScheduler = isAdmin && league.status === 'active' && isSelectedSeasonActive && !isLoading && !isError && matchCount === 0
+  const canCreateMatches = showScheduler && teamCount >= 2
+
+  useEffect(() => {
+    if (hash === '#create-fixtures' && showScheduler) {
+      scheduleSection.current?.scrollIntoView({ block: 'start' })
+      scheduleSection.current?.focus({ preventScroll: true })
+    }
+  }, [hash, showScheduler])
 
   const createMatchesMutation = useMutation({
     mutationFn: () => createSeasonMatches(selectedSeason!.id),
@@ -164,8 +169,8 @@ export function MatchesPage() {
 
       <LeagueTeamDuelScoreboard />
 
-      {isAdmin && league.status === 'active' && isSelectedSeasonActive && !isLoading && matchCount === 0 && (
-        <section className="mb-6 rounded-xl border border-green-200 bg-white p-4 shadow-sm sm:p-5">
+      {showScheduler && (
+        <section id="create-fixtures" ref={scheduleSection} tabIndex={-1} className="mb-6 scroll-mt-2 rounded-xl border border-green-200 bg-white p-4 shadow-sm sm:p-5">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <h2 className="text-base font-semibold text-green-900">

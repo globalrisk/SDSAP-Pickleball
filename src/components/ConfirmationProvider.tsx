@@ -60,7 +60,7 @@ export function ConfirmationProvider({ children }: { children: ReactNode }) {
           <AlertDialog.Description className="mt-3 whitespace-pre-line text-sm leading-6 text-gray-600">{request?.message}</AlertDialog.Description>
           <div className="mt-6 flex flex-col-reverse gap-3 border-t border-green-100 pt-5 sm:flex-row sm:justify-end">
             <AlertDialog.Cancel onClick={() => finish(false)} className="min-h-11 rounded-xl border border-green-200 bg-white px-5 py-2.5 text-sm font-bold text-green-800 transition-colors hover:bg-green-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600 focus-visible:ring-offset-2">{t('common.cancel')}</AlertDialog.Cancel>
-            <AlertDialog.Action onClick={() => finish(true)} className={`min-h-11 rounded-xl px-5 py-2.5 text-sm font-bold text-white shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 ${request?.tone === 'danger' ? 'bg-red-600 hover:bg-red-700 focus-visible:ring-red-600' : 'bg-green-600 hover:bg-green-700 focus-visible:ring-green-600'}`}>{request?.confirmLabel ?? t('common.confirm')}</AlertDialog.Action>
+            <AlertDialog.Action onClick={() => finish(true)} className={`min-h-11 rounded-xl px-5 py-2.5 text-sm font-bold text-white shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 ${request?.tone === 'danger' ? 'bg-red-600 hover:bg-red-700 focus-visible:ring-red-600' : 'bg-green-700 hover:bg-green-800 focus-visible:ring-green-700'}`}>{request?.confirmLabel ?? t('common.confirm')}</AlertDialog.Action>
           </div>
         </AlertDialog.Content>
       </AlertDialog.Portal>
