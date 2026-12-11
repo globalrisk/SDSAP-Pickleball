@@ -22,6 +22,7 @@ import { formatPicklePoints } from '../lib/picklePoints'
 import { betErrorMessage } from '../lib/betsApi'
 import { MatchBetPanel } from '../components/MatchBetPanel'
 import { useTournamentRealtime } from '../hooks/useTournamentRealtime'
+import { blockedDuelGameIds } from '../lib/duelFixtureGames'
 import type { MatchStatus } from '../types'
 
 type StatusFilter = 'all' | MatchStatus
@@ -58,6 +59,8 @@ export function MatchesPage() {
   const [createdOffer, setCreatedOffer] = useState<{ matchId: string; seasonId?: string } | null>(null)
   const { data: matches, isError, error, isLoading } = useMatches()
   const { data: teams } = useTeams()
+  const gamesPerFixture = selectedSeason?.duel_draft_plan?.settings.gamesPerFixture
+  const blockedGames = useMemo(() => blockedDuelGameIds(matches ?? [], gamesPerFixture), [matches, gamesPerFixture])
   const canBet = !!user && !!playerId && !!activeMember && league.status === 'active' && isSelectedSeasonActive && !!wallet.data && !wallet.isError
   function toggleBet(matchId: string, view: 'offer' | 'offers') {
     if (view === 'offer') setCreatedOffer(null)
@@ -271,7 +274,7 @@ export function MatchesPage() {
       ) : (
         <div className="space-y-4">
           {filtered.map((match) => (
-            <MatchCard key={match.id} match={match} showForm={!bettingOnly && betMatchId !== match.id} betting={user && (playerId || isAdmin) && isSelectedSeasonActive && league.status === 'active' ? <>
+            <MatchCard key={match.id} match={match} waitingForFirstGame={blockedGames.has(match.id)} showForm={!bettingOnly && betMatchId !== match.id} betting={user && (playerId || isAdmin) && isSelectedSeasonActive && league.status === 'active' ? <>
               <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-green-100 pt-3">
                 {canBet && matchBettingStatus(match) === 'open' ? <button type="button" aria-expanded={betMatchId === match.id && betView === 'offer'} aria-controls={betMatchId === match.id ? `match-bets-${match.id}` : undefined} onClick={() => toggleBet(match.id, 'offer')} className="min-h-11 rounded-lg bg-green-700 px-4 py-2 text-sm font-semibold text-white hover:bg-green-800">{t('matchBets.bet')} <span aria-hidden="true">{betMatchId === match.id && betView === 'offer' ? '▴' : '▾'}</span></button>
                   : matchBettingStatus(match) === 'closed' ? <p className="text-xs text-gray-600">{t('matchBets.closed')}</p> : null}

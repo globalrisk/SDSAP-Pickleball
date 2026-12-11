@@ -9,11 +9,13 @@ import { useLeague } from '../context/LeagueContext'
 import { formatMatchDate } from '../lib/formatDate'
 import { calculateMatchProbability } from '../lib/matchProbability'
 import { canReplaceDuelMatchPlayer } from '../lib/duelMatchReplacement'
+import { duelFixtureGameLabel } from '../lib/duelFixtureGames'
 import type { MatchWithTeams } from '../types'
 
 interface MatchCardProps {
   match: MatchWithTeams
   showForm?: boolean
+  waitingForFirstGame?: boolean
   betting?: ReactNode
 }
 
@@ -32,14 +34,15 @@ function StatusBadge({ status }: { status: MatchWithTeams['status'] }) {
   )
 }
 
-export function MatchCard({ match, showForm = true, betting }: MatchCardProps) {
+export function MatchCard({ match, showForm = true, waitingForFirstGame = false, betting }: MatchCardProps) {
   const { t, i18n } = useTranslation()
   const { isAdmin } = useAuth()
   const { league } = useLeague()
-  const { isSelectedSeasonActive } = useSeason()
+  const { isSelectedSeasonActive, selectedSeason } = useSeason()
   const [editing, setEditing] = useState(false)
   const isFinished = match.status === 'completed' || match.status === 'forfeit'
-  const canEdit = isAdmin && league.status === 'active' && showForm && isSelectedSeasonActive
+  const canEdit = isAdmin && league.status === 'active' && showForm && isSelectedSeasonActive && !waitingForFirstGame
+  const gameLabel = duelFixtureGameLabel(t, match, selectedSeason?.duel_draft_plan?.settings.gamesPerFixture)
   const probability = match.status === 'scheduled'
     ? calculateMatchProbability(match.home_team, match.away_team)
     : null
@@ -52,9 +55,9 @@ export function MatchCard({ match, showForm = true, betting }: MatchCardProps) {
     <div className="rounded-xl border border-green-200 bg-white p-4 shadow-sm sm:p-5">
       <div className="mb-4 space-y-1.5">
         <div className="flex items-start justify-between gap-3">
-          {match.duel_sequence_number != null ? (
+          {gameLabel ? (
             <span className="min-w-0 text-xs font-semibold text-green-800 [overflow-wrap:anywhere]">
-              {t('leagueDuel.gameLabel', { game: match.duel_sequence_number, round: match.round_number })}
+              {gameLabel}
             </span>
           ) : null}
           <div className="ml-auto shrink-0">
@@ -100,6 +103,7 @@ export function MatchCard({ match, showForm = true, betting }: MatchCardProps) {
       )}
 
       {betting}
+      {waitingForFirstGame && match.status === 'scheduled' ? <p className="mt-3 text-sm text-gray-600">{t('leagueDuel.waitingForFirstGame')}</p> : null}
       {match.status === 'cancelled' ? <p className="mt-4 text-sm text-gray-500">{t('record.cancelledMatchNote')}</p> : null}
       {canEdit && canReplaceDuelMatchPlayer(match) && <DuelMatchPlayerReplacement match={match} />}
       {canEdit && match.status === 'scheduled' && <RecordResultForm match={match} />}

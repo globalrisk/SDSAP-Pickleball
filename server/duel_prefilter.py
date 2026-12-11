@@ -45,8 +45,9 @@ def impossible_split(size, settings, probabilities, ratings=None):
     # Season win probability is monotone in every match probability, including
     # the decisive-game normalization. Even the most favorable distinct games
     # must reach the 45..55 range. Ignore participation here to keep a safe bound.
-    lower = forecast(chances[:total])['decisiveHome']
-    upper = forecast(chances[-total:])['decisiveHome']
+    games_per_fixture = settings.get('gamesPerFixture', 1)
+    lower = forecast(chances[:total], games_per_fixture)['decisiveHome']
+    upper = forecast(chances[-total:], games_per_fixture)['decisiveHome']
     if (lower is not None and lower > .55 + 1e-12) or (upper is not None and upper < .45 - 1e-12):
         return 'season_balance'
     pair_games = [[0] * width for _ in range(2)]

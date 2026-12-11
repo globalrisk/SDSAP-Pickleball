@@ -1,5 +1,6 @@
 import { areAllMatchPlayersPresent, matchesShareTeam } from './tournamentMode'
-import type { MatchWithTeams, StandingRow } from '../types'
+import { blockedDuelGameIds, isSecondDuelGame } from './duelFixtureGames'
+import type { DuelGamesPerFixture, MatchWithTeams, StandingRow } from '../types'
 
 interface CandidateScore {
   match: MatchWithTeams
@@ -62,8 +63,9 @@ function compareScores(a: CandidateScore, b: CandidateScore) {
 export function rankAvailableMatches(
   matches: MatchWithTeams[],
   standings: StandingRow[],
+  gamesPerFixture?: DuelGamesPerFixture,
 ): MatchWithTeams[] {
-  if (matches.some((match) => match.duel_sequence_number != null)) return rankDuelMatches(matches)
+  if (matches.some((match) => match.duel_sequence_number != null)) return rankDuelMatches(matches, gamesPerFixture)
   const completed = matches
     .filter((match) => match.status === 'completed' || match.status === 'forfeit')
     .sort((a, b) =>
@@ -177,7 +179,7 @@ export function recommendNextMatch(
   return rankAvailableMatches(matches, standings)[0] ?? null
 }
 
-function rankDuelMatches(matches: MatchWithTeams[]): MatchWithTeams[] {
+function rankDuelMatches(matches: MatchWithTeams[], gamesPerFixture?: DuelGamesPerFixture): MatchWithTeams[] {
   const ids = (match: MatchWithTeams) => [...(match.home_pool_player_ids ?? []), ...(match.away_pool_player_ids ?? [])]
   const playing = matches.filter((m) => m.status === 'scheduled' && m.live_status === 'playing')
   const history = matches.filter((m) => m.status === 'completed' || m.status === 'forfeit').sort((a, b) => (a.result_recorded_at ?? '').localeCompare(b.result_recorded_at ?? '') || a.id.localeCompare(b.id))
@@ -189,7 +191,8 @@ function rankDuelMatches(matches: MatchWithTeams[]): MatchWithTeams[] {
     for (const id of ids(m)) { counts.set(id, (counts.get(id) ?? 0) + 1); last.set(id, position) }
     position++
   }
-  const remaining = matches.filter((m) => m.status === 'scheduled' && m.live_status === 'available'
+  const blocked = blockedDuelGameIds(matches, gamesPerFixture)
+  const remaining = matches.filter((m) => m.status === 'scheduled' && m.live_status === 'available' && !blocked.has(m.id)
     && areAllMatchPlayersPresent(m) && !playing.some((active) => matchesShareTeam(m, active)))
   const result: MatchWithTeams[] = []
   while (remaining.length) {
@@ -198,8 +201,11 @@ function rankDuelMatches(matches: MatchWithTeams[]): MatchWithTeams[] {
       return { count: Math.max(...participants.map((id) => counts.get(id) ?? 0)),
         rest: Math.min(...participants.map((id) => position - (last.get(id) ?? -1))) }
     }
-    remaining.sort((a, b) => { const first = score(a), second = score(b)
-      return first.count - second.count || second.rest - first.rest || (a.duel_sequence_number ?? 0) - (b.duel_sequence_number ?? 0) })
+    remaining.sort((a, b) => {
+      if (gamesPerFixture === 2 && isSecondDuelGame(a) !== isSecondDuelGame(b)) return isSecondDuelGame(a) ? -1 : 1
+      const first = score(a), second = score(b)
+      return first.count - second.count || second.rest - first.rest || (a.duel_sequence_number ?? 0) - (b.duel_sequence_number ?? 0)
+    })
     const selected = remaining.shift()!
     result.push(selected)
     for (const id of ids(selected)) { counts.set(id, (counts.get(id) ?? 0) + 1); last.set(id, position) }

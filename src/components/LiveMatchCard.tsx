@@ -4,6 +4,8 @@ import { RecordResultForm, type SavedMatchResult } from './RecordResultForm'
 import { DuelMatchPlayerReplacement } from './DuelMatchPlayerReplacement'
 import { TeamNameWithPlayers } from './TeamNameWithPlayers'
 import { canReplaceDuelMatchPlayer } from '../lib/duelMatchReplacement'
+import { duelFixtureGameLabel } from '../lib/duelFixtureGames'
+import { useSeason } from '../context/SeasonContext'
 import type { MatchWithTeams } from '../types'
 
 interface LiveMatchCardProps {
@@ -33,6 +35,8 @@ export function LiveMatchCard({
   onSaved,
 }: LiveMatchCardProps) {
   const { t } = useTranslation()
+  const { selectedSeason } = useSeason()
+  const gameLabel = duelFixtureGameLabel(t, match, selectedSeason?.duel_draft_plan?.settings.gamesPerFixture)
 
   return (
     <article className={`overflow-hidden rounded-2xl border bg-white shadow-sm ${toneClasses[tone]}`}>
@@ -40,7 +44,7 @@ export function LiveMatchCard({
         <span className="text-xs font-bold uppercase tracking-wider text-green-800 [overflow-wrap:anywhere]">
           {tone === 'playing' ? <span aria-hidden="true" className="mr-2 inline-block size-2 animate-pulse rounded-full bg-red-500 align-middle" /> : null}
           {label}
-          {match.duel_sequence_number != null ? <span className="normal-case"> · {t('leagueDuel.gameLabel', { game: match.duel_sequence_number, round: match.round_number })}</span> : null}
+          {gameLabel ? <span className="normal-case"> · {gameLabel}</span> : null}
         </span>
       </div>
 

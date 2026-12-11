@@ -18,6 +18,8 @@ import { acceptBet, createBet, fetchWallet, linkPlayerAccount } from './betsApi'
 import { canReplaceDuelMatchPlayer } from './duelMatchReplacement'
 import { matchBettingStatus } from './matchBetting'
 import { fetchPicklePreview, savePickleSettings } from './picklePointsApi'
+import { fetchLeagues, updateLeagueDuelGamesPerFixture } from './leagueApi'
+import { rankAvailableMatches } from './matchRecommendation'
 import type { MatchWithTeams } from '../types'
 
 let api: Awaited<ReturnType<typeof startLocalSupabase>>
@@ -45,6 +47,61 @@ function substitute(match: MatchWithTeams, outgoing: string, incoming: string) {
 }
 
 describe('flexible plans through PostgreSQL and application APIs', () => {
+  it('uses the league default to generate and play two games per eight-player fixture', async () => {
+    const { seasonId, leagueId, plan, context, squads } = await prepare()
+    const getDefault = async () => (await fetchLeagues()).find(league => league.id === leagueId)?.duel_games_per_fixture
+    expect(await getDefault()).toBe(1)
+    await updateLeagueDuelGamesPerFixture(leagueId, 2)
+    expect(await getDefault()).toBe(2)
+    await expect(saveFlexibleDuelPlan(seasonId, plan, ['A', 'B'], context.revision, context.fingerprint, null, true))
+      .rejects.toMatchObject({ message: expect.stringContaining('DUEL_STALE_DRAFT') })
+    expect(await fetchMatches(seasonId, leagueId)).toEqual([])
+
+    const settings = { ...plan.settings, gamesPerFixture: 2 as const }
+    const metrics = measureDuelSchedule(squads, plan.option.games, settings.gamesPerFixture)
+    expect(metrics.forecast.totalGames).toBe(12)
+    const twoGamePlan = { ...plan, settings, inputKey: JSON.stringify([1, context.key, settings]), option: { ...plan.option, metrics } }
+    const save = await saveFlexibleDuelPlan(seasonId, twoGamePlan, ['A', 'B'], context.revision, context.fingerprint, null, false)
+    expect(save.count).toBe(0)
+    expect(await generateLeagueDuelSeasonMatches(seasonId)).toBe(12)
+    const fixtures = await fetchMatches(seasonId, leagueId)
+    for (const game of plan.option.games) {
+      const pair = fixtures.slice((game.sequenceNumber - 1) * 2, game.sequenceNumber * 2)
+      expect(pair).toHaveLength(2)
+      for (const match of pair) {
+        expect(match).toMatchObject({ round_number: game.roundNumber,
+          home_pool_player_ids: game.homePoolPlayerIds, away_pool_player_ids: game.awayPoolPlayerIds })
+      }
+    }
+    const appearances = fixtures.flatMap(match => [...match.home_pool_player_ids!, ...match.away_pool_player_ids!])
+    for (const id of plan.squads.flat()) expect(appearances.filter(playerId => playerId === id)).toHaveLength(6)
+
+    await updateLeagueDuelGamesPerFixture(leagueId, 1)
+    expect(await fetchMatches(seasonId, leagueId)).toHaveLength(12)
+    expect((await fetchSeasons(leagueId)).find(season => season.id === seasonId)?.duel_draft_plan?.settings.gamesPerFixture).toBe(2)
+    const [first, second] = fixtures
+    await api.db.query('UPDATE public.players SET is_present=true WHERE season_id=$1', [seasonId])
+    expect(rankAvailableMatches(await fetchMatches(seasonId, leagueId), [], 2).map(match => match.duel_sequence_number).sort((a, b) => a! - b!))
+      .toEqual([1, 3, 5, 7, 9, 11])
+    await expect(setMatchLiveStatus(second!.id, 'playing')).rejects.toMatchObject({ message: expect.stringContaining('DUEL_GAME_ORDER') })
+    await expect(recordResult(second!.id, { winnerTeamId: second!.away_team_id, homeScore: 8, awayScore: 11 }))
+      .rejects.toMatchObject({ message: expect.stringContaining('DUEL_GAME_ORDER') })
+    await setMatchLiveStatus(first!.id, 'playing')
+    await recordResult(first!.id, { winnerTeamId: first!.home_team_id, homeScore: 11, awayScore: 8 })
+    expect(rankAvailableMatches(await fetchMatches(seasonId, leagueId), [], 2)[0]?.id).toBe(second!.id)
+    await setMatchLiveStatus(second!.id, 'playing')
+    await recordResult(second!.id, { winnerTeamId: second!.away_team_id, homeScore: 8, awayScore: 11 })
+    expect((await api.db.query('SELECT match_id FROM public.rating_history WHERE match_id IN ($1, $2)', [first!.id, second!.id])).rows).toHaveLength(8)
+
+    await api.db.query("UPDATE public.matches SET status='forfeit', winner_team_id=home_team_id WHERE season_id=$1 AND status='scheduled' AND duel_sequence_number%2=1", [seasonId])
+    await api.db.query("UPDATE public.matches SET status='forfeit', winner_team_id=away_team_id WHERE season_id=$1 AND status='scheduled' AND duel_sequence_number%2=0", [seasonId])
+    await savePickleSettings('season', seasonId, { matchPrize: '1000', championPrize: '0' })
+    const preview = await fetchPicklePreview(seasonId)
+    expect(preview.squads.map(squad => squad.wins)).toEqual([6, 6])
+    const archived = await archiveSeason(seasonId, preview.fingerprint)
+    expect(archived.status).toBe('archived')
+  }, 30000)
+
   it('generates 28 fixtures for 16 players and archives the season with awards for both squads', async () => {
     const { leagueId, seasonId, players } = api.seeded!
     const fifteenth = await createPoolPlayer(leagueId, 'Test player 15', 1500)

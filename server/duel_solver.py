@@ -14,8 +14,10 @@ from ortools.sat.python import cp_model
 EPS = 1e-12
 
 
-def forecast(probabilities):
+def forecast(probabilities, games_per_fixture=1):
     """Same independent-game distribution as src/lib/seasonForecast.ts."""
+    if games_per_fixture == 2:
+        probabilities = [chance for chance in probabilities for _ in range(2)]
     distribution = [1.0] + [0.0] * len(probabilities)
     for i, probability in enumerate(probabilities):
         for wins in range(i + 1, -1, -1):
@@ -58,6 +60,7 @@ def solve(request, cancelled=None, *, initial=None):
     if size not in (4, 5, 6, 7, 8):
         raise ValueError("Squad size must be 4..8")
     settings = request["settings"]
+    games_per_fixture = settings.get("gamesPerFixture", 1)
     partner_cap = settings["maxPartnerMeetings"]
     opponent_cap = settings["maxOpponentMeetings"]
     for cap in (partner_cap, opponent_cap):
@@ -212,7 +215,7 @@ def solve(request, cancelled=None, *, initial=None):
     def candidate(value):
         selected = [(r, g) for (r, g), variable in variables.items() if value(variable)]
         assert len(selected) == total_games
-        result = forecast([probabilities[g] for _, g in selected])
+        result = forecast([probabilities[g] for _, g in selected], games_per_fixture)
         return {"games": [{"round": r + 1, "home": list(edges[g // len(edges)]),
                             "away": list(edges[g % len(edges)])} for r, g in selected],
                 "forecast": result, "worstFavorite": max(costs[g] for _, g in selected)}
@@ -277,7 +280,7 @@ def solve(request, cancelled=None, *, initial=None):
                 pc[side][edge_indices[tuple(game[key])]] += 1
         if any(c > partner_cap for row in pc for c in row):
             continue
-        result = {"games": games, "forecast": forecast(ps), "worstFavorite": max(max(p, 1 - p) for p in ps)}
+        result = {"games": games, "forecast": forecast(ps, games_per_fixture), "worstFavorite": max(max(p, 1 - p) for p in ps)}
         if balanced(result["forecast"]):
             keep(result)
     if best:

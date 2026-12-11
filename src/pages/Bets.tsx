@@ -2,6 +2,7 @@ import { useRef } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
+import { duelFixtureGameLabel } from '../lib/duelFixtureGames'
 import { useAuth } from '../context/AuthContext'
 import { useLeague } from '../context/LeagueContext'
 import { useSeason } from '../context/SeasonContext'
@@ -37,6 +38,15 @@ export function BetsPage() {
   const activeMember = pool.data?.some(p => p.id === playerId && p.status === 'active')
   const canBet = !!playerId && activeMember && league.status === 'active' && selectedSeason?.status === 'active' && !wallet.isError
   const matchesById = new Map((matches.data ?? []).map(match => [match.id, match]))
+  const twoGameSeason = selectedSeason?.duel_draft_plan?.settings.gamesPerFixture === 2
+  function gameLabel(matchId: string) {
+    const match = matchesById.get(matchId)
+    return twoGameSeason && match ? duelFixtureGameLabel(t, match, 2) : null
+  }
+  function offerContext(bet: PickleBet) {
+    if (bet.seasonId !== selectedSeason?.id) return undefined
+    return [selectedSeason.name, gameLabel(bet.matchId)].filter(Boolean).join(' · ')
+  }
   const canReviewOffer = (bet: PickleBet) => canBet && bet.creatorId !== playerId && bet.state === 'open'
     && canAcceptMatchOffer(matchesById.get(bet.matchId), bet.creatorSide, playerId)
   const refresh = async () => { await Promise.all(['bets','pickle-points','matches'].map(key=>client.invalidateQueries({queryKey:[key]}))) }
@@ -50,7 +60,8 @@ export function BetsPage() {
   }, onSuccess: refresh })
   async function reviewOffer(bet: PickleBet) {
     if (action.isPending || !canReviewOffer(bet) || !hasBetFunds(wallet.data?.available, bet.acceptorStake)) return
-    if (await confirm(t('betSlip.reviewTerms'), { title: t('betSlip.reviewTitle'), confirmLabel: t('betSlip.acceptOffer'), details: <BetAcceptanceDetails bet={bet} /> })) {
+    const message = [gameLabel(bet.matchId), t('betSlip.reviewTerms')].filter(Boolean).join('\n')
+    if (await confirm(message, { title: t('betSlip.reviewTitle'), confirmLabel: t('betSlip.acceptOffer'), details: <BetAcceptanceDetails bet={bet} /> })) {
       action.mutate({ bet, cancel: false })
     }
   }
@@ -80,17 +91,17 @@ export function BetsPage() {
     <nav className="mb-4 flex flex-wrap gap-2" aria-label={t('bets.views')}>{(['open','mine','history'] as const).map(view=><button key={view} type="button" aria-pressed={tab===view} onClick={()=>setParams({tab:view})} className={`min-h-11 rounded-lg px-4 text-sm font-bold ${tab===view?'bg-green-700 text-white':'border border-green-200 bg-white text-green-800'}`}>{t(`bets.${view}`)}</button>)}</nav>
     {bets.isLoading || (tab === 'history' && history.isLoading) ? <p role="status">{t('common.loading')}</p> : bets.error || (tab === 'history' && history.error) ? <ErrorState message={betErrorMessage(bets.error ?? history.error, t)}/> : <div className="grid items-start gap-3 md:grid-cols-2">{!shown.length ? <p className="text-sm text-gray-500">{t(tab === 'history' ? 'betHistory.empty' : 'bets.empty')}</p> : shown.map(b => tab === 'history' && playerId ? <BetHistoryCard
       key={b.id} bet={b} playerId={playerId} summary={historySummaries.get(b.id)}
-      seasonName={b.seasonId === selectedSeason?.id ? selectedSeason.name : undefined}
+      seasonName={offerContext(b)}
     /> : <BetOfferCard
       key={b.id} bet={b} playerId={playerId} wallet={wallet.data} pending={action.isPending}
       canReview={canReviewOffer(b)}
-      context={b.seasonId === selectedSeason?.id ? selectedSeason.name : undefined}
+      context={offerContext(b)}
       unavailableReason={t(!playerId ? 'bets.unlinked' : !activeMember ? 'bets.inactive' : matchesById.has(b.matchId) && matchBettingStatus(matchesById.get(b.matchId)!) === 'open' ? 'matchBets.ownSideOnly' : 'matchBets.closed')}
       onReview={() => { void reviewOffer(b) }}
       onCancel={() => action.mutate({ bet: b, cancel: true })}
     />)}</div>}
     {action.error ? <ErrorState message={betErrorMessage(action.error, t)}/> : null}
     {tab==='history' && playerId && !!history.data?.length && !history.error ? <details className="mt-6 rounded-xl border border-green-200 bg-white p-4"><summary className="min-h-11 cursor-pointer content-center text-sm font-semibold text-green-800">{t('bets.transactions')}</summary><ul className="mt-3 space-y-2">{history.data.map(item=><li key={item.id} className="flex flex-wrap justify-between gap-2 rounded-lg border border-green-100 bg-white p-3 text-sm"><div><p>{t(`bets.kinds.${item.kind}`)}{item.seasonName ? ` · ${item.seasonName}` : ''}</p><p className="mt-1 text-xs text-gray-500">{new Date(item.createdAt).toLocaleString(i18n.language)}{item.revision ? ` · ${t('bets.revision',{number:item.revision})}`:''}{item.reason && (item.kind==='payout' || item.reason!=='confirmed')?` · ${item.reason}`:''}</p></div><strong className="text-green-900">{formatSignedPicklePoints(item.amount, item.kind==='payout' ? 6 : 2)}</strong></li>)}</ul></details> : null}
-    {isAdmin && tab !== 'history' && selectedSeason?.status==='active' ? <section className="mt-6"><h2 className="mb-3 text-lg font-bold text-green-950">{t('bets.adminReview')}</h2><p className="mb-3 text-sm text-gray-600">{t('bets.reviewHelp')}</p><div className="space-y-3">{(matches.data??[]).filter(m=>(m.status==='completed' || m.status==='forfeit') && bets.data?.some(b=>b.matchId===m.id && ['review','settled','refunded'].includes(b.state))).map(m=><BetSettlementReview key={m.id} match={m}/>)}</div></section> : null}
+    {isAdmin && tab !== 'history' && selectedSeason?.status==='active' ? <section className="mt-6"><h2 className="mb-3 text-lg font-bold text-green-950">{t('bets.adminReview')}</h2><p className="mb-3 text-sm text-gray-600">{t('bets.reviewHelp')}</p><div className="space-y-3">{(matches.data??[]).filter(m=>(m.status==='completed' || m.status==='forfeit') && bets.data?.some(b=>b.matchId===m.id && ['review','settled','refunded'].includes(b.state))).map(m=><BetSettlementReview key={m.id} match={m} gameLabel={gameLabel(m.id)}/>)}</div></section> : null}
   </div>
 }

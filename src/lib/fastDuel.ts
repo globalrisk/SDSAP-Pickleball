@@ -24,7 +24,7 @@ export function decodeFastDuelOption(input: DuelSearchInput, split: DuelSplit, r
   if (!isDuelRatingDifferenceAllowed(input.pool, games, input.settings.maxRatingDifference) || !hasUniqueDuelMatchups(games) || appearances.size !== rounds || [...appearances.values()].some(ids => ids.length !== Math.floor(size / 2) * 4 || new Set(ids).size !== ids.length)) throw new Error('SOLVER_INVALID_RESULT')
   const byId = new Map(input.pool.map(p => [p.id, p]))
   const squads = split.squads.map(side => side.map(id => byId.get(id)!)) as [typeof input.pool, typeof input.pool]
-  const ordered = orderDuelGames(games), metrics = measureDuelSchedule(squads, ordered)
+  const ordered = orderDuelGames(games), metrics = measureDuelSchedule(squads, ordered, input.settings.gamesPerFixture)
   if (metrics.worstFavorite > duelMatchProbabilityLimit(input.settings) + 1e-12 || metrics.players.some(p => p.games !== size - 1) || metrics.maxPartnerMeetings > (input.settings.maxPartnerMeetings ?? size - 1)
     || metrics.maxOpponentMeetings > (input.settings.maxOpponentMeetings ?? size - 1) || !isSeasonForecastBalanced(metrics.forecast)) throw new Error('SOLVER_INVALID_RESULT')
   return { id: duelScheduleId(ordered), kind: 'variety', games: ordered, metrics,

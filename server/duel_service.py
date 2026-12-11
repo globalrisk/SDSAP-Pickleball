@@ -101,7 +101,10 @@ def load_context(body, token, reader=None):
         raise ApiError("SOLVER_INVALID_REQUEST")
     size = len(ids) // 2
     settings = body.get("settings")
-    if not isinstance(settings, dict) or not {"maxPartnerMeetings", "maxOpponentMeetings"} <= set(settings) or set(settings) - {"maxPartnerMeetings", "maxOpponentMeetings", "maxMatchProbability", "maxRatingDifference"}:
+    if not isinstance(settings, dict) or not {"maxPartnerMeetings", "maxOpponentMeetings"} <= set(settings) or set(settings) - {"maxPartnerMeetings", "maxOpponentMeetings", "maxMatchProbability", "maxRatingDifference", "gamesPerFixture"}:
+        raise ApiError("SOLVER_INVALID_LIMITS")
+    games_per_fixture = settings.get("gamesPerFixture", 1)
+    if type(games_per_fixture) is not int or games_per_fixture not in (1, 2):
         raise ApiError("SOLVER_INVALID_LIMITS")
     max_probability = settings.get("maxMatchProbability", .65)
     if type(max_probability) not in (float, int) or not math.isfinite(max_probability) or not .5 <= max_probability <= 1:
