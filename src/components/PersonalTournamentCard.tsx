@@ -37,6 +37,8 @@ export function PersonalTournamentCard({ seasonId: seasonIdOverride }: { seasonI
     return rounded > 0 ? `+${rounded}` : String(rounded)
   }
   const delta = summary?.ratingDelta
+  const ranked = profile.data?.ranked
+  const legacy = !!ranked && !!season && profile.data?.history.some(p => p.legacy && p.seasonId === season.id)
   const names = new Map(pool.data?.map((item) => [item.id, item.name]))
   const matchNames = (match: MatchWithTeams) => {
     const { homeIds, awayIds } = resolveMatchLineups(match)
@@ -67,8 +69,8 @@ export function PersonalTournamentCard({ seasonId: seasonIdOverride }: { seasonI
   const recapText = player && season && summary ? [
     `${player.name} · ${season.name}`,
     t('personal.recapRecord', { wins: summary.wins, losses: summary.losses }),
-    delta != null ? t('personal.recapRating', { delta: signed(delta) }) : null,
-    summary.endingRating != null ? t('personal.recapEnding', { rating: roundRating(summary.endingRating) }) : null,
+    delta != null ? ranked ? signed(delta) + ' RP' : t('personal.recapRating', { delta: signed(delta) }) : null,
+    summary.endingRating != null ? ranked ? roundRating(summary.endingRating) + ' RP' : t('personal.recapEnding', { rating: roundRating(summary.endingRating) }) : null,
     summary.forfeits ? t('personal.forfeits', { count: summary.forfeits }) : null,
     `${window.location.origin}${leaguePath(`/seasons/${season.id}/recap`)}`,
   ].filter(Boolean).join('\n') : ''
@@ -129,11 +131,11 @@ export function PersonalTournamentCard({ seasonId: seasonIdOverride }: { seasonI
             : summary ? <>
               <dl className="grid grid-cols-3 gap-2">
                 <PersonalStat label={t('personal.record')} value={`${summary.wins}–${summary.losses}`} />
-                <PersonalStat label={t('personal.ratingChange')} value={delta == null ? '—' : signed(delta)} />
+                <PersonalStat label={ranked ? 'Δ RP' : t('personal.ratingChange')} value={delta == null ? '—' : signed(delta)} />
                 <PersonalStat label={t('personal.remaining')} value={String(summary.remaining)} />
               </dl>
               {summary.forfeits > 0 ? <p className="mt-2 text-xs text-gray-500">{t('personal.forfeits', { count: summary.forfeits })}</p> : null}
-              {profile.isError ? <RetryMessage message={t('personal.ratingError')} onRetry={() => void profile.refetch()} /> : delta == null ? <p className="mt-2 text-xs text-gray-500">{t(profile.isLoading ? 'common.loading' : 'personal.ratingPending')}</p> : null}
+              {profile.isError ? <RetryMessage message={t('personal.ratingError')} onRetry={() => void profile.refetch()} /> : !legacy && delta == null ? <p className="mt-2 text-xs text-gray-500">{t(profile.isLoading ? 'common.loading' : 'personal.ratingPending')}</p> : null}
 
               {remainingMatchups.length > 0 ? (
                 <div className="mt-4">
@@ -189,7 +191,7 @@ export function PersonalTournamentCard({ seasonId: seasonIdOverride }: { seasonI
               </details> : null}
 
               {isRecap ? <div className="mt-4 border-t border-green-100 pt-4">
-                <p className="text-sm text-gray-700">{t('personal.recapRecord', { wins: summary.wins, losses: summary.losses })}{summary.endingRating != null ? ` · ${t('personal.recapEnding', { rating: roundRating(summary.endingRating) })}` : ''}</p>
+                <p className="text-sm text-gray-700">{t('personal.recapRecord', { wins: summary.wins, losses: summary.losses })}{summary.endingRating != null ? ` · ${ranked ? roundRating(summary.endingRating) + ' RP' : t('personal.recapEnding', { rating: roundRating(summary.endingRating) })}` : ''}</p>
                 <button type="button" disabled={summary.played > 0 && delta == null} onClick={() => void copyRecap()} className="mt-3 inline-flex min-h-11 items-center rounded-xl bg-green-700 px-4 text-sm font-bold text-white hover:bg-green-800 disabled:opacity-50">{t('personal.copyRecap')}</button>
                 <p role="status" className="mt-2 text-xs text-green-800">{copyStatus !== 'idle' ? t(`personal.${copyStatus}`) : ''}</p>
                 {copyStatus === 'failed' ? <textarea readOnly value={recapText} aria-label={t('personal.copyRecap')} className="mt-2 h-40 w-full rounded-xl border border-green-200 p-3 text-sm" /> : null}

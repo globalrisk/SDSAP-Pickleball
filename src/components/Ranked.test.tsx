@@ -1,0 +1,57 @@
+import { expect, it, vi } from 'vitest'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { MemoryRouter } from 'react-router-dom'
+import { LiveBoard, RankChart } from './Ranked'
+import { ladder } from '../lib/ranked'
+import { rankedHistory } from '../lib/rankedHistory'
+import type { PlayerProfile, RatingHistoryPoint } from '../types'
+
+vi.mock('../lib/supabase',()=>({supabase:{}}))
+const account=vi.hoisted(()=>({playerId:''}))
+vi.mock('../hooks/useBets',()=>({useMyPlayerAccount:()=>({data:account})}))
+vi.mock('../context/LeagueContext',()=>({useLeague:()=>({leaguePath:(path:string)=>path})}))
+vi.mock('react-i18next',()=>({useTranslation:()=>({i18n:{language:'en'}, t:(key:string)=>key})}))
+const player = {id:'p',name:'Mai',status:'active' as const,initial_rating:1596,rating:1643,rating_deviation:80,volatility:0,created_at:''}
+const entries = Array.from({length:5},(_,i)=>({match_id:'old'+i,pool_player_id:'p',rating:1596}))
+const rows = ladder([player],[...entries,{match_id:'live',pool_player_id:'p',rating:1643}],
+  [...entries.map(e=>({id:e.match_id,quarter:1,finished:true,winners:[],event:'opening'})),
+    {id:'live',quarter:1,finished:false,winners:['p'],event:'event'}],1)
+const render = ()=>renderToStaticMarkup(<MemoryRouter><LiveBoard rows={rows}/></MemoryRouter>)
+it('shows official tier and live points publicly, only linked accounts see progress',()=>{
+  const publicView=render()
+  expect(publicView).toContain('Gold I')
+  expect(publicView).toContain('1553 RP')
+  expect(publicView).not.toContain('Projected')
+  expect(publicView).not.toContain('1643')
+  account.playerId='p'
+  const personal=render()
+  expect(personal).toContain('Projected')
+  expect(personal).toContain('Platinum III')
+  expect(personal).toContain('Personal best')
+})
+it('hides RP and tier in placements even after five games until the event closes',()=>{
+  account.playerId='p'
+  const games=entries.map(e=>({id:e.match_id,quarter:1,finished:false,winners:['p'],event:'opening'}))
+  const pending=ladder([player],entries,games,1)
+  const markup=renderToStaticMarkup(<MemoryRouter><LiveBoard rows={pending}/></MemoryRouter>)
+  expect(markup).toContain('5/5')
+  expect(markup).toContain('All five played')
+  expect(markup).not.toContain('1546')
+  expect(markup).not.toContain('Platinum IV')
+  expect(rankedHistory(pending[0]!.ranked!,[{matchId:'old1',rating:1596} as RatingHistoryPoint])[0]).toMatchObject({legacy:true,rating:0})
+  const placed=ladder([player],entries,games.map(g=>({...g,finished:true})),1)
+  const result=renderToStaticMarkup(<MemoryRouter><LiveBoard rows={placed}/></MemoryRouter>)
+  expect(result).toContain('Rank revealed')
+  expect(result).toContain('Platinum IV')
+  expect(result).toContain('1546 RP')
+})
+it('preserves historical results and excludes their ratings from the chart',()=>{
+  const ranked=rows[0]!.ranked!
+  const raw=['legacy','live'].map((matchId,i)=>({id:matchId,matchId,result:'W',rating:1643,sequence:i+1})) as RatingHistoryPoint[]
+  const history=rankedHistory(ranked,raw)
+  expect(history[0]).toMatchObject({legacy:true,result:'W'})
+  expect(history.map(p=>p.rating)).toEqual([0,1496,1553])
+  const chart=renderToStaticMarkup(<RankChart profile={{history,ranked} as PlayerProfile}/>)
+  expect(chart).toContain('Ranked season 1')
+  expect(chart).not.toContain('1643')
+})

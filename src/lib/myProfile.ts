@@ -26,7 +26,7 @@ export function ratingChanges(history: RatingHistoryPoint[]): Map<string, number
   const ordered = [...history].sort((a, b) => a.sequence - b.sequence)
   for (let i = 1; i < ordered.length; i++) {
     const point = ordered[i]!
-    if (point.matchId) changes.set(point.matchId, point.rating - ordered[i - 1]!.rating)
+    if (point.matchId && !point.legacy) changes.set(point.matchId, point.rating - ordered[i - 1]!.rating)
   }
   return changes
 }

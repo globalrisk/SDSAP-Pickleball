@@ -1,0 +1,159 @@
+import { buildRankingRows, PROVISIONAL_MATCH_COUNT } from './ratings'
+import type { PoolPlayer, PlayerRankingRow } from '../types'
+
+export const rankedLeague = import.meta.env.VITE_RANKED_LEAGUE_ID || '11111111-1111-4111-8111-111111111111'
+// Controls which league uses RP. Dates never activate or reset a season.
+export function usesRanked(id: string) { return id === rankedLeague }
+
+export interface RankedSeason {
+  number: number
+  started_at: string
+  ended_at: string | null
+  openings: Record<string, number>
+  final_rows: PlayerRankingRow[] | null
+}
+export type Period = Pick<RankedSeason,'number'|'started_at'|'ended_at'>
+
+export function periodAt(periods: Period[], date: string) {
+  const time = Date.parse(date)
+  return periods.find(p => Date.parse(p.started_at) <= time && (!p.ended_at || time < Date.parse(p.ended_at)))
+}
+
+const tiers = ['Iron','Bronze','Silver','Gold','Platinum','Diamond','Master','Grandmaster']
+export function division(score: number) {
+  const rp = Math.round(score)
+  const index = Math.max(0, Math.min(7, 1 + Math.floor((rp-900)/200)))
+  const name = tiers[index]!
+  const next = rp + 50 - ((rp % 50 + 50) % 50)
+  const label = index === 0 || index === 7 ? name : name + ' ' + ['IV','III','II','I'][Math.floor((rp-900)/50)%4]
+  return { index, name, label, next, rp }
+}
+
+export interface Game {
+  id: string
+  event: string
+  quarter: number
+  finished: boolean
+  winners: string[]
+}
+export interface Entry { pool_player_id: string; match_id: string; rating: number }
+export const PLACEMENTS = 5
+
+export interface Ranked {
+  placements: ('W' | 'L')[]
+  previousRank?: number
+  q: number
+  periods?: Period[]
+  rp: number
+  official: number
+  peak?: number
+  best?: number
+  wins: number
+  movement: number
+  delta: number
+  openings: Record<number, number>
+  points: Record<string, { rp: number; q: number; delta: number }>
+  finish?: { reveal: boolean; id: string; previous: number; score: number; promotion: boolean; record: boolean; change: number }
+}
+
+export function ladder(pool: PoolPlayer[], history: Entry[], games: Game[], current: number, seasons: RankedSeason[] = []): PlayerRankingRow[] {
+  if (!Number.isInteger(current) || current < 1) throw new Error('Invalid ranked season')
+  const active = seasons.at(-1)
+  const periods = seasons.map(({number,started_at,ended_at}) => ({number,started_at,ended_at}))
+  const counts = new Map<string, number>()
+  const skills = new Map(pool.map(p => [p.id, p.initial_rating]))
+  const byMatch = new Map<string, Entry[]>()
+  for (const row of history) {
+    const entries = byMatch.get(row.match_id) ?? []
+    entries.push(row)
+    byMatch.set(row.match_id, entries)
+  }
+  const states = new Map<string, Ranked>()
+  // Only confirmed finishers enter the standings. Equal hidden scores keep
+  // everyone in placements alphabetical, regardless of their underlying RP.
+  function standings() {
+    const eligible = new Map<string,number>()
+    const players = pool.map(p => {
+      const s = states.get(p.id)!
+      if (s.finish) eligible.set(p.id, PROVISIONAL_MATCH_COUNT)
+      return { ...p, rating: s.finish ? s.rp : 0 }
+    })
+    return buildRankingRows(players, eligible)
+  }
+  function reset(q: number) {
+    for (const p of pool) {
+      const old = states.get(p.id)
+      const rp = active?.openings[p.id] ?? (skills.get(p.id)! - 100)
+      states.set(p.id, { q, periods, rp, official: rp, placements: [], previousRank: old?.q === q-1 ? old.finish?.score : undefined, wins: 0, peak: undefined, best: old?.best,
+        openings: { ...old?.openings, [q]: rp }, points: old?.points ?? {}, delta: 0, movement: 0 })
+    }
+  }
+  const rankedIds = new Set(games.map(g => g.id))
+  for (const row of history) {
+    if (rankedIds.has(row.match_id)) continue
+    skills.set(row.pool_player_id, row.rating)
+    counts.set(row.pool_player_id, (counts.get(row.pool_player_id) ?? 0) + 1)
+  }
+  // Archived points are immutable. Replay only matches from the open season.
+  if (active) {
+    for (const season of seasons) {
+      for (const row of season.final_rows ?? []) {
+        if (!row.ranked) continue
+        const old = states.get(row.id)
+        states.set(row.id, { ...row.ranked,
+          points: { ...old?.points, ...row.ranked.points },
+          openings: { ...old?.openings, ...row.ranked.openings } })
+      }
+    }
+  }
+  let q = active ? current - 1 : 0
+  let before: PlayerRankingRow[] = []
+  let participants = new Set<string>()
+  for (const [i, game] of games.entries()) {
+    if (game.quarter < q || game.quarter > current) throw new Error('Ranked events are out of chronological order')
+    while (q < game.quarter) reset(++q)
+    if (games[i-1]?.event !== game.event) {
+      before = standings()
+      participants = new Set()
+    }
+    for (const row of byMatch.get(game.id) ?? []) {
+      const id = row.pool_player_id
+      const state = states.get(id)
+      if (!state) continue
+      participants.add(id)
+      const change = row.rating - skills.get(id)!
+      const recovery = state.wins < 10
+      const win = game.winners.includes(id)
+      const previous = state.rp
+      state.rp += change * (recovery ? 1 : 1.5) + (win && recovery ? 10 : 0)
+      if (state.placements.length < PLACEMENTS) state.placements.push(win ? 'W' : 'L')
+      if (win) state.wins++
+      skills.set(id, row.rating)
+      counts.set(id, (counts.get(id) ?? 0) + 1)
+      state.points[game.id] = { rp: state.rp, q, delta: state.rp - previous }
+    }
+    if (game.finished && games[i+1]?.event !== game.event) {
+      for (const id of participants) {
+        const s = states.get(id)!
+        if (s.placements.length < PLACEMENTS) continue
+        const previous = s.official
+        const score = Math.round(s.rp)
+        const base = before.find(p => p.id === id)!
+        s.finish = { reveal: !s.finish, id: game.event, previous, score, change: Math.round(s.rp-base.rating),
+          promotion: !base.provisional && score > Math.round(previous) && division(score).label !== division(previous).label,
+          record: s.best !== undefined && score > s.best }
+        s.official = score
+        s.peak = Math.max(s.peak ?? score, score)
+        s.best = Math.max(s.best ?? score, score)
+      }
+    }
+  }
+  while (q < current) { reset(++q); before = [] }
+  return standings().map(row => {
+    const ranked = states.get(row.id)!
+    const base = before.find(p => p.id === row.id)
+    ranked.movement = base?.rank && row.rank ? base.rank - row.rank : 0
+    ranked.delta = base && !row.provisional ? Math.round(row.rating - base.rating) : 0
+    return { ...row, matchesPlayed: counts.get(row.id) ?? 0, ranked }
+  })
+}

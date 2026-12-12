@@ -25,7 +25,7 @@ export function buildPersonalTournament(playerId: string, seasonId: string, matc
 
   const ratedIds = new Set(rated.map((match) => match.id))
   const orderedHistory = [...history].sort((a, b) => a.sequence - b.sequence)
-  const points = orderedHistory.filter((point) => point.matchId && ratedIds.has(point.matchId))
+  const points = orderedHistory.filter((point) => !point.legacy && point.matchId && ratedIds.has(point.matchId))
   const first = points[0]
   const last = points.at(-1)
   const baseline = first ? orderedHistory.findLast((point) => point.sequence < first.sequence) : undefined

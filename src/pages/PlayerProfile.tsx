@@ -1,3 +1,7 @@
+import { usesRanked } from '../lib/ranked'
+import { useTournamentRealtime } from '../hooks/useTournamentRealtime'
+import { useSeason } from '../context/SeasonContext'
+import { Progress, RankChart } from '../components/Ranked'
 import { Link, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { ErrorState, PageHeader, SetupBanner } from '../components/Layout'
@@ -20,6 +24,8 @@ function formatDelta(delta: number): string {
 }
 
 export function PlayerProfilePage() {
+  const {activeSeason} = useSeason()
+  useTournamentRealtime(activeSeason?.id)
   const { t, i18n } = useTranslation()
   const { playerId } = useParams<{ playerId: string }>()
   const { league, leaguePath } = useLeague()
@@ -37,6 +43,7 @@ export function PlayerProfilePage() {
     )
   }
 
+  const pending = usesRanked(league.id) && !profile.ranked
   const delta = roundRating(profile.ratingDelta)
   const deltaLabel = formatDelta(profile.ratingDelta)
 
@@ -60,7 +67,7 @@ export function PlayerProfilePage() {
   for (let i = 1; i < profile.history.length; i++) {
     const prev = profile.history[i - 1]!
     const curr = profile.history[i]!
-    if (curr.matchId) {
+    if (curr.matchId && !curr.legacy) {
       deltasById.set(curr.id, curr.rating - prev.rating)
     }
   }
@@ -75,7 +82,7 @@ export function PlayerProfilePage() {
       </div>
       <PageHeader
         title={profile.name}
-        subtitle={
+        subtitle={pending ? 'RP —' : profile.ranked ? (profile.rank ? '#' + profile.rank : '—') :
           profile.rank == null
             ? t(profile.provisional ? 'profile.provisionalSubtitle' : 'profile.unrankedSubtitle')
             : t('profile.subtitle', { rank: profile.rank })
@@ -86,16 +93,17 @@ export function PlayerProfilePage() {
           <PlayerTitleBadge title={profile.title} size="md" />
         </div>
       ) : null}
+      {profile.ranked && <Progress name={profile.name} s={profile.ranked}/>}
       <PlayerBadgeEditor key={`${league.id}:${profile.id}`} playerId={profile.id} badge={profile.title?.label ?? ''} />
 
       <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <StatCard label={t('profile.rating')} value={String(roundRating(profile.rating))} />
+        {!pending && !(profile.ranked && profile.provisional) && <><StatCard label={profile.ranked ? 'RP' : t('profile.rating')} value={String(roundRating(profile.rating))} />
         <StatCard
-          label={t('profile.change')}
+          label={profile.ranked ? 'Δ RP' : t('profile.change')}
           value={deltaLabel}
           accent={delta > 0 ? 'up' : delta < 0 ? 'down' : 'neutral'}
         />
-        <StatCard
+        </>}<StatCard
           label={t('profile.record')}
           value={`${profile.wins}-${profile.losses}`}
         />
@@ -112,9 +120,9 @@ export function PlayerProfilePage() {
       <section className="mb-6 rounded-xl border border-green-200 bg-white p-4 shadow-sm sm:p-5">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-lg font-semibold text-green-900">{t('profile.formTitle')}</h2>
-          <p className="text-xs text-gray-500">
+          {!pending && !profile.ranked && (<p className="text-xs text-gray-500">
             {t('profile.confidence', { rd: roundRating(profile.ratingDeviation) })}
-          </p>
+          </p>)}
         </div>
         {profile.form.length === 0 ? (
           <p className="text-sm text-gray-500">{t('profile.noMatches')}</p>
@@ -134,12 +142,12 @@ export function PlayerProfilePage() {
         )}
       </section>
 
-      <section className="mb-6 rounded-xl border border-green-200 bg-white p-4 shadow-sm sm:p-5">
+      {!pending && <section className="mb-6 rounded-xl border border-green-200 bg-white p-4 shadow-sm sm:p-5">
         <h2 className="mb-3 text-lg font-semibold text-green-900">
-          {t('profile.historyTitle')}
+          {profile.ranked ? 'RP' : t('profile.historyTitle')}
         </h2>
-        <RatingHistoryChart points={profile.history} />
-      </section>
+        {profile.ranked ? <RankChart key={profile.id} profile={profile}/> : <RatingHistoryChart points={profile.history} />}
+      </section>}
 
       <section className="rounded-xl border border-green-200 bg-white p-4 shadow-sm sm:p-5">
         <h2 className="mb-3 text-lg font-semibold text-green-900">
@@ -183,7 +191,7 @@ export function PlayerProfilePage() {
                   </div>
                   <div className="shrink-0 text-right">
                     <p className="text-sm font-semibold text-green-800">
-                      {roundRating(point.rating)}
+                      {point.legacy ? '—' : roundRating(point.rating)}
                     </p>
                     {deltaValue != null && (
                       <p

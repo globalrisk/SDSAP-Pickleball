@@ -159,7 +159,7 @@ export function computePlayerFunStats(
   for (let i = 1; i < history.length; i++) {
     const prev = history[i - 1]!
     const curr = history[i]!
-    if (!curr.matchId) continue
+    if (!curr.matchId || curr.legacy) continue
     const delta = curr.rating - prev.rating
     if (!biggestSwing || Math.abs(delta) > Math.abs(biggestSwing.delta)) {
       biggestSwing = {

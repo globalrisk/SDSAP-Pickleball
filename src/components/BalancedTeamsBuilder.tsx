@@ -10,6 +10,7 @@ import { roundRating } from '../lib/ratings'
 import type { PoolPlayer } from '../types'
 
 interface BalancedTeamsBuilderProps {
+  hideRatings?: boolean
   players: PoolPlayer[]
   partnershipCounts: ReadonlyMap<string, number>
   isHistoryLoading: boolean
@@ -26,6 +27,7 @@ function copyTeams(teams: BalancedTeam[]): BalancedTeam[] {
 }
 
 export function BalancedTeamsBuilder({
+  hideRatings = false,
   players,
   partnershipCounts,
   isHistoryLoading,
@@ -125,7 +127,7 @@ export function BalancedTeamsBuilder({
             <option value="">{t('setup.balancedTeamsSitOutPlaceholder')}</option>
             {players.map((player) => (
               <option key={player.id} value={player.id}>
-                {player.name} · {roundRating(player.rating)}
+                {player.name}{!hideRatings && ' · ' + roundRating(player.rating)}
               </option>
             ))}
           </Select>
@@ -210,11 +212,11 @@ export function BalancedTeamsBuilder({
                     <span className="text-sm font-semibold text-blue-950">
                       {t('setup.balancedTeamsTeam', { number: teamIndex + 1 })}
                     </span>
-                    <span className="text-xs text-blue-700">
+                    {!hideRatings && <span className="text-xs text-blue-700">
                       {t('setup.balancedTeamsAverage', {
                         rating: roundRating(team.teamRating / 2),
                       })}
-                    </span>
+                    </span>}
                   </div>
                   <div className="grid gap-2 sm:grid-cols-2">
                     {([0, 1] as const).map((slotIndex) => (
@@ -230,7 +232,7 @@ export function BalancedTeamsBuilder({
                       >
                         {eligiblePlayers.map((player) => (
                           <option key={player.id} value={player.id}>
-                            {player.name} · {roundRating(player.rating)}
+                            {player.name}{!hideRatings && ' · ' + roundRating(player.rating)}
                           </option>
                         ))}
                       </Select>

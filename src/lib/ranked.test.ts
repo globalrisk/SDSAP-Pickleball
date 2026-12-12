@@ -1,0 +1,87 @@
+import { describe, expect, it, vi } from 'vitest'
+import { division, ladder, periodAt, type Game, type Entry } from './ranked'
+
+import { archivedRows, snapshot } from './rankedSeasons'
+vi.mock('./supabase',()=>({supabase:{}}))
+const pool = ['a','b'].map(id=>({id, name:id, status:'active' as const, rating:1500, initial_rating:1500, rating_deviation:100, volatility:0,created_at:''}))
+const prior = Array.from({length:5},(_,i)=>({pool_player_id:'a',match_id:'old'+i,rating:1500}))
+const entry = (id:string,rating:number):Entry=>({pool_player_id:'a',match_id:id,rating})
+const five=Array.from({length:5},(_,i)=>'placement'+i)
+const game = (id:string, q=1, finished=true):Game=>({id,quarter:q,event:id,finished,winners:['a']})
+const play = (entries:Entry[],games:Game[],q=1)=>ladder(pool,[...prior,...entries],games,q).find(p=>p.id==='a')!.ranked!
+
+describe('SDSAP ranked seasons',()=>{
+  it('starts from established skill without historical RP or records',()=>{
+    const s=play([entry('before',1750)],[])
+    expect(s.rp).toBe(1650)
+    expect(s.best).toBeUndefined()
+    expect(s.points).toEqual({})
+  })
+  it('resets once after a gap, preserving career peak only',()=>{
+    const s=play(five.map(id=>entry(id,1510)),five.map(id=>game(id)),4)
+    expect(s).toMatchObject({rp:1410,official:1410,wins:0,best:1460})
+    expect(s.peak).toBeUndefined()
+    const periods = [{number:1,started_at:'2026-01-01',ended_at:'2026-06-30'}, {number:2,started_at:'2026-07-20',ended_at:null}]
+    expect(periodAt(periods,'2025-12-31')).toBeUndefined()
+    expect(periodAt(periods,'2026-06-29')?.number).toBe(1)
+    expect(periodAt(periods,'2026-06-30')).toBeUndefined()
+    expect(periodAt(periods,'2027-09-01')?.number).toBe(2)
+  })
+  it('awards recovery through win ten, then amplifies losses and gains',()=>{
+    const games=Array.from({length:12},(_,i)=>game(String(i)))
+    games[10]!.winners=[]
+    const s=play(games.map((g,i)=>entry(g.id,i<10?1510+i*10:i===10?1580:1590)),games)
+    expect(s.points['9']?.rp).toBe(1600)
+    expect(s.points['10']?.rp).toBe(1570)
+    expect(s.rp).toBe(1585)
+    expect(s.best).toBe(1600)
+  })
+  it('keeps live crossings provisional and confirms only final score',()=>{
+    const rows=[entry('a',1600),entry('b',1510)]
+    const games=[game('a'),{...game('b'),event:'a',winners:[]}]
+    expect(play(rows.slice(0,1),[game('a',1,false)])).toMatchObject({official:1400,rp:1510})
+    const placements=five.map(id=>({...game(id),winners:[]}))
+    const s=play([...five.map(id=>entry(id,1500)),...rows],[...placements,...games])
+    expect(s).toMatchObject({best:1420,official:1420,wins:1,finish:{promotion:false,record:true,reveal:false}})
+  })
+  it('updates places from the event baseline including idle players',()=>{
+    const history=five.flatMap(id=>[entry(id,1500),{...entry(id,1510),pool_player_id:'b'}])
+    const rows=ladder(pool,[...history,entry('a',1520)],[...five.map(id=>({...game(id),winners:[]})),game('a',1,false)],1)
+    expect(rows.map(r=>[r.id,r.ranked?.movement,r.ranked?.delta])).toEqual([['a',1,30],['b',-1,0]])
+  })
+  it('freezes standings between manual seasons and carries career records through a gap',()=>{
+    const first = {number:1, started_at:'2026-01-01', ended_at:null, openings:{a:1400}, final_rows:null}
+    const rated = five.map(id=>entry(id,1510))
+    const rows = ladder(pool,[...prior,...rated],five.map(id=>game(id)),1,[first])
+    const closed = {...first,ended_at:'2026-01-10',final_rows:snapshot(rows)}
+    const second = {...first,number:2,started_at:'2026-08-01',openings:{a:1300}}
+    const history=[...prior,...rated,entry('offseason',1400)]
+    const newRows=ladder(pool,history,[],2,[closed,second])
+    const state=newRows.find(p=>p.id==='a')!.ranked!
+    expect(state).toMatchObject({q:2,best:1460,rp:1300,wins:0,openings:{1:1400,2:1300}})
+    expect(state.peak).toBeUndefined()
+    expect(state.previousRank).toBe(1460)
+    expect(state.placements).toEqual([])
+    expect(newRows.every(p=>p.rank===null)).toBe(true)
+    expect(state.points.offseason).toBeUndefined()
+    expect(archivedRows([closed])[0]!.ranked?.rp).toBe(1460)
+    const finalRows=snapshot(newRows)
+    expect(finalRows[0]!.ranked?.points).toEqual({})
+    expect(archivedRows([closed,{...second,final_rows:finalRows,ended_at:'2026-12-01'}])[0]!.ranked?.points.placement4?.rp).toBe(1460)
+  })
+  it('ignores lifetime games, waits for tournament end and scores match six',()=>{
+    const games=[...five,'sixth'].map((id,i)=>({...game(id),event:i<2?'first':'second',winners:i===1?[]:['a']}))
+    const history=[...prior,...games.map((g,i)=>entry(g.id,1500+i*10))]
+    const live=ladder(pool,history.slice(0,-1),games.slice(0,-1).map(g=>({...g,finished:g.event==='first'})),1)[0]!
+    expect(live).toMatchObject({rank:null,provisional:true,ranked:{wins:4,placements:['W','L','W','W','W']}})
+    expect(live.ranked?.best).toBeUndefined()
+    const final=ladder(pool,history,games,1)[0]!
+    expect(final).toMatchObject({rank:1,provisional:false,ranked:{official:1500,best:1500,wins:5,finish:{promotion:false,reveal:true}}})
+    expect(final.ranked?.placements).toHaveLength(5)
+    expect(ladder(pool,history.slice(0,-2),games.slice(0,-2),1)[0]!.rank).toBeNull()
+  })
+  it('uses rounded boundaries with open ends',()=>{
+    expect([845,900,1100,1300,1499.49,1499.5,1700,1900,2100,2400].map(n=>division(n).label))
+      .toEqual(['Iron','Bronze IV','Silver IV','Gold IV','Gold I','Platinum IV','Diamond IV','Master IV','Grandmaster','Grandmaster'])
+  })
+})

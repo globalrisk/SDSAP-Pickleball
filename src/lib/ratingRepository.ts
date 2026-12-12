@@ -13,7 +13,7 @@ export interface PendingRatingMatch {
   resultRecordedAt?: string | null
 }
 
-async function fetchCompletedMatchesForRatings(
+export async function fetchCompletedMatchesForRatings(
   db: SupabaseClient,
   leagueId: string,
   pending?: PendingRatingMatch,
@@ -131,7 +131,7 @@ export async function buildRatingsReplacement(
   }
 }
 
-async function fetchRatingRevision(db: SupabaseClient, leagueId: string): Promise<number> {
+export async function fetchRatingRevision(db: SupabaseClient, leagueId: string): Promise<number> {
   const { data, error } = await db
     .from('rating_state')
     .select('revision')

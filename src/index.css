@@ -103,3 +103,11 @@ html:has([data-roster-actions]) {
   outline: 2px solid #166534;
   outline-offset: 2px;
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes rank-rise {
+    from { opacity: 0; transform: translateY(10px) scale(.97); }
+    to { opacity: 1; transform: none; }
+  }
+  .rank-rise { animation: rank-rise .42s ease-out; }
+}

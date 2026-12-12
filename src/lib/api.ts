@@ -1,3 +1,6 @@
+import { ladder, usesRanked, type Entry } from './ranked'
+import { readSeasons, archivedRows } from './rankedSeasons'
+import { rankedHistory, rankedGames } from './rankedHistory'
 import { supabase } from './supabase'
 import {
   buildRankingRows,
@@ -114,7 +117,12 @@ export async function archiveSeason(seasonId: string, fingerprint?: string): Pro
 }
 
 export async function fetchPlayerRankings(leagueId: string): Promise<PlayerRankingRow[]> {
-  const [poolResult, historyResult, titles] = await Promise.all([
+  const seasons = await readSeasons(leagueId)
+  const active = seasons.at(-1)
+  if (usesRanked(leagueId) && !active) return []
+  if (active?.ended_at) return archivedRows(seasons)
+  const [games, poolResult, historyResult, titles] = await Promise.all([
+    active ? rankedGames(leagueId, active) : null,
     fetchAllPages((from, to) => supabase
       .from('league_players')
       .select('pool_player_id, status, rating, rating_deviation, volatility, initial_rating, created_at, player_pool!inner(id, name, created_at)')
@@ -122,7 +130,7 @@ export async function fetchPlayerRankings(leagueId: string): Promise<PlayerRanki
       .order('pool_player_id').range(from, to)),
     fetchAllPages((from, to) => supabase
       .from('rating_history')
-      .select('pool_player_id, match_id')
+      .select('pool_player_id, match_id, rating')
       .eq('league_id', leagueId)
       .not('match_id', 'is', null)
       .order('sequence').order('id').range(from, to)),
@@ -135,7 +143,7 @@ export async function fetchPlayerRankings(leagueId: string): Promise<PlayerRanki
     matchCounts.set(row.pool_player_id, (matchCounts.get(row.pool_player_id) ?? 0) + 1)
   }
   const pool = ((poolResult.data ?? []) as unknown as LeaguePlayerRow[]).map(mapLeaguePlayer)
-  const rows = buildRankingRows(pool, matchCounts)
+  const rows = games && active ? ladder(pool, historyResult.data as Entry[], games, active.number, seasons) : buildRankingRows(pool, matchCounts)
   return rows.map((row) => ({
     ...row,
     title: titles.get(row.id) ?? null,
@@ -341,7 +349,7 @@ export async function fetchPlayerProfile(
     })
   }
 
-  const history: RatingHistoryPoint[] = (historyRows ?? []).map((row) => {
+  const raw: RatingHistoryPoint[] = (historyRows ?? []).map((row) => {
     const meta = row.match_id ? matchMeta.get(row.match_id) : undefined
     return {
       id: row.id,
@@ -362,6 +370,10 @@ export async function fetchPlayerProfile(
     }
   })
 
+  const ranked = ranking?.ranked
+  const pending = usesRanked(leagueId) && !ranked?.finish
+  const history = ranked ? rankedHistory(ranked,raw) : pending
+    ? raw.filter(p=>p.matchId).map(p=>({...p,legacy:true,rating:0,ratingDeviation:0})) : raw
   const played = wins + losses
   const startRating = history[0]?.rating ?? player.initial_rating
 
@@ -436,9 +448,10 @@ export async function fetchPlayerProfile(
   return {
     id: player.id,
     name: player.name,
-    rating: player.rating,
-    ratingDeviation: player.rating_deviation,
-    initialRating: player.initial_rating,
+    ranked,
+    rating: pending ? 0 : ranked?.rp ?? player.rating,
+    ratingDeviation: ranked || pending ? 0 : player.rating_deviation,
+    initialRating: pending ? 0 : ranked ? ranked.openings[ranked.q]! : player.initial_rating,
     rank,
     provisional: ranking?.provisional ?? true,
     played,
@@ -446,7 +459,7 @@ export async function fetchPlayerProfile(
     losses,
     winRate: played > 0 ? wins / played : 0,
     form: form.slice(-5),
-    ratingDelta: player.rating - startRating,
+    ratingDelta: pending ? 0 : ranked ? ranked.rp - ranked.openings[ranked.q]! : player.rating - startRating,
     history,
     funStats: computePlayerFunStats(history),
     title,
@@ -917,13 +930,28 @@ export async function fetchSeasonRecap(
 
   const nameById = new Map((poolNames.data ?? []).map((row) => [row.id, row.name]))
 
-  return computeSeasonRecap({
+  const recap = computeSeasonRecap({
     season,
     teams,
     matches,
     ratingHistory: historyResult.data as RatingHistoryRow[],
     nameById,
   })
+  // Preserve award selection, but never expose underlying skill deltas.
+  if (usesRanked(leagueId)) {
+    const rows = await fetchPlayerRankings(leagueId)
+    for (const award of [recap.mvp, recap.mostImproved]) {
+      if (!award) continue
+      const state = rows.find(r => r.id === award.playerId)?.ranked
+      const rated = matches.flatMap(m => {
+        const point = state?.points[m.id]
+        return point && (point.q !== state?.q || state.finish) ? [point] : []
+      })
+      const change = Math.round(rated.reduce((sum,p) => sum+p.delta,0))
+      award.detailParams.delta = rated.length ? (change > 0 ? '+' : '') + change + ' RP' : '—'
+    }
+  }
+  return recap
 }
 
 export async function createSeasonMatches(seasonId: string): Promise<number> {

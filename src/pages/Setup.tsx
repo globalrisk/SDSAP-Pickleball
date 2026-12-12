@@ -1,3 +1,5 @@
+import { RankedSeasonManager } from '../components/RankedSeasonManager'
+import { usesRanked } from '../lib/ranked'
 import { LeagueLogoField } from '../components/LeagueLogoField'
 import { validateLeagueLogo } from '../lib/leagueLogo'
 import { Select } from '../components/Select'
@@ -273,7 +275,7 @@ function PoolPlayerRow({
   onToggleStatus: (id: string, status: 'active' | 'inactive') => void
 }) {
   const { t } = useTranslation()
-  const { leaguePath } = useLeague()
+  const { leaguePath, league } = useLeague()
   const [name, setName] = useState(player.name)
 
   useEffect(() => {
@@ -317,7 +319,7 @@ function PoolPlayerRow({
             />
           </label>
           <Link to={leaguePath(`/players/${player.id}`)} className="inline-flex min-h-11 items-center rounded-lg border border-blue-200 bg-white px-3 py-2 text-sm font-medium text-blue-800 hover:bg-blue-50">
-            {t('pool.ratingBadge', { rating: roundRating(player.rating) })}
+            {usesRanked(league.id) ? player.name : t('pool.ratingBadge', { rating: roundRating(player.rating) })}
           </Link>
           <div className="flex min-w-0 flex-col gap-1">
         <button
@@ -1195,6 +1197,12 @@ export function SetupPage() {
         subtitle={t(`workspace.descriptions.${activeSection}`)}
       />
 
+      {activeSection === 'overview' && usesRanked(league.id) && !seasonsLoading && !seasonsError && (
+        <RankedSeasonManager key={league.id} playing={!!activeSeason && (!activeSeasonMatches || (
+          activeSeasonMatches.some(m=>m.status==='scheduled') &&
+          activeSeasonMatches.some(m=>m.status==='completed' || m.live_status==='playing')
+        ))} />
+      )}
       {!seasonsLoading && !selectedSeason && !['overview', 'members', 'accounts', 'settings'].includes(activeSection) ? <div className="mb-5 rounded-lg border border-green-200 bg-white p-4 text-sm text-gray-600">
         <p>{t('workspace.noSeason')}</p><button type="button" onClick={() => navigateSection('overview')} className="mt-2 min-h-11 font-semibold text-green-800 underline">{t('workspace.sections.overview')}</button>
       </div> : null}
@@ -1736,6 +1744,7 @@ export function SetupPage() {
             </h3>
             <p className="mt-1 text-sm text-blue-800">{t('setup.balancedTeamsDescription')}</p>
             <BalancedTeamsBuilder
+              hideRatings={usesRanked(league.id)}
               key={activeUnassigned.map((player) => player.id).sort().join(':')}
               players={activeUnassigned}
               partnershipCounts={partnershipCounts}

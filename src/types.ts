@@ -62,6 +62,7 @@ export interface PlayerTitle {
 }
 
 export interface PlayerRankingRow {
+  ranked?: import('./lib/ranked').Ranked
   rank: number | null
   id: string
   name: string
@@ -76,6 +77,8 @@ export interface PlayerRankingRow {
 }
 
 export interface RatingHistoryPoint {
+  rankedQuarter?: number
+  legacy?: boolean
   id: string
   matchId: string | null
   rating: number
@@ -194,6 +197,7 @@ export interface SeasonRecap {
 }
 
 export interface PlayerProfile {
+  ranked?: import('./lib/ranked').Ranked
   id: string
   name: string
   rating: number

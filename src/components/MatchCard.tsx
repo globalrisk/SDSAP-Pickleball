@@ -1,3 +1,4 @@
+import { usesRanked } from '../lib/ranked'
 import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { RecordResultForm } from './RecordResultForm'
@@ -147,6 +148,7 @@ function WinProbability({
   awayRating: number
 }) {
   const { t } = useTranslation()
+  const hidden = usesRanked(useLeague().league.id)
   const homePercent = Math.round(homeProbability * 100)
   const awayPercent = 100 - homePercent
 
@@ -155,13 +157,13 @@ function WinProbability({
       <div className="mb-1.5 grid grid-cols-2 items-center gap-x-2 gap-y-1 text-xs sm:grid-cols-[1fr_auto_1fr] sm:gap-x-3">
         <span className="inline-flex min-w-0 items-center gap-1.5 font-semibold text-gray-900">
           <span aria-hidden="true" className="size-2 shrink-0 rounded-full" style={{ backgroundColor: homeTeamColor }} />
-          {homePercent}% <span className="font-normal text-gray-500">({Math.round(homeRating)})</span>
+          {homePercent}% {!hidden && <span className="font-normal text-gray-500">({Math.round(homeRating)})</span>}
         </span>
         <span className="col-span-2 row-start-1 text-center text-[11px] font-medium uppercase tracking-wide text-gray-400 sm:col-span-1 sm:col-start-2">
           {t('matches.winProbability')}
         </span>
         <span className="inline-flex min-w-0 items-center justify-end gap-1.5 text-right font-semibold text-gray-900">
-          {awayPercent}% <span className="font-normal text-gray-500">({Math.round(awayRating)})</span>
+          {awayPercent}% {!hidden && <span className="font-normal text-gray-500">({Math.round(awayRating)})</span>}
           <span aria-hidden="true" className="size-2 shrink-0 rounded-full" style={{ backgroundColor: awayTeamColor }} />
         </span>
       </div>

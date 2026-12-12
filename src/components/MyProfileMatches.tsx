@@ -53,7 +53,7 @@ export function MyProfileMatches({ profile, matches, season, names, preview = fa
           /></div>
           {result || live ? <div className="flex flex-wrap items-center justify-between gap-2 border-t border-gray-100 px-3 py-2.5 text-xs sm:px-4">
             <span className="text-gray-500">{result ? formatMatchDate(match.result_recorded_at, i18n.language) : group.key === 'playing' ? match.live_court_number ? t('me.court', { number: match.live_court_number }) : t('me.matchGroups.playing') : t('me.matchGroups.upNext')}</span>
-            {match.status === 'forfeit' ? <span className="text-amber-800">{t('me.unrated')}</span> : match.status === 'completed' ? <span title={change == null ? t('me.ratingUnavailable') : undefined} className={`font-semibold tabular-nums ${change != null && change > 0 ? 'text-green-700' : change != null && change < 0 ? 'text-red-600' : 'text-gray-500'}`}>{change == null ? t('me.shortRatingUnavailable') : t('me.matchRating', { delta: `${roundRating(change) > 0 ? '+' : ''}${roundRating(change)}` })}</span> : null}
+            {match.status === 'forfeit' ? <span className="text-amber-800">{t('me.unrated')}</span> : match.status === 'completed' ? <span title={change == null ? t('me.ratingUnavailable') : undefined} className={`font-semibold tabular-nums ${change != null && change > 0 ? 'text-green-700' : change != null && change < 0 ? 'text-red-600' : 'text-gray-500'}`}>{change == null ? profile.ranked ? '—' : t('me.shortRatingUnavailable') : profile.ranked ? (roundRating(change) > 0 ? '+' : '') + roundRating(change) + ' RP' : t('me.matchRating', { delta: `${roundRating(change) > 0 ? '+' : ''}${roundRating(change)}` })}</span> : null}
           </div>
           : null}
         </li>

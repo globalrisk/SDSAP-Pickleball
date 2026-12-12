@@ -1,3 +1,7 @@
+import { useTournamentRealtime } from '../hooks/useTournamentRealtime'
+import { useSeason } from '../context/SeasonContext'
+import { LiveBoard } from '../components/Ranked'
+import { usesRanked } from '../lib/ranked'
 import { useTranslation } from 'react-i18next'
 import { ErrorState, PageHeader, SetupBanner } from '../components/Layout'
 import { PlayerRankingsTable } from '../components/PlayerRankingsTable'
@@ -7,10 +11,15 @@ import { PicklePointsRankings } from '../components/PicklePointsRankings'
 import { useLeague } from '../context/LeagueContext'
 
 function RatingRankings() {
-  const { t } = useTranslation()
+  const {activeSeason} = useSeason()
+  useTournamentRealtime(activeSeason?.id)
+  const { t,i18n } = useTranslation()
+  const {league}=useLeague()
   const { data: rankings, isError, error, isLoading } = usePlayerRankings()
 
+  if (rankings?.[0]?.ranked) return <LiveBoard rows={rankings}/>
   if (isError) return <ErrorState message={(error as Error).message} />
+  if (usesRanked(league.id)) return <p className="rounded-xl border border-green-200 bg-white p-5 text-green-950">{isLoading ? t('common.loading') : i18n.language.startsWith('vi') ? 'Mùa xếp hạng chưa bắt đầu.' : 'Ranked Season 1 has not started yet.'}</p>
 
   return (
     <div>
@@ -42,7 +51,7 @@ export function RankingsPage() {
   }
   return <div>
     <SetupBanner />
-    <PageHeader title={t('rankings.title')} subtitle={selected === 'pickle' ? t('pickle.leagueLeaderboard', { name: league.name }) : t('rankings.subtitle')} />
+    <PageHeader title={t('rankings.title')} subtitle={selected === 'pickle' ? t('pickle.leagueLeaderboard', { name: league.name }) : usesRanked(league.id) ? league.name : t('rankings.subtitle')} />
     <div role="tablist" aria-label={t('rankings.title')} className="mb-4 flex gap-2 rounded-xl border border-green-200 bg-white p-1">
       {(['rating', 'pickle'] as const).map((tab) => <button key={tab} id={`rankings-tab-${tab}`} type="button" role="tab" aria-selected={selected === tab} aria-controls={`rankings-panel-${tab}`} tabIndex={selected === tab ? 0 : -1}
         onClick={() => selectTab(tab)} onKeyDown={(event) => {
@@ -53,7 +62,7 @@ export function RankingsPage() {
             document.getElementById(`rankings-tab-${next}`)?.focus()
           }
         }} className={`min-h-11 flex-1 rounded-lg px-3 text-sm font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600 ${selected === tab ? 'bg-green-700 text-white' : 'text-green-800 hover:bg-green-50'}`}>
-        {t(tab === 'rating' ? 'pickle.ratingTab' : 'pickle.pointsTab')}
+        {tab === 'rating' && usesRanked(league.id) ? 'RP' : t(tab === 'rating' ? 'pickle.ratingTab' : 'pickle.pointsTab')}
       </button>)}
     </div>
     <div id="rankings-panel-rating" role="tabpanel" aria-labelledby="rankings-tab-rating" tabIndex={0} hidden={selected !== 'rating'}>
