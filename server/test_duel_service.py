@@ -216,6 +216,45 @@ class ServiceTests(unittest.TestCase):
         self.assertEqual((result["status"], result["cap"], result["ruledOutThrough"]), ("proved", .5001, .5))
         self.assertEqual(len(result["witness"]["option"]["games"]), 6)
 
+    def test_refine_only_searches_the_current_squads(self):
+        current = next(self.reader.split_ids())
+        events = []
+        result = generate(self.context(searchMode="refine", currentSplitId=current),
+                          threading.Event(), events.append)
+        self.assertEqual((result["status"], result["scope"], result["totalSplits"]), ("FEASIBLE", "squads", 1))
+        self.assertEqual(split_id(result["squads"]), current)
+        self.assertTrue(all(event["total"] == 1 for event in events))
+
+    def test_shuffle_caps_the_polish_time_on_an_incomplete_split(self):
+        from server.duel_round_search import search_rounds
+        from server.duel_solver import solve
+
+        current, preferred, *skipped = self.reader.split_ids()
+        context = self.context(searchMode="shuffle", currentSplitId=current, skipSplitIds=skipped)
+
+        def partial_rounds(*args):
+            solution, rank, _ = search_rounds(*args)
+            return solution, rank, False
+
+        def partial_solver(request, cancelled, *, initial):
+            self.assertLessEqual(request["seconds"], 1)
+            result = solve({**request, "seconds": .05}, cancelled, initial=initial)
+            return {**result, "optimal": False, "status": "FEASIBLE"}
+
+        with patch("server.duel_round_search.search_rounds", side_effect=partial_rounds), \
+                patch("server.duel_solver.solve", side_effect=partial_solver) as solver:
+            result = self.run_search(context)
+        self.assertEqual(solver.call_count, 2)
+        self.assertEqual(split_id(result["squads"]), preferred)
+
+    def test_balance_search_can_exclude_the_existing_squads(self):
+        initial = self.run_search(self.context())
+        current = split_id(initial["squads"])
+        context = self.context(searchMode="balance", currentSplitId=current)
+        result = find_balance_limit(context, threading.Event(), lambda _: None, deadline=time.perf_counter() + 3)
+        self.assertEqual(result["status"], "proved")
+        self.assertNotEqual(split_id(result["witness"]["squads"]), current)
+
     def test_balance_search_does_not_report_timeout_as_impossibility(self):
         with patch("server.duel_service.generate", return_value={"status": "UNKNOWN"}):
             result = find_balance_limit(self.context(searchMode="balance"), threading.Event(), lambda _: None,

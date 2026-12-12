@@ -16,6 +16,8 @@ from urllib.request import Request, urlopen
 
 SEARCH_SECONDS = 240
 SCREEN_SECONDS = 60
+FOLLOW_UP_SECONDS = 8
+SHUFFLE_POLISH_SECONDS = 1
 FINAL_CHECK_SECONDS = 20
 STREAM_TIMEOUT_SECONDS = 280
 
@@ -94,10 +96,11 @@ def load_context(body, token, reader=None):
         if not row or row["status"] != "active" or any(type(row.get(key)) not in (float, int) or not math.isfinite(row[key]) for key in ("rating", "rating_deviation")) or row["rating_deviation"] < 0:
             raise ApiError("SOLVER_INVALID_ROSTER")
     mode = body.get("searchMode", "generate")
-    if mode not in ("generate", "shuffle", "balance") or "squads" in body or "excludedIds" in body:
+    if mode not in ("generate", "shuffle", "refine", "balance") or "squads" in body or "excludedIds" in body:
         raise ApiError("SOLVER_INVALID_REQUEST")
     current = body.get("currentSplitId")
-    if mode == "shuffle" and (not isinstance(current, str) or len(current) > 1024) or mode != "shuffle" and current is not None:
+    if (mode in ("shuffle", "refine") and current is None
+            or current is not None and (mode == "generate" or not isinstance(current, str) or len(current) > 1024)):
         raise ApiError("SOLVER_INVALID_REQUEST")
     size = len(ids) // 2
     settings = body.get("settings")
@@ -194,6 +197,10 @@ def generate(context, cancelled, progress, *, deadline=None, on_preview=None, fi
 
     started = time.perf_counter()
     deadline = min(deadline, started + SEARCH_SECONDS) if deadline is not None else started + SEARCH_SECONDS
+    shuffle = context["searchMode"] == "shuffle"
+    refine = context["searchMode"] == "refine"
+    if shuffle or refine:
+        deadline = min(deadline, started + FOLLOW_UP_SECONDS)
     screen_deadline = min(deadline, started + SCREEN_SECONDS)
     pool, settings = context["pool"], context["settings"]
     ids = sorted(context["roster"], key=lambda p: (-pool[p]["rating"], p))
@@ -205,7 +212,6 @@ def generate(context, cancelled, progress, *, deadline=None, on_preview=None, fi
     seen = set(context.get("seenSplitIds", []))
     skipped = set(context.get("skipSplitIds", []))
     current = context["currentSplitId"]
-    shuffle = context["searchMode"] == "shuffle"
     attempt = context["attempt"]
     rng = random.Random(context["seed"])
     candidates = []
@@ -217,9 +223,15 @@ def generate(context, cancelled, progress, *, deadline=None, on_preview=None, fi
         candidates.append(Candidate(identity, squads, gap, max_pairs))
     total = len(candidates)
     identities = {c.id for c in candidates}
-    if not skipped <= identities or not seen <= identities or (shuffle and current not in identities) or skipped & (seen | {current}):
+    if (not skipped <= identities or not seen <= identities or ((shuffle or refine) and current not in identities)
+            or skipped & (seen | {current})):
         raise ApiError("SOLVER_INVALID_REQUEST")
-    candidates = [c for c in candidates if c.id not in skipped and c.id != current]
+    if refine:
+        candidates = [c for c in candidates if c.id == current]
+        total = 1
+        skipped = set()
+    else:
+        candidates = [c for c in candidates if c.id not in skipped and c.id != current]
 
     # The union of pairs in legal matchups is an upper bound on the coverage
     # any complete schedule can attain. Each matchup contributes six pairs.
@@ -379,7 +391,12 @@ def generate(context, cancelled, progress, *, deadline=None, on_preview=None, fi
         # Large models often spend a short probe building the model and never
         # reach a balanced incumbent. Give the leading splits time to solve,
         # then broaden the search if those splits do not settle the result.
-        budget = 5 if size >= 7 and index < 6 else probe_seconds
+        if refine:
+            budget = FOLLOW_UP_SECONDS
+        elif shuffle and size >= 7:
+            budget = min(2, probe_seconds * 2)
+        else:
+            budget = 5 if size >= 7 and index < 6 else probe_seconds
         try_split(c, screen_deadline, budget, 50)
         if c.result and (best is None or candidate_rank(c) < candidate_rank(best)):
             best = c
@@ -400,8 +417,8 @@ def generate(context, cancelled, progress, *, deadline=None, on_preview=None, fi
 
     if best and shuffle and not first_only:
         if not best.result["optimal"]:
-            try_split(best, deadline, SEARCH_SECONDS, 0)
-    elif best and not first_only:
+            try_split(best, deadline, SHUFFLE_POLISH_SECONDS, 0)
+    elif best and not first_only and not refine:
         verified = sorted((c for c in candidates if c.result), key=candidate_rank)
         shortlist = [c for c in verified[:3] if not c.result["optimal"]]
         unresolved = next((c for c in candidates if c.result is None and c.id not in proved
@@ -421,7 +438,7 @@ def generate(context, cancelled, progress, *, deadline=None, on_preview=None, fi
         return None
     update(True)
 
-    result = {"options": [], "status": "UNKNOWN", "scope": "roster",
+    result = {"options": [], "status": "UNKNOWN", "scope": "squads" if refine else "roster",
               "totalSplits": total, "provenInfeasibleSplitIds": sorted(proved)}
     if best is None:
         if len(skipped) + len(proved) == total - int(shuffle):
@@ -433,9 +450,9 @@ def generate(context, cancelled, progress, *, deadline=None, on_preview=None, fi
                               (time.perf_counter() - started) * 1000)
     solver = preview["options"][0]["solver"]
     if not first_only:
-        if shuffle and score >= best.pair_bound:
+        if (shuffle or refine) and score >= best.pair_bound:
             solver["coverageProof"] = "squads"
-        elif not shuffle and all(c.id in proved or c.pair_bound <= score for c in candidates):
+        elif not shuffle and not refine and all(c.id in proved or c.pair_bound <= score for c in candidates):
             solver["coverageProof"] = "roster"
     return {**result, **preview, "status": "FEASIBLE"}
 
@@ -451,7 +468,8 @@ def find_balance_limit(context, cancelled, progress, *, deadline, ruled_out=None
     cap = initial if ruled_out is None else min(10000, max(initial, lower + 700))
     while lower < 10000 and time.perf_counter() < deadline and not cancelled.is_set():
         progress({"phase": "balance", "cap": cap / 10_000})
-        trial = {**context, "searchMode": "generate", "seenSplitIds": [], "skipSplitIds": [],
+        trial = {**context, "searchMode": "shuffle" if context["currentSplitId"] else "generate",
+                 "seenSplitIds": [], "skipSplitIds": [],
                  "settings": {**context["settings"], "maxMatchProbability": cap / 10_000}}
         # Budget each threshold so one hard case cannot consume the whole search.
         remaining = deadline - time.perf_counter()

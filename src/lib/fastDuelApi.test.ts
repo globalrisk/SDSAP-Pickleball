@@ -45,6 +45,16 @@ describe('schedule solver stream transport', () => {
     await expect(requestFastDuel(input, context, request, new AbortController().signal, vi.fn(), onPreview)).rejects.toThrow('SOLVER_INVALID_RESULT')
     expect(onPreview).toHaveBeenCalledOnce()
   })
+  it('validates that refinement returns a schedule for the existing squads', async () => {
+    const games = findDuelSchedule(squads, input.settings, .500001)!
+    const option = { kind: 'variety', games, solver: { status: 'OPTIMAL', elapsedMs: 2, coverageProof: 'squads' } }
+    respond(response({ scope: 'squads', totalSplits: 1, status: 'FEASIBLE', squads: squadIds, options: [option] }))
+    const run = (currentSplitId: string) => requestFastDuel(input, context, { ...request, refine: true, currentSplitId },
+      new AbortController().signal, vi.fn())
+    expect((await run(identity)).preview?.split.id).toEqual(identity)
+    await expect(run('p0:p1:p2:p4|p3:p5:p6:p7')).rejects.toThrow('SOLVER_INVALID_RESULT')
+  })
+
   it('rejects a minimum claim without an adjacent proof and validates the witness at the recommended cap', async () => {
     const games = findDuelSchedule(squads, input.settings, .500001)!
     const witness = { squads: squadIds, option: { kind: 'variety', games, solver: { status: 'FEASIBLE', elapsedMs: 1 } } }

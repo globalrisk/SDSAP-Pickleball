@@ -1650,6 +1650,16 @@
     "tooLong": "Nhập tối đa 60 ký tự."
   },
   "flexibleDuel": {
+    "findAlternativeBalance": "Tìm giới hạn để đổi đội hình",
+    "alternativeLowerBound": "Không có cách chia đội khác ở mức {{cap}}% trở xuống.",
+    "refiningProgress": "Đang tối ưu các trận của đội hình hiện tại · {{seconds}} giây",
+    "followUpsBeforeFixtures": "Có thể xáo trộn và tiếp tục tối ưu trong bản xem trước, trước khi tạo trận.",
+    "alternativeBalanceResult": {
+      "proved": "Có thể chia đội khác ở mức {{cap}}%. Đây là giới hạn thấp nhất với độ chính xác 0,01 điểm phần trăm.",
+      "feasible": "Có thể chia đội khác ở mức {{cap}}%. Mức thấp hơn có thể vẫn khả thi.",
+      "impossible": "Các giới hạn còn lại không cho phép chia đội khác, kể cả ở mức 100%.",
+      "unknown": "Chưa xác nhận được cách chia đội khác trong thời gian tìm kiếm."
+    },
     "continueOptimizing": "Tiếp tục tối ưu",
     "findBalance": "Tìm mức cân bằng tốt nhất",
     "balanceStarting": "Đang kiểm tra danh sách người chơi…",
@@ -1712,6 +1722,9 @@
     "selectFirst": "Hãy tạo bản xem trước lịch đấu trước.",
     "stale": "Điểm hoặc danh sách người chơi đã thay đổi. Hãy tìm lại trước khi lưu.",
     "notice": {
+      "noImprovement": "Lần tìm này chưa tìm thấy lịch tốt hơn. Bạn vẫn có thể dùng bản xem trước.",
+      "optimalSchedule": "Đội hình này đã có lịch tốt nhất theo các giới hạn và ưu tiên hiện tại.",
+      "improvedSchedule": "Đã tìm thấy lịch tốt hơn cho đội hình hiện tại.",
       "keptSchedule": "Đã giữ lịch. Bạn có thể lưu, tạo trận hoặc tiếp tục tối ưu.",
       "noValid": "Đã loại trừ mọi cách chia đội: không có lịch đáp ứng tất cả điều kiện hiện tại. Hãy điều chỉnh giới hạn chênh lệch điểm, xác suất trận, đồng đội, đối thủ hoặc thay đổi danh sách. Không giới hạn nào được tự động thay đổi.",
       "cancelled": "Đã hủy tìm kiếm.",
@@ -1720,7 +1733,7 @@
       "generated": "Đã tạo các trận đấu.",
       "conditionsMet": "Lịch đấu đáp ứng các điều kiện đã chọn.",
       "rosterLimited": "Chưa xác định được liệu có cách chia đội nào đáp ứng tất cả điều kiện hay không. Có thể vẫn tồn tại phương án hợp lệ. Hãy tiếp tục kiểm tra điều kiện hoặc điều chỉnh giới hạn.",
-      "noAlternative": "Đây là cách chia đội duy nhất đáp ứng các điều kiện.",
+      "noAlternative": "Đây là cách chia đội duy nhất đáp ứng các giới hạn hiện tại.",
       "shuffleLimited": "Đã hết thời gian tìm kiếm. Bạn có thể thử xáo trộn lại hoặc dùng bản xem trước hiện tại.",
       "refreshDraft": "Hãy tạo bản xem trước mới trước khi tạo trận từ bản nháp này."
     },
