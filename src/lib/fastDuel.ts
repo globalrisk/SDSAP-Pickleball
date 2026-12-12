@@ -1,3 +1,4 @@
+import { teamWinProbability } from './ratings'
 import { compareDuelPlayers, type LeagueDuelGame } from './leagueDuelSchedule'
 import { duelMatchProbabilityLimit, duelScheduleId, hasUniqueDuelMatchups, isDuelRatingDifferenceAllowed, isFlexibleDuelSquadSize, measureDuelSchedule, orderDuelGames, validateDuelSettings, type DuelScheduleOption, type DuelSearchInput, type DuelSplit } from './flexibleDuel'
 import { isSeasonForecastBalanced } from './seasonForecast'
@@ -54,4 +55,37 @@ export function decodeFastDuelSplit(input: DuelSearchInput, raw: unknown): DuelS
   const pool = new Map(input.pool.map(p => [p.id, p]))
   if (squads.some(side => side.join(':') !== [...side].sort((a, b) => compareDuelPlayers(pool.get(a)!, pool.get(b)!)).join(':'))) throw new Error('SOLVER_INVALID_RESULT')
   return { id, squads }
+}
+
+/** Compare a resumed search with the existing preview using the solver's quality order. */
+export function compareDuelOptions(input: DuelSearchInput, left: DuelScheduleOption, right: DuelScheduleOption): number {
+  const pool = new Map(input.pool.map(player => [player.id, player]))
+  const history = input.partnerHistory.map(season => new Set(season))
+  function rank(option: DuelScheduleOption) {
+    const metrics = option.metrics
+    const partnerKeys = new Set<string>()
+    let totalFavorite = 0
+    for (const game of option.games) {
+      const ids = [game.homePoolPlayerIds, game.awayPoolPlayerIds]
+      ids.forEach(pair => partnerKeys.add([...pair].sort().join(':')))
+      const [home, away] = ids.map(pair => pair.map(id => {
+        const player = pool.get(id)!
+        return { rating: player.rating, rd: player.rating_deviation, volatility: player.volatility }
+      }))
+      const chance = teamWinProbability(home!, away!)!
+      totalFavorite += Math.round(Math.max(chance, 1 - chance) * 1_000_000)
+    }
+    const partnerMeetings = metrics.partnerCounts.flatMap(matrix => matrix.flatMap((row, i) => row.slice(i + 1)))
+    const repeats = [...partnerMeetings, ...metrics.opponentCounts.flat()].reduce((total, n) => total + n * (n - 1) / 2, 0)
+    const historical = history.reduce((total, season) => total + [...partnerKeys].filter(pair => season.has(pair)).length, 0)
+    return [-(metrics.coveredOpponents + metrics.usedPartners),
+      -Math.min(...metrics.players.map(player => player.partners + player.opponents)),
+      repeats, metrics.worstFavorite, totalFavorite, historical]
+  }
+  const a = rank(left), b = rank(right)
+  for (const [i, value] of a.entries()) {
+    const difference = value - b[i]!
+    if (Math.abs(difference) > 1e-12) return difference
+  }
+  return 0
 }

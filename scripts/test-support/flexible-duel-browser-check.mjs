@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
 import { mkdir, readFile } from 'node:fs/promises'
 import { spawn } from 'node:child_process'
+import { createInterface } from 'node:readline'
 import { createServer } from 'vite'
 import { startLocalSupabase } from './local-supabase.mjs'
 
@@ -11,7 +12,16 @@ const migration = '20261118024352_require_variety_duel_drafts.sql'
 const api = await startLocalSupabase({ beforeMigration: migration })
 let python, solverUrl
 python = spawn(process.env.DUEL_CPSAT_PYTHON || 'python', ['scripts/test-support/duel-solver-server.py'], { env: { ...process.env, SUPABASE_URL: api.url, SUPABASE_ANON_KEY: 'local-anon-key' }, windowsHide: true, stdio: ['ignore', 'pipe', 'inherit'] })
-solverUrl = await new Promise((resolve, reject) => { python.once('error', reject); python.stdout.once('data', chunk => resolve(JSON.parse(String(chunk).trim()).url)) })
+const solverLines = createInterface({ input: python.stdout })
+solverUrl = await new Promise((resolve, reject) => {
+  python.once('error', reject)
+  solverLines.once('line', line => resolve(JSON.parse(line).url))
+})
+const solverEvents = []
+solverLines.on('line', line => {
+  const event = JSON.parse(line)
+  if (event.event === 'duel_search') solverEvents.push(event)
+})
 process.env.VITE_SUPABASE_URL = api.url
 process.env.VITE_SUPABASE_ANON_KEY = 'local-anon-key'
 const vite = await createServer({ server: { host: '127.0.0.1', port: 5174, strictPort: true, proxy: solverUrl ? { '/api/duel-solve': solverUrl } : undefined } })
@@ -65,6 +75,7 @@ try {
   assert.equal(await page.getByLabel('Scheduling mode', { exact: true }).count(), 0)
   const partner = page.getByLabel('Maximum games with the same partner', { exact: true })
   const opponent = page.getByLabel('Maximum games against the same opponent', { exact: true })
+  await page.getByText('Advanced limits', { exact: true }).click()
   await partner.waitFor()
   assert.equal(await partner.inputValue(), '2')
   assert.equal(await opponent.inputValue(), '3')
@@ -97,6 +108,11 @@ try {
   assert.equal(await probability.inputValue(), '65')
   await probability.fill('49')
   assert.equal(await page.getByRole('button', { name: 'Generate Teams and Matches', exact: true }).isDisabled(), true)
+  await probability.fill('50')
+  await page.getByRole('button', { name: 'Generate Teams and Matches', exact: true }).click()
+  await page.getByText('Lowest feasible win probability cap is 50.01% at 0.01 percentage-point precision.').waitFor()
+  assert.equal(await probability.inputValue(), '50')
+  assert.equal(await generate.isDisabled(), true)
   await probability.fill('65')
   const ids = players.slice(0, 8).map(p => p.id).sort()
   const splits = []
@@ -137,7 +153,16 @@ try {
   await preview.waitFor({ state: 'hidden' })
   assert.equal(await generate.isDisabled(), true)
   await probability.fill('65')
-  await page.getByRole('button', { name: 'Generate Teams and Matches', exact: true }).click()
+  await ready()
+  // The earlier preview is reusable for the original settings.
+  await page.getByRole('button', { name: 'Find best achievable balance', exact: true }).click()
+  await page.getByText('Lowest feasible win probability cap is 50.01% at 0.01 percentage-point precision.').waitFor()
+  assert.equal(await probability.inputValue(), '65')
+  await page.getByRole('button', { name: 'Apply limit and preview schedule', exact: true }).click()
+  await ready()
+  assert.equal(await probability.inputValue(), '50.01')
+  assert.equal((await row()).duel_draft_plan_hash, oldDraft.data.hash)
+  await probability.fill('65')
   await ready()
   const names = page.getByRole('textbox', { name: /^Squad [AB] name$/ })
   await names.nth(0).fill('Local Alpha')
@@ -155,6 +180,7 @@ try {
   assert.equal(saved.duel_draft_plan.settings.maxMatchProbability, .65)
   assert.ok(saved.duel_draft_plan.option.metrics.worstFavorite <= .65 + 1e-12)
   await page.reload()
+  await page.getByText('Advanced limits', { exact: true }).click()
   await generate.waitFor()
   await ready()
   assert.deepEqual((await row()).duel_draft_plan, saved.duel_draft_plan)
@@ -209,7 +235,22 @@ try {
   await page.goto('http://127.0.0.1:5174/leagues/duel-verification/matches')
   assert.equal((await api.db.query('SELECT count(*)::int n FROM public.matches WHERE season_id=$1', [seasonId])).rows[0].n, 0)
   assert.deepEqual(errors, [])
-  console.log(`PASS browser (CP-SAT): real search, one schedule preview, legacy draft refresh, filters, squad shuffle, detail matrices, exact save/reload/generate, stale rejection, cancellation/navigation, English/Vietnamese, mobile layout`)
+  const generated = solverEvents.find(event => event.mode === 'generate' && event.outcome === 'feasible')
+  assert.ok(generated, 'completed search telemetry is missing')
+  assert.ok(generated.firstPreviewMs >= generated.contextMs && generated.firstPreviewMs <= generated.requestMs)
+  assert.equal(generated.rosterSize, 8)
+  assert.equal(generated.qualitySource, 'result')
+  assert.equal(generated.quality.fixtures, 6)
+  assert.ok(generated.quality.worstFavoritePct <= generated.capPct)
+  assert.ok(generated.quality.decisiveSeasonFavoritePct <= 55)
+  assert.ok(solverEvents.some(event => event.outcome === 'infeasible' && event.balanceStatus === 'proved' && event.recommendedCapPct === 50.01))
+  assert.ok(solverEvents.some(event => event.mode === 'balance' && event.outcome === 'proved'))
+  assert.ok(solverEvents.some(event => event.outcome === 'rejected' && event.errorCode === 'SOLVER_FORBIDDEN'))
+  const telemetry = JSON.stringify(solverEvents)
+  for (const privateValue of [leagueId, seasonId, api.token, ...players.flatMap(player => [player.id, player.name])]) {
+    assert.ok(!telemetry.includes(privateValue), 'solver telemetry includes private input')
+  }
+  console.log(`PASS browser (CP-SAT): real search, one schedule preview, legacy draft refresh, filters, squad shuffle, detail matrices, exact save/reload/generate, stale rejection, cancellation/navigation, English/Vietnamese, mobile layout, anonymous timing and quality logs`)
 } catch (error) {
   const page = browser?.contexts()[0]?.pages()[0]
   if (page) console.error((await page.locator('body').innerText()).slice(0, 6000))

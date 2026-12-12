@@ -1657,6 +1657,20 @@
     "tooLong": "Use no more than 60 characters."
   },
   "flexibleDuel": {
+    "continueOptimizing": "Continue optimizing",
+    "findBalance": "Find best achievable balance",
+    "balanceStarting": "Checking the current roster…",
+    "balanceProgress": "Testing a {{cap}}% win probability cap · {{seconds}} seconds",
+    "optimizingPreview": "Valid schedule found. Checking for improvements · {{seconds}} seconds",
+    "useCurrentPreview": "Use this schedule",
+    "useBalancePreview": "Apply limit and preview schedule",
+    "balanceLowerBound": "No valid schedule exists at {{cap}}% or below.",
+    "balanceResult": {
+      "proved": "Lowest feasible win probability cap is {{cap}}% at 0.01 percentage-point precision.",
+      "feasible": "A valid schedule was found at {{cap}}%. A lower cap may still be possible.",
+      "impossible": "No schedule meets the remaining roster and scheduling limits, even at a 100% cap. Review the roster, repeat limits, or rating difference.",
+      "unknown": "No feasible cap was verified within the search time. Try again or review the roster and other limits."
+    },
     "recommended": "Recommended limits",
     "customSettings": "Custom limits",
     "advancedSettings": "Advanced limits",
@@ -1705,6 +1719,7 @@
     "selectFirst": "Generate a schedule preview first.",
     "stale": "Ratings or roster changed. Run a fresh search before saving.",
     "notice": {
+      "keptSchedule": "Schedule kept. You can save it, create matches, or continue optimizing.",
       "noValid": "All possible squad splits have been ruled out: no schedule satisfies every current condition for this roster. Adjust the ranking-point, match probability, partner, or opponent limits, or change the roster. No limits were changed.",
       "cancelled": "Search cancelled.",
       "shuffleCancelled": "Shuffle cancelled. The current preview is still available.",

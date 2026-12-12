@@ -2,12 +2,11 @@ import threading
 import time
 import unittest
 import uuid
-from collections import Counter
 from itertools import combinations
 from math import comb
 from unittest.mock import patch
 
-from server.duel_service import ApiError, generate, load_context, normal_cdf, split_id
+from server.duel_service import ApiError, find_balance_limit, generate, load_context, normal_cdf, split_id
 
 
 class Reader:
@@ -133,11 +132,13 @@ class ServiceTests(unittest.TestCase):
 
     def test_single_preview_for_all_supported_rosters(self):
         from server.duel_solver import solve
+        from server.test_duel_quality import assert_schedule
         for size in range(4, 9):
             with self.subTest(size=size):
                 reader = Reader(size)
                 preferred, *other = reader.split_ids()
-                context = load_context(reader.body(skipSplitIds=other), "token", reader)
+                settings = {**reader.body()["settings"], "gamesPerFixture": 2}
+                context = load_context(reader.body(skipSplitIds=other, settings=settings), "token", reader)
 
                 def checked(request, cancelled, *, initial):
                     self.assertEqual(request["maxWorst"], .65)
@@ -149,10 +150,7 @@ class ServiceTests(unittest.TestCase):
                 option, = result["options"]
                 self.assertEqual(result["totalSplits"], len(other) + 1)
                 self.assertEqual(split_id(result["squads"]), preferred)
-                self.assertEqual(len(option["games"]), size * (size - 1) // 2)
-                self.assertEqual(len({tuple(sorted(g["homePoolPlayerIds"] + g["awayPoolPlayerIds"])) for g in option["games"]}), len(option["games"]))
-                counts = Counter((p, q) for g in option["games"] for p in g["homePoolPlayerIds"] for q in g["awayPoolPlayerIds"])
-                self.assertLessEqual(max(counts.values()), 3)
+                assert_schedule(self, context, result["squads"], option["games"])
 
     def test_shuffle_excludes_current_and_prefers_unseen(self):
         current, seen, *_ = self.reader.split_ids()
@@ -161,7 +159,8 @@ class ServiceTests(unittest.TestCase):
         self.assertEqual(len(options["options"]), 1)
         self.assertEqual(options["options"][0]["solver"]["coverageProof"], "squads")
 
-    def test_shuffle_reports_impossibility_only_after_proving_all_other_splits(self):
+    @patch("server.duel_round_search.search_rounds", return_value=(None, None, False))
+    def test_shuffle_reports_impossibility_only_after_proving_all_other_splits(self, _exact):
         current, *others = self.reader.split_ids()
         context = self.context(searchMode="shuffle", currentSplitId=current)
         with patch("server.duel_solver.solve", return_value={"solution": None, "status": "INFEASIBLE"}):
@@ -169,7 +168,8 @@ class ServiceTests(unittest.TestCase):
         self.assertEqual(result["status"], "INFEASIBLE")
         self.assertEqual(set(result["provenInfeasibleSplitIds"]), set(others))
 
-    def test_unknown_split_can_be_retried_and_is_never_recorded_as_a_proof(self):
+    @patch("server.duel_round_search.search_rounds", return_value=(None, None, False))
+    def test_unknown_split_can_be_retried_and_is_never_recorded_as_a_proof(self, _exact):
         first, *others = self.reader.split_ids()
         context = self.context(skipSplitIds=others)
         with patch("server.duel_solver.solve", return_value={"solution": None, "status": "UNKNOWN"}) as solver:
@@ -191,14 +191,37 @@ class ServiceTests(unittest.TestCase):
         self.assertEqual(result["status"], "UNKNOWN")
 
     def test_rating_change_during_search_invalidates_proofs(self):
-        def changed(request, cancelled, *, initial):
+        from server.duel_round_search import search_rounds
+
+        def changed(*args):
             self.reader.snapshot = {"revision": 2, "fingerprint": "changed"}
-            return {"solution": None, "status": "INFEASIBLE"}
+            return search_rounds(*args)
 
         context = self.context()
-        with patch("server.duel_solver.solve", side_effect=changed):
+        with patch("server.duel_round_search.search_rounds", side_effect=changed):
             with self.assertRaisesRegex(ApiError, "DUEL_STALE_DRAFT"):
                 self.run_search(context)
+
+    def test_live_schedule_is_available_before_final_snapshot_verification(self):
+        previews = []
+        result = generate(self.context(), threading.Event(), lambda _: None, on_preview=previews.append)
+        self.assertEqual(result["status"], "FEASIBLE")
+        self.assertTrue(previews)
+        self.assertEqual(len(previews[0]["options"][0]["games"]), 6)
+        self.assertNotIn("coverageProof", previews[0]["options"][0]["solver"])
+
+    def test_balance_search_proves_the_lowest_cap_supported_by_the_input(self):
+        context = self.context(searchMode="balance")
+        result = find_balance_limit(context, threading.Event(), lambda _: None, deadline=time.perf_counter() + 3)
+        self.assertEqual((result["status"], result["cap"], result["ruledOutThrough"]), ("proved", .5001, .5))
+        self.assertEqual(len(result["witness"]["option"]["games"]), 6)
+
+    def test_balance_search_does_not_report_timeout_as_impossibility(self):
+        with patch("server.duel_service.generate", return_value={"status": "UNKNOWN"}):
+            result = find_balance_limit(self.context(searchMode="balance"), threading.Event(), lambda _: None,
+                                        deadline=time.perf_counter() + 1)
+        self.assertEqual(result["status"], "unknown")
+        self.assertIsNone(result["ruledOutThrough"])
 
     def test_probability_approximation_agrees_with_known_values(self):
         self.assertAlmostEqual(normal_cdf(0), .500000015, places=12)

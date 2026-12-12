@@ -13,10 +13,10 @@ import skeletons from '../../server/duel_skeletons.json'
 import { duelScheduleId, measureDuelSchedule, type FlexibleDuelPlan } from '../lib/flexibleDuel'
 import type { LeagueDuelGame } from '../lib/leagueDuelSchedule'
 
-const mocks = vi.hoisted(() => ({ search: vi.fn(), context: vi.fn(), save: vi.fn() }))
+const mocks = vi.hoisted(() => ({ search: vi.fn(), context: vi.fn(), save: vi.fn(), balance: vi.fn() }))
 vi.mock('../context/LeagueContext', () => ({ useLeague: () => ({ league: { id: 'league' }, leaguePath: (path: string) => '/leagues/test' + path }) }))
 vi.mock('../lib/leagueTeamDuelApi', () => ({ fetchFlexibleDuelContext: mocks.context, saveFlexibleDuelPlan: mocks.save }))
-vi.mock('../lib/fastDuelApi', () => ({ requestFastDuel: vi.fn() }))
+vi.mock('../lib/fastDuelApi', () => ({ requestFastDuel: vi.fn(), requestDuelBalance: mocks.balance }))
 vi.mock('../lib/fastDuelSearch', async importOriginal => ({ ...await importOriginal<typeof import('../lib/fastDuelSearch')>(), findFeasibleDuelSquads: mocks.search }))
 import { FlexibleDuelSetup } from './FlexibleDuelSetup'
 
@@ -45,7 +45,7 @@ function fixturePreview() {
 beforeEach(async () => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
   Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', { configurable: true, value: scroll })
-  scroll.mockClear(); mocks.search.mockReset(); mocks.context.mockResolvedValue(context); mocks.save.mockReset()
+  scroll.mockClear(); mocks.search.mockReset(); mocks.balance.mockReset(); mocks.context.mockResolvedValue(context); mocks.save.mockReset()
   await i18n.init({ lng: 'en', resources: { en: { translation: en }, vi: { translation: vietnamese } }, interpolation: { escapeValue: false } })
   client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } })
   client.setQueryData(['flexible-duel-context', season.id, [...rosterIds].sort().join(':')], context)
@@ -60,6 +60,38 @@ async function render(language = 'en', draft?: FlexibleDuelPlan) {
 }
 
 describe('Team Duel empty search feedback', () => {
+  it('keeps an accepted live preview when a cancelled search finishes later', async () => {
+    const streamed = fixturePreview()
+    let finish!: (result: unknown) => void
+    mocks.search.mockImplementationOnce(async (...args) => {
+      args[6](streamed)
+      return new Promise(resolve => { finish = resolve })
+    })
+    await render()
+    await act(async () => searchButton().click())
+    expect(previewCard()).not.toBeNull()
+    expect(generationButton().disabled).toBe(true)
+    await act(async () => buttons().find(b => b.textContent === en.flexibleDuel.useCurrentPreview)!.click())
+    expect(generationButton().disabled).toBe(false)
+    expect(mocks.search.mock.calls[0]![4].aborted).toBe(true)
+    await act(async () => finish(emptyResult('UNKNOWN')))
+    expect(generationButton().disabled).toBe(false)
+    expect(mocks.save).not.toHaveBeenCalled()
+  })
+
+  it('applies a verified recommendation only after the admin selects it', async () => {
+    mocks.balance.mockResolvedValue({ status: 'proved', cap: .6607, ruledOutThrough: .6606, preview: fixturePreview() })
+    await render()
+    const probability = container.querySelector<HTMLInputElement>('input[aria-label="Maximum match win probability (%)"]')!
+    await act(async () => buttons().find(b => b.textContent === en.flexibleDuel.findBalance)!.click())
+    expect(probability.value).toBe('65')
+    expect(previewCard()).toBeNull()
+    await act(async () => buttons().find(b => b.textContent === en.flexibleDuel.useBalancePreview)!.click())
+    expect(probability.value).toBe('66.07')
+    expect(previewCard()).not.toBeNull()
+    expect(mocks.save).not.toHaveBeenCalled()
+  })
+
   it('shows a single unnamed preview and creates exactly its fixtures on confirmation', async () => {
     const preview = fixturePreview()
     mocks.search.mockResolvedValue({ ...emptyResult('FEASIBLE'), preview })

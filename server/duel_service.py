@@ -94,10 +94,10 @@ def load_context(body, token, reader=None):
         if not row or row["status"] != "active" or any(type(row.get(key)) not in (float, int) or not math.isfinite(row[key]) for key in ("rating", "rating_deviation")) or row["rating_deviation"] < 0:
             raise ApiError("SOLVER_INVALID_ROSTER")
     mode = body.get("searchMode", "generate")
-    if mode not in ("generate", "shuffle") or "squads" in body or "excludedIds" in body:
+    if mode not in ("generate", "shuffle", "balance") or "squads" in body or "excludedIds" in body:
         raise ApiError("SOLVER_INVALID_REQUEST")
     current = body.get("currentSplitId")
-    if mode == "shuffle" and (not isinstance(current, str) or len(current) > 1024) or mode == "generate" and current is not None:
+    if mode == "shuffle" and (not isinstance(current, str) or len(current) > 1024) or mode != "shuffle" and current is not None:
         raise ApiError("SOLVER_INVALID_REQUEST")
     size = len(ids) // 2
     settings = body.get("settings")
@@ -145,6 +145,13 @@ def normal_cdf(z):
 
 
 
+def lineup_probability(pool, home, away):
+    hp, ap = [pool[p] for p in home], [pool[p] for p in away]
+    delta = sum(p["rating"] for p in hp) - sum(p["rating"] for p in ap)
+    variance = 250000 + sum(p["rating_deviation"] ** 2 for p in hp + ap)
+    return normal_cdf(delta / math.sqrt(variance))
+
+
 def split_id(squads):
     return "|".join(":".join(sorted(side)) for side in squads)
 
@@ -157,13 +164,33 @@ class Candidate:
     pair_bound: int
     probabilities: list | None = None
     filtered: bool = False
+    round_eligible: set[int] | None = None
     result: dict | None = None
 
 
-def generate(context, cancelled, progress, *, deadline=None):
+def preview_payload(squads, solution, status, elapsed_ms):
+    games = [{"roundNumber": game["round"], "sequenceNumber": i + 1,
+              "homePoolPlayerIds": [squads[0][p] for p in game["home"]],
+              "awayPoolPlayerIds": [squads[1][p] for p in game["away"]]}
+             for i, game in enumerate(solution["games"])]
+    return {"squads": squads, "options": [{"kind": "variety", "games": games,
+            "solver": {"status": status, "elapsedMs": elapsed_ms}}]}
+
+
+def verify_snapshot(context):
+    reader = context["reader"]
+    roster = reader.request("/rest/v1/season_roster", {"season_id": "eq." + context["seasonId"], "select": "pool_player_id"})
+    if {row["pool_player_id"] for row in roster} != set(context["roster"]) or reader.rpc(
+        "league_duel_rating_snapshot", {"p_league_id": context["leagueId"]}
+    ) != context["snapshot"]:
+        raise ApiError("DUEL_STALE_DRAFT", 409)
+
+
+def generate(context, cancelled, progress, *, deadline=None, on_preview=None, first_only=False):
     """Compare verified schedules, or optimize another split on a shuffle."""
     from server.duel_prefilter import impossible_split
-    from server.duel_solver import EPS, rating_difference_mask, solve
+    from server.duel_round_search import complete_rounds, rounds_can_cover_season, search_rounds
+    from server.duel_solver import EPS, matchup_contacts, rating_difference_mask, solve
 
     started = time.perf_counter()
     deadline = min(deadline, started + SEARCH_SECONDS) if deadline is not None else started + SEARCH_SECONDS
@@ -172,7 +199,6 @@ def generate(context, cancelled, progress, *, deadline=None):
     ids = sorted(context["roster"], key=lambda p: (-pool[p]["rating"], p))
     size = len(ids) // 2
     edges = list(combinations(range(size), 2))
-    edge_count = len(edges)
     max_pairs = size * (2 * size - 1)
     match_ceiling = settings.get("maxMatchProbability", .65)
     total_rating = sum(pool[p]["rating"] for p in ids)
@@ -197,11 +223,8 @@ def generate(context, cancelled, progress, *, deadline=None):
 
     # The union of pairs in legal matchups is an upper bound on the coverage
     # any complete schedule can attain. Each matchup contributes six pairs.
-    pair_masks = [
-        (1 << h) | (1 << (edge_count + a)) |
-        sum(1 << (2 * edge_count + p * size + q) for p in home for q in away)
-        for h, home in enumerate(edges) for a, away in enumerate(edges)
-    ]
+    pair_masks = [sum(1 << contact for contact in contacts)
+                  for contacts in matchup_contacts(size, edges)]
     season_ids = set(context["history"]["seasonIds"])
     history = {frozenset(pair["poolPlayerIds"]): len(season_ids.intersection(pair["seasonIds"]))
                for pair in context["history"]["partnerships"]}
@@ -209,10 +232,7 @@ def generate(context, cancelled, progress, *, deadline=None):
 
     @cache
     def probability(home, away):
-        hp, ap = [pool[p] for p in home], [pool[p] for p in away]
-        delta = sum(p["rating"] for p in hp) - sum(p["rating"] for p in ap)
-        variance = 250000 + sum(p["rating_deviation"] ** 2 for p in hp + ap)
-        return normal_cdf(delta / math.sqrt(variance))
+        return lineup_probability(pool, home, away)
 
     proved = set()
     phase = "screening"
@@ -265,7 +285,23 @@ def generate(context, cancelled, progress, *, deadline=None):
     else:
         candidates.sort(key=lambda c: (-c.pair_bound, c.gap, c.id))
 
+    # Reserve time for CP-SAT when many splits have dense round combinations.
+    exact_budget = 3.0
+    published_rank = None
+    published_at = -math.inf
+
+    def publish(candidate, solution, rank, status="FEASIBLE"):
+        nonlocal published_rank, published_at
+        now = time.perf_counter()
+        key = (rank, candidate.id)
+        if on_preview and not cancelled.is_set() and now - published_at >= .3 and (
+            published_rank is None or key < published_rank
+        ):
+            published_rank, published_at = key, now
+            on_preview(preview_payload(candidate.squads, solution, status, (now - started) * 1000))
+
     def try_split(c, until, max_seconds, warm_ms):
+        nonlocal exact_budget
         if cancelled.is_set() or time.perf_counter() >= until:
             return
         if c.probabilities is None:
@@ -273,8 +309,41 @@ def generate(context, cancelled, progress, *, deadline=None):
         ratings = ratings_for(c.squads)
         if not c.filtered:
             prefilter(c, ratings)
-        seconds = min(max_seconds, until - time.perf_counter())
-        if c.id in proved or seconds <= .01:
+        split_deadline = min(until, time.perf_counter() + max_seconds)
+        if c.id in proved or split_deadline - time.perf_counter() <= .01:
+            return
+        history_weights = [[history.get(frozenset(side[i] for i in edge), 0) for edge in edges]
+                           for side in c.squads]
+        if size <= 6 and c.round_eligible is None:
+            rounds = complete_rounds(size, settings, c.probabilities, ratings)
+            if not rounds_can_cover_season(size, rounds):
+                proved.add(c.id)
+                update()
+                return
+            c.round_eligible = {game for group in rounds for _, games in group for game in games}
+            pairs = 0
+            for game in c.round_eligible:
+                pairs |= pair_masks[game]
+            c.pair_bound = min(c.pair_bound, pairs.bit_count())
+            if exact_budget > 0:
+                exact_start = time.perf_counter()
+                exact_deadline = min(split_deadline, exact_start + min(.10, exact_budget))
+                solution, rank, complete = search_rounds(
+                    size, settings, c.probabilities, rounds, history_weights, exact_deadline, cancelled)
+                exact_budget -= time.perf_counter() - exact_start
+                if solution is not None:
+                    c.result = {"solution": solution, "rank": rank, "optimal": complete,
+                                "status": "OPTIMAL" if complete else "FEASIBLE"}
+                    publish(c, solution, rank, c.result["status"])
+                    if complete:
+                        c.pair_bound = -rank[0]
+                elif complete:
+                    proved.add(c.id)
+                if complete or (first_only and solution is not None):
+                    update()
+                    return
+        seconds = split_deadline - time.perf_counter()
+        if seconds <= .01 or cancelled.is_set():
             return
         prior = c.result["solution"] if c.result else None
         # A stable ordering and seed make the first search repeatable for the same inputs.
@@ -284,10 +353,13 @@ def generate(context, cancelled, progress, *, deadline=None):
             "size": size, "settings": settings, "ratings": ratings, "probabilities": c.probabilities,
             "seconds": seconds, "workers": 1, "seed": seed, "profile": "variety", "warmMs": warm_ms,
             "maxWorst": match_ceiling, "presolve": False,
-            "partnerHistory": [[history.get(frozenset(side[i] for i in edge), 0) for edge in edges] for side in c.squads],
+            "partnerHistory": history_weights, "roundEligible": c.round_eligible,
+            **({"onIncumbent": lambda solution, rank: publish(c, solution, rank)} if on_preview else {}),
+            "firstOnly": first_only,
         }, cancelled, initial=prior)
         if result["solution"]:
             c.result = result
+            publish(c, result["solution"], result["rank"], result["status"])
             if result.get("pairUpperBound") is not None:
                 c.pair_bound = min(c.pair_bound, result["pairUpperBound"])
         elif result["status"] == "INFEASIBLE":
@@ -299,15 +371,19 @@ def generate(context, cancelled, progress, *, deadline=None):
 
     probe_seconds = min(.5 * 2 ** attempt, 5)
     best = None
-    for c in candidates:
+    for index, c in enumerate(candidates):
         if cancelled.is_set() or time.perf_counter() >= screen_deadline:
             break
         if best and c.pair_bound < -best.result["rank"][0]:
             continue
-        try_split(c, screen_deadline, probe_seconds, 50)
+        # Large models often spend a short probe building the model and never
+        # reach a balanced incumbent. Give the leading splits time to solve,
+        # then broaden the search if those splits do not settle the result.
+        budget = 5 if size >= 7 and index < 6 else probe_seconds
+        try_split(c, screen_deadline, budget, 50)
         if c.result and (best is None or candidate_rank(c) < candidate_rank(best)):
             best = c
-            if shuffle:
+            if shuffle or first_only:
                 break
 
     phase = "optimizing"
@@ -322,10 +398,10 @@ def generate(context, cancelled, progress, *, deadline=None):
                     best = c
                     break
 
-    if best and shuffle:
+    if best and shuffle and not first_only:
         if not best.result["optimal"]:
             try_split(best, deadline, SEARCH_SECONDS, 0)
-    elif best:
+    elif best and not first_only:
         verified = sorted((c for c in candidates if c.result), key=candidate_rank)
         shortlist = [c for c in verified[:3] if not c.result["optimal"]]
         unresolved = next((c for c in candidates if c.result is None and c.id not in proved
@@ -339,11 +415,8 @@ def generate(context, cancelled, progress, *, deadline=None):
 
     if cancelled.is_set():
         return None
-    if context["reader"].rpc("league_duel_rating_snapshot", {"p_league_id": context["leagueId"]}) != context["snapshot"]:
-        raise ApiError("DUEL_STALE_DRAFT", 409)
-    roster = context["reader"].request("/rest/v1/season_roster", {"season_id": "eq." + context["seasonId"], "select": "pool_player_id"})
-    if {row["pool_player_id"] for row in roster} != set(ids):
-        raise ApiError("DUEL_STALE_DRAFT", 409)
+    if not first_only:
+        verify_snapshot(context)
     if cancelled.is_set():
         return None
     update(True)
@@ -356,14 +429,65 @@ def generate(context, cancelled, progress, *, deadline=None):
         return result
 
     score = -best.result["rank"][0]
-    solver = {"status": best.result["status"], "elapsedMs": (time.perf_counter() - started) * 1000}
-    if shuffle and score >= best.pair_bound:
-        solver["coverageProof"] = "squads"
-    elif not shuffle and all(c.id in proved or c.pair_bound <= score for c in candidates):
-        solver["coverageProof"] = "roster"
-    games = [{"roundNumber": g["round"], "sequenceNumber": i + 1,
-              "homePoolPlayerIds": [best.squads[0][p] for p in g["home"]],
-              "awayPoolPlayerIds": [best.squads[1][p] for p in g["away"]]}
-             for i, g in enumerate(best.result["solution"]["games"])]
-    return {**result, "options": [{"kind": "variety", "games": games, "solver": solver}],
-            "status": "FEASIBLE", "squads": best.squads}
+    preview = preview_payload(best.squads, best.result["solution"], best.result["status"],
+                              (time.perf_counter() - started) * 1000)
+    solver = preview["options"][0]["solver"]
+    if not first_only:
+        if shuffle and score >= best.pair_bound:
+            solver["coverageProof"] = "squads"
+        elif not shuffle and all(c.id in proved or c.pair_bound <= score for c in candidates):
+            solver["coverageProof"] = "roster"
+    return {**result, **preview, "status": "FEASIBLE"}
+
+
+def find_balance_limit(context, cancelled, progress, *, deadline, ruled_out=None):
+    """Find the lowest feasible cap in increments of 0.01 percentage points."""
+    deadline = min(deadline, time.perf_counter() + 30)
+    initial = math.ceil(context["settings"].get("maxMatchProbability", .65) * 10_000 - 1e-8)
+    lower = 4999 if ruled_out is None else math.floor(ruled_out * 10_000 + 1e-8)
+    upper = None
+    witness = None
+    tried = set()
+    cap = initial if ruled_out is None else min(10000, max(initial, lower + 700))
+    while lower < 10000 and time.perf_counter() < deadline and not cancelled.is_set():
+        progress({"phase": "balance", "cap": cap / 10_000})
+        trial = {**context, "searchMode": "generate", "seenSplitIds": [], "skipSplitIds": [],
+                 "settings": {**context["settings"], "maxMatchProbability": cap / 10_000}}
+        # Budget each threshold so one hard case cannot consume the whole search.
+        remaining = deadline - time.perf_counter()
+        probe = generate(trial, cancelled, lambda _: None,
+                         deadline=min(deadline, time.perf_counter() + min(8, remaining)), first_only=True)
+        if cancelled.is_set():
+            return None
+        tried.add(cap)
+        if probe["status"] == "INFEASIBLE":
+            lower = max(lower, cap)
+        elif probe["status"] == "FEASIBLE":
+            witness = {"squads": probe["squads"], "option": probe["options"][0]}
+            # Tighten the upper bound using the schedule itself.
+            upper = min(cap, lineup_ceiling(context["pool"], witness["option"]["games"]))
+        if lower == 10000 or upper == lower + 1:
+            break
+        if upper is None:
+            cap = min(10000, max(cap + 700, (cap + 10000) // 2 if len(tried) > 1 else cap + 700))
+        else:
+            cap = (lower + upper) // 2
+            # An unfinished probe cannot move the lower bound. Try closer to
+            # the known witness, where we may still find a lower feasible cap.
+            while cap in tried and cap + 1 < upper:
+                cap = (cap + upper) // 2
+        if cap in tried:
+            break
+    if cancelled.is_set():
+        return None
+    verify_snapshot(context)
+    status = ("impossible" if lower == 10000 else "unknown" if upper is None
+              else "proved" if upper == lower + 1 else "feasible")
+    return {"status": status, "cap": None if upper is None else upper / 10_000,
+            "ruledOutThrough": lower / 10_000 if lower >= 5000 else None, "witness": witness}
+
+
+def lineup_ceiling(pool, games):
+    worst = max(max(p, 1 - p) for p in (
+        lineup_probability(pool, game["homePoolPlayerIds"], game["awayPoolPlayerIds"]) for game in games))
+    return math.ceil(worst * 10_000 - 1e-8)

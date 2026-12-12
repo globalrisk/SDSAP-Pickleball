@@ -10,6 +10,7 @@
     "lint": "oxlint",
     "test": "vitest run",
     "test:database": "node scripts/test-database.mjs",
+    "test:duel": "python -m unittest discover -s server && python -m unittest discover -s scripts/experiments/duel-cpsat && vitest run src/lib/fastDuel.test.ts src/lib/fastDuelApi.test.ts src/lib/fastDuelSearch.test.ts src/components/FlexibleDuelSetup.test.tsx",
     "benchmark:duel": "node scripts/experiments/duel-cpsat/benchmark.mjs",
     "ratings:recompute": "node --env-file-if-exists=.env.local scripts/recompute-ratings.ts",
     "pickle:season13": "node --env-file-if-exists=.env.local scripts/bootstrap-season13-pickle.mjs",
