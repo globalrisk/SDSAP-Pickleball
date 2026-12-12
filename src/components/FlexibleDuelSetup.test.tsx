@@ -13,10 +13,10 @@ import skeletons from '../../server/duel_skeletons.json'
 import { duelScheduleId, measureDuelSchedule, type FlexibleDuelPlan } from '../lib/flexibleDuel'
 import type { LeagueDuelGame } from '../lib/leagueDuelSchedule'
 
-const mocks = vi.hoisted(() => ({ search: vi.fn(), context: vi.fn(), save: vi.fn(), balance: vi.fn() }))
+const mocks = vi.hoisted(() => ({ search: vi.fn(), context: vi.fn(), save: vi.fn(), balance: vi.fn(), refine: vi.fn() }))
 vi.mock('../context/LeagueContext', () => ({ useLeague: () => ({ league: { id: 'league' }, leaguePath: (path: string) => '/leagues/test' + path }) }))
 vi.mock('../lib/leagueTeamDuelApi', () => ({ fetchFlexibleDuelContext: mocks.context, saveFlexibleDuelPlan: mocks.save }))
-vi.mock('../lib/fastDuelApi', () => ({ requestFastDuel: vi.fn(), requestDuelBalance: mocks.balance }))
+vi.mock('../lib/fastDuelApi', () => ({ requestFastDuel: mocks.refine, requestDuelBalance: mocks.balance }))
 vi.mock('../lib/fastDuelSearch', async importOriginal => ({ ...await importOriginal<typeof import('../lib/fastDuelSearch')>(), findFeasibleDuelSquads: mocks.search }))
 import { FlexibleDuelSetup } from './FlexibleDuelSetup'
 
@@ -45,7 +45,7 @@ function fixturePreview() {
 beforeEach(async () => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
   Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', { configurable: true, value: scroll })
-  scroll.mockClear(); mocks.search.mockReset(); mocks.balance.mockReset(); mocks.context.mockResolvedValue(context); mocks.save.mockReset()
+  scroll.mockClear(); mocks.search.mockReset(); mocks.balance.mockReset(); mocks.refine.mockReset(); mocks.context.mockResolvedValue(context); mocks.save.mockReset()
   await i18n.init({ lng: 'en', resources: { en: { translation: en }, vi: { translation: vietnamese } }, interpolation: { escapeValue: false } })
   client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } })
   client.setQueryData(['flexible-duel-context', season.id, [...rosterIds].sort().join(':')], context)
@@ -90,6 +90,34 @@ describe('Team Duel empty search feedback', () => {
     expect(probability.value).toBe('66.07')
     expect(previewCard()).not.toBeNull()
     expect(mocks.save).not.toHaveBeenCalled()
+  })
+
+  it('refines only the current squads and stops offering refinement once optimality is proved', async () => {
+    const preview = fixturePreview()
+    mocks.search.mockResolvedValue({ ...emptyResult('FEASIBLE'), preview })
+    mocks.refine.mockResolvedValue({ ...emptyResult('FEASIBLE'), preview: { ...preview,
+      option: { ...preview.option, solver: { status: 'OPTIMAL', elapsedMs: 1 } } } })
+    await render()
+    await act(async () => searchButton().click())
+    await act(async () => buttons().find(b => b.textContent === en.flexibleDuel.continueOptimizing)!.click())
+    expect(mocks.refine.mock.calls[0]![2]).toMatchObject({ refine: true, currentSplitId: preview.split.id })
+    expect(buttons().some(b => b.textContent === en.flexibleDuel.continueOptimizing)).toBe(false)
+    expect(container.textContent).toContain(en.flexibleDuel.notice.optimalSchedule)
+    expect(generationButton().disabled).toBe(false)
+  })
+
+  it('offers a cap for different squads when every alternative is ruled out', async () => {
+    const preview = fixturePreview()
+    mocks.search.mockResolvedValueOnce({ ...emptyResult('FEASIBLE'), preview }).mockResolvedValueOnce(emptyResult('INFEASIBLE'))
+    mocks.balance.mockResolvedValue({ status: 'proved', cap: .651, ruledOutThrough: .6509 })
+    await render()
+    await act(async () => searchButton().click())
+    await act(async () => searchButton().click())
+    expect(searchButton().disabled).toBe(true)
+    expect(generationButton().disabled).toBe(false)
+    await act(async () => buttons().find(b => b.textContent === en.flexibleDuel.findAlternativeBalance)!.click())
+    expect(mocks.balance.mock.calls[0]![4]).toBe(preview.split.id)
+    expect(container.textContent).toContain('Different squads are possible at 65.10%')
   })
 
   it('shows a single unnamed preview and creates exactly its fixtures on confirmation', async () => {

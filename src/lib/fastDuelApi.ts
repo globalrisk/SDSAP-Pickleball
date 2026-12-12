@@ -21,7 +21,7 @@ export interface DuelSearchProgress {
 }
 export interface DuelRequestContext { leagueId: string; seasonId: string; revision: number; fingerprint: string }
 interface FastDuelSearchRequest {
-  seenSplitIds: string[]; skipSplitIds: string[]; attempt: number; currentSplitId?: string
+  seenSplitIds: string[]; skipSplitIds: string[]; attempt: number; currentSplitId?: string; refine?: boolean
 }
 
 function readPreview(input: DuelSearchInput, squads: unknown, raw: unknown): DuelPreview {
@@ -72,16 +72,19 @@ export async function requestFastDuel(
   signal: AbortSignal, onProgress: (progress: DuelSearchProgress) => void,
   onPreview?: (preview: DuelPreview) => void,
 ): Promise<FastDuelResult> {
-  const total = fastDuelSplitCount(input.pool.length / 2)
+  const total = search.refine ? 1 : fastDuelSplitCount(input.pool.length / 2)
+  const searchMode = search.refine ? 'refine' : search.currentSplitId ? 'shuffle' : 'generate'
   const validatePreview = (squads: unknown, option: unknown) => {
     const preview = readPreview(input, squads, option)
     const proof = preview.option.solver?.coverageProof
-    if (preview.split.id === search.currentSplitId || (proof && proof !== (search.currentSplitId ? 'squads' : 'roster'))) {
+    const validSplit = search.refine ? preview.split.id === search.currentSplitId : preview.split.id !== search.currentSplitId
+    if (!validSplit || (proof && proof !== (search.currentSplitId ? 'squads' : 'roster'))) {
       throw new Error('SOLVER_INVALID_RESULT')
     }
     return preview
   }
-  for await (const event of solverEvents(input, context, { ...search, searchMode: search.currentSplitId ? 'shuffle' : 'generate' }, signal)) {
+  const { refine: _refine, ...request } = search
+  for await (const event of solverEvents(input, context, { ...request, searchMode }, signal)) {
     if (event.type === 'squadProgress') {
       if ((event.phase !== 'screening' && event.phase !== 'optimizing') || event.total !== total
         || !Number.isInteger(event.checked) || event.checked < 0 || event.checked > total) throw new Error('SOLVER_INVALID_RESULT')
@@ -94,7 +97,7 @@ export async function requestFastDuel(
     if (event.type === 'result') {
       const result = event.result
       if (!result) throw new Error('SOLVER_CANCELLED')
-      if (result.scope !== 'roster' || result.totalSplits !== total || !Array.isArray(result.options) || result.options.length > 1
+      if (result.scope !== (search.refine ? 'squads' : 'roster') || result.totalSplits !== total || !Array.isArray(result.options) || result.options.length > 1
         || !['FEASIBLE', 'INFEASIBLE', 'UNKNOWN'].includes(result.status) || (result.status === 'FEASIBLE') !== (result.options.length === 1)
         || !Array.isArray(result.provenInfeasibleSplitIds) || result.provenInfeasibleSplitIds.length > total
         || new Set(result.provenInfeasibleSplitIds).size !== result.provenInfeasibleSplitIds.length
@@ -135,8 +138,9 @@ function decodeBalance(input: DuelSearchInput, raw: unknown): DuelBalanceResult 
 
 export async function requestDuelBalance(
   input: DuelSearchInput, context: DuelRequestContext, signal: AbortSignal, onProgress: (cap: number) => void,
+  currentSplitId?: string,
 ): Promise<DuelBalanceResult> {
-  for await (const event of solverEvents(input, context, { searchMode: 'balance' }, signal)) {
+  for await (const event of solverEvents(input, context, { searchMode: 'balance', currentSplitId }, signal)) {
     if (event.type === 'balanceProgress') {
       if (!isBalanceCap(event.cap)) throw new Error('SOLVER_INVALID_RESULT')
       onProgress(event.cap)
@@ -144,7 +148,9 @@ export async function requestDuelBalance(
     if (event.type === 'balanceResult') {
       const result = event.result
       if (!result) throw new Error('SOLVER_CANCELLED')
-      return decodeBalance(input, result)
+      const balance = decodeBalance(input, result)
+      if (balance.preview && balance.preview.split.id === currentSplitId) throw new Error('SOLVER_INVALID_RESULT')
+      return balance
     }
   }
   throw new Error('SOLVER_UNAVAILABLE')

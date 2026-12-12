@@ -35,7 +35,11 @@ class handler(BaseHTTPRequestHandler):
         telemetry = SearchTelemetry()
 
         def reject(status, code):
-            self.send_json(status, {"error": code})
+            try:
+                self.send_json(status, {"error": code})
+            except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
+                telemetry.record("disconnected")
+                return
             telemetry.record("rejected", error_code=code)
 
         authorization = self.headers.get("Authorization", "")
@@ -52,7 +56,8 @@ class handler(BaseHTTPRequestHandler):
             reject(error.status, error.code); return
         except (ValueError, TypeError):
             reject(400, "SOLVER_INVALID_REQUEST"); return
-        if not CAPACITY.acquire(blocking=False):
+        # A cancelled stream can take a heartbeat to release the solver slot.
+        if not CAPACITY.acquire(timeout=1):
             reject(429, "SOLVER_BUSY"); return
         telemetry.start_search(context)
         cancelled = threading.Event()

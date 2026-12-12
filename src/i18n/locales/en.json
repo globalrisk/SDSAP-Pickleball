@@ -1657,6 +1657,16 @@
     "tooLong": "Use no more than 60 characters."
   },
   "flexibleDuel": {
+    "findAlternativeBalance": "Find a cap for different squads",
+    "alternativeLowerBound": "No different squad split works at {{cap}}% or below.",
+    "refiningProgress": "Optimizing matches for the current squads · {{seconds}} seconds",
+    "followUpsBeforeFixtures": "Shuffle and Continue optimizing are available in the schedule preview, before creating matches.",
+    "alternativeBalanceResult": {
+      "proved": "Different squads are possible at {{cap}}%. This is the lowest feasible cap at 0.01-point precision.",
+      "feasible": "Different squads are possible at {{cap}}%. A lower cap may still work.",
+      "impossible": "The remaining limits rule out different squads, even at a 100% cap.",
+      "unknown": "No different squad split was verified in the time allowed."
+    },
     "continueOptimizing": "Continue optimizing",
     "findBalance": "Find best achievable balance",
     "balanceStarting": "Checking the current roster…",
@@ -1719,6 +1729,9 @@
     "selectFirst": "Generate a schedule preview first.",
     "stale": "Ratings or roster changed. Run a fresh search before saving.",
     "notice": {
+      "noImprovement": "No better schedule was found in this pass. Your preview is still available.",
+      "optimalSchedule": "These squads already have the best schedule under the current limits and scheduling priorities.",
+      "improvedSchedule": "Found a better schedule for the current squads.",
       "keptSchedule": "Schedule kept. You can save it, create matches, or continue optimizing.",
       "noValid": "All possible squad splits have been ruled out: no schedule satisfies every current condition for this roster. Adjust the ranking-point, match probability, partner, or opponent limits, or change the roster. No limits were changed.",
       "cancelled": "Search cancelled.",
@@ -1727,7 +1740,7 @@
       "generated": "Matches created.",
       "conditionsMet": "Your conditions can be met.",
       "rosterLimited": "The search has not yet determined whether your conditions can be met by any squad split. A valid split may still exist. Continue checking conditions or adjust your limits.",
-      "noAlternative": "These are the only squads that can meet your conditions.",
+      "noAlternative": "These are the only squads that meet the current limits.",
       "shuffleLimited": "The search ran out of time. You can retry the shuffle or use this preview.",
       "refreshDraft": "Generate a fresh preview before creating matches from this draft."
     },

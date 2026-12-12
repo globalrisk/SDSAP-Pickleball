@@ -16,7 +16,7 @@ import { teamWinProbability } from '../lib/ratings'
 import type { PoolPlayer } from '../types'
 import { createDuelFeasibilityState, findFeasibleDuelSquads } from '../lib/fastDuelSearch'
 import { compareDuelOptions, decodeFastDuelSplit } from '../lib/fastDuel'
-import { requestDuelBalance, type DuelBalanceResult, type DuelPreview, type DuelSearchProgress } from '../lib/fastDuelApi'
+import { requestDuelBalance, requestFastDuel, type DuelBalanceResult, type DuelPreview, type DuelSearchProgress } from '../lib/fastDuelApi'
 
 const button = 'min-h-11 rounded-lg border border-green-300 px-4 py-2 font-semibold text-green-900 disabled:opacity-50'
 const recommendedSettings: DuelGenerationSettings = {
@@ -46,6 +46,8 @@ export function FlexibleDuelSetup({ season, rosterIds, teams, fixtures, hasFixtu
   const [preview, setPreview] = useState<DuelPreview>()
   const [livePreview, setLivePreview] = useState<DuelPreview>()
   const [balance, setBalance] = useState<DuelBalanceResult>()
+  const [alternativeBalance, setAlternativeBalance] = useState(false)
+  const [refining, setRefining] = useState(false)
   const [balanceCap, setBalanceCap] = useState<number | null>(null)
   const [checkingBalance, setCheckingBalance] = useState(false)
   const previewCache = useRef(new Map<string, DuelPreview>())
@@ -69,6 +71,7 @@ export function FlexibleDuelSetup({ season, rosterIds, teams, fixtures, hasFixtu
     requestId.current++
     setBusy(false)
     setCheckingBalance(false)
+    setRefining(false)
     setLivePreview(undefined)
   }
   function remember(key: string, value: DuelPreview) {
@@ -86,7 +89,7 @@ export function FlexibleDuelSetup({ season, rosterIds, teams, fixtures, hasFixtu
   useEffect(() => {
     if (!inputKey || activeKey.current === inputKey) return
     stop(); feasibility.current = createDuelFeasibilityState(); setSquadProgress(undefined); activeKey.current = inputKey; seenSplits.current = []; setPreview(undefined); setNotice(''); setError('')
-    setBalance(undefined); setBalanceCap(null); refineAttempt.current = 0
+    setBalance(undefined); setAlternativeBalance(false); setBalanceCap(null); refineAttempt.current = 0
     const cached = previewCache.current.get(inputKey)
     if (cached) {
       setPreview(cached)
@@ -105,30 +108,41 @@ export function FlexibleDuelSetup({ season, rosterIds, teams, fixtures, hasFixtu
   }, [inputKey])
   useEffect(() => { if (!busy) return; const started = Date.now(); setElapsed(0); const timer = setInterval(() => setElapsed(Math.floor((Date.now() - started) / 1000)), 1000); return () => clearInterval(timer) }, [busy])
   async function fastSearch(refine = false) {
-    if (!input || !context.data) return
+    if (!input || !context.data || (refine && (!preview || preview.option.solver?.status === 'OPTIMAL'))) return
     stop(); const controller = new AbortController(); abort.current = controller
     const id = ++requestId.current
-    persist.reset(); setBusy(true); setError(''); setNotice(''); setSquadProgress(undefined); setBalance(undefined)
+    persist.reset(); setBusy(true); setRefining(refine); setError(''); setNotice(''); setSquadProgress(undefined); setBalance(undefined)
     try {
-      const fresh = await fetchFlexibleDuelContext(league.id, season.id)
-      if (id !== requestId.current) return
-      if (fresh.key !== context.data.key) { void context.refetch(); throw new Error('DUEL_STALE_DRAFT') }
-      const requestContext = { leagueId: league.id, seasonId: season.id, revision: fresh.revision, fingerprint: fresh.fingerprint }
-      const state = refine ? { proven: new Set(feasibility.current.proven), attempt: ++refineAttempt.current } : feasibility.current
-      const isImprovement = (candidate: DuelPreview) => !refine || !preview || compareDuelOptions(input, candidate.option, preview.option) <= 0
-      const result = await findFeasibleDuelSquads(input, requestContext,
-        { seen: seenSplits.current, current: refine ? undefined : preview?.split.id }, state, controller.signal,
-        progress => { if (id === requestId.current) setSquadProgress(progress) },
-        candidate => { if (id === requestId.current && isImprovement(candidate)) setLivePreview(candidate) })
+      // The solver reloads and verifies the roster and rating snapshot before
+      // searching. Saving separately checks the full draft context again.
+      const requestContext = { leagueId: league.id, seasonId: season.id, revision: context.data.revision, fingerprint: context.data.fingerprint }
+      const comparison = (candidate: DuelPreview) => preview ? compareDuelOptions(input, candidate.option, preview.option) : -1
+      const onProgress = (progress: DuelSearchProgress) => { if (id === requestId.current) setSquadProgress(progress) }
+      const onPreview = (candidate: DuelPreview) => {
+        if (id === requestId.current && (!refine || comparison(candidate) < 0)) setLivePreview(candidate)
+      }
+      const result = refine
+        ? await requestFastDuel(input, requestContext, { currentSplitId: preview!.split.id, refine: true, seenSplitIds: [], skipSplitIds: [],
+          attempt: Math.min(++refineAttempt.current, 6) }, controller.signal, onProgress, onPreview)
+        : await findFeasibleDuelSquads(input, requestContext, { seen: seenSplits.current, current: preview?.split.id },
+          feasibility.current, controller.signal, onProgress, onPreview)
       if (id !== requestId.current) return
       setBusy(false)
+      setRefining(false)
       setLivePreview(undefined)
       setBalance(result.balance)
-      if (result.preview && isImprovement(result.preview)) {
+      if (result.preview && (!refine || comparison(result.preview) < 0)) {
         accept(result.preview)
-        setNotice('conditionsMet')
+        setNotice(refine ? 'improvedSchedule' : 'conditionsMet')
       } else if (refine) {
-        setNotice('keptSchedule')
+        const previous = preview!
+        const solver = result.preview?.option.solver
+        if (result.preview && comparison(result.preview) === 0 && solver?.status === 'OPTIMAL') {
+          accept({ ...previous, option: { ...previous.option, solver } })
+          setNotice('optimalSchedule')
+        } else {
+          setNotice('noImprovement')
+        }
       } else {
         setSquadProgress({ phase: 'optimizing', checked: result.provenInfeasibleSplitIds.length, total: result.totalSplits })
         if (split) setNotice(result.status === 'INFEASIBLE' ? 'noAlternative' : 'shuffleLimited')
@@ -137,7 +151,7 @@ export function FlexibleDuelSetup({ season, rosterIds, teams, fixtures, hasFixtu
     } catch (error) {
       if (id !== requestId.current || controller.signal.aborted) return
       const code = error instanceof Error ? error.message : 'SOLVER_FAILED'
-      setError(t('flexibleDuel.fastErrors.' + code, { defaultValue: t('flexibleDuel.fastErrors.SOLVER_FAILED') })); setBusy(false); setLivePreview(undefined)
+      setError(t('flexibleDuel.fastErrors.' + code, { defaultValue: t('flexibleDuel.fastErrors.SOLVER_FAILED') })); setBusy(false); setRefining(false); setLivePreview(undefined)
       if (code === 'DUEL_STALE_DRAFT' || code === 'SOLVER_SEASON_HAS_MATCHES') {
         previewCache.current.clear(); setPreview(undefined); seenSplits.current = []; feasibility.current = createDuelFeasibilityState()
         void context.refetch()
@@ -146,21 +160,21 @@ export function FlexibleDuelSetup({ season, rosterIds, teams, fixtures, hasFixtu
       if (id === requestId.current) abort.current = null
     }
   }
-  async function checkBalance() {
-    if (!input || !context.data) return
+  async function checkBalance(alternative = false) {
+    if (!input || !context.data || (alternative && !preview)) return
     stop()
     const controller = new AbortController()
     abort.current = controller
     const id = ++requestId.current
     persist.reset()
-    setBusy(true); setCheckingBalance(true); setBalanceCap(null); setBalance(undefined); setError('')
+    setBusy(true); setCheckingBalance(true); setAlternativeBalance(alternative); setBalanceCap(null); setBalance(undefined); setError('')
     try {
       const fresh = await fetchFlexibleDuelContext(league.id, season.id)
       if (id !== requestId.current) return
       if (fresh.key !== context.data.key) throw new Error('DUEL_STALE_DRAFT')
       const result = await requestDuelBalance(input,
         { leagueId: league.id, seasonId: season.id, revision: fresh.revision, fingerprint: fresh.fingerprint },
-        controller.signal, cap => { if (id === requestId.current) setBalanceCap(cap) })
+        controller.signal, cap => { if (id === requestId.current) setBalanceCap(cap) }, alternative ? preview?.split.id : undefined)
       if (id === requestId.current) setBalance(result)
     } catch (cause) {
       if (id !== requestId.current || controller.signal.aborted) return
@@ -206,6 +220,8 @@ export function FlexibleDuelSetup({ season, rosterIds, teams, fixtures, hasFixtu
   const partnerCounts = metrics?.players.map(player => player.partners) ?? []
   const minPartners = Math.min(...partnerCounts), maxPartners = Math.max(...partnerCounts)
   const disabled = invalidLimits || busy || context.isFetching || context.isError || !selected || persist.isPending || names.some(n => !n.trim())
+  const isOptimized = preview?.option.solver?.status === 'OPTIMAL'
+  const noAlternative = notice === 'noAlternative'
   const noScheduleNotice = notice === 'noValid' || notice === 'rosterLimited' ? notice : ''
   const feedbackError = persist.error?.message ?? error
   useEffect(() => {
@@ -232,6 +248,7 @@ export function FlexibleDuelSetup({ season, rosterIds, teams, fixtures, hasFixtu
     <p className="text-sm text-gray-600">{t(gamesPerFixture === 2 ? 'flexibleDuel.twoGameFormat' : 'flexibleDuel.rules')}</p>
     {hasFixtures ? <>
       <p>{t('leagueDuel.frozen')}</p>
+      <p className="text-sm text-gray-600">{t('flexibleDuel.followUpsBeforeFixtures')}</p>
       <div className="grid gap-4 sm:grid-cols-2">{teams.map(team => <div key={team.id}><h3 className="font-bold" style={{ color: team.color }}>{team.name}</h3>{editable ? <LeagueDuelTeamNameForm team={team} disabled={persist.isPending} /> : null}<ul>{team.players.map(p => <li key={p.id}>{p.name}</li>)}</ul></div>)}</div>
       {saved ? <><p>{t('flexibleDuel.savedLimits', { partner: saved.settings.maxPartnerMeetings ?? t('flexibleDuel.noLimit'), opponent: saved.settings.maxOpponentMeetings ?? t('flexibleDuel.noLimit'), gap: saved.settings.maxRatingDifference ?? t('flexibleDuel.noLimit') })}</p>{saved.settings.maxMatchProbability !== undefined ? <p>{t('flexibleDuel.matchProbabilityHelp', { max: Math.round(saved.settings.maxMatchProbability * 10000) / 100, min: Math.round((1 - saved.settings.maxMatchProbability) * 10000) / 100 })}</p> : null}</> : null}
       {editable && fixtures?.length ? <SeasonMatchDeletion season={season} fixtures={fixtures} busy={persist.isPending} onCleared={() => { stop(); previewCache.current.clear(); setPreview(undefined); setHash(null) }} /> : null}
@@ -274,26 +291,29 @@ export function FlexibleDuelSetup({ season, rosterIds, teams, fixtures, hasFixtu
         {invalidLimits ? <p role="alert" className="text-sm text-red-800">{t('flexibleDuel.invalidLimits')}</p> : null}
         <p className="text-xs">{t('flexibleDuel.participation', { games: (size - 1) * gamesPerFixture })} {t('flexibleDuel.seasonBalanceLimit')}</p>
         <div className="flex flex-wrap gap-3">
-          <button type="button" className={button} disabled={invalidLimits || !context.data || context.isFetching || busy || persist.isPending} onClick={() => void fastSearch()}>
+          <button type="button" className={button} disabled={invalidLimits || !context.data || context.isFetching || busy || persist.isPending || noAlternative} onClick={() => void fastSearch()}>
             {t(preview ? 'flexibleDuel.shuffle' : notice === 'rosterLimited' ? 'flexibleDuel.continueConditions' : 'flexibleDuel.search')}
           </button>
-          {!busy && preview ? <button type="button" className={button} disabled={invalidLimits || context.isFetching || persist.isPending}
+          {!busy && preview && !isOptimized ? <button type="button" className={button} disabled={invalidLimits || context.isFetching || persist.isPending}
             onClick={() => void fastSearch(true)}>{t('flexibleDuel.continueOptimizing')}</button> : null}
+          {!busy && noAlternative ? <button type="button" className={button} disabled={context.isFetching || persist.isPending}
+            onClick={() => void checkBalance(true)}>{t('flexibleDuel.findAlternativeBalance')}</button> : null}
           {!busy ? <button type="button" className={button} disabled={invalidLimits || !context.data || context.isFetching || persist.isPending}
             onClick={() => void checkBalance()}>{t('flexibleDuel.findBalance')}</button> : null}
-          {busy ? <button type="button" className={button} onClick={() => { stop(); setNotice(preview && !checkingBalance ? 'shuffleCancelled' : 'cancelled') }}>
+          {busy ? <button type="button" className={button} onClick={() => { stop(); setNotice(refining ? 'keptSchedule' : preview && !checkingBalance ? 'shuffleCancelled' : 'cancelled') }}>
             {t('flexibleDuel.cancel')}
           </button> : null}
         </div>
         {busy ? <p role="status">{checkingBalance
           ? t(balanceCap === null ? 'flexibleDuel.balanceStarting' : 'flexibleDuel.balanceProgress', { cap: (100 * (balanceCap ?? 0)).toFixed(2), seconds: elapsed })
           : livePreview ? t('flexibleDuel.optimizingPreview', { seconds: elapsed })
+          : refining ? t('flexibleDuel.refiningProgress', { seconds: elapsed })
           : squadProgress?.phase === 'optimizing' ? t('flexibleDuel.fastProgress', { seconds: elapsed })
           : t('flexibleDuel.checkingConditions', { checked: squadProgress?.checked ?? 0, total: squadProgress?.total ?? '…', seconds: elapsed })}</p> : null}
         {balance && <div className="rounded-xl border border-green-200 bg-green-50 p-4 text-sm text-green-950">
-          <p role="status">{t(`flexibleDuel.balanceResult.${balance.status}`, { cap: (100 * (balance.cap ?? 0)).toFixed(2) })}</p>
+          <p role="status">{t(`flexibleDuel.${alternativeBalance ? 'alternativeBalanceResult' : 'balanceResult'}.${balance.status}`, { cap: (100 * (balance.cap ?? 0)).toFixed(2) })}</p>
           {balance.ruledOutThrough !== null && balance.status !== 'proved' && balance.status !== 'impossible' && <p className="mt-1">
-            {t('flexibleDuel.balanceLowerBound', { cap: (100 * balance.ruledOutThrough).toFixed(2) })}
+            {t(alternativeBalance ? 'flexibleDuel.alternativeLowerBound' : 'flexibleDuel.balanceLowerBound', { cap: (100 * balance.ruledOutThrough).toFixed(2) })}
           </p>}
           {balance.preview && <button type="button" className={`${button} mt-2`} disabled={busy || persist.isPending || context.isFetching}
             onClick={useRecommendedLimit}>{t('flexibleDuel.useBalancePreview')}</button>}
@@ -307,6 +327,7 @@ export function FlexibleDuelSetup({ season, rosterIds, teams, fixtures, hasFixtu
           {!feedbackError ? <p className="mt-2 font-medium">{t('flexibleDuel.searchLimits', limitSummary)}</p> : null}
         </div> : null}
         {notice && !noScheduleNotice ? <p role="status" className="text-sm text-green-900">{t(`flexibleDuel.notice.${notice}`)}</p> : null}
+        {!busy && isOptimized && notice !== 'optimalSchedule' ? <p className="text-sm text-green-900">{t('flexibleDuel.notice.optimalSchedule')}</p> : null}
         {split ? <div className="grid gap-4 sm:grid-cols-2">{split.squads.map((s, side) => <div key={side}><label className="text-sm font-bold">{t(side ? 'leagueDuel.nameB' : 'leagueDuel.nameA')}<input className="mt-1 block min-h-11 w-full rounded-lg border px-3" value={names[side]} maxLength={120} disabled={persist.isPending} onChange={e => { named.current = true; setNames(ns => side === 0 ? [e.target.value, ns[1]] : [ns[0], e.target.value]) }} /></label><div className="mt-3"><TeamColorField value={colors[side]!} disabled={persist.isPending} onChange={color => { setColors(side === 0 ? [color, colors[1]] : [colors[0], color]); persist.reset() }} /></div><ul className="mt-2 text-sm">{s.map(id => <li key={id}>{playerName(id)} <span className="text-gray-500">{pool.get(id) ? Math.round(pool.get(id)!.rating) : ''}</span></li>)}</ul></div>)}</div> : null}
         {selected && metrics && hardest ? <section aria-label={t('flexibleDuel.preview')} className="rounded-lg border border-green-600 bg-green-50 p-4">
             {livePreview ? <button type="button" className={button} onClick={() => {
