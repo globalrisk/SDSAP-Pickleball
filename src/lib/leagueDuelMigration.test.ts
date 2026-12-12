@@ -49,7 +49,7 @@ describe('tier migration over populated mirror history', () => {
       const storedData = async () => {
         const data: Record<string, unknown> = {}
         const addedColumns = ['duel_tier', 'duel_schedule_mode', 'duel_draft_priority', 'betting_closed_at', 'badge',
-          'duel_planned_home_pool_player_ids', 'duel_planned_away_pool_player_ids']
+          'duel_planned_home_pool_player_ids', 'duel_planned_away_pool_player_ids', 'duel_game_in_fixture']
         for (const table of ['seasons', 'season_roster', 'teams', 'players', 'matches', 'league_players', 'player_pool', 'rating_state', 'rating_history']) {
           data[table] = (await api.db.query(`SELECT to_jsonb(t) - $1::text[] AS data FROM public.${table} t ORDER BY (to_jsonb(t) - $1::text[])::text`, [addedColumns])).rows
         }
@@ -62,7 +62,10 @@ describe('tier migration over populated mirror history', () => {
         await api.db.exec(await readFile(`supabase/migrations/${file}`, 'utf8'))
       }
       const after = await storedData()
-      // New nullable columns do not change any previously stored value.
+      // Legacy match rows become game one of their fixtures.
+      expect((await api.db.query('SELECT DISTINCT duel_game_in_fixture FROM public.matches')).rows)
+        .toEqual([{ duel_game_in_fixture: 1 }])
+      // New draft columns do not change any previously stored value.
       for (const row of after.seasons as { data: Record<string, unknown> }[]) {
         expect(row.data.duel_draft_plan).toBeNull()
         expect(row.data.duel_draft_plan_hash).toBeNull()

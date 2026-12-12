@@ -85,7 +85,8 @@ class PrefilterTests(unittest.TestCase):
         self.assertEqual(result['status'], 'INFEASIBLE')
         self.assertEqual(len(result['provenInfeasibleSplitIds']), 35)
 
-    def test_filtering_finishes_before_any_split_is_solved(self):
+    @patch("server.duel_round_search.search_rounds", return_value=(None, None, False))
+    def test_filtering_finishes_before_any_split_is_solved(self, _exact):
         reader = Reader()
         body = reader.body()
         context = load_context(body, 'token', reader)

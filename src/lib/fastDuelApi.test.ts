@@ -1,6 +1,6 @@
 import { findDuelSchedule } from './testFixtures/flexibleDuelReference'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { requestFastDuel } from './fastDuelApi'
+import { requestDuelBalance, requestFastDuel } from './fastDuelApi'
 import type { DuelSearchInput } from './flexibleDuel'
 
 vi.mock('./supabase', () => ({ supabase: { auth: { getSession: vi.fn(async () => ({ data: { session: { access_token: 'test-access-token' } }, error: null })) } } }))
@@ -31,6 +31,31 @@ describe('schedule solver stream transport', () => {
     expect(args.signal).toBe(signal)
     expect(args.headers).toHaveProperty('Authorization', 'Bearer test-access-token')
     expect(JSON.parse(args.body as string)).toMatchObject({ ...context, searchMode: 'generate', settings: input.settings })
+  })
+  it('validates streamed schedules before delivering them', async () => {
+    const games = findDuelSchedule(squads, input.settings, .500001)!
+    const onPreview = vi.fn()
+    const preview = { type: 'preview', squads: squadIds, options: [{ kind: 'variety', games, solver: { status: 'FEASIBLE', elapsedMs: 1 } }] }
+    const stream = (events: unknown[]) => vi.stubGlobal('fetch', async () =>
+      new Response(events.map(event => JSON.stringify(event) + '\n').join(''), { headers }))
+    stream([preview, { type: 'result', result: response({ ...preview, status: 'FEASIBLE' }) }])
+    await requestFastDuel(input, context, request, new AbortController().signal, vi.fn(), onPreview)
+    expect(onPreview).toHaveBeenCalledOnce()
+    stream([{ ...preview, squads: [squadIds[0], squadIds[0]] }])
+    await expect(requestFastDuel(input, context, request, new AbortController().signal, vi.fn(), onPreview)).rejects.toThrow('SOLVER_INVALID_RESULT')
+    expect(onPreview).toHaveBeenCalledOnce()
+  })
+  it('rejects a minimum claim without an adjacent proof and validates the witness at the recommended cap', async () => {
+    const games = findDuelSchedule(squads, input.settings, .500001)!
+    const witness = { squads: squadIds, option: { kind: 'variety', games, solver: { status: 'FEASIBLE', elapsedMs: 1 } } }
+    const run = (cap: number, ruledOutThrough: number | null) => {
+      vi.stubGlobal('fetch', async () => new Response(JSON.stringify({ type: 'balanceResult',
+        result: { status: 'proved', cap, ruledOutThrough, witness } }) + '\n', { headers }))
+      return requestDuelBalance(input, context, new AbortController().signal, vi.fn())
+    }
+    expect((await run(.5001, .5)).preview?.split.squads).toEqual(squadIds)
+    await expect(run(.5002, .5)).rejects.toThrow('SOLVER_INVALID_RESULT')
+    await expect(run(.5, null)).rejects.toThrow('SOLVER_INVALID_RESULT')
   })
   it('rejects server errors and truncated streams', async () => {
     vi.stubGlobal('fetch', async () => new Response('{"error":"SOLVER_FORBIDDEN"}', { status: 403 }))

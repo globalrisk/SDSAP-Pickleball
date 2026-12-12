@@ -61,3 +61,54 @@ Run `npm test`, `npm run test:database`, `npm run lint`, and `npm run build`. Fl
 Run `npm run benchmark:duel -- --python <interpreter> --case even-8-partner-once` for an offline CP-SAT smoke benchmark, or omit `--case` for the full set. The former exhaustive benchmark command now invokes the CP-SAT runner. Historical exhaustive code exists only in test fixtures for independent comparisons and is not imported by the application.
 
 Run `node scripts/test-support/flexible-duel-browser-check.mjs` with Playwright and Chrome installed. Set `CODEX_BROWSER_PACKAGES` to a separate runtime's node_modules directory if necessary. It starts a disposable local database and Vite and exercises the real Python solver, a single preview, squad shuffling, ranking-point caps, draft refresh and reload, fixture confirmation, stale rejection, English and Vietnamese, and mobile layout. Screenshots go beneath ignored `artifacts.local/flexible-duel/`.
+
+## Generator regression checks
+
+With the Python solver requirements installed, run:
+
+```sh
+npm run test:duel
+python scripts/experiments/duel-cpsat/search_benchmark.py --seconds 30
+```
+
+The tests check the supported 8–16 player rosters, participation, unique matchups,
+complete rounds, season balance, the requested probability and repeat limits,
+and two-game fixtures. They also exercise infeasibility proofs, timeout behavior,
+streamed previews, and the schedule returned with a recommended cap. The separate
+benchmark uses fixed rating inputs and prints the same JSON metrics as production.
+Compare timing on the same machine with the same search budget. Solver search times
+vary across machines, so the regression suite checks schedule quality and correctness.
+
+The local Chromium workflow uses disposable Supabase data and the deployed solver
+handler. With Playwright and Chromium available, run:
+
+```sh
+node scripts/test-support/flexible-duel-browser-check.mjs
+```
+
+## Production monitoring
+
+After deploying the solver, open the SDSAP Pickleball project’s Vercel **Runtime
+Logs**. Select **Production** and search for `duel_search` on `/api/duel-solve`.
+Each finished request emits a JSON record with timings and its outcome. Records
+use aggregate probabilities and counts. They contain no player names, IDs,
+individual ratings, credentials, or lineups.
+
+- Compare median and 95th percentile `firstPreviewMs` and `requestMs` separately
+  for each `rosterSize` and `mode`. These measure time on the server.
+  `contextMs` measures the time before search starts, including data loading.
+- Track `unknown`, `timeout`, and `error` rates separately from `infeasible`.
+  Check Vercel function errors as well for requests the platform terminates.
+  A `disconnected` request may be someone choosing **Use this schedule** or
+  cancelling early.
+- Compare `quality.worstFavoritePct`, `quality.decisiveSeasonFavoritePct`, and
+  the partner/opponent coverage counts with prior releases. For search results,
+  check the requested `capPct`. For recommendations, check `recommendedCapPct`.
+  Use `qualitySource` to separate final results, recommendations and previews.
+- Check `balanceStatus` when comparing recommendations. A `proved` record has
+  the lowest feasible cap at the app’s precision. A `feasible` record includes a
+  valid schedule and leaves open the possibility of a tighter cap.
+
+Verify the first release by generating a preview and running **Find best
+achievable balance** in a disposable season, then checking both records in the
+logs. Reviewing a preview requires no save or fixture creation.

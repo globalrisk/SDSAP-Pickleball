@@ -1650,6 +1650,20 @@
     "tooLong": "Nhập tối đa 60 ký tự."
   },
   "flexibleDuel": {
+    "continueOptimizing": "Tiếp tục tối ưu",
+    "findBalance": "Tìm mức cân bằng tốt nhất",
+    "balanceStarting": "Đang kiểm tra danh sách người chơi…",
+    "balanceProgress": "Đang thử giới hạn xác suất thắng {{cap}}% · {{seconds}} giây",
+    "optimizingPreview": "Đã tìm thấy lịch hợp lệ. Đang tìm phương án tốt hơn · {{seconds}} giây",
+    "useCurrentPreview": "Dùng lịch này",
+    "useBalancePreview": "Áp dụng giới hạn và xem lịch",
+    "balanceLowerBound": "Không có lịch hợp lệ ở mức {{cap}}% trở xuống.",
+    "balanceResult": {
+      "proved": "Giới hạn xác suất thắng thấp nhất có thể áp dụng là {{cap}}%, với độ chính xác 0,01 điểm phần trăm.",
+      "feasible": "Đã tìm thấy lịch hợp lệ ở mức {{cap}}%. Có thể vẫn áp dụng được mức thấp hơn.",
+      "impossible": "Không có lịch nào đáp ứng các điều kiện còn lại, kể cả ở mức 100%. Hãy xem lại danh sách, giới hạn lặp hoặc chênh lệch điểm.",
+      "unknown": "Chưa xác nhận được giới hạn khả thi trong thời gian tìm kiếm. Hãy thử lại hoặc xem lại danh sách và các giới hạn khác."
+    },
     "recommended": "Giới hạn đề xuất",
     "customSettings": "Giới hạn tùy chỉnh",
     "advancedSettings": "Giới hạn nâng cao",
@@ -1698,6 +1712,7 @@
     "selectFirst": "Hãy tạo bản xem trước lịch đấu trước.",
     "stale": "Điểm hoặc danh sách người chơi đã thay đổi. Hãy tìm lại trước khi lưu.",
     "notice": {
+      "keptSchedule": "Đã giữ lịch. Bạn có thể lưu, tạo trận hoặc tiếp tục tối ưu.",
       "noValid": "Đã loại trừ mọi cách chia đội: không có lịch đáp ứng tất cả điều kiện hiện tại. Hãy điều chỉnh giới hạn chênh lệch điểm, xác suất trận, đồng đội, đối thủ hoặc thay đổi danh sách. Không giới hạn nào được tự động thay đổi.",
       "cancelled": "Đã hủy tìm kiếm.",
       "shuffleCancelled": "Đã hủy xáo trộn. Bạn vẫn có thể dùng bản xem trước hiện tại.",

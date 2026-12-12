@@ -52,6 +52,46 @@ def rating_difference_mask(size, settings, ratings=None):
             for values in [[ratings[0][i] for i in h] + [ratings[1][i] for i in a]]]
 
 
+COST_SCALE = 1_000_000
+
+
+def matchup_contacts(size, edges):
+    """IDs for the two partnerships and four opponent pairings of each game."""
+    width = len(edges)
+    return [(h, width + a, *(2 * width + p * size + q for p in home for q in away))
+            for h, home in enumerate(edges) for a, away in enumerate(edges)]
+
+
+def variety_rank(size, edges, meetings, costs, history_weights):
+    """The same lexicographic quality order for both search methods."""
+    width = len(edges)
+    endpoints = (edges + [(i + size, j + size) for i, j in edges]
+                 + [(i, j + size) for i in range(size) for j in range(size)])
+    distinct = [0] * (2 * size)
+    pairs = repeats = history = 0
+    for contact, count in enumerate(meetings):
+        if count:
+            left, right = endpoints[contact]
+            distinct[left] += 1
+            distinct[right] += 1
+            pairs += 1
+            repeats += count * (count - 1) // 2
+            if contact < 2 * width:
+                history += history_weights[contact // width][contact % width]
+    return (-pairs, -min(distinct), repeats, max(costs),
+            sum(round(cost * COST_SCALE) for cost in costs), history)
+
+
+def schedule_solution(edges, selected, probabilities, games_per_fixture):
+    chances = [probabilities[game] for _, game in selected]
+    return {
+        "games": [{"round": round_index + 1, "home": list(edges[game // len(edges)]),
+                   "away": list(edges[game % len(edges)])} for round_index, game in selected],
+        "forecast": forecast(chances, games_per_fixture),
+        "worstFavorite": max(max(p, 1 - p) for p in chances),
+    }
+
+
 def solve(request, cancelled=None, *, initial=None):
     """Solve one split, optionally seeded with a verified result for the same inputs."""
     cancelled = cancelled or threading.Event()
@@ -74,6 +114,9 @@ def solve(request, cancelled=None, *, initial=None):
     if len(probabilities) != game_count or any(not math.isfinite(p) or not 0 <= p <= 1 for p in probabilities):
         raise ValueError("Expected one authoritative probability per pair of doubles lineups")
     allowed = rating_difference_mask(size, settings, request.get("ratings"))
+    round_eligible = request.get("roundEligible")
+    if round_eligible is not None:
+        allowed = [value and game in round_eligible for game, value in enumerate(allowed)]
     costs = [max(p, 1 - p) for p in probabilities]
     levels = sorted(set(costs))
     ranks = {cost: i for i, cost in enumerate(levels)}
@@ -168,13 +211,12 @@ def solve(request, cancelled=None, *, initial=None):
             first_games.append(first)
         for r in range(rounds - 1):
             model.add(first_games[r] <= first_games[r + 1])
-    scale = 1_000_000
     history_weights = request.get("partnerHistory", [[0] * len(edges), [0] * len(edges)])
     if profile == "primary":
         # Retain the single-objective model for the offline benchmark.
         objectives = [worst]
     else:
-        mean_cost = sum(round(costs[g] * scale) * x for (_, g), x in variables.items())
+        mean_cost = sum(round(costs[g] * COST_SCALE) * x for (_, g), x in variables.items())
         history = sum(history_weights[side][e] * used for side in range(2) for e, used in enumerate(partner_used[side]))
         covered = sum(used for row in opponent_used for used in row)
         used_partners = sum(used for side in partner_used for used in side)
@@ -215,40 +257,27 @@ def solve(request, cancelled=None, *, initial=None):
     def candidate(value):
         selected = [(r, g) for (r, g), variable in variables.items() if value(variable)]
         assert len(selected) == total_games
-        result = forecast([probabilities[g] for _, g in selected], games_per_fixture)
-        return {"games": [{"round": r + 1, "home": list(edges[g // len(edges)]),
-                            "away": list(edges[g % len(edges)])} for r, g in selected],
-                "forecast": result, "worstFavorite": max(costs[g] for _, g in selected)}
+        return schedule_solution(edges, selected, probabilities, games_per_fixture)
+
+    contacts = matchup_contacts(size, edges) if profile == "variety" else None
 
     def rank(result):
-        worst_favorite = result["worstFavorite"]
         if profile == "primary":
-            return (worst_favorite,)
+            return (result["worstFavorite"],)
         indices = [game_index(g) for g in result["games"]]
-        partner_counts = [[0] * len(edges), [0] * len(edges)]
-        opponent_meetings = [[0] * size for _ in range(size)]
-        for g in indices:
-            h, a = divmod(g, len(edges))
-            partner_counts[0][h] += 1; partner_counts[1][a] += 1
-            for p in edges[h]:
-                for q in edges[a]:
-                    opponent_meetings[p][q] += 1
-        history_rank = sum(history_weights[s][e] for s in range(2) for e, count in enumerate(partner_counts[s]) if count)
-        meetings = [c for row in partner_counts + opponent_meetings for c in row]
-        distinct_pairs = sum(c > 0 for c in meetings)
-        distinct_partners = [sum(row[e] > 0 for e in player) for row in partner_counts for player in player_edges]
-        distinct_opponents = [sum(c > 0 for c in row) for row in opponent_meetings] + [
-            sum(row[p] > 0 for row in opponent_meetings) for p in range(size)
-        ]
-        fewest_people = min(p + o for p, o in zip(distinct_partners, distinct_opponents))
-        repeat_penalty = sum(c * (c - 1) // 2 for c in meetings)
-        mean_cost = sum(round(costs[g] * scale) for g in indices)
-        return (-distinct_pairs, -fewest_people, repeat_penalty, worst_favorite, mean_cost, history_rank)
+        meetings = [0] * (2 * len(edges) + size * size)
+        for game in indices:
+            for contact in contacts[game]:
+                meetings[contact] += 1
+        return variety_rank(size, edges, meetings, [costs[g] for g in indices], history_weights)
 
     best = initial
     best_rank = rank(best) if best else None
     if best:
         first_balanced_ms = 0
+
+    on_incumbent = request.get("onIncumbent")
+    first_only = request.get("firstOnly", False)
 
     def keep(result):
         nonlocal best, best_rank, first_balanced_ms
@@ -257,6 +286,8 @@ def solve(request, cancelled=None, *, initial=None):
             best, best_rank = result, score
             if first_balanced_ms is None:
                 first_balanced_ms = (time.perf_counter() - started) * 1000
+            if on_incumbent:
+                on_incumbent(result, score)
 
     # A structural seed gives CP-SAT an immediate valid incumbent rather than
     # spending most of a short request budget rediscovering basic feasibility.
@@ -283,6 +314,8 @@ def solve(request, cancelled=None, *, initial=None):
         result = {"games": games, "forecast": forecast(ps, games_per_fixture), "worstFavorite": max(max(p, 1 - p) for p in ps)}
         if balanced(result["forecast"]):
             keep(result)
+            if first_only:
+                break
     if best:
         games_by_round = {}
         for game in best["games"]:
@@ -304,11 +337,13 @@ def solve(request, cancelled=None, *, initial=None):
             result = candidate(self.value)
             if balanced(result["forecast"]):
                 keep(result)
+                if first_only:
+                    self.stop_search()
 
     solver_status = "UNKNOWN"
     optimal = False
     best_bound = None
-    while time.perf_counter() < deadline and not cancelled.is_set():
+    while time.perf_counter() < deadline and not cancelled.is_set() and not (first_only and best):
         solver = cp_model.CpSolver()
         solver.parameters.max_time_in_seconds = max(.001, deadline - time.perf_counter())
         solver.parameters.num_search_workers = request.get("workers", 1)
