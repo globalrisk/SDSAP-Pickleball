@@ -11,6 +11,10 @@ BEGIN
   PERFORM set_config('request.jwt.claims',jsonb_build_object('sub',administrator,'app_metadata',jsonb_build_object('role','admin'))::text,true);
   PERFORM public.link_player_account(player,'directory-linked@example.test');
   EXECUTE 'SET LOCAL ROLE authenticated';
+  BEGIN
+    PERFORM public.manage_directory_player(player,'Directory player','delete');
+    RAISE EXCEPTION 'Deleted a linked profile';
+  EXCEPTION WHEN raise_exception THEN IF SQLERRM <> 'PLAYER_LINKED' THEN RAISE; END IF; END;
   result := public.admin_player_account_directory('DIRECTORY-',0,25);
   IF (result->>'total')::integer <> 3 OR jsonb_array_length(result->'accounts') <> 3 THEN RAISE EXCEPTION 'Registered accounts missing'; END IF;
   IF NOT EXISTS(SELECT 1 FROM jsonb_array_elements(result->'accounts') a WHERE a->>'email'='directory-waiting@example.test' AND a->>'playerId' IS NULL) THEN RAISE EXCEPTION 'Unlinked account missing'; END IF;

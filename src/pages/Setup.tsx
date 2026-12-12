@@ -250,6 +250,7 @@ function poolOptionsForSlot(
 function PoolPlayerRow({
   player,
   isAssigned,
+  archived,
   seasonName,
   playerLabel,
   isOnActiveSeasonTeam,
@@ -261,6 +262,7 @@ function PoolPlayerRow({
 }: {
   player: PoolPlayer
   isAssigned: boolean
+  archived: boolean
   seasonName?: string
   playerLabel: string
   isOnActiveSeasonTeam: boolean
@@ -301,7 +303,11 @@ function PoolPlayerRow({
             {t(isAssigned ? 'pool.assignedThisSeason' : 'pool.unassignedThisSeason', { season: seasonName })}
           </span>}
         </summary>
-        <div className="flex flex-col gap-3 border-t border-green-100 px-3 py-3 sm:flex-row sm:flex-wrap sm:items-end">
+        {archived ? (
+          <Link to={leaguePath('/players?archived=' + player.id)} className="inline-flex min-h-11 items-center px-3 text-sm font-semibold text-green-800 underline">
+            {t('directoryActions.restoreHint')}
+          </Link>
+        ) : <div className="flex flex-col gap-3 border-t border-green-100 px-3 py-3 sm:flex-row sm:flex-wrap sm:items-end">
           <label className="min-w-0 flex-1 text-xs font-medium text-gray-700">
             {t('pool.playerNameLabel', { name: player.name })}
             <input
@@ -355,7 +361,7 @@ function PoolPlayerRow({
       >
         {t('pool.deleteButton')}
       </button>
-        </div>
+        </div>}
       </details>
     </li>
   )
@@ -712,8 +718,9 @@ export function SetupPage() {
     [pool, assignedIds, seasonRosterIds],
   )
   const poolLabels = useMemo(() => playerIdentityLabels(pool), [pool])
+  const archivedIds = useMemo(() => new Set(sharedPlayerIdentities.filter(player => player.status === 'archived').map(player => player.id)), [sharedPlayerIdentities])
   const sharedLabels = useMemo(() => playerIdentityLabels(sharedPlayerIdentities), [sharedPlayerIdentities])
-  const matchingMembers = findPlayersWithName(sharedPlayerIdentities, newPoolName)
+  const matchingMembers = findPlayersWithName(sharedPlayerIdentities.filter(player => !archivedIds.has(player.id)), newPoolName)
 
   const activeCount = useMemo(
     () => pool.filter((player) => player.status === 'active').length,
@@ -729,7 +736,7 @@ export function SetupPage() {
   }, [pool, poolLabels, poolSearch, poolStatusFilter])
   const availableSharedPlayers = useMemo(() => {
     const leaguePlayerIds = new Set(pool.map((player) => player.id))
-    return sharedPlayerIdentities.filter((player) => !leaguePlayerIds.has(player.id))
+    return sharedPlayerIdentities.filter((player) => player.status !== 'archived' && !leaguePlayerIds.has(player.id))
   }, [pool, sharedPlayerIdentities])
   const seasonResults = summarizeSeasonResults(selectedMatches ?? [])
   const recordedCount = summarizeSeasonResults(activeSeasonMatches ?? []).completed
@@ -1435,6 +1442,7 @@ export function SetupPage() {
               <PoolPlayerRow
                 key={player.id}
                 player={player}
+                archived={archivedIds.has(player.id)}
                 isAssigned={assignedIds.has(player.id)}
                 seasonName={selectedSeason?.name}
                 playerLabel={poolLabels.get(player.id) ?? player.name}

@@ -26,6 +26,7 @@ export function CreateLeaguePage() {
   const identitiesQuery = useQuery({
     queryKey: ['shared-player-identities'],
     queryFn: fetchSharedPlayerIdentities,
+    select: players => players.filter(player => player.status !== 'archived'),
   })
   const [step, setStep] = useState(1)
   const [name, setName] = useState('')
