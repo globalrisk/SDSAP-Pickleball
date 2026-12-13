@@ -55,3 +55,15 @@ it('preserves historical results and excludes their ratings from the chart',()=>
   expect(chart).toContain('Ranked season 1')
   expect(chart).not.toContain('1643')
 })
+
+it('renders the eight tier assets and keeps the official division on the live row', () => {
+  account.playerId = ''
+  const html = render()
+  for (const tier of ['iron','bronze','silver','gold','platinum','diamond','master','grandmaster']) {
+    expect(html).toContain('/' + tier + '.webp')
+  }
+  const board = html.split('</details>')[1]!
+  expect(board).toContain('/gold.webp')
+  expect(board).toContain('>I</text>')
+  expect(board).not.toContain('/platinum.webp')
+})
