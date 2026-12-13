@@ -4,8 +4,10 @@ import { useLeague } from '../context/LeagueContext'
 import { fetchLeagueHonorData } from '../lib/rankingHonorsApi'
 import { useBettingHonor } from './usePicklePoints'
 import {
+  buildRatingPreTournamentTop3,
   computeGiantSlayerStats,
   computeRankedConsecutiveTop1,
+  computeRankedPreTournamentTop3,
   EMPTY_RANKING_HONORS,
   resolveRankingHonors,
   type RankingHonors,
@@ -33,39 +35,49 @@ export function useRankingHonors(rows: readonly PlayerRankingRow[] | undefined):
         : data.ratingConsecutiveTop1
       : null
 
-    const rankedActive = rows.filter(
-      (row) => row.status === 'active' && !row.provisional && row.rank !== null,
-    )
-    const top1Id = rankedActive.find((row) => row.rank === 1)?.id ?? null
-    const top2Id = rankedActive.find((row) => row.rank === 2)?.id ?? null
-    const top3Id = rankedActive.find((row) => row.rank === 3)?.id ?? null
-    const giantIds = new Set<string>(
-      [top1Id, top2Id, top3Id].filter((id): id is string => Boolean(id)),
-    )
-
-    let allowedMatchIds: Set<string> | undefined
-    if (isRankedBoard) {
-      const currentQuarter = rows[0]?.ranked?.q
-      allowedMatchIds = new Set<string>()
-      if (currentQuarter !== undefined) {
-        for (const row of rows) {
-          const pts = row.ranked?.points
-          if (!pts) continue
-          for (const [matchId, point] of Object.entries(pts)) {
-            if (point.q === currentQuarter) allowedMatchIds.add(matchId)
+    let giantSlayerStats
+    if (data) {
+      if (isRankedBoard) {
+        const currentQuarter = rows[0]?.ranked?.q
+        const completedSeasonIds = new Set(
+          data.completedSeasonMatchesOldestFirst.map((season) => season.seasonId),
+        )
+        const allowedMatchIds = new Set<string>()
+        if (currentQuarter !== undefined) {
+          for (const row of rows) {
+            const pts = row.ranked?.points
+            if (!pts) continue
+            for (const [matchId, point] of Object.entries(pts)) {
+              if (point.q === currentQuarter) allowedMatchIds.add(matchId)
+            }
           }
         }
-      }
-    }
+        const giantsBySeasonId =
+          currentQuarter !== undefined
+            ? computeRankedPreTournamentTop3({
+                rows,
+                completedMatchesChronological: data.completedMatchesChronological,
+                completedSeasonIds,
+                currentQuarter,
+              })
+            : new Map<string, string[]>()
 
-    const giantSlayerStats = data
-      ? computeGiantSlayerStats({
+        giantSlayerStats = computeGiantSlayerStats({
           completedMatchesChronological: data.completedMatchesChronological,
-          giantIds,
-          top1Id,
+          giantsBySeasonId,
           allowedMatchIds,
         })
-      : undefined
+      } else {
+        const giantsBySeasonId = buildRatingPreTournamentTop3({
+          completedMatchesChronological: data.completedMatchesChronological,
+          tournamentPodiumSnapshots: data.tournamentPodiumSnapshots,
+        })
+        giantSlayerStats = computeGiantSlayerStats({
+          completedMatchesChronological: data.completedMatchesChronological,
+          giantsBySeasonId,
+        })
+      }
+    }
 
     return resolveRankingHonors({
       rows,

@@ -484,35 +484,156 @@ export function computeActiveWinStreaks(
 }
 
 /**
- * Counts Top-3 "Giant Kills" per winning player across completed rated matches.
- * Each Top-3 opponent on the losing side of a match awards +1 kill (beating two
- * Top-3 opponents in the same doubles game awards +2 kills).
+ * Builds a map of `seasonId -> pre-tournament Top 3 player IDs` for the active Ranked Season.
+ *
+ * - Tournament #1 of a Ranked Season has an empty Top 3 (nobody has completed placements yet),
+ *   so no Giant Kills can be earned during Tournament #1.
+ * - After each completed tournament ends, players who reached >= PLACEMENTS (5) games in
+ *   `currentQuarter` lock their official RP; the top 3 active placed players become the Giants
+ *   entering the next tournament (whether live or completed).
+ */
+export function computeRankedPreTournamentTop3({
+  rows,
+  completedMatchesChronological,
+  completedSeasonIds,
+  currentQuarter,
+}: {
+  rows: readonly PlayerRankingRow[]
+  completedMatchesChronological: readonly FinishedMatchForRatings[]
+  completedSeasonIds: ReadonlySet<string>
+  currentQuarter: number
+}): Map<string, string[]> {
+  const result = new Map<string, string[]>()
+  const nameById = new Map(rows.map((row) => [row.id, row.name]))
+  const activeIdSet = new Set(rows.filter((row) => row.status === 'active').map((row) => row.id))
+
+  // Group matches belonging to `currentQuarter` by tournament (season_id) in chronological order.
+  const seasonOrder: string[] = []
+  const matchesBySeason = new Map<string, FinishedMatchForRatings[]>()
+  for (const match of completedMatchesChronological) {
+    let inQuarter = false
+    for (const row of rows) {
+      if (row.ranked?.points[match.id]?.q === currentQuarter) {
+        inQuarter = true
+        break
+      }
+    }
+    if (!inQuarter) continue
+    let list = matchesBySeason.get(match.season_id)
+    if (!list) {
+      list = []
+      matchesBySeason.set(match.season_id, list)
+      seasonOrder.push(match.season_id)
+    }
+    list.push(match)
+  }
+
+  const gamesInQuarter = new Map<string, number>()
+  const liveRp = new Map<string, number>()
+  const officialRp = new Map<string, number>()
+  let currentTop3: string[] = []
+
+  for (const seasonId of seasonOrder) {
+    result.set(seasonId, currentTop3)
+    const participants = new Set<string>()
+    for (const match of matchesBySeason.get(seasonId) ?? []) {
+      for (const row of rows) {
+        const point = row.ranked?.points[match.id]
+        if (!point || point.q !== currentQuarter) continue
+        participants.add(row.id)
+        gamesInQuarter.set(row.id, (gamesInQuarter.get(row.id) ?? 0) + 1)
+        liveRp.set(row.id, point.rp)
+      }
+    }
+
+    if (completedSeasonIds.has(seasonId)) {
+      for (const id of participants) {
+        if ((gamesInQuarter.get(id) ?? 0) < PLACEMENTS) continue
+        const rp = liveRp.get(id)
+        if (rp !== undefined) officialRp.set(id, rp)
+      }
+      const placedActive = [...officialRp.keys()].filter((id) => activeIdSet.has(id))
+      placedActive.sort((a, b) => {
+        const diff = (officialRp.get(b) ?? 0) - (officialRp.get(a) ?? 0)
+        if (diff !== 0) return diff
+        return (nameById.get(a) ?? a).localeCompare(nameById.get(b) ?? b)
+      })
+      currentTop3 = placedActive.slice(0, 3)
+    }
+  }
+
+  return result
+}
+
+/**
+ * Builds a map of `seasonId -> pre-tournament Top 3 player IDs` for standard (non-Ranked)
+ * leagues from completed tournament podium snapshots. Tournament #1 always gets an empty list.
+ */
+export function buildRatingPreTournamentTop3({
+  completedMatchesChronological,
+  tournamentPodiumSnapshots,
+}: {
+  completedMatchesChronological: readonly FinishedMatchForRatings[]
+  tournamentPodiumSnapshots: readonly TournamentPodiumSnapshot[]
+}): Map<string, string[]> {
+  const result = new Map<string, string[]>()
+  const snapshotBySeason = new Map(
+    tournamentPodiumSnapshots.map((snapshot) => [snapshot.seasonId, snapshot.topIds]),
+  )
+  const seenSeasons: string[] = []
+  const seenSet = new Set<string>()
+  for (const match of completedMatchesChronological) {
+    if (!seenSet.has(match.season_id)) {
+      seenSet.add(match.season_id)
+      seenSeasons.push(match.season_id)
+    }
+  }
+
+  let currentTop3: string[] = []
+  for (const seasonId of seenSeasons) {
+    result.set(seasonId, currentTop3)
+    const endedTop3 = snapshotBySeason.get(seasonId)
+    if (endedTop3) {
+      currentTop3 = endedTop3
+    }
+  }
+  return result
+}
+
+/**
+ * Counts Top-3 "Giant Kills" per winning player across completed rated matches using each
+ * tournament's pre-tournament Top 3 snapshot (`giantsBySeasonId`).
+ * Each opponent who entered that tournament in Top 3 and loses awards +1 kill to each winner
+ * (beating two Top-3 opponents in the same doubles game awards +2 kills).
  */
 export function computeGiantSlayerStats({
   completedMatchesChronological,
-  giantIds,
-  top1Id,
+  giantsBySeasonId,
   allowedMatchIds,
 }: {
   completedMatchesChronological: readonly FinishedMatchForRatings[]
-  giantIds: ReadonlySet<string>
-  top1Id: string | null
+  giantsBySeasonId: ReadonlyMap<string, readonly string[]>
   allowedMatchIds?: ReadonlySet<string>
 }): Map<string, GiantSlayerStat> {
   const stats = new Map<string, GiantSlayerStat>()
-  if (giantIds.size === 0) return stats
+  if (giantsBySeasonId.size === 0) return stats
   if (allowedMatchIds && allowedMatchIds.size === 0) return stats
 
   for (let i = 0; i < completedMatchesChronological.length; i++) {
     const match = completedMatchesChronological[i]!
     if (allowedMatchIds && !allowedMatchIds.has(match.id)) continue
+    const topIds = giantsBySeasonId.get(match.season_id)
+    if (!topIds || topIds.length === 0) continue
+
     const pair = toDoublesMatchPlayers(match)
     if (!pair) continue
 
+    const giantSet = new Set(topIds)
+    const top1Id = topIds[0] ?? null
     let giantsOnLosingSide = 0
     let top1OnLosingSide = 0
     for (const loserId of pair.loserPoolIds) {
-      if (giantIds.has(loserId)) {
+      if (giantSet.has(loserId)) {
         giantsOnLosingSide += 1
         if (top1Id && loserId === top1Id) top1OnLosingSide += 1
       }

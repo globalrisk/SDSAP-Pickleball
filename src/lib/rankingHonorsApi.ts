@@ -6,6 +6,7 @@ import {
   computeTournamentPodiumSnapshots,
   type CompletedSeasonMatches,
   type TournamentHistoryRow,
+  type TournamentPodiumSnapshot,
 } from './rankingHonors'
 import { fetchCompletedMatchesForRatings } from './ratingRepository'
 import type { FinishedMatchForRatings } from './ratingReplay'
@@ -13,6 +14,7 @@ import { supabase } from './supabase'
 
 export interface LeagueHonorData {
   ratingConsecutiveTop1: { playerId: string; count: number } | null
+  tournamentPodiumSnapshots: TournamentPodiumSnapshot[]
   completedSeasonMatchesOldestFirst: CompletedSeasonMatches[]
   activeStreaks: Map<string, number>
   completedMatchesChronological: FinishedMatchForRatings[]
@@ -69,6 +71,7 @@ export async function fetchLeagueHonorData(leagueId: string): Promise<LeagueHono
   if (completedSeasonsOldestFirst.length === 0) {
     return {
       ratingConsecutiveTop1: null,
+      tournamentPodiumSnapshots: [],
       completedSeasonMatchesOldestFirst: [],
       activeStreaks,
       completedMatchesChronological: completedMatches,
@@ -115,6 +118,7 @@ export async function fetchLeagueHonorData(leagueId: string): Promise<LeagueHono
 
   return {
     ratingConsecutiveTop1: computeConsecutiveTop1(top1NewestFirst),
+    tournamentPodiumSnapshots: snapshots,
     completedSeasonMatchesOldestFirst,
     activeStreaks,
     completedMatchesChronological: completedMatches,

@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import {
   bettingStageForCount,
+  buildRatingPreTournamentTop3,
   computeActiveWinStreaks,
   computeConsecutiveTop1,
   computeGiantSlayerStats,
   computeRankedConsecutiveTop1,
+  computeRankedPreTournamentTop3,
   computeTournamentPodiumSnapshots,
   getExclusiveHonorTheme,
   giantSlayerStageForCount,
@@ -36,10 +38,11 @@ function makeMatch(
   id: string,
   winners: [string, string],
   losers: [string, string],
+  seasonId = 's1',
 ): FinishedMatchForRatings {
   return {
     id,
-    season_id: 's1',
+    season_id: seasonId,
     season_starts_at: '2026-01-01T00:00:00Z',
     result_recorded_at: '2026-01-01T00:00:00Z',
     winner_team_id: 'home',
@@ -328,22 +331,32 @@ describe('resolveRankingHonors', () => {
       makeRow({ id: 'p7', rank: null, provisional: true, matchesPlayed: 2, rating: 1480 }),
     ]
     const matches = [
-      // p4 & p6 beat BOTH p1 (#1) and p2 (#2) in one match -> +2 giant kills, +1 top1 kill each
-      makeMatch('m1', ['p4', 'p6'], ['p1', 'p2']),
+      // Tournament #1 (s1): no pre-tournament Top 3 exists yet -> 0 kills!
+      makeMatch('s1m1', ['p4', 'p6'], ['p1', 'p2'], 's1'),
+      // Tournament #2 (s2): p4 & p6 beat BOTH p1 (#1) and p2 (#2) -> +2 giant kills, +1 top1 kill each
+      makeMatch('m1', ['p4', 'p6'], ['p1', 'p2'], 's2'),
       // p1 beats p2 & p3 -> p1 gets kills in raw stats, but p1 is Top 1 so excluded from Giant Slayer!
-      makeMatch('m2', ['p1', 'p5'], ['p2', 'p3']),
+      makeMatch('m2', ['p1', 'p5'], ['p2', 'p3'], 's2'),
       // p7 (unranked challenger) beats p1 & p3 -> +2 giant kills, +1 top1 kill (even bigger underdog than #6!)
-      makeMatch('m3', ['p7', 'p4'], ['p1', 'p3']),
+      makeMatch('m3', ['p7', 'p4'], ['p1', 'p3'], 's2'),
     ]
+
+    const giantsBySeasonId = buildRatingPreTournamentTop3({
+      completedMatchesChronological: matches,
+      tournamentPodiumSnapshots: [
+        { seasonId: 's1', topIds: ['p1', 'p2', 'p3'] },
+      ],
+    })
+    expect(giantsBySeasonId.get('s1')).toEqual([])
+    expect(giantsBySeasonId.get('s2')).toEqual(['p1', 'p2', 'p3'])
 
     const stats = computeGiantSlayerStats({
       completedMatchesChronological: matches,
-      giantIds: new Set(['p1', 'p2', 'p3']),
-      top1Id: 'p1',
+      giantsBySeasonId,
     })
-    expect(stats.get('p4')).toEqual({ kills: 4, top1Kills: 2, lastKillIndex: 2 })
-    expect(stats.get('p6')).toEqual({ kills: 2, top1Kills: 1, lastKillIndex: 0 })
-    expect(stats.get('p7')).toEqual({ kills: 2, top1Kills: 1, lastKillIndex: 2 })
+    expect(stats.get('p4')).toEqual({ kills: 4, top1Kills: 2, lastKillIndex: 3 })
+    expect(stats.get('p6')).toEqual({ kills: 2, top1Kills: 1, lastKillIndex: 1 })
+    expect(stats.get('p7')).toEqual({ kills: 2, top1Kills: 1, lastKillIndex: 3 })
 
     // p4 leads with 4 kills (Stage 2)
     const honors = resolveRankingHonors({
@@ -384,11 +397,77 @@ describe('resolveRankingHonors', () => {
     // AllowedMatchIds scoping (e.g. current Ranked Season only)
     const scopedStats = computeGiantSlayerStats({
       completedMatchesChronological: matches,
-      giantIds: new Set(['p1', 'p2', 'p3']),
-      top1Id: 'p1',
+      giantsBySeasonId,
       allowedMatchIds: new Set(['m3']),
     })
     expect(scopedStats.get('p4')?.kills).toBe(2)
     expect(scopedStats.get('p6')).toBeUndefined()
+  })
+
+  it('uses pre-tournament Top 3 in Ranked so Tournament #1 yields zero Giant Kills and Tournament #2 kills stay locked even if a Giant later drops', () => {
+    const pool = [
+      { id: 'a', name: 'An', status: 'active' as const, initial_rating: 1700, rating: 1750, rating_deviation: 80, volatility: 0, created_at: '' },
+      { id: 'b', name: 'Binh', status: 'active' as const, initial_rating: 1660, rating: 1700, rating_deviation: 80, volatility: 0, created_at: '' },
+      { id: 'c', name: 'Chi', status: 'active' as const, initial_rating: 1620, rating: 1580, rating_deviation: 80, volatility: 0, created_at: '' },
+      { id: 'd', name: 'Duc', status: 'active' as const, initial_rating: 1560, rating: 1640, rating_deviation: 80, volatility: 0, created_at: '' },
+    ]
+    const s1Ids = ['s1m1', 's1m2', 's1m3', 's1m4', 's1m5']
+    const s2Ids = ['s2m1', 's2m2']
+    const entries = [
+      // Tournament #1: a, b, c finish Top 3 (d finishes #4)
+      ...s1Ids.flatMap((id, i) => [
+        { match_id: id, pool_player_id: 'a', rating: 1720 + i * 5 },
+        { match_id: id, pool_player_id: 'b', rating: 1680 + i * 5 },
+        { match_id: id, pool_player_id: 'c', rating: 1630 + i * 5 },
+        { match_id: id, pool_player_id: 'd', rating: 1560 + i * 2 },
+      ]),
+      // Tournament #2: d beats b & c twice -> c drops below d to #4, while d climbs to #3
+      ...s2Ids.flatMap((id, i) => [
+        { match_id: id, pool_player_id: 'a', rating: 1750 + i * 5 },
+        { match_id: id, pool_player_id: 'b', rating: 1690 - i * 5 },
+        { match_id: id, pool_player_id: 'c', rating: 1540 - i * 40 },
+        { match_id: id, pool_player_id: 'd', rating: 1650 + i * 40 },
+      ]),
+    ]
+    const games = [
+      ...s1Ids.map((id) => ({ id, event: 's1', quarter: 1, finished: true, winners: ['a', 'b'] })),
+      ...s2Ids.map((id) => ({ id, event: 's2', quarter: 1, finished: true, winners: ['a', 'd'] })),
+    ]
+    const rankedRows = ladder(pool, entries, games, 1)
+    const completedMatches = [
+      ...s1Ids.map((id) => makeMatch(id, ['d', 'a'], ['b', 'c'], 's1')),
+      ...s2Ids.map((id) => makeMatch(id, ['a', 'd'], ['b', 'c'], 's2')),
+    ]
+
+    // After Tournament #1 ONLY: s1 has empty pre-tournament Top 3 -> 0 Giant Kills!
+    const s1OnlyTop3 = computeRankedPreTournamentTop3({
+      rows: rankedRows,
+      completedMatchesChronological: completedMatches.slice(0, 5),
+      completedSeasonIds: new Set(['s1']),
+      currentQuarter: 1,
+    })
+    expect(s1OnlyTop3.get('s1')).toEqual([])
+    const s1OnlyStats = computeGiantSlayerStats({
+      completedMatchesChronological: completedMatches.slice(0, 5),
+      giantsBySeasonId: s1OnlyTop3,
+    })
+    expect(s1OnlyStats.size).toBe(0)
+
+    // Entering Tournament #2 (s2): s2's locked Giants are ['a', 'b', 'c'] from end of s1,
+    // even though c dropped out of Top 3 by the end of s2!
+    const s1AndS2Top3 = computeRankedPreTournamentTop3({
+      rows: rankedRows,
+      completedMatchesChronological: completedMatches,
+      completedSeasonIds: new Set(['s1', 's2']),
+      currentQuarter: 1,
+    })
+    expect(s1AndS2Top3.get('s1')).toEqual([])
+    expect(s1AndS2Top3.get('s2')).toEqual(['a', 'b', 'c'])
+    const stats = computeGiantSlayerStats({
+      completedMatchesChronological: completedMatches,
+      giantsBySeasonId: s1AndS2Top3,
+    })
+    // d beat both b & c in 2 matches in s2 -> 4 permanent Giant Kills (0 from s1!)
+    expect(stats.get('d')).toEqual({ kills: 4, top1Kills: 0, lastKillIndex: 6 })
   })
 })
