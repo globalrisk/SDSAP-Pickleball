@@ -75,3 +75,24 @@ export function RankCrest({score,className}:{score:number;className:string}) {
     </g>
   </svg>
 }
+
+// Pre-rendered from the 3D models so a full leaderboard needs no WebGL contexts.
+const artwork = import.meta.glob<string>('../assets/ranks/*.webp', {
+  eager: true, import: 'default', query: '?url',
+})
+
+export function RankedBadge({ score, className }: { score: number; className: string }) {
+  const { index, name, label } = division(score)
+  const src = artwork['../assets/ranks/' + name.toLowerCase() + '.webp']
+  if (!src) return <RankCrest score={score} className={className} />
+
+  const numeral = label.split(' ')[1]
+  const [rim, light] = finishes[index]!
+  return <svg className={'shrink-0 ' + className} viewBox="0 0 120 108" aria-hidden="true">
+    <image href={src} width="120" height="88" y={numeral ? 0 : 10} />
+    {numeral && <g>
+      <path d="M34 76L60 79 86 76 82 98 60 105 38 98Z" fill="#101c36" stroke={rim} strokeWidth="2"/>
+      <text x="60" y="97" textAnchor="middle" fill={light} fontFamily="Georgia, serif" fontSize="21" fontWeight="bold">{numeral}</text>
+    </g>}
+  </svg>
+}

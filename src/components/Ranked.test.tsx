@@ -55,3 +55,31 @@ it('preserves historical results and excludes their ratings from the chart',()=>
   expect(chart).toContain('Ranked season 1')
   expect(chart).not.toContain('1643')
 })
+
+it('renders the eight tier assets and keeps the official division on the live row', () => {
+  account.playerId = ''
+  const html = render()
+  for (const tier of ['iron','bronze','silver','gold','platinum','diamond','master','grandmaster']) {
+    expect(html).toContain('/' + tier + '.webp')
+  }
+  const board = html.split('</details>')[1]!
+  expect(board).toContain('/gold.webp')
+  expect(board).toContain('>I</text>')
+  expect(board).not.toContain('/platinum.webp')
+})
+
+it('maps every official tier to its crest in leaderboard rows, excluding placements and inactive players', () => {
+  account.playerId = ''
+  const sample = rows[0]!
+  const ranked = [2100, 1900, 1700, 1500, 1300, 1100, 900, 899].map((official, i) => ({
+    ...sample, id: String(i), rank: i + 1, ranked: { ...sample.ranked!, official },
+  }))
+  const board = renderToStaticMarkup(<MemoryRouter><LiveBoard rows={[
+    ...ranked,
+    { ...sample, id: 'pending', rank: null, provisional: true },
+    { ...sample, id: 'inactive', rank: null, status: 'inactive' },
+  ]}/></MemoryRouter>).split('</details>')[1]!
+  expect([...board.matchAll(/<image href="[^"]*\/([a-z]+)\.webp"/g)].map(match => match[1])).toEqual([
+    'grandmaster', 'master', 'diamond', 'platinum', 'gold', 'silver', 'bronze', 'iron',
+  ])
+})
