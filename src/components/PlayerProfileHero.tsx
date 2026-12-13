@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { division, PLACEMENTS, type Ranked } from '../lib/ranked'
 import {
   getExclusiveHonorTheme,
+  visibleBettingHonor,
   type PlayerHonorEntry,
 } from '../lib/rankingHonors'
 import { usePlayerRankings } from '../hooks/usePlayerRankings'
@@ -47,10 +48,10 @@ function UnrankedShield({ className = 'w-14 sm:w-16' }: { className?: string }) 
 function avatarRingClass(honor?: PlayerHonorEntry): string {
   if (!honor) return 'ring-2 ring-white/20'
   if (honor.podium?.kind === 'top1') {
-    return 'ring-2 ring-violet-200 shadow-[0_0_22px_rgba(139,92,246,0.72)]'
+    return 'ring-2 ring-amber-200 shadow-[0_0_22px_rgba(234,179,8,0.72)]'
   }
   if (honor.podium?.kind === 'top2') {
-    return 'ring-2 ring-[#e6cfa0] shadow-[0_0_18px_rgba(200,170,110,0.58)]'
+    return 'ring-2 ring-[#ffc0aa] shadow-[0_0_18px_rgba(180,63,50,0.58)]'
   }
   if (honor.podium?.kind === 'top3') {
     return 'ring-2 ring-[#9fc5e0] shadow-[0_0_14px_rgba(132,174,204,0.45)]'
@@ -60,13 +61,13 @@ function avatarRingClass(honor?: PlayerHonorEntry): string {
       ? 'ring-2 ring-red-300/90 shadow-[0_0_20px_rgba(220,38,38,0.65)]'
       : 'ring-2 ring-slate-300/80 shadow-[0_0_16px_rgba(185,28,28,0.45)]'
   }
-  if (honor.streak) {
-    return 'ring-2 ring-orange-400 shadow-[0_0_18px_rgba(234,88,12,0.65)]'
-  }
   if (honor.betting) {
     return honor.betting.stage >= 3
       ? 'ring-2 ring-yellow-300 shadow-[0_0_20px_rgba(16,185,129,0.72)]'
       : 'ring-2 ring-emerald-300 shadow-[0_0_16px_rgba(16,185,129,0.55)]'
+  }
+  if (honor.streak) {
+    return 'ring-2 ring-orange-400 shadow-[0_0_18px_rgba(234,88,12,0.65)]'
   }
   return 'ring-2 ring-white/20'
 }
@@ -74,10 +75,10 @@ function avatarRingClass(honor?: PlayerHonorEntry): string {
 function heroBorderClass(honor?: PlayerHonorEntry): string {
   if (!honor) return 'border-slate-700/80 shadow-lg shadow-black/40'
   if (honor.podium?.kind === 'top1') {
-    return 'border-violet-300/60 shadow-[0_16px_42px_rgba(88,28,135,0.42)]'
+    return 'border-amber-300/60 shadow-[0_16px_42px_rgba(113,63,18,0.42)]'
   }
   if (honor.podium?.kind === 'top2') {
-    return 'border-[#c8aa6e]/55 shadow-[0_14px_34px_rgba(0,0,0,0.58)]'
+    return 'border-[#d86e58]/55 shadow-[0_14px_34px_rgba(0,0,0,0.58)]'
   }
   if (honor.podium?.kind === 'top3') {
     return 'border-[#84aecc]/45 shadow-[0_12px_30px_rgba(0,0,0,0.52)]'
@@ -87,13 +88,13 @@ function heroBorderClass(honor?: PlayerHonorEntry): string {
       ? 'border-red-400/55 shadow-[0_16px_42px_rgba(127,29,29,0.42)]'
       : 'border-slate-400/45 shadow-[0_14px_34px_rgba(0,0,0,0.62)]'
   }
-  if (honor.streak) {
-    return 'border-orange-400/55 shadow-[0_14px_34px_rgba(124,45,18,0.40)]'
-  }
   if (honor.betting) {
     return honor.betting.stage >= 3
       ? 'border-yellow-300/55 shadow-[0_14px_36px_rgba(6,78,59,0.48)]'
       : 'border-emerald-400/45 shadow-[0_12px_30px_rgba(6,78,59,0.36)]'
+  }
+  if (honor.streak) {
+    return 'border-orange-400/55 shadow-[0_14px_34px_rgba(124,45,18,0.40)]'
   }
   return 'border-slate-700/80 shadow-lg shadow-black/40'
 }
@@ -266,7 +267,7 @@ function PlayerProfileHeroContent({
   honor,
 }: Omit<PlayerProfileHeroProps, 'playerId' | 'honorOverride'> & { honor?: PlayerHonorEntry }) {
   const heroRef = useRef<HTMLElement>(null)
-  const anchorRef = useRef<HTMLDivElement>(null)
+  const betting = visibleBettingHonor(honor)
   const theme = honor ? getExclusiveHonorTheme(honor) : null
 
   const rankedOfficialDiv = ranked?.finish ? division(ranked.official) : null
@@ -280,7 +281,7 @@ function PlayerProfileHeroContent({
       data-podium-honor={honor?.podium?.kind}
       data-giant-slayer-honor={honor?.giantSlayer?.stage}
       data-streak-honor={honor?.streak?.stage}
-      data-betting-honor={honor?.betting?.stage}
+      data-betting-honor={betting?.stage}
       className={`relative isolate mb-5 overflow-hidden rounded-2xl border bg-[#0b111e] p-4 text-slate-100 sm:mb-6 sm:p-6 ${heroBorderClass(honor)}`}
       style={
         honor && theme
@@ -298,15 +299,13 @@ function PlayerProfileHeroContent({
       {honor ? (
         <ExclusiveShaderBackdrop
           entry={honor}
-          rowRef={heroRef}
-          anchorRef={anchorRef}
           variant="hero"
         />
       ) : null}
       {honor && theme ? <ExclusiveHairlineFrame theme={theme} /> : null}
 
       <div className="relative z-20 flex flex-wrap items-center gap-4">
-        <div ref={anchorRef} className="relative shrink-0">
+        <div className="relative shrink-0">
           <PlayerAvatar
             name={name}
             avatarUrl={avatarUrl}
@@ -343,7 +342,7 @@ function PlayerProfileHeroContent({
           {extraActions ? <div className="mt-2">{extraActions}</div> : null}
         </div>
 
-        {showCrest || honor?.betting ? (
+        {showCrest || betting ? (
           <div className="flex shrink-0 items-center gap-2.5">
             {ranked ? (
               ranked.finish ? (
@@ -357,9 +356,9 @@ function PlayerProfileHeroContent({
                 <UnrankedShield className="w-12 sm:w-14" />
               )
             ) : null}
-            {honor?.betting ? (
+            {betting ? (
               <span className="honor-crest-jade inline-flex items-center justify-center">
-                <BettingKingEmblem stage={honor.betting.stage} className="h-12 w-12 sm:h-14 sm:w-14" />
+                <BettingKingEmblem stage={betting.stage} className="h-12 w-12 sm:h-14 sm:w-14" />
               </span>
             ) : null}
           </div>

@@ -3,13 +3,16 @@ import { usePlayerRankings } from './usePlayerRankings'
 import { useRankingHonors } from './useRankingHonors'
 import {
   EMPTY_RANKING_HONORS,
+  visibleBettingHonor,
   type PlayerHonorEntry,
+  type HonorStage,
   type RankingHonors,
 } from '../lib/rankingHonors'
+import { getHonorPortrait, type HonorPortrait } from '../lib/honorBackdropRenderer'
 import type { PlayerRankingRow } from '../types'
 
 export interface SideHonorSummary {
-  /** Highest-prestige podium on this side: 0 = none, 1 = Top 1 Storm, 2 = Top 2 Gold, 3 = Top 3 Silver */
+  /** Highest-prestige podium on this side: 0 = none, 1 = King, 2 = General, 3 = Knight */
   podiumMode: 0 | 1 | 2 | 3
   /** Upper-row podium (or sole podium when not split) */
   topPodiumMode: 0 | 1 | 2 | 3
@@ -19,9 +22,10 @@ export interface SideHonorSummary {
   hasSplit: boolean
   podiumStage: number
   /** 0 = none, 1..5 = 3W..7W+ fire */
-  fireStage: number
+  fireStage: 0 | HonorStage
   /** 0 = none, 1..5 = Giant Slayer Grim Reaper (2/4/6/8/10+ Top-3 kills) */
   giantSlayerStage: number
+  portraits: HonorPortrait[]
   hasHonor: boolean
   /** Highest-prestige honor entry on this side for rim & glow styling */
   primaryEntry: PlayerHonorEntry | null
@@ -35,6 +39,7 @@ const EMPTY_SIDE_HONOR: SideHonorSummary = {
   podiumStage: 1,
   fireStage: 0,
   giantSlayerStage: 0,
+  portraits: [],
   hasHonor: false,
   primaryEntry: null,
 }
@@ -45,9 +50,11 @@ export function resolveSideHonor(
 ): SideHonorSummary {
   let podiumMode: 0 | 1 | 2 | 3 = 0
   let podiumStage = 1
-  let fireStage = 0
+  let fireStage: 0 | HonorStage = 0
   let giantSlayerStage = 0
   let bestPodium: PlayerHonorEntry['podium'] = null
+  let bestBetting: PlayerHonorEntry['betting'] = null
+  const portraits: HonorPortrait[] = []
   let bestStreak: PlayerHonorEntry['streak'] = null
   let bestGiantSlayer: PlayerHonorEntry['giantSlayer'] = null
   const orderedPodiums: Array<1 | 2 | 3> = []
@@ -56,6 +63,12 @@ export function resolveSideHonor(
     if (!id) continue
     const entry = honors.byPlayerId[id]
     if (!entry) continue
+    const portrait = getHonorPortrait(entry)
+    if (portrait && !portraits.some((item) => item.kind === portrait.kind)) {
+      portraits.push(portrait)
+    }
+    const betting = visibleBettingHonor(entry)
+    if (betting && (!bestBetting || betting.stage > bestBetting.stage)) bestBetting = betting
     if (entry.podium) {
       const mode: 1 | 2 | 3 =
         entry.podium.kind === 'top1' ? 1 : entry.podium.kind === 'top2' ? 2 : 3
@@ -64,7 +77,7 @@ export function resolveSideHonor(
       }
       if (podiumMode === 0 || mode < podiumMode) {
         podiumMode = mode
-        podiumStage = entry.podium.kind === 'top1' ? entry.podium.stage : 1
+        podiumStage = entry.podium.stage ?? 1
         bestPodium = entry.podium
       }
     }
@@ -78,7 +91,8 @@ export function resolveSideHonor(
     }
   }
 
-  if (podiumMode === 0 && fireStage === 0 && giantSlayerStage === 0) return EMPTY_SIDE_HONOR
+  if (podiumMode !== 0 || giantSlayerStage !== 0) bestBetting = null
+  if (podiumMode === 0 && fireStage === 0 && giantSlayerStage === 0 && !bestBetting) return EMPTY_SIDE_HONOR
   const hasSplit = orderedPodiums.length >= 2
   const topPodiumMode: 0 | 1 | 2 | 3 = hasSplit ? orderedPodiums[0]! : podiumMode
   const bottomPodiumMode: 0 | 1 | 2 | 3 = hasSplit ? orderedPodiums[1]! : 0
@@ -91,10 +105,12 @@ export function resolveSideHonor(
     podiumStage,
     fireStage,
     giantSlayerStage,
+    portraits: portraits.filter((item) => item.kind !== 'betting' || bestBetting),
     hasHonor: true,
     primaryEntry: {
       podium: bestPodium,
       streak: bestStreak,
+      ...(bestBetting ? { betting: bestBetting } : {}),
       ...(bestGiantSlayer ? { giantSlayer: bestGiantSlayer } : {}),
     },
   }
@@ -120,8 +136,8 @@ export function useMatchPlayerMeta(): {
 }
 
 function podiumFallbackLayer(mode: 0 | 1 | 2 | 3, xPct: number, yPct: number): string | null {
-  if (mode === 1) return `radial-gradient(ellipse at ${xPct}% ${yPct}%, rgba(139, 92, 246, 0.34), transparent 56%)`
-  if (mode === 2) return `radial-gradient(ellipse at ${xPct}% ${yPct}%, rgba(200, 170, 110, 0.24), transparent 56%)`
+  if (mode === 1) return `radial-gradient(ellipse at ${xPct}% ${yPct}%, rgba(235, 169, 69, 0.34), transparent 56%)`
+  if (mode === 2) return `radial-gradient(ellipse at ${xPct}% ${yPct}%, rgba(190, 61, 49, 0.24), transparent 56%)`
   if (mode === 3) return `radial-gradient(ellipse at ${xPct}% ${yPct}%, rgba(108, 156, 196, 0.22), transparent 52%)`
   return null
 }

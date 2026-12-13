@@ -72,7 +72,7 @@ export function LiveMatchCard({
           : undefined
       }
     >
-      {hasHonor ? <MatchHonorBackdrop left={leftHonor} right={rightHonor} cardRef={cardRef} /> : null}
+      {hasHonor ? <MatchHonorBackdrop left={leftHonor} right={rightHonor} /> : null}
       {hasHonor ? <MatchCardTrim left={leftHonor} right={rightHonor} /> : null}
 
       <div className={`relative z-20 flex items-center border-b px-4 py-2.5 ${headerToneClasses[tone]}`}>
@@ -96,6 +96,7 @@ export function LiveMatchCard({
                   name={player.name}
                   poolPlayerId={player.pool_player_id}
                   ranking={player.pool_player_id ? rankingsById.get(player.pool_player_id) : undefined}
+                  showBetting={Boolean(leftHonor.primaryEntry?.betting)}
                   honor={player.pool_player_id ? honors.byPlayerId[player.pool_player_id] : undefined}
                 />
               ))}
@@ -123,6 +124,7 @@ export function LiveMatchCard({
                   name={player.name}
                   poolPlayerId={player.pool_player_id}
                   ranking={player.pool_player_id ? rankingsById.get(player.pool_player_id) : undefined}
+                  showBetting={Boolean(rightHonor.primaryEntry?.betting)}
                   honor={player.pool_player_id ? honors.byPlayerId[player.pool_player_id] : undefined}
                   alignEnd
                 />

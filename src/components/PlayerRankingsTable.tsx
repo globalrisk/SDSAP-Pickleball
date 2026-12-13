@@ -13,6 +13,7 @@ import {
 import { roundRating } from '../lib/ratings'
 import {
   getExclusiveHonorTheme,
+  visibleBettingHonor,
   type PlayerHonorEntry,
   type RankingHonors,
 } from '../lib/rankingHonors'
@@ -35,7 +36,6 @@ function ExclusiveTableRow({
 }) {
   const { t } = useTranslation()
   const rowRef = useRef<HTMLAnchorElement>(null)
-  const anchorRef = useRef<HTMLSpanElement>(null)
   const theme = getExclusiveHonorTheme(entry)
   const isSupreme = theme.frameLevel === 'supreme'
   const isQuiet = theme.frameLevel === 'quiet'
@@ -49,7 +49,7 @@ function ExclusiveTableRow({
           data-podium-honor={entry.podium?.kind}
           data-giant-slayer-honor={entry.giantSlayer?.stage}
           data-streak-honor={entry.streak?.stage}
-          data-betting-honor={entry.betting?.stage}
+          data-betting-honor={visibleBettingHonor(entry)?.stage}
           className={`relative isolate flex items-center gap-0 overflow-hidden bg-[#090b10] ${
             isSupreme ? 'min-h-16' : isQuiet ? 'min-h-12' : 'min-h-14'
           }`}
@@ -62,10 +62,10 @@ function ExclusiveTableRow({
           }
           aria-label={t('rankings.viewProfile', { name: row.name })}
         >
-          <ExclusiveShaderBackdrop entry={entry} rowRef={rowRef} anchorRef={anchorRef} />
+          <ExclusiveShaderBackdrop entry={entry} />
           <ExclusiveHairlineFrame theme={theme} />
 
-          <span ref={anchorRef} className={`relative z-20 px-3.5 ${theme.padYClass}`}>
+          <span className={`relative z-20 px-3.5 ${theme.padYClass}`}>
             <ExclusiveRankMedallion rank={row.rank} entry={entry} />
           </span>
 

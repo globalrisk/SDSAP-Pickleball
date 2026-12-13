@@ -46,7 +46,7 @@ const placedRanked: Ranked = {
   },
 }
 
-it('renders unified hero banner with fire + Bet King honors and placement tracker for an unplaced player', () => {
+it('shows the Bet King portrait and fire layer together above the placement tracker', () => {
   const html = renderToStaticMarkup(
     <PlayerProfileHero
       name="Kizaru"
@@ -63,6 +63,8 @@ it('renders unified hero banner with fire + Bet King honors and placement tracke
   expect(html).toContain('data-profile-hero="true"')
   expect(html).toContain('data-streak-honor="2"')
   expect(html).toContain('data-betting-honor="1"')
+  expect(html).toContain('data-honor-portrait="betting"')
+  expect(html).toContain('data-on-fire-stage="2"')
   expect(html).toContain('data-honor-kind="streak"')
   expect(html).toContain('data-honor-kind="betting"')
   expect(html).toContain('honor-crest-jade')
@@ -70,7 +72,7 @@ it('renders unified hero banner with fire + Bet King honors and placement tracke
   expect(html).toContain('0/5')
 })
 
-it('renders unified hero showcase with Top 1 + Bet King 5x, Grandmaster 3D crest, and integrated RP progress bar', () => {
+it('shows King and the RP details while hiding the overlapping Bet King', () => {
   const html = renderToStaticMarkup(
     <PlayerProfileHero
       name="Hoang Nam"
@@ -85,7 +87,9 @@ it('renders unified hero showcase with Top 1 + Bet King 5x, Grandmaster 3D crest
   )
 
   expect(html).toContain('data-podium-honor="top1"')
-  expect(html).toContain('data-betting-honor="5"')
+  expect(html).not.toContain('data-betting-honor=')
+  expect(html).not.toContain('data-honor-kind="betting"')
+  expect(html).toContain('data-honor-portrait="top1"')
   expect(html).toContain('grandmaster.webp')
   expect(html).toContain('role="progressbar"')
   expect(html).toContain('2150')
@@ -130,4 +134,21 @@ it('renders Giant Slayer Grim Reaper hero banner with progressive stage tag and 
   expect(html).toContain('data-honor-kind="giant-slayer"')
   expect(html).toContain('honorGiantSlayer5:10')
   expect(html).toContain('honor-crest-reaper')
+})
+
+it('renders the standalone Bet King portrait and emblem', () => {
+  const html = renderToStaticMarkup(
+    <PlayerProfileHero
+      name="Bettor"
+      subtitle="Player profile"
+      honorOverride={{
+        podium: null,
+        streak: null,
+        betting: { count: 4, stage: 4, latestNetProfit: '20000', latestSeasonName: 'Tournament 12' },
+      }}
+    />,
+  )
+  expect(html).toContain('data-honor-portrait="betting"')
+  expect(html).toContain('data-portrait-stage="4"')
+  expect(html).toContain('honor-crest-jade')
 })

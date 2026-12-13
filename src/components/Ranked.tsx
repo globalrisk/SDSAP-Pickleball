@@ -6,6 +6,7 @@ import { useLeague } from '../context/LeagueContext'
 import { division, PLACEMENTS, type Ranked } from '../lib/ranked'
 import {
   getExclusiveHonorTheme,
+  visibleBettingHonor,
   type PlayerHonorEntry,
   type RankingHonors,
 } from '../lib/rankingHonors'
@@ -165,7 +166,6 @@ function ExclusiveRankedRow({
 }) {
   const { t } = useTranslation()
   const rowRef = useRef<HTMLAnchorElement>(null)
-  const anchorRef = useRef<HTMLDivElement>(null)
   const s = p.ranked!
   const div = division(s.official)
   const theme = getExclusiveHonorTheme(entry)
@@ -178,7 +178,7 @@ function ExclusiveRankedRow({
       data-podium-honor={entry.podium?.kind}
       data-giant-slayer-honor={entry.giantSlayer?.stage}
       data-streak-honor={entry.streak?.stage}
-      data-betting-honor={entry.betting?.stage}
+      data-betting-honor={visibleBettingHonor(entry)?.stage}
       className={`relative isolate flex items-center gap-1.5 overflow-hidden border-b border-black/80 bg-[#090b10] px-2.5 text-sm tabular-nums last:border-0 min-[420px]:gap-3 min-[420px]:px-3.5 ${theme.padYClass}`}
       style={
         {
@@ -189,7 +189,7 @@ function ExclusiveRankedRow({
         } as CSSProperties
       }
     >
-      <ExclusiveShaderBackdrop entry={entry} rowRef={rowRef} anchorRef={anchorRef} />
+      <ExclusiveShaderBackdrop entry={entry} />
       <ExclusiveHairlineFrame theme={theme} />
 
       <div
@@ -207,7 +207,6 @@ function ExclusiveRankedRow({
 
       {p.rank !== null && (
         <div
-          ref={anchorRef}
           className="relative z-20 flex shrink-0 items-center justify-center"
         >
           <span className={`inline-flex ${theme.crestClass}`} style={theme.crestStyle}>
@@ -270,7 +269,6 @@ function ExclusivePlacementRow({
 }) {
   const copy = useCopy()
   const rowRef = useRef<HTMLAnchorElement>(null)
-  const anchorRef = useRef<HTMLSpanElement>(null)
   const theme = getExclusiveHonorTheme(entry)
 
   return (
@@ -280,7 +278,7 @@ function ExclusivePlacementRow({
       data-podium-honor={entry.podium?.kind}
       data-giant-slayer-honor={entry.giantSlayer?.stage}
       data-streak-honor={entry.streak?.stage}
-      data-betting-honor={entry.betting?.stage}
+      data-betting-honor={visibleBettingHonor(entry)?.stage}
       className={`relative isolate flex items-center gap-3 overflow-hidden border-b border-black/80 bg-[#090b10] px-4 text-sm last:border-0 ${theme.padYClass}`}
       style={
         {
@@ -291,10 +289,10 @@ function ExclusivePlacementRow({
         } as CSSProperties
       }
     >
-      <ExclusiveShaderBackdrop entry={entry} rowRef={rowRef} anchorRef={anchorRef} />
+      <ExclusiveShaderBackdrop entry={entry} />
       <ExclusiveHairlineFrame theme={theme} />
 
-      <span ref={anchorRef} className="relative z-20 shrink-0">
+      <span className="relative z-20 shrink-0">
         <ExclusiveRankMedallion rank={null} label="?" entry={entry} />
       </span>
 
