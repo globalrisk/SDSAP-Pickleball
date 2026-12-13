@@ -16,7 +16,7 @@ export function LeagueSelector() {
       <Select
         value={league.slug}
         onValueChange={(value) => navigate(`/leagues/${value}`)}
-        className="min-h-11 w-full min-w-0 truncate rounded-lg border border-green-200 bg-white px-2 py-1.5 text-xs font-semibold text-green-900 sm:text-sm lg:min-h-9 lg:w-auto lg:max-w-[12rem]"
+        className="min-h-11 w-full min-w-0 truncate rounded-lg border border-slate-700/90 bg-slate-900/90 px-2 py-1.5 text-xs font-semibold text-slate-100 sm:text-sm lg:min-h-9 lg:w-auto lg:max-w-[12rem]"
         aria-label={t('league.label')}
       >
         {leagues.map((item) => (

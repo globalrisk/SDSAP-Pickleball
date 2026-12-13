@@ -48,6 +48,7 @@ function ExclusiveTableRow({
           to={to}
           data-podium-honor={entry.podium?.kind}
           data-streak-honor={entry.streak?.stage}
+          data-betting-honor={entry.betting?.stage}
           className={`relative isolate flex items-center gap-0 overflow-hidden bg-[#090b10] ${
             isSupreme ? 'min-h-16' : isQuiet ? 'min-h-12' : 'min-h-14'
           }`}

@@ -11,30 +11,30 @@ function getPodiumStyles(rank: number, points: number) {
   if (points <= 0) {
     return {
       row: '',
-      rankBadge: 'bg-green-100 text-green-800',
+      rankBadge: 'border border-slate-700 bg-slate-800/80 text-slate-300',
     }
   }
   if (rank === 1) {
     return {
-      row: 'bg-yellow-50 ring-2 ring-yellow-300 border-yellow-200',
-      rankBadge: 'bg-yellow-300 text-yellow-900',
+      row: 'bg-amber-950/25 ring-1 ring-amber-400/45 border-amber-400/40',
+      rankBadge: 'border border-amber-300/60 bg-amber-400/20 text-amber-200',
     }
   }
   if (rank === 2) {
     return {
-      row: 'bg-slate-100 ring-2 ring-slate-300 border-slate-200',
-      rankBadge: 'bg-slate-300 text-slate-800',
+      row: 'bg-slate-800/45 ring-1 ring-slate-400/40 border-slate-500/50',
+      rankBadge: 'border border-slate-300/50 bg-slate-400/20 text-slate-100',
     }
   }
   if (rank === 3) {
     return {
-      row: 'bg-amber-50 ring-2 ring-amber-300 border-amber-200',
-      rankBadge: 'bg-amber-500 text-white',
+      row: 'bg-orange-950/25 ring-1 ring-orange-400/40 border-orange-400/35',
+      rankBadge: 'border border-orange-300/50 bg-orange-500/20 text-orange-200',
     }
   }
   return {
     row: '',
-    rankBadge: 'bg-green-100 text-green-800',
+    rankBadge: 'border border-slate-700 bg-slate-800/80 text-slate-300',
   }
 }
 
@@ -50,7 +50,7 @@ function StandingCard({
 
   return (
     <div
-      className={`flex items-center justify-between rounded-xl border border-green-200 bg-white px-4 py-3 shadow-sm ${podium.row}`}
+      className={`flex items-center justify-between rounded-xl border border-slate-700/80 bg-[#0b111e] px-4 py-3 shadow-md ${podium.row}`}
     >
       <div className="flex min-w-0 flex-1 items-start gap-3">
         <span
@@ -64,7 +64,7 @@ function StandingCard({
             color={row.team.color}
             players={row.players}
           />
-          <p className="mt-0.5 pl-5 text-xs text-gray-500">
+          <p className="mt-0.5 pl-5 text-xs text-slate-400">
             {compact
               ? t('standings.record', { wins: row.wins, losses: row.losses })
               : t('standings.recordWithPlayed', {
@@ -76,8 +76,8 @@ function StandingCard({
         </div>
       </div>
       <div className="ml-3 shrink-0 text-right">
-        <p className="text-xl font-bold text-green-700">{row.points}</p>
-        <p className="text-[10px] uppercase tracking-wide text-gray-400">
+        <p className="text-xl font-bold text-emerald-300">{row.points}</p>
+        <p className="text-[10px] uppercase tracking-wide text-slate-500">
           {t('common.pts')}
         </p>
       </div>
@@ -90,7 +90,7 @@ export function StandingsTable({ rows, compact = false }: StandingsTableProps) {
 
   if (rows.length === 0) {
     return (
-      <p className="py-4 text-center text-sm text-gray-500">{t('standings.empty')}</p>
+      <p className="py-4 text-center text-sm text-slate-400">{t('standings.empty')}</p>
     )
   }
 
@@ -102,10 +102,10 @@ export function StandingsTable({ rows, compact = false }: StandingsTableProps) {
         ))}
       </div>
 
-      <div className="hidden overflow-x-auto rounded-xl border border-green-200 bg-white shadow-sm md:block">
+      <div className="hidden overflow-x-auto rounded-xl border border-slate-700/80 bg-[#0b111e] shadow-xl md:block">
         <table className="w-full text-sm">
           <thead>
-            <tr className="border-b border-green-100 bg-green-50 text-left text-xs uppercase tracking-wide text-green-800">
+            <tr className="border-b border-slate-800 bg-slate-900/80 text-left text-xs uppercase tracking-wide text-slate-400">
               <th className="px-4 py-3 font-semibold">#</th>
               <th className="px-4 py-3 font-semibold">{t('standings.team')}</th>
               {!compact && (
@@ -130,7 +130,7 @@ export function StandingsTable({ rows, compact = false }: StandingsTableProps) {
               return (
                 <tr
                   key={row.team.id}
-                  className={`border-b border-gray-100 last:border-0 ${podium.row}`}
+                  className={`border-b border-slate-800/80 last:border-0 ${podium.row}`}
                 >
                   <td className="px-4 py-3">
                     <span
@@ -147,11 +147,11 @@ export function StandingsTable({ rows, compact = false }: StandingsTableProps) {
                     />
                   </td>
                   {!compact && (
-                    <td className="px-4 py-3 text-center text-gray-600">{row.played}</td>
+                    <td className="px-4 py-3 text-center text-slate-300">{row.played}</td>
                   )}
-                  <td className="px-4 py-3 text-center text-gray-600">{row.wins}</td>
-                  <td className="px-4 py-3 text-center text-gray-600">{row.losses}</td>
-                  <td className="px-4 py-3 text-center font-bold text-green-700">
+                  <td className="px-4 py-3 text-center text-slate-300">{row.wins}</td>
+                  <td className="px-4 py-3 text-center text-slate-300">{row.losses}</td>
+                  <td className="px-4 py-3 text-center font-bold text-emerald-300">
                     {row.points}
                   </td>
                 </tr>

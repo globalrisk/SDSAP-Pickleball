@@ -16,9 +16,17 @@ export interface StreakHonor {
   stage: HonorStage
 }
 
+export interface BettingHonor {
+  count: number
+  stage: HonorStage
+  latestNetProfit: string
+  latestSeasonName: string
+}
+
 export interface PlayerHonorEntry {
   podium: PodiumHonor | null
   streak: StreakHonor | null
+  betting?: BettingHonor | null
 }
 
 export interface RankingHonors {
@@ -27,6 +35,7 @@ export interface RankingHonors {
   top2: { playerId: string } | null
   top3: { playerId: string } | null
   streak: { playerId: string; count: number; stage: HonorStage } | null
+  betting?: ({ playerId: string } & BettingHonor) | null
 }
 
 export const EMPTY_RANKING_HONORS: RankingHonors = {
@@ -35,10 +44,12 @@ export const EMPTY_RANKING_HONORS: RankingHonors = {
   top2: null,
   top3: null,
   streak: null,
+  betting: null,
 }
 
 export const MIN_WIN_STREAK = 3
 export const MIN_CONSECUTIVE_TOP1 = 1
+export const MIN_CONSECUTIVE_BET_WINS = 1
 
 export type HonorFrameLevel = 'supreme' | 'royal' | 'quiet'
 
@@ -74,8 +85,16 @@ const STREAK_CREST_VARS: Record<HonorStage, CSSProperties> = {
   5: { '--r1': '12px', '--r2': '21px', '--a1': '0.80', '--a2': '1.0', '--dur': '1.05s' } as CSSProperties,
 }
 
+const JADE_CREST_VARS: Record<HonorStage, CSSProperties> = {
+  1: { '--r1': '5px', '--r2': '9px', '--a1': '0.36', '--a2': '0.56', '--dur': '3.0s' } as CSSProperties,
+  2: { '--r1': '7px', '--r2': '12px', '--a1': '0.48', '--a2': '0.70', '--dur': '2.5s' } as CSSProperties,
+  3: { '--r1': '9px', '--r2': '15px', '--a1': '0.60', '--a2': '0.82', '--dur': '2.1s' } as CSSProperties,
+  4: { '--r1': '11px', '--r2': '18px', '--a1': '0.74', '--a2': '0.94', '--dur': '1.7s' } as CSSProperties,
+  5: { '--r1': '13px', '--r2': '22px', '--a1': '0.86', '--a2': '1.0', '--dur': '1.35s' } as CSSProperties,
+}
+
 export function getExclusiveHonorTheme(entry: PlayerHonorEntry): ExclusiveHonorTheme {
-  const { podium, streak } = entry
+  const { podium, streak, betting } = entry
 
   if (podium?.kind === 'top1') {
     const s = podium.stage
@@ -156,6 +175,29 @@ export function getExclusiveHonorTheme(entry: PlayerHonorEntry): ExclusiveHonorT
     }
   }
 
+  // Standalone Betting King (Emerald-Jade & Liquid-Gold Alchemy)
+  if (!streak && betting) {
+    const s = betting.stage
+    return {
+      frameLevel: s >= 4 ? 'supreme' : 'royal',
+      trimColor: s >= 4 ? '#34d399' : s >= 2 ? '#10b981' : '#059669',
+      trimAccent: s >= 3 ? '#fde047' : '#a7f3d0',
+      rankTint: s >= 4 ? '#fef9c3' : s >= 3 ? '#fde047' : '#6ee7b7',
+      deltaTint: s >= 3 ? '#fde047' : '#6ee7b7',
+      gleamDur: s >= 5 ? '2.5s' : s >= 4 ? '3.1s' : s >= 3 ? '3.8s' : s >= 2 ? '4.6s' : '5.6s',
+      padYClass: s >= 4 ? 'py-3.5' : 'py-2.5',
+      crestSizeClass: s >= 4 ? 'w-12 min-[420px]:w-15' : 'w-11 min-[420px]:w-14',
+      rankTextClass: s >= 4 ? 'text-base font-black' : 'text-sm font-bold',
+      nameTextClass: s >= 4 ? 'text-[15px] font-extrabold tracking-tight text-white' : 'font-bold tracking-tight text-[#ecfdf5]',
+      crestClass: 'honor-crest-jade',
+      crestStyle: JADE_CREST_VARS[s],
+      fallbackBg:
+        s >= 3
+          ? 'radial-gradient(ellipse at 18% 45%, rgba(16, 185, 129, 0.36), transparent 58%), radial-gradient(ellipse at 72% 85%, rgba(234, 179, 8, 0.24), transparent 56%), linear-gradient(112deg, #071c18, #070c0e 78%)'
+          : 'radial-gradient(ellipse at 18% 50%, rgba(16, 185, 129, 0.28), transparent 56%), linear-gradient(112deg, #071916, #070c0d 78%)',
+    }
+  }
+
   // Standalone Win Streak (Fire)
   const s = streak?.stage ?? 1
   return {
@@ -186,6 +228,11 @@ export function top1StageForCount(count: number): HonorStage | null {
 export function streakStageForCount(count: number): HonorStage | null {
   if (count < MIN_WIN_STREAK) return null
   return Math.min(5, Math.floor(count) - (MIN_WIN_STREAK - 1)) as HonorStage
+}
+
+export function bettingStageForCount(count: number): HonorStage | null {
+  if (count < MIN_CONSECUTIVE_BET_WINS) return null
+  return Math.min(5, Math.floor(count)) as HonorStage
 }
 
 /**
@@ -400,10 +447,17 @@ export function resolveRankingHonors({
   rows,
   consecutiveTop1,
   activeStreaks,
+  bettingChampion = null,
 }: {
   rows: readonly PlayerRankingRow[]
   consecutiveTop1: { playerId: string; count: number } | null
   activeStreaks: ReadonlyMap<string, number>
+  bettingChampion?: {
+    playerId: string
+    consecutiveCount: number
+    latestNetProfit: string
+    latestSeasonName: string
+  } | null
 }): RankingHonors {
   const activeRows = rows.filter((row) => row.status === 'active')
   if (activeRows.length === 0) return EMPTY_RANKING_HONORS
@@ -452,6 +506,21 @@ export function resolveRankingHonors({
     }
   }
 
+  let betting: RankingHonors['betting'] = null
+  if (bettingChampion) {
+    const activeMatch = activeRows.find((row) => row.id === bettingChampion.playerId)
+    const stage = bettingStageForCount(bettingChampion.consecutiveCount)
+    if (activeMatch && stage) {
+      betting = {
+        playerId: bettingChampion.playerId,
+        count: bettingChampion.consecutiveCount,
+        stage,
+        latestNetProfit: bettingChampion.latestNetProfit,
+        latestSeasonName: bettingChampion.latestSeasonName,
+      }
+    }
+  }
+
   const byPlayerId: Record<string, PlayerHonorEntry> = {}
   const ensure = (id: string): PlayerHonorEntry => {
     if (!byPlayerId[id]) byPlayerId[id] = { podium: null, streak: null }
@@ -462,6 +531,14 @@ export function resolveRankingHonors({
   if (top2) ensure(top2.playerId).podium = { kind: 'top2' }
   if (top3) ensure(top3.playerId).podium = { kind: 'top3' }
   if (streak) ensure(streak.playerId).streak = { count: streak.count, stage: streak.stage }
+  if (betting) {
+    ensure(betting.playerId).betting = {
+      count: betting.count,
+      stage: betting.stage,
+      latestNetProfit: betting.latestNetProfit,
+      latestSeasonName: betting.latestSeasonName,
+    }
+  }
 
-  return { byPlayerId, top1, top2, top3, streak }
+  return { byPlayerId, top1, top2, top3, streak, betting }
 }

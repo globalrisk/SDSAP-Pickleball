@@ -19,7 +19,7 @@ export function SeasonRecapPage() {
       <div>
         <SetupBanner />
         <PageHeader title={t('recap.title')} />
-        <p className="text-sm text-gray-500">{t('common.loading')}</p>
+        <p className="text-sm text-slate-400">{t('common.loading')}</p>
       </div>
     )
   }
@@ -28,7 +28,7 @@ export function SeasonRecapPage() {
     <div>
       <SetupBanner />
       <div className="mb-4">
-        <Link to={leaguePath()} className="text-sm text-green-700 hover:underline">
+        <Link to={leaguePath()} className="text-sm font-medium text-emerald-300 hover:text-emerald-200 hover:underline">
           ← {t('recap.backHome')}
         </Link>
       </div>

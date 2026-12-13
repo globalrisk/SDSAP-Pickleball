@@ -14,7 +14,7 @@ export function MyProfileMatches({ profile, matches, season, names, preview = fa
 }) {
   const { t, i18n } = useTranslation()
   const { leaguePath } = useLeague()
-  if (!season) return <p className="rounded-xl bg-white p-5 text-sm text-gray-600">{t('me.noSeason')}</p>
+  if (!season) return <p className="rounded-xl border border-slate-700/80 bg-[#0b111e] p-5 text-sm text-slate-400">{t('me.noSeason')}</p>
   const summary = buildPersonalTournament(profile.id, season.id, matches, profile.history)
   const changes = ratingChanges(profile.history)
   const remaining = summary.remainingMatches.filter(match => match.id !== summary.playingMatch?.id && match.id !== summary.upNextMatch?.id)
@@ -25,10 +25,10 @@ export function MyProfileMatches({ profile, matches, season, names, preview = fa
     { key: 'results', matches: summary.results },
   ]
   return <section className="space-y-4">
-    <div><h2 className="text-lg font-bold text-green-950">{season.name}</h2><p className="mt-1 text-sm text-gray-500">{t('me.seasonMatches')}</p></div>
-    {!summary.hasFixtures ? <p className="rounded-xl border border-green-200 bg-white p-5 text-sm text-gray-600">{t('me.noFixtures')}</p> : groups.map(group => group.matches.length ? <section key={group.key} className="space-y-3">
-      <div className="flex items-center gap-2"><h3 className="font-bold text-green-950">{t(`me.matchGroups.${group.key}`)}</h3><span className="rounded-full border border-green-200 bg-white px-2 py-0.5 text-xs font-bold tabular-nums text-green-800">{group.matches.length}</span></div>
-      {group.key === 'remaining' && !preview ? <p className="text-xs text-gray-500">{t('personal.flexibleOrder')}</p> : null}
+    <div><h2 className="text-lg font-bold text-white">{season.name}</h2><p className="mt-1 text-sm text-slate-400">{t('me.seasonMatches')}</p></div>
+    {!summary.hasFixtures ? <p className="rounded-xl border border-slate-700/80 bg-[#0b111e] p-5 text-sm text-slate-400">{t('me.noFixtures')}</p> : groups.map(group => group.matches.length ? <section key={group.key} className="space-y-3">
+      <div className="flex items-center gap-2"><h3 className="font-bold text-white">{t(`me.matchGroups.${group.key}`)}</h3><span className="rounded-full border border-slate-700 bg-slate-900 px-2 py-0.5 text-xs font-bold tabular-nums text-emerald-300">{group.matches.length}</span></div>
+      {group.key === 'remaining' && !preview ? <p className="text-xs text-slate-400">{t('personal.flexibleOrder')}</p> : null}
       <ul className="grid gap-3 lg:grid-cols-2">{(preview ? group.matches.slice(0, 2) : group.matches).map(match => {
         const { homeIds, awayIds } = resolveMatchLineups(match)
         const home = homeIds.includes(profile.id)
@@ -40,10 +40,10 @@ export function MyProfileMatches({ profile, matches, season, names, preview = fa
         const change = changes.get(match.id)
         const live = group.key === 'playing' || group.key === 'upNext'
         const badge = match.status === 'cancelled' ? t('status.cancelled') : match.status === 'forfeit' ? `${t(result === 'W' ? 'personal.win' : 'personal.loss')} · ${t('personal.forfeit')}` : result ? t(result === 'W' ? 'personal.win' : 'personal.loss') : live ? t(`me.matchGroups.${group.key}`) : t('status.scheduled')
-        const badgeClass = match.status === 'forfeit' ? 'bg-amber-50 text-amber-800' : result === 'L' ? 'bg-red-50 text-red-700' : result === 'W' || live ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-600'
-        return <li key={match.id} className={`flex min-w-0 flex-col overflow-hidden rounded-xl border bg-white ${live ? 'border-green-400' : 'border-green-200'}`}>
+        const badgeClass = match.status === 'forfeit' ? 'border border-amber-400/35 bg-amber-950/50 text-amber-200' : result === 'L' ? 'border border-rose-500/35 bg-rose-950/50 text-rose-200' : result === 'W' || live ? 'border border-emerald-400/35 bg-emerald-950/50 text-emerald-200' : 'border border-slate-700 bg-slate-800/80 text-slate-300'
+        return <li key={match.id} className={`flex min-w-0 flex-col overflow-hidden rounded-xl border bg-[#0b111e] shadow-md ${live ? 'border-emerald-400/50' : 'border-slate-700/80'}`}>
           <div className="flex flex-wrap items-center justify-between gap-2 px-3 pb-3 pt-3 sm:px-4 sm:pt-4">
-            <p className="text-xs font-medium text-gray-500">{match.duel_sequence_number != null ? t('leagueDuel.gameLabel', { game: match.duel_sequence_number, round: match.round_number }) : t('personal.round', { number: match.round_number })}</p>
+            <p className="text-xs font-medium text-slate-400">{match.duel_sequence_number != null ? t('leagueDuel.gameLabel', { game: match.duel_sequence_number, round: match.round_number }) : t('personal.round', { number: match.round_number })}</p>
             <span className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${badgeClass}`}>{badge}</span>
           </div>
           <div className="flex-1 px-3 pb-3 sm:px-4 sm:pb-4"><ProfileMatchup
@@ -51,14 +51,14 @@ export function MyProfileMatches({ profile, matches, season, names, preview = fa
             opponents={(home ? awayIds : homeIds).map(id => ({ id, name: lookup(id) }))}
             pairLabel={t('personal.yourPair')} score={score}
           /></div>
-          {result || live ? <div className="flex flex-wrap items-center justify-between gap-2 border-t border-gray-100 px-3 py-2.5 text-xs sm:px-4">
-            <span className="text-gray-500">{result ? formatMatchDate(match.result_recorded_at, i18n.language) : group.key === 'playing' ? match.live_court_number ? t('me.court', { number: match.live_court_number }) : t('me.matchGroups.playing') : t('me.matchGroups.upNext')}</span>
-            {match.status === 'forfeit' ? <span className="text-amber-800">{t('me.unrated')}</span> : match.status === 'completed' ? <span title={change == null ? t('me.ratingUnavailable') : undefined} className={`font-semibold tabular-nums ${change != null && change > 0 ? 'text-green-700' : change != null && change < 0 ? 'text-red-600' : 'text-gray-500'}`}>{change == null ? profile.ranked ? '—' : t('me.shortRatingUnavailable') : profile.ranked ? (roundRating(change) > 0 ? '+' : '') + roundRating(change) + ' RP' : t('me.matchRating', { delta: `${roundRating(change) > 0 ? '+' : ''}${roundRating(change)}` })}</span> : null}
+          {result || live ? <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-800/80 px-3 py-2.5 text-xs sm:px-4">
+            <span className="text-slate-400">{result ? formatMatchDate(match.result_recorded_at, i18n.language) : group.key === 'playing' ? match.live_court_number ? t('me.court', { number: match.live_court_number }) : t('me.matchGroups.playing') : t('me.matchGroups.upNext')}</span>
+            {match.status === 'forfeit' ? <span className="text-amber-300">{t('me.unrated')}</span> : match.status === 'completed' ? <span title={change == null ? t('me.ratingUnavailable') : undefined} className={`font-semibold tabular-nums ${change != null && change > 0 ? 'text-emerald-300' : change != null && change < 0 ? 'text-rose-400' : 'text-slate-400'}`}>{change == null ? profile.ranked ? '—' : t('me.shortRatingUnavailable') : profile.ranked ? (roundRating(change) > 0 ? '+' : '') + roundRating(change) + ' RP' : t('me.matchRating', { delta: `${roundRating(change) > 0 ? '+' : ''}${roundRating(change)}` })}</span> : null}
           </div>
           : null}
         </li>
       })}</ul>
     </section> : null)}
-    {preview ? <Link to={leaguePath('/me?tab=matches')} className="inline-flex min-h-11 items-center text-sm font-semibold text-green-700 underline underline-offset-4">{t('me.allMyMatches')}</Link> : null}
+    {preview ? <Link to={leaguePath('/me?tab=matches')} className="inline-flex min-h-11 items-center text-sm font-semibold text-emerald-300 underline underline-offset-4 hover:text-emerald-200">{t('me.allMyMatches')}</Link> : null}
   </section>
 }

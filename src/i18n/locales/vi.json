@@ -428,6 +428,7 @@
     "leagueLeaderboard": "Pickle points · {{name}}",
     "leagueHelp": "Người chơi trong giải này, xếp theo số dư hiện tại gồm kết quả quyết toán Trust Me Bro. Chọn người chơi để xem giải thưởng từng mùa. Mỗi giải có số điểm riêng.",
     "viewContributions": "Điểm từ từng mùa",
+    "betKingProfit": "+{{profit}} thắng kèo · {{season}}",
     "noContributions": "Chưa được trao Pickle point.",
     "displayHelp": "Số dư hiển thị đến 2 chữ số thập phân; thứ hạng dựa trên số dư lưu đến 6 chữ số. Điểm trình độ và bảng điểm thi đấu được tính riêng."
   },
@@ -731,7 +732,9 @@
     "honorTop3": "Top 3",
     "honorStreak": "Chuỗi {{count}} thắng",
     "honorStreakUnstoppable": "Chuỗi {{count}} · Bất khả chiến bại",
-    "honorStreakGodlike": "Chuỗi {{count}} · Huyền thoại"
+    "honorStreakGodlike": "Chuỗi {{count}} · Huyền thoại",
+    "honorBetKingSingle": "Vua Kèo",
+    "honorBetKingConsecutive": "Vua Kèo · {{count}}×"
   },
   "profile": {
     "title": "Hồ sơ người chơi",

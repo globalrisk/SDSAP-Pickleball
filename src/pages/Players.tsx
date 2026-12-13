@@ -109,64 +109,64 @@ export function PlayersPage() {
     <div className="space-y-6">
         <SetupBanner />
         <PageHeader title={t('players.title')} subtitle={t('players.subtitle')} />
-        <section className="rounded-2xl border border-green-200 bg-white p-5 shadow-sm">
-          <h2 className="text-lg font-bold text-green-950">{t('players.addTitle')}</h2>
-          <p className="mt-1 text-sm text-gray-600">{t('players.addHelp')}</p>
+        <section className="rounded-2xl border border-slate-700/80 bg-[#0b111e] p-5 shadow-md">
+          <h2 className="text-lg font-bold text-white">{t('players.addTitle')}</h2>
+          <p className="mt-1 text-sm text-slate-400">{t('players.addHelp')}</p>
           <form onSubmit={submitNewPlayer} className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-end">
-            <label className="flex-1 text-sm font-semibold text-gray-800">
+            <label className="flex-1 text-sm font-semibold text-slate-200">
               {t('players.name')}
               <input
                 value={name}
                 onChange={(event) => setName(event.target.value)}
                 maxLength={120}
                 required
-                className="mt-1 min-h-11 w-full rounded-lg border border-green-200 px-3 text-base focus:border-green-600 focus:outline-none focus:ring-2 focus:ring-green-700"
+                className="mt-1 min-h-11 w-full rounded-lg border border-slate-700 bg-[#070a12] px-3 text-base text-white placeholder:text-slate-500 focus:border-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-400"
               />
             </label>
             <button type={matchingNames.length ? 'button' : 'submit'}
               onClick={matchingNames.length ? () => handleCreate(true) : undefined}
-              disabled={!name.trim() || !playersQuery.isSuccess || createMutation.isPending} className="min-h-11 rounded-lg bg-green-700 px-5 py-2 font-semibold text-white hover:bg-green-800 disabled:cursor-not-allowed disabled:opacity-50">
+              disabled={!name.trim() || !playersQuery.isSuccess || createMutation.isPending} className="min-h-11 rounded-lg bg-emerald-600 px-5 py-2 font-semibold text-white hover:bg-emerald-500 disabled:cursor-not-allowed disabled:opacity-50">
               {createMutation.isPending ? t('players.adding') : t(matchingNames.length ? 'players.createDifferent' : 'players.add')}
             </button>
           </form>
           <MatchingPlayers matches={matchingNames} labels={names} actionLabel={() => t('players.viewExisting')} onUse={findInDirectory} />
           {createdName ? (
-            <p className="mt-3 text-sm font-semibold text-green-800" role="status">{t('players.created', { name: createdName })}</p>
+            <p className="mt-3 text-sm font-semibold text-emerald-300" role="status">{t('players.created', { name: createdName })}</p>
           ) : null}
           {createMutation.error ? <div className="mt-3"><ErrorState message={(createMutation.error as Error).message} /></div> : null}
         </section>
 
-        <section className="rounded-2xl border border-green-200 bg-white p-5 shadow-sm">
+        <section className="rounded-2xl border border-slate-700/80 bg-[#0b111e] p-5 shadow-md">
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
-              <h2 className="text-lg font-bold text-green-950">{t('players.directory')}</h2>
-              <p className="text-sm text-gray-600">{t('players.directoryHelp')}</p>
+              <h2 className="text-lg font-bold text-white">{t('players.directory')}</h2>
+              <p className="text-sm text-slate-400">{t('players.directoryHelp')}</p>
             </div>
-            <label className="min-w-0 w-full text-sm font-semibold text-gray-800 sm:w-auto">
+            <label className="min-w-0 w-full text-sm font-semibold text-slate-200 sm:w-auto">
               {t('players.search')}
-              <input type="search" ref={directorySearch} value={search} onChange={(event) => setSearch(event.target.value)} className="mt-1 block min-h-11 w-full rounded-lg border border-green-200 px-3 text-base focus:border-green-600 focus:outline-none focus:ring-2 focus:ring-green-700" />
+              <input type="search" ref={directorySearch} value={search} onChange={(event) => setSearch(event.target.value)} className="mt-1 block min-h-11 w-full rounded-lg border border-slate-700 bg-[#070a12] px-3 text-base text-white placeholder:text-slate-500 focus:border-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-400" />
             </label>
           </div>
-          <label className="mt-3 flex min-h-11 items-center gap-2 text-sm font-semibold text-green-900">
-            <input type="checkbox" checked={unassignedOnly} onChange={(event) => setUnassignedOnly(event.target.checked)} className="size-5 shrink-0 accent-green-700" />
+          <label className="mt-3 flex min-h-11 items-center gap-2 text-sm font-semibold text-slate-200">
+            <input type="checkbox" checked={unassignedOnly} onChange={(event) => setUnassignedOnly(event.target.checked)} className="size-5 shrink-0 accent-emerald-500" />
             {t('players.unassignedOnly')}
           </label>
-          <label className="flex min-h-11 items-center gap-2 text-sm font-semibold text-green-900">
+          <label className="flex min-h-11 items-center gap-2 text-sm font-semibold text-slate-200">
             <input type="checkbox" checked={archived} onChange={event => {
               setArchived(event.target.checked)
               setEditing('')
               setMembership(null)
               change.reset()
-            }} disabled={change.isPending} className="size-5 accent-green-700" />
+            }} disabled={change.isPending} className="size-5 accent-emerald-500" />
             {t('directoryActions.archived')}
           </label>
-          {change.isSuccess && <p role="status" className="text-sm font-semibold text-green-800">
+          {change.isSuccess && <p role="status" className="text-sm font-semibold text-emerald-300">
             {t(`directoryActions.${change.variables.action}Done`, { name: change.variables.player.name, keep: change.variables.keep?.name })}
           </p>}
           {playersQuery.isLoading ? <LoadingState /> : null}
           {playersQuery.error ? <div className="mt-4"><ErrorState message={(playersQuery.error as Error).message} /></div> : null}
           {playersQuery.isSuccess ? (
-            <div className="mt-4 divide-y divide-green-100 border-t border-green-100">
+            <div className="mt-4 divide-y divide-slate-800/80 border-t border-slate-800">
               {visiblePlayers.map(player => {
                 const eligible = archived ? [] : leagues.filter(item => item.status === 'active' && !player.leagueIds?.includes(item.id))
                 const target = eligible.find(item => item.id === membership?.leagueId)
@@ -176,16 +176,16 @@ export function PlayersPage() {
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <span className="flex min-w-0 items-center gap-2.5">
                         <PlayerAvatar name={player.name} avatarUrl={player.avatarUrl} size="sm" />
-                        <span className="min-w-0 [overflow-wrap:anywhere] font-semibold text-gray-900">{names.get(player.id)}</span>
+                        <span className="min-w-0 [overflow-wrap:anywhere] font-semibold text-slate-100">{names.get(player.id)}</span>
                       </span>
                       <div className="flex min-w-0 flex-wrap items-center gap-2 text-sm">
-                        {player.status === 'inactive' && <span className="rounded-full bg-gray-100 px-2 py-1 text-gray-700">{t('players.inactive')}</span>}
-                        <span className={`max-w-full [overflow-wrap:anywhere] rounded-full px-2 py-1 ${player.leagueNames.length === 0 ? 'bg-amber-50 text-amber-900' : 'bg-green-50 text-green-900'}`}>
+                        {player.status === 'inactive' && <span className="rounded-full border border-slate-700 bg-slate-800/80 px-2 py-1 text-slate-300">{t('players.inactive')}</span>}
+                        <span className={`max-w-full [overflow-wrap:anywhere] rounded-full px-2 py-1 ${player.leagueNames.length === 0 ? 'border border-amber-400/35 bg-amber-950/45 text-amber-200' : 'border border-emerald-400/30 bg-emerald-950/45 text-emerald-200'}`}>
                           {player.leagueNames.length === 0 ? t('players.noLeague') : player.leagueNames.join(', ')}
                         </span>
                         <button type="button" aria-expanded={editing === player.id} disabled={change.isPending}
                           aria-label={t('directoryActions.manageNamed', { name: names.get(player.id) })}
-                          className="min-h-11 rounded-lg border border-green-200 px-3 font-semibold text-green-900"
+                          className="min-h-11 rounded-lg border border-slate-700 bg-slate-900 px-3 font-semibold text-slate-200 hover:bg-slate-800 hover:text-white"
                           onClick={() => {
                             change.reset()
                             setMembership(null)
@@ -195,44 +195,44 @@ export function PlayersPage() {
                         {eligible.length === 1 && <Link
                           aria-label={t('players.addNamedToLeague', { name: names.get(player.id) })}
                           to={`/leagues/${eligible[0]!.slug}/setup?section=members&member=${encodeURIComponent(player.id)}`}
-                          className="inline-flex min-h-11 items-center font-semibold text-green-800 underline"
+                          className="inline-flex min-h-11 items-center font-semibold text-emerald-300 underline hover:text-emerald-200"
                         >{t('players.addToLeague')}</Link>}
                         {eligible.length > 1 && <button type="button" aria-expanded={adding} aria-label={adding ? undefined : t('players.addNamedToLeague', { name: names.get(player.id) })} onClick={() => setMembership(adding ? null : {
                           playerId: player.id, leagueId: (eligible.find(item => item.id === league.id) ?? eligible[0]!).id,
-                        })} className="min-h-11 font-semibold text-green-800 underline">{t(adding ? 'common.close' : 'players.addToLeague')}</button>}
+                        })} className="min-h-11 font-semibold text-emerald-300 underline hover:text-emerald-200">{t(adding ? 'common.close' : 'players.addToLeague')}</button>}
                       </div>
                     </div>
                     {editing === player.id && <fieldset disabled={change.isPending}
-                      className="mt-3 min-w-0 space-y-3 rounded-xl border border-gray-200 bg-gray-50 p-3 text-sm">
-                      <legend className="px-1 font-semibold text-gray-800">#{player.id.slice(0, 8)}</legend>
-                      {archived ? <button type="button" className="min-h-11 font-semibold text-green-800"
+                      className="mt-3 min-w-0 space-y-3 rounded-xl border border-slate-800 bg-[#070a12]/80 p-3 text-sm">
+                      <legend className="px-1 font-semibold text-slate-300">#{player.id.slice(0, 8)}</legend>
+                      {archived ? <button type="button" className="min-h-11 font-semibold text-emerald-300"
                         onClick={() => applyAction(player, 'restore')}>{t('directoryActions.restore')}</button> : <>
-                        <p className="text-gray-700">{t('directoryActions.help')}</p>
+                        <p className="text-slate-300">{t('directoryActions.help')}</p>
                         <div className="flex flex-wrap gap-2">
-                          <button type="button" className="min-h-11 rounded-lg border bg-white px-3 font-semibold text-gray-800"
+                          <button type="button" className="min-h-11 rounded-lg border border-slate-700 bg-slate-900 px-3 font-semibold text-slate-200 hover:bg-slate-800"
                             onClick={() => applyAction(player, 'archive')}>{t('directoryActions.archive')}</button>
-                          <button type="button" className="min-h-11 rounded-lg border border-red-200 bg-white px-3 font-semibold text-red-800"
+                          <button type="button" className="min-h-11 rounded-lg border border-rose-500/40 bg-rose-950/40 px-3 font-semibold text-rose-200 hover:bg-rose-900/50"
                             onClick={() => applyAction(player, 'delete')}>{t('directoryActions.delete')}</button>
                         </div>
-                        {candidates.length > 0 && <div className="flex flex-wrap items-end gap-2 border-t pt-3">
-                          <label className="min-w-0 flex-[1_1_14rem] font-semibold">{t('directoryActions.keep')}
+                        {candidates.length > 0 && <div className="flex flex-wrap items-end gap-2 border-t border-slate-800 pt-3">
+                          <label className="min-w-0 flex-[1_1_14rem] font-semibold text-slate-200">{t('directoryActions.keep')}
                             <Select className="mt-1" value={destination?.id ?? ''} onValueChange={setKeepId}>
                               <option value="">{t('directoryActions.choose')}</option>
                               {candidates.map(item => <option key={item.id} value={item.id}>{names.get(item.id)}</option>)}
                             </Select>
                           </label>
                           <button type="button" disabled={!destination} onClick={() => applyAction(player, 'merge')}
-                            className="min-h-11 rounded-lg bg-green-800 px-3 font-semibold text-white disabled:opacity-50">
+                            className="min-h-11 rounded-lg bg-emerald-600 px-3 font-semibold text-white hover:bg-emerald-500 disabled:opacity-50">
                             {t('directoryActions.merge')}
                           </button>
                         </div>}
                       </>}
-                      {change.isError && <p role="alert" className="font-semibold text-red-800">
+                      {change.isError && <p role="alert" className="font-semibold text-rose-400">
                         {t(`directoryActions.${change.error.message}`, { defaultValue: t('directoryActions.failed') })}
                       </p>}
                     </fieldset>}
-                    {adding && eligible.length > 1 && <div className="mt-2 flex flex-wrap items-end gap-2 rounded-lg bg-green-50 p-3">
-                      <label className="min-w-0 flex-[1_1_10rem] text-sm font-semibold">
+                    {adding && eligible.length > 1 && <div className="mt-2 flex flex-wrap items-end gap-2 rounded-lg border border-emerald-400/25 bg-emerald-950/30 p-3">
+                      <label className="min-w-0 flex-[1_1_10rem] text-sm font-semibold text-slate-200">
                         {t('league.label')}
                         <Select value={target?.id ?? ''} onValueChange={leagueId => setMembership({ playerId: player.id, leagueId })} className="mt-1">
                           <option value="">{t('players.chooseLeague')}</option>
@@ -241,13 +241,13 @@ export function PlayersPage() {
                       </label>
                       {target && <Link
                         to={`/leagues/${target.slug}/setup?section=members&member=${encodeURIComponent(player.id)}`}
-                        className="inline-flex min-h-11 items-center rounded-lg bg-green-700 px-3 text-sm font-semibold text-white"
+                        className="inline-flex min-h-11 items-center rounded-lg bg-emerald-600 px-3 text-sm font-semibold text-white hover:bg-emerald-500"
                       >{t('common.continue')}</Link>}
                     </div>}
                   </div>
                 )
               })}
-              {visiblePlayers.length === 0 ? <p className="py-5 text-sm text-gray-600">{t('players.empty')}</p> : null}
+              {visiblePlayers.length === 0 ? <p className="py-5 text-sm text-slate-400">{t('players.empty')}</p> : null}
             </div>
           ) : null}
         </section>

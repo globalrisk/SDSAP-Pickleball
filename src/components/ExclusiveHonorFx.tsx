@@ -1,7 +1,8 @@
-import { useEffect, useRef, type RefObject } from 'react'
+import { useEffect, useId, useRef, type RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   getExclusiveHonorTheme,
+  type BettingHonor,
   type ExclusiveHonorTheme,
   type HonorStage,
   type PlayerHonorEntry,
@@ -29,6 +30,7 @@ uniform float uCrestX;
 uniform float uPodiumMode;   // 0 = none, 1 = Top1 Storm, 2 = Top2 Gold, 3 = Top3 Silver
 uniform float uPodiumStage;  // 1.0 .. 5.0 (Top1 consecutive count)
 uniform float uFireStage;    // 0.0 = off, 1.0 .. 5.0 (3W .. 7W+)
+uniform float uBetStage;     // 0.0 = off, 1.0 .. 5.0 (Bet King consecutive tournament wins)
 
 float hash(vec2 p) {
   p = fract(p * vec2(127.1, 311.7));
@@ -86,6 +88,22 @@ float particleLayer(vec2 p, float t, float scale, float speed, float density, fl
   float dist = length(d);
   float pulse = 0.55 + 0.45 * sin(t * (3.5 + rnd * 5.0) + rnd * 40.0);
   return smoothstep(0.11, 0.015, dist) * pulse;
+}
+
+float diamondSparks(vec2 p, float t, float sc, float speed, float dens, float driftX) {
+  vec2 g = p * sc;
+  g.y -= t * speed;
+  g.x += sin(g.y * 0.6 + t * 1.5) * 0.35 - t * driftX;
+  vec2 id = floor(g);
+  vec2 f = fract(g) - 0.5;
+  float rnd = hash(id);
+  if (rnd < 1.0 - dens) return 0.0;
+  vec2 j = vec2(hash(id + 5.7) - 0.5, hash(id + 14.3) - 0.5) * 0.58;
+  vec2 d = abs(f - j);
+  float star = smoothstep(0.11, 0.01, d.x + d.y * 0.85)
+             + smoothstep(0.06, 0.005, min(d.x, d.y)) * smoothstep(0.16, 0.02, length(d)) * 0.65;
+  float twinkle = pow(0.5 + 0.5 * sin(t * (4.0 + rnd * 6.5) + rnd * 38.0), 1.8);
+  return star * twinkle;
 }
 
 vec3 blackbodyFire(float h, float hotCap) {
@@ -258,6 +276,68 @@ void main() {
     col += sparkCol * (s1 * 1.12 + s2 * 0.62) * sparkRegion * (0.50 + k * 0.85);
   }
 
+  // ================================================================
+  // 3. BETTING KING LAYER (1x..5x+ — Emerald-Jade & Liquid-Gold Alchemy)
+  // ================================================================
+  if (uBetStage > 0.5) {
+    float k = clamp((uBetStage - 1.0) / 4.0, 0.0, 1.0);
+    float hasOther = max(step(0.5, uPodiumMode), step(0.5, uFireStage));
+    float zoneMask = mix(1.0, smoothstep(0.24, 0.78, uv.x), hasOther);
+
+    if (hasOther < 0.5) {
+      col = mix(vec3(0.024, 0.044, 0.046), vec3(0.032, 0.060, 0.056), uv.y) + grain;
+    }
+
+    vec2 bwq = vec2(
+      fbm(p * vec2(1.5, 1.9) + vec2(-t * (0.14 + k * 0.22), -t * (0.08 + k * 0.14))),
+      fbm(p * vec2(1.5, 1.9) + vec2(4.2, 7.1) + vec2(t * (0.10 + k * 0.16), t * 0.12))
+    );
+    float bCloud = fbm(p * vec2(1.9, 2.2) + (0.85 + k * 0.90) * bwq + vec2(-t * (0.16 + k * 0.24), 0.0));
+    float bReach = mix(exp(-dist * (1.25 - k * 0.58)) + (0.14 + k * 0.36), 0.62 + k * 0.32, hasOther);
+    float bMist = smoothstep(0.46 - k * 0.16, 0.84, bCloud) * bReach * (0.42 + k * 0.72) * zoneMask;
+
+    vec3 jadeAbyss = vec3(0.02, 0.24, 0.18);
+    vec3 jadeVivid = vec3(0.06, 0.68, 0.46);
+    vec3 jadeMint  = vec3(0.32, 0.96, 0.74);
+    float overlapAtten = mix(1.0, 0.65, hasOther);
+    col += mix(jadeAbyss, jadeVivid, smoothstep(0.08, 0.55, bMist)) * bMist * overlapAtten;
+    col += jadeMint * smoothstep(0.55, 1.10, bMist) * (0.18 + k * 0.48) * overlapAtten;
+
+    if (uBetStage >= 1.5) {
+      float shaftK = smoothstep(1.5, 5.0, uBetStage);
+      float sweep = sin((p.x * 2.4 - p.y * 1.1) + t * (0.45 + shaftK * 0.45) + bwq.x * 1.8);
+      float beam = pow(max(0.0, sweep), 5.0 - shaftK * 2.0) * (exp(-dist * 0.95) + 0.18 + shaftK * 0.25) * zoneMask;
+      vec3 beamCol = mix(vec3(0.14, 0.78, 0.54), vec3(0.95, 0.84, 0.38), 0.28 + shaftK * 0.32);
+      col += beamCol * beam * (0.16 + shaftK * 0.38) * overlapAtten;
+    }
+
+    if (uBetStage >= 2.5) {
+      float veinK = smoothstep(2.5, 5.0, uBetStage);
+      float br = ridgedFbm(p * vec2(2.3, 2.8) + vec2(-t * (0.42 + veinK * 0.45), t * 0.16) + bwq * 1.25);
+      float vein = pow(smoothstep(0.76 - veinK * 0.11, 0.96, br), 3.4 - veinK * 0.6)
+                 * (exp(-dist * 0.78) + 0.22 + veinK * 0.34) * zoneMask;
+      float bpulse = 0.72 + 0.38 * sin(t * (2.6 + veinK * 2.4) + p.x * 1.6);
+      col += vec3(0.96, 0.72, 0.16) * vein * bpulse * (0.65 + veinK * 1.05) * overlapAtten;
+      col += vec3(1.00, 0.96, 0.76) * pow(vein, 1.55) * bpulse * (0.55 + veinK * 1.35) * overlapAtten;
+    }
+
+    if (uBetStage >= 4.5 && hasOther < 0.5) {
+      float wave = fract(t * 0.34);
+      float ring = exp(-abs(dist - wave * 2.4) * 16.0) * (1.0 - wave);
+      col += mix(vec3(0.24, 0.96, 0.70), vec3(1.0, 0.90, 0.48), 0.55) * ring * 0.55;
+    }
+
+    float bDens = 0.05 + k * 0.16;
+    float sGold = diamondSparks(p, t, 8.2, 0.32 + k * 0.62, bDens, 0.10 + k * 0.14) * zoneMask;
+    float sJade = diamondSparks(p + 5.3, t, 10.5, 0.22 + k * 0.40, bDens * 0.85, -0.06) * zoneMask;
+    col += vec3(1.00, 0.88, 0.44) * sGold * (0.52 + k * 0.78);
+    col += vec3(0.36, 0.98, 0.76) * sJade * (0.35 + k * 0.52);
+
+    if (hasOther < 0.5) {
+      col += mix(vec3(0.05, 0.55, 0.36), vec3(0.92, 0.72, 0.20), k * 0.48) * smoothstep(0.14, 0.0, uv.y) * (0.14 + k * 0.34);
+    }
+  }
+
   float vig = smoothstep(0.0, 0.08, uv.y) * smoothstep(1.0, 0.88, uv.y);
   col *= (0.86 + 0.14 * vig);
   col = (col * (2.51 * col + vec3(0.03))) / (col * (2.43 * col + vec3(0.59)) + vec3(0.14));
@@ -286,6 +366,7 @@ export function ExclusiveShaderBackdrop({
           : 0
   const podiumStage = entry.podium?.kind === 'top1' ? entry.podium.stage : 1
   const fireStage = entry.streak ? entry.streak.stage : 0
+  const betStage = entry.betting ? entry.betting.stage : 0
 
   useEffect(() => {
     const host = hostRef.current
@@ -367,6 +448,7 @@ export function ExclusiveShaderBackdrop({
     const uPodiumMode = ctx.getUniformLocation(program, 'uPodiumMode')
     const uPodiumStage = ctx.getUniformLocation(program, 'uPodiumStage')
     const uFire = ctx.getUniformLocation(program, 'uFireStage')
+    const uBet = ctx.getUniformLocation(program, 'uBetStage')
 
     const dpr = Math.min(window.devicePixelRatio || 1, 1.5)
     const mediaQuery =
@@ -413,6 +495,7 @@ export function ExclusiveShaderBackdrop({
       ctx.uniform1f(uPodiumMode, podiumMode)
       ctx.uniform1f(uPodiumStage, podiumStage)
       ctx.uniform1f(uFire, fireStage)
+      ctx.uniform1f(uBet, betStage)
       ctx.drawArrays(ctx.TRIANGLES, 0, 6)
       if (!reduced) {
         rafId = requestAnimationFrame(drawFrame)
@@ -472,7 +555,7 @@ export function ExclusiveShaderBackdrop({
         }
       }
     }
-  }, [anchorRef, fireStage, podiumMode, podiumStage, rowRef])
+  }, [anchorRef, betStage, fireStage, podiumMode, podiumStage, rowRef])
 
   return (
     <div
@@ -714,11 +797,115 @@ function StreakTag({ streak }: { streak: StreakHonor }) {
   )
 }
 
+function BettingTag({ betting }: { betting: BettingHonor }) {
+  const { t } = useTranslation()
+  const s = betting.stage
+  const label =
+    betting.count <= 1
+      ? t('rankings.honorBetKingSingle')
+      : t('rankings.honorBetKingConsecutive', { count: betting.count })
+  const border =
+    s >= 5
+      ? '#fef08a'
+      : s >= 4
+        ? 'rgba(253, 224, 71, 0.90)'
+        : s >= 3
+          ? 'rgba(250, 204, 21, 0.78)'
+          : s >= 2
+            ? 'rgba(110, 231, 183, 0.78)'
+            : 'rgba(52, 211, 153, 0.65)'
+  const background =
+    s >= 5
+      ? 'linear-gradient(90deg, rgba(6, 64, 46, 0.98), rgba(88, 58, 6, 0.95))'
+      : s >= 3
+        ? 'linear-gradient(90deg, rgba(6, 46, 35, 0.95), rgba(52, 36, 6, 0.92))'
+        : 'rgba(4, 32, 26, 0.92)'
+  const color = s >= 5 ? '#ffffff' : s >= 4 ? '#fef9c3' : s >= 3 ? '#fef08a' : s >= 2 ? '#d1fae5' : '#a7f3d0'
+  const gemFill = s >= 3 ? '#fde047' : '#34d399'
+
+  return (
+    <span
+      data-honor-kind="betting"
+      data-honor-stage={betting.stage}
+      className="font-serif-crest inline-flex max-w-full items-center gap-1.5 rounded-[3px] px-2 py-0.5 text-[11px] font-bold leading-tight tracking-[0.09em] uppercase"
+      style={{
+        background,
+        border: `1px solid ${border}`,
+        color,
+        boxShadow:
+          s >= 4
+            ? '0 0 12px rgba(250, 204, 21, 0.35), inset 0 1px 0 rgba(254, 249, 195, 0.3)'
+            : 'inset 0 1px 0 rgba(167, 243, 208, 0.18)',
+      }}
+    >
+      <svg className="h-2.5 w-2.5 shrink-0" viewBox="0 0 12 12" aria-hidden="true">
+        <polygon points="6,0.5 11,6 6,11.5 1,6" fill={gemFill} stroke="#fef9c3" strokeWidth="0.8" />
+      </svg>
+      <span className="truncate">{label}</span>
+    </span>
+  )
+}
+
+export function BettingKingEmblem({
+  stage,
+  className = 'h-9 w-9',
+}: {
+  stage: HonorStage
+  className?: string
+}) {
+  const uid = useId().replace(/:/g, '')
+  const rim = stage >= 3 ? '#fde047' : '#6ee7b7'
+  const core = stage >= 4 ? '#fef9c3' : '#34d399'
+  const dark = '#062620'
+
+  return (
+    <span className={`relative inline-flex shrink-0 items-center justify-center ${className}`}>
+      <svg className="h-full w-full drop-shadow-[0_2px_6px_rgba(0,0,0,0.85)]" viewBox="0 0 48 48" aria-hidden="true">
+        <defs>
+          <linearGradient id={`jg-${uid}`} x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor="#fef9c3" />
+            <stop offset="45%" stopColor={rim} />
+            <stop offset="100%" stopColor="#059669" />
+          </linearGradient>
+        </defs>
+        {stage >= 4 ? (
+          <path
+            d="M24 2 L31 11 L43 9 L38 20 L46 24 L38 28 L43 39 L31 37 L24 46 L17 37 L5 39 L10 28 L2 24 L10 20 L5 9 L17 11 Z"
+            fill="none"
+            stroke={rim}
+            strokeWidth="1.3"
+            opacity={stage === 5 ? 0.95 : 0.6}
+          />
+        ) : null}
+        <polygon
+          points="24,5 41,17 35,39 13,39 7,17"
+          fill={dark}
+          stroke={`url(#jg-${uid})`}
+          strokeWidth={stage >= 3 ? 2.4 : 1.8}
+        />
+        <polygon points="24,11 35,24 24,37 13,24" fill={`url(#jg-${uid})`} opacity="0.92" />
+        <polygon points="24,16 30,24 24,32 18,24" fill={dark} stroke={core} strokeWidth="1.2" />
+        <circle cx="24" cy="24" r={stage >= 4 ? 3.2 : 2.3} fill={core} />
+        {stage >= 3 ? (
+          <path
+            d="M16 11 L24 4 L32 11"
+            fill="none"
+            stroke="#fef08a"
+            strokeWidth="2"
+            strokeLinecap="round"
+          />
+        ) : null}
+      </svg>
+    </span>
+  )
+}
+
 export function ExclusiveHonorTags({ entry }: { entry: PlayerHonorEntry }) {
   return (
     <>
       {entry.podium ? <PodiumTag podium={entry.podium} /> : null}
       {entry.streak ? <StreakTag streak={entry.streak} /> : null}
+      {entry.betting ? <BettingTag betting={entry.betting} /> : null}
     </>
   )
 }

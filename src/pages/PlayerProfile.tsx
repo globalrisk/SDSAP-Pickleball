@@ -39,7 +39,7 @@ export function PlayerProfilePage() {
       <div>
         <SetupBanner />
         <PageHeader title={t('profile.title')} />
-        <p className="text-sm text-gray-500">{t('common.loading')}</p>
+        <p className="text-sm text-slate-400">{t('common.loading')}</p>
       </div>
     )
   }
@@ -77,15 +77,15 @@ export function PlayerProfilePage() {
     <div>
       <SetupBanner />
       <div className="mb-4">
-        <Link to={leaguePath('/rankings')} className="text-sm text-green-700 hover:underline">
+        <Link to={leaguePath('/rankings')} className="text-sm font-medium text-emerald-300 hover:text-emerald-200 hover:underline">
           ← {t('profile.backToRankings')}
         </Link>
       </div>
       <div className="mb-5 flex items-center gap-4 sm:mb-6">
         <PlayerAvatar name={profile.name} avatarUrl={profile.avatarUrl} size="xl" />
         <div className="min-w-0 flex-1">
-          <h1 tabIndex={-1} className="break-words text-xl font-bold text-green-900 sm:text-2xl">{profile.name}</h1>
-          <p className="mt-1 text-sm text-green-700">
+          <h1 tabIndex={-1} className="break-words text-xl font-bold text-white sm:text-2xl">{profile.name}</h1>
+          <p className="mt-1 text-sm text-emerald-300/90">
             {pending ? 'RP —' : profile.ranked ? (profile.rank ? '#' + profile.rank : '—') :
               profile.rank == null
                 ? t(profile.provisional ? 'profile.provisionalSubtitle' : 'profile.unrankedSubtitle')
@@ -123,22 +123,22 @@ export function PlayerProfilePage() {
       <ProfileFunStats stats={profile.funStats} playerName={profile.name} />
       <ProfileRivalries playerName={profile.name} rivalries={profile.rivalries} />
 
-      <section className="mb-6 rounded-xl border border-green-200 bg-white p-4 shadow-sm sm:p-5">
+      <section className="mb-6 rounded-xl border border-slate-700/80 bg-[#0b111e] p-4 shadow-md sm:p-5">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-lg font-semibold text-green-900">{t('profile.formTitle')}</h2>
-          {!pending && !profile.ranked && (<p className="text-xs text-gray-500">
+          <h2 className="text-lg font-semibold text-white">{t('profile.formTitle')}</h2>
+          {!pending && !profile.ranked && (<p className="text-xs text-slate-400">
             {t('profile.confidence', { rd: roundRating(profile.ratingDeviation) })}
           </p>)}
         </div>
         {profile.form.length === 0 ? (
-          <p className="text-sm text-gray-500">{t('profile.noMatches')}</p>
+          <p className="text-sm text-slate-400">{t('profile.noMatches')}</p>
         ) : (
           <div className="flex gap-2">
             {profile.form.map((result, index) => (
               <span
                 key={`${result}-${index}`}
                 className={`flex h-9 w-9 items-center justify-center rounded-full text-sm font-bold text-white ${
-                  result === 'W' ? 'bg-green-600' : 'bg-red-500'
+                  result === 'W' ? 'bg-emerald-600' : 'bg-rose-600'
                 }`}
               >
                 {result}
@@ -148,21 +148,21 @@ export function PlayerProfilePage() {
         )}
       </section>
 
-      {!pending && <section className="mb-6 rounded-xl border border-green-200 bg-white p-4 shadow-sm sm:p-5">
-        <h2 className="mb-3 text-lg font-semibold text-green-900">
+      {!pending && <section className="mb-6 rounded-xl border border-slate-700/80 bg-[#0b111e] p-4 shadow-md sm:p-5">
+        <h2 className="mb-3 text-lg font-semibold text-white">
           {profile.ranked ? 'RP' : t('profile.historyTitle')}
         </h2>
         {profile.ranked ? <RankChart key={profile.id} profile={profile}/> : <RatingHistoryChart points={profile.history} />}
       </section>}
 
-      <section className="rounded-xl border border-green-200 bg-white p-4 shadow-sm sm:p-5">
-        <h2 className="mb-3 text-lg font-semibold text-green-900">
+      <section className="rounded-xl border border-slate-700/80 bg-[#0b111e] p-4 shadow-md sm:p-5">
+        <h2 className="mb-3 text-lg font-semibold text-white">
           {t('profile.matchesTitle')}
         </h2>
         {matchPoints.length === 0 ? (
-          <p className="text-sm text-gray-500">{t('profile.noMatches')}</p>
+          <p className="text-sm text-slate-400">{t('profile.noMatches')}</p>
         ) : (
-          <ul className="divide-y divide-green-50">
+          <ul className="divide-y divide-slate-800/80">
             {matchPoints.map((point) => {
               const deltaValue = deltasById.get(point.id)
               const dateLabel = formatMatchDate(point.resultRecordedAt, i18n.language)
@@ -172,13 +172,13 @@ export function PlayerProfilePage() {
                   className="flex flex-col gap-1 py-3 sm:flex-row sm:items-center sm:justify-between"
                 >
                   <div className="min-w-0">
-                    <p className="text-sm font-medium text-gray-900">
+                    <p className="text-sm font-medium text-slate-100">
                       {point.seasonName ? (
-                        <span className="text-gray-600">{point.seasonName} · </span>
+                        <span className="text-slate-400">{point.seasonName} · </span>
                       ) : null}
                       <span
                         className={
-                          point.result === 'W' ? 'text-green-700' : 'text-red-600'
+                          point.result === 'W' ? 'text-emerald-300' : 'text-rose-400'
                         }
                       >
                         {point.result}
@@ -186,7 +186,7 @@ export function PlayerProfilePage() {
                       {point.scoreLabel ? ` · ${point.scoreLabel}` : ''}
                       {dateLabel ? ` · ${dateLabel}` : ''}
                     </p>
-                    <p className="truncate text-xs text-gray-500">
+                    <p className="truncate text-xs text-slate-400">
                       {point.partnerName
                         ? t('profile.withPartner', { name: point.partnerName })
                         : null}
@@ -196,17 +196,17 @@ export function PlayerProfilePage() {
                     </p>
                   </div>
                   <div className="shrink-0 text-right">
-                    <p className="text-sm font-semibold text-green-800">
+                    <p className="text-sm font-semibold text-emerald-300">
                       {point.legacy ? '—' : roundRating(point.rating)}
                     </p>
                     {deltaValue != null && (
                       <p
                         className={`text-xs font-semibold ${
                           deltaValue > 0
-                            ? 'text-green-700'
+                            ? 'text-emerald-300'
                             : deltaValue < 0
-                              ? 'text-red-600'
-                              : 'text-gray-500'
+                              ? 'text-rose-400'
+                              : 'text-slate-400'
                         }`}
                       >
                         {formatDelta(deltaValue)}

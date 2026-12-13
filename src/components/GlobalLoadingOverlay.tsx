@@ -28,8 +28,8 @@ export function GlobalLoadingOverlay() {
       aria-live="polite"
       aria-busy="true"
     >
-      <div className="h-1 w-full overflow-hidden bg-green-100">
-        <div className="h-full w-1/3 animate-[loading-bar_1.1s_ease-in-out_infinite] rounded-full bg-green-600" />
+      <div className="h-1 w-full overflow-hidden bg-slate-800">
+        <div className="h-full w-1/3 animate-[loading-bar_1.1s_ease-in-out_infinite] rounded-full bg-emerald-400" />
       </div>
       <span className="sr-only">{t('common.refreshing')}</span>
     </div>

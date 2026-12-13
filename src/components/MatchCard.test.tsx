@@ -1,0 +1,261 @@
+import { expect, it, vi } from 'vitest'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { MemoryRouter } from 'react-router-dom'
+import { MatchCard } from './MatchCard'
+import { resolveSideHonor } from '../hooks/useMatchPlayerMeta'
+import type { MatchWithTeams, PlayerRankingRow } from '../types'
+import type { RankingHonors } from '../lib/rankingHonors'
+
+const mockMeta = {
+  rankingsById: new Map<string, PlayerRankingRow>(),
+  honors: {
+    top1: null,
+    top2: null,
+    top3: null,
+    streak: null,
+    byPlayerId: {},
+  } as RankingHonors,
+}
+
+vi.mock('../hooks/useMatchPlayerMeta', async () => {
+  const actual = await vi.importActual<typeof import('../hooks/useMatchPlayerMeta')>(
+    '../hooks/useMatchPlayerMeta',
+  )
+  return {
+    ...actual,
+    useMatchPlayerMeta: () => mockMeta,
+  }
+})
+vi.mock('../context/LeagueContext', () => ({
+  useLeague: () => ({
+    league: { id: 'l1', slug: 'sdsap', name: 'SDSAP League', status: 'active' },
+    leaguePath: (path: string) => path,
+  }),
+}))
+vi.mock('../context/SeasonContext', () => ({
+  useSeason: () => ({
+    selectedSeason: { id: 's1', name: 'Season 1', status: 'active', format: 'round_robin' },
+    isSelectedSeasonActive: true,
+  }),
+}))
+vi.mock('../context/AuthContext', () => ({
+  useAuth: () => ({ isAdmin: false, user: null }),
+}))
+vi.mock('react-i18next', () => ({
+  useTranslation: () => ({
+    t: (key: string, params?: Record<string, unknown>) =>
+      params?.count != null ? `${key}:${params.count}` : key,
+    i18n: { language: 'en' },
+  }),
+}))
+
+const sampleMatch: MatchWithTeams = {
+  id: 'm1',
+  season_id: 's1',
+  round_number: 1,
+  home_team_id: 't1',
+  away_team_id: 't2',
+  status: 'scheduled',
+  live_status: 'available',
+  live_court_number: null,
+  home_score: null,
+  away_score: null,
+  winner_team_id: null,
+  result_recorded_at: null,
+  duel_sequence_number: null,
+  home_pool_player_ids: ['p1', 'p2'],
+  away_pool_player_ids: ['p3', 'p4'],
+  created_at: '2026-12-01T00:00:00Z',
+  home_team: {
+    id: 't1',
+    name: 'Apex Smash',
+    color: '#2563eb',
+    players: [
+      { pool_player_id: 'p1', name: 'Hoang Nam', rating: 1920, is_present: true, duel_rank: null },
+      { pool_player_id: 'p2', name: 'Duc Anh', rating: 1710, is_present: true, duel_rank: null },
+    ],
+  },
+  away_team: {
+    id: 't2',
+    name: 'Shadow Volley',
+    color: '#ea580c',
+    players: [
+      { pool_player_id: 'p3', name: 'Kizaru', rating: 1620, is_present: true, duel_rank: null },
+      { pool_player_id: 'p4', name: 'Rookie', rating: 1500, is_present: true, duel_rank: null },
+    ],
+  },
+  winner: null,
+}
+
+it('renders dark fantasy honor backdrop, 3D rank crests, and player avatars when ranked honor players clash', () => {
+  mockMeta.rankingsById = new Map<string, PlayerRankingRow>([
+    [
+      'p1',
+      {
+        id: 'p1',
+        rank: 1,
+        name: 'Hoang Nam',
+        avatarUrl: 'https://example.supabase.co/storage/v1/object/public/player-avatars/p1/avatar?v=1',
+        status: 'active',
+        rating: 1920,
+        ratingDeviation: 50,
+        conservativeRating: 1770,
+        matchesPlayed: 14,
+        provisional: false,
+        volatility: 0.06,
+        title: null,
+        ranked: {
+          q: 1,
+          rp: 2150,
+          official: 2150,
+          delta: 18,
+          movement: 0,
+          wins: 10,
+          points: {},
+          placements: ['W', 'W', 'W', 'W', 'W'],
+          openings: { 1: 1500 },
+        },
+      },
+    ],
+    [
+      'p3',
+      {
+        id: 'p3',
+        rank: 2,
+        name: 'Kizaru',
+        status: 'active',
+        rating: 1620,
+        ratingDeviation: 60,
+        conservativeRating: 1440,
+        matchesPlayed: 10,
+        provisional: false,
+        volatility: 0.06,
+        title: null,
+        ranked: {
+          q: 1,
+          rp: 1620,
+          official: 1620,
+          delta: 22,
+          movement: 1,
+          wins: 7,
+          points: {},
+          placements: ['W', 'W', 'W', 'W', 'L'],
+          openings: { 1: 1500 },
+        },
+      },
+    ],
+    [
+      'p4',
+      {
+        id: 'p4',
+        rank: null,
+        name: 'Rookie',
+        status: 'active',
+        rating: 1500,
+        ratingDeviation: 250,
+        conservativeRating: 750,
+        matchesPlayed: 2,
+        provisional: true,
+        volatility: 0.06,
+        title: null,
+        ranked: {
+          q: 1,
+          rp: 1500,
+          official: 1500,
+          delta: 0,
+          movement: 0,
+          wins: 1,
+          points: {},
+          placements: ['W', 'L'],
+          openings: { 1: 1500 },
+        },
+      },
+    ],
+  ])
+  mockMeta.honors = {
+    top1: { playerId: 'p1', count: 2, stage: 2 },
+    top2: { playerId: 'p3' },
+    top3: null,
+    streak: { playerId: 'p3', count: 4, stage: 2 },
+    byPlayerId: {
+      p1: { podium: { kind: 'top1', count: 2, stage: 2 }, streak: null },
+      p3: { podium: { kind: 'top2' }, streak: { count: 4, stage: 2 } },
+    },
+  }
+
+  const html = renderToStaticMarkup(
+    <MemoryRouter>
+      <MatchCard match={sampleMatch} showForm={false} />
+    </MemoryRouter>,
+  )
+
+  expect(html).toContain('data-match-honor="true"')
+  expect(html).toContain('honor-edge-gleam')
+  expect(html).toContain('player-avatars/p1/avatar')
+  expect(html).toContain('#1·2×')
+  expect(html).toContain('#2')
+  expect(html).toContain('4W')
+  expect(html).toContain('grandmaster.webp')
+  expect(html).toContain('?')
+})
+
+it('renders a standard obsidian match card without honor shaders when no honor players are present', () => {
+  mockMeta.rankingsById = new Map()
+  mockMeta.honors = { top1: null, top2: null, top3: null, streak: null, byPlayerId: {} }
+
+  const html = renderToStaticMarkup(
+    <MemoryRouter>
+      <MatchCard match={sampleMatch} showForm={false} />
+    </MemoryRouter>,
+  )
+
+  expect(html).not.toContain('data-match-honor="true"')
+  expect(html).not.toContain('honor-edge-gleam')
+  expect(html).toContain('Hoang Nam')
+  expect(html).toContain('Shadow Volley')
+})
+
+it('splits the side diagonally with distinct top and bottom trims when Top 2 and Top 3 share a team', () => {
+  const honors: RankingHonors = {
+    top1: null,
+    top2: { playerId: 'p1' },
+    top3: { playerId: 'p2' },
+    streak: null,
+    byPlayerId: {
+      p1: { podium: { kind: 'top2' }, streak: null },
+      p2: { podium: { kind: 'top3' }, streak: null },
+    },
+  }
+
+  const splitForward = resolveSideHonor(['p1', 'p2'], honors)
+  expect(splitForward.hasSplit).toBe(true)
+  expect(splitForward.podiumMode).toBe(2)
+  expect(splitForward.topPodiumMode).toBe(2)
+  expect(splitForward.bottomPodiumMode).toBe(3)
+
+  const splitReversed = resolveSideHonor(['p2', 'p1'], honors)
+  expect(splitReversed.hasSplit).toBe(true)
+  expect(splitReversed.podiumMode).toBe(2)
+  expect(splitReversed.topPodiumMode).toBe(3)
+  expect(splitReversed.bottomPodiumMode).toBe(2)
+
+  const singleOnly = resolveSideHonor(['p1', 'p4'], honors)
+  expect(singleOnly.hasSplit).toBe(false)
+  expect(singleOnly.topPodiumMode).toBe(2)
+  expect(singleOnly.bottomPodiumMode).toBe(0)
+
+  mockMeta.rankingsById = new Map()
+  mockMeta.honors = honors
+
+  const html = renderToStaticMarkup(
+    <MemoryRouter>
+      <MatchCard match={sampleMatch} showForm={false} />
+    </MemoryRouter>,
+  )
+
+  expect(html).toContain('data-match-honor="true"')
+  expect(html).toContain('#c8aa6e')
+  expect(html).toContain('#7ca5c4')
+  expect(html).toContain('#2')
+  expect(html).toContain('#3')
+})

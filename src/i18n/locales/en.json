@@ -431,6 +431,7 @@
     "leagueLeaderboard": "Pickle points · {{name}}",
     "leagueHelp": "Players in this league, ranked by current balance including settled offers. Select a player to see season prizes. Points remain separate by league.",
     "viewContributions": "Season contributions",
+    "betKingProfit": "+{{profit}} betting profit · {{season}}",
     "noContributions": "No Pickle points have been awarded yet.",
     "displayHelp": "Balances are displayed to two decimal places; rankings use the stored six-decimal balances. Ratings and match standings are separate."
   },
@@ -735,7 +736,9 @@
     "honorTop3": "Top 3",
     "honorStreak": "{{count}} Win Streak",
     "honorStreakUnstoppable": "{{count}} Streak · Unstoppable",
-    "honorStreakGodlike": "{{count}} Streak · Godlike"
+    "honorStreakGodlike": "{{count}} Streak · Godlike",
+    "honorBetKingSingle": "Bet King",
+    "honorBetKingConsecutive": "Bet King · {{count}}×"
   },
   "profile": {
     "title": "Player Profile",

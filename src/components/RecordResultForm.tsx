@@ -49,11 +49,11 @@ type ResultMutationPayload = (
 class MatchSaveConflictError extends Error {}
 
 const btnPrimary =
-  'min-h-11 w-full rounded-lg bg-green-600 px-4 py-3 text-sm font-medium text-white hover:bg-green-700 active:bg-green-800 disabled:opacity-50 sm:py-2'
+  'min-h-11 w-full rounded-lg bg-emerald-600 px-4 py-3 text-sm font-bold text-white hover:bg-emerald-500 active:bg-emerald-700 disabled:opacity-50 sm:py-2'
 const btnGhost =
-  'min-h-11 w-full rounded-lg border border-gray-300 px-4 py-3 text-sm text-gray-600 hover:bg-gray-50 active:bg-gray-100 disabled:opacity-50 sm:py-2'
+  'min-h-11 w-full rounded-lg border border-slate-700 bg-slate-900/80 px-4 py-3 text-sm font-semibold text-slate-300 hover:bg-slate-800 hover:text-white disabled:opacity-50 sm:py-2'
 const inputClass =
-  'min-h-11 w-full rounded-lg border border-green-200 px-3 py-2 text-base sm:text-sm'
+  'min-h-11 w-full rounded-lg border border-slate-700 bg-[#070a12] px-3 py-2 text-base font-bold text-white placeholder:text-slate-500 focus:border-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/30 sm:text-sm'
 
 export function RecordResultForm({
   match,
@@ -260,19 +260,19 @@ export function RecordResultForm({
     <div
       className={
         compact
-          ? 'mt-4 border-t border-green-100 pt-4'
-          : 'mt-4 rounded-lg border border-dashed border-green-300 bg-green-50 p-3 sm:p-4'
+          ? 'mt-4 border-t border-white/10 pt-4'
+          : 'mt-4 rounded-xl border border-dashed border-slate-700 bg-slate-950/75 p-3 sm:p-4'
       }
     >
       <div className="mb-3 flex items-center justify-between gap-2">
-        <p className="text-xs font-semibold uppercase tracking-wide text-green-800">
+        <p className="text-xs font-semibold uppercase tracking-wide text-emerald-300">
           {editing ? t('record.editTitle') : t('record.title')}
         </p>
       </div>
 
       {mutation.isPending ? (
         <p
-          className="mb-3 rounded-lg bg-blue-50 px-3 py-2 text-xs font-semibold text-blue-800"
+          className="mb-3 rounded-lg border border-sky-400/30 bg-sky-950/50 px-3 py-2 text-xs font-semibold text-sky-200"
           role="status"
           aria-live="polite"
         >
@@ -283,17 +283,17 @@ export function RecordResultForm({
       {error ? (
         <div
           id={errorId}
-          className="mb-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-800"
+          className="mb-3 rounded-lg border border-rose-500/40 bg-rose-950/55 px-3 py-2 text-xs text-rose-200"
           role="alert"
         >
           <p>{validationCode ? t(`record.validation.${validationCode}`) : error}</p>
-          {error.includes('BET_CORRECTION') ? <Link className="mt-2 inline-flex min-h-11 items-center font-bold underline" to={leaguePath('/bets')}>{t('bets.useCorrection')}</Link> : null}
+          {error.includes('BET_CORRECTION') ? <Link className="mt-2 inline-flex min-h-11 items-center font-bold text-rose-100 underline" to={leaguePath('/bets')}>{t('bets.useCorrection')}</Link> : null}
           {failedPayload ? (
             <button
               type="button"
               disabled={mutation.isPending}
               onClick={() => submitPayload(failedPayload, true)}
-              className="mt-2 min-h-10 rounded-lg bg-red-700 px-3 py-2 font-bold text-white hover:bg-red-800 disabled:opacity-50"
+              className="mt-2 min-h-10 rounded-lg bg-rose-600 px-3 py-2 font-bold text-white hover:bg-rose-500 disabled:opacity-50"
             >
               {t('record.retrySave')}
             </button>
@@ -305,7 +305,7 @@ export function RecordResultForm({
         <button
           type="button"
           onClick={onDone}
-          className="mb-3 min-h-11 w-full rounded-lg border-2 border-amber-400 bg-amber-100 px-4 py-3 text-sm font-semibold text-amber-900 hover:bg-amber-200 active:bg-amber-300 sm:py-2"
+          className="mb-3 min-h-11 w-full rounded-lg border border-amber-400/50 bg-amber-950/50 px-4 py-3 text-sm font-semibold text-amber-200 hover:bg-amber-900/50 sm:py-2"
         >
           {t('common.cancel')}
         </button>
@@ -313,7 +313,7 @@ export function RecordResultForm({
 
       <div className="mb-3 grid grid-cols-2 gap-2">
         <label className="min-w-0">
-          <span className="mb-1 block truncate text-xs font-semibold text-green-900">
+          <span className="mb-1 block truncate text-xs font-semibold text-slate-300">
             {match.home_team.name}
           </span>
           <input
@@ -332,11 +332,11 @@ export function RecordResultForm({
               setHomeScore(e.target.value)
               if (validationCode) { setValidationCode(null); setError(null) }
             }}
-            className={`${inputClass} ${homeInvalid ? 'border-red-400 bg-red-50 ring-1 ring-red-400' : ''}`}
+            className={`${inputClass} ${homeInvalid ? 'border-rose-400 bg-rose-950/40 ring-1 ring-rose-400' : ''}`}
           />
         </label>
         <label className="min-w-0">
-          <span className="mb-1 block truncate text-xs font-semibold text-green-900">
+          <span className="mb-1 block truncate text-xs font-semibold text-slate-300">
             {match.away_team.name}
           </span>
           <input
@@ -355,7 +355,7 @@ export function RecordResultForm({
               setAwayScore(e.target.value)
               if (validationCode) { setValidationCode(null); setError(null) }
             }}
-            className={`${inputClass} ${awayInvalid ? 'border-red-400 bg-red-50 ring-1 ring-red-400' : ''}`}
+            className={`${inputClass} ${awayInvalid ? 'border-rose-400 bg-rose-950/40 ring-1 ring-rose-400' : ''}`}
           />
         </label>
       </div>
@@ -370,9 +370,9 @@ export function RecordResultForm({
       </button>
 
       {match.duel_sequence_number != null ? <details className="mt-3 text-sm">
-        <summary className="min-h-11 cursor-pointer py-2 font-semibold text-amber-900">{t('leagueDuel.forfeit')}</summary>
-        <p className="mb-2 text-xs text-gray-600">{t('leagueDuel.forfeitHelp')}</p>
-        <div className="flex flex-wrap gap-2">{[match.home_team, match.away_team].map((team) => <button key={team.id} type="button" disabled={mutation.isPending} onClick={() => handleForfeit(team.id)} className="min-h-11 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-900 disabled:opacity-50">{t('leagueDuel.forfeitSide', { name: team.name })}</button>)}</div>
+        <summary className="min-h-11 cursor-pointer py-2 font-semibold text-amber-300">{t('leagueDuel.forfeit')}</summary>
+        <p className="mb-2 text-xs text-slate-400">{t('leagueDuel.forfeitHelp')}</p>
+        <div className="flex flex-wrap gap-2">{[match.home_team, match.away_team].map((team) => <button key={team.id} type="button" disabled={mutation.isPending} onClick={() => handleForfeit(team.id)} className="min-h-11 rounded-lg border border-amber-400/40 bg-amber-950/40 px-3 py-2 text-xs font-semibold text-amber-200 hover:bg-amber-900/40 disabled:opacity-50">{t('leagueDuel.forfeitSide', { name: team.name })}</button>)}</div>
       </details> : null}
 
       {editing && (

@@ -31,12 +31,12 @@ const globalManageItems = [
 
 function navClassName(isActive: boolean, mobile = false) {
   const base = mobile
-    ? 'flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-lg px-1 py-2 text-center text-[11px] leading-tight font-medium sm:text-xs transition-colors min-h-12 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600 focus-visible:ring-offset-1'
-    : 'whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium transition-colors min-h-10 inline-flex items-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600 focus-visible:ring-offset-1'
+    ? 'flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-lg px-1 py-2 text-center text-[11px] leading-tight font-medium sm:text-xs transition-colors min-h-12 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:ring-offset-1 focus-visible:ring-offset-[#090e1b]'
+    : 'whitespace-nowrap rounded-lg px-3 py-2 text-sm font-semibold transition-colors min-h-10 inline-flex items-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:ring-offset-1 focus-visible:ring-offset-[#090e1b]'
 
   return isActive
-    ? `${base} ${mobile ? 'bg-green-50 text-green-700' : 'bg-green-700 text-white'}`
-    : `${base} ${mobile ? 'text-gray-700 active:bg-gray-50' : 'text-green-800 hover:bg-green-100'}`
+    ? `${base} ${mobile ? 'bg-emerald-500/15 text-emerald-300 ring-1 ring-emerald-400/30' : 'bg-emerald-500/18 text-emerald-300 ring-1 ring-emerald-400/35'}`
+    : `${base} ${mobile ? 'text-slate-400 active:bg-slate-800/70' : 'text-slate-300 hover:bg-slate-800/70 hover:text-white'}`
 }
 
 export function AppLayout() {
@@ -131,32 +131,38 @@ export function AppLayout() {
   }, [league.name])
 
   return (
-    <div className="league-app min-h-dvh bg-gradient-to-b from-green-50 to-green-100">
+    <div
+      className="league-app min-h-dvh bg-[#070a12] text-slate-100"
+      style={{
+        backgroundImage:
+          'radial-gradient(ellipse at 14% 0%, rgba(16, 185, 129, 0.10), transparent 46%), radial-gradient(ellipse at 86% 6%, rgba(124, 58, 237, 0.08), transparent 45%)',
+      }}
+    >
       <a href="#league-main" onClick={event => {
         event.preventDefault()
         main.current?.focus()
-      }} className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[85] focus:rounded-lg focus:bg-white focus:px-4 focus:py-3 focus:font-semibold focus:text-green-900">{t('nav.skipToContent')}</a>
+      }} className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[85] focus:rounded-lg focus:bg-slate-900 focus:px-4 focus:py-3 focus:font-semibold focus:text-emerald-300 focus:ring-2 focus:ring-emerald-400">{t('nav.skipToContent')}</a>
       <GlobalLoadingOverlay />
       <header
         ref={header}
-        className="sticky top-0 z-20 border-b border-green-200 bg-white/90 backdrop-blur supports-[backdrop-filter]:bg-white/80"
+        className="sticky top-0 z-20 border-b border-slate-800/90 bg-[#090e1b]/92 backdrop-blur supports-[backdrop-filter]:bg-[#090e1b]/82"
       >
         <div className="mx-auto max-w-5xl px-4 sm:px-6">
           <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 py-2 lg:flex lg:min-h-14">
             <div className="order-1 flex min-w-0 items-center gap-2">
               {league.logo_url ? (
-                <img src={league.logo_url} alt="" className="h-9 w-9 shrink-0 rounded-xl object-cover" />
+                <img src={league.logo_url} alt="" className="h-9 w-9 shrink-0 rounded-xl object-cover ring-1 ring-white/15" />
               ) : (
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-green-700 text-sm font-black text-white" aria-hidden="true">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500 to-emerald-700 text-sm font-black text-white shadow-[0_0_16px_rgba(16,185,129,0.3)]" aria-hidden="true">
                   {league.name.slice(0, 2).toUpperCase()}
                 </span>
               )}
-              <span className="truncate text-base font-bold text-green-800 sm:text-lg">{league.name}</span>
+              <span className="truncate text-base font-extrabold tracking-tight text-white sm:text-lg">{league.name}</span>
             </div>
             <div className="order-3 col-span-2 flex min-w-0 gap-2 lg:order-2 lg:ml-auto">
               <LeagueSelector />
               {globalManagement
-                ? <span className="inline-flex min-h-9 items-center rounded-lg border border-green-200 bg-green-50 px-3 text-sm font-semibold text-green-900">{t('workspace.globalGroup')}</span>
+                ? <span className="inline-flex min-h-9 items-center rounded-lg border border-slate-700/80 bg-slate-900/90 px-3 text-sm font-semibold text-emerald-300">{t('workspace.globalGroup')}</span>
                 : <SeasonSelector />}
             </div>
             <div className="order-2 flex shrink-0 items-center gap-1.5 lg:order-3 lg:gap-2">
@@ -164,7 +170,7 @@ export function AppLayout() {
               {user ? (
                 <ProfileMenu />
               ) : (
-                <NavLink to={leaguePath('/login')} className="hidden min-h-9 items-center rounded-lg border border-green-200 px-2 text-xs font-bold text-green-800 sm:inline-flex">
+                <NavLink to={leaguePath('/login')} className="hidden min-h-9 items-center rounded-lg border border-slate-700 bg-slate-900/90 px-2.5 text-xs font-bold text-slate-200 hover:border-emerald-500/50 hover:text-white sm:inline-flex">
                   {t('auth.signIn')}
                 </NavLink>
               )}
@@ -203,7 +209,7 @@ export function AppLayout() {
             <div id="desktop-manage-menu" ref={managePanel}
               onKeyDown={event => closeOnEscape(event, closeManage)}
               onBlur={event => { if (leavesPanel(event, manageTrigger.current)) setManageOpen(false) }}
-              className="absolute right-4 top-full z-30 hidden max-h-[calc(100dvh-var(--league-header-height,8rem)-1rem)] w-[min(46rem,calc(100vw-2rem))] overflow-y-auto rounded-b-2xl border border-green-200 bg-white p-2 shadow-xl lg:block">
+              className="absolute right-4 top-full z-30 hidden max-h-[calc(100dvh-var(--league-header-height,8rem)-1rem)] w-[min(46rem,calc(100vw-2rem))] overflow-y-auto rounded-b-2xl border border-slate-700/90 bg-[#0d1424] p-2 text-slate-100 shadow-2xl shadow-black/60 lg:block">
               <ManageLinks onNavigate={closeManage} />
             </div>
           </>
@@ -212,20 +218,20 @@ export function AppLayout() {
 
       <main id="league-main" ref={main} tabIndex={-1} className="mx-auto max-w-5xl px-4 pt-4 pb-[calc(var(--league-nav-height,4rem)+1rem)] sm:px-6 sm:pt-6">
         {showLogoWarning && (
-          <div role="status" className="mb-4 flex flex-wrap items-center gap-x-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-2 text-sm text-amber-950">
+          <div role="status" className="mb-4 flex flex-wrap items-center gap-x-4 rounded-xl border border-amber-400/35 bg-amber-950/45 px-4 py-2 text-sm text-amber-100">
             <p className="flex-1">{t('leagueCreate.logoUploadFailed')}</p>
-            <Link to={leaguePath('/setup?section=settings&logoWarning=1#league-logo')} className="inline-flex min-h-11 items-center font-semibold underline">{t('leagueCreate.retryLogo')}</Link>
+            <Link to={leaguePath('/setup?section=settings&logoWarning=1#league-logo')} className="inline-flex min-h-11 items-center font-semibold text-amber-300 underline">{t('leagueCreate.retryLogo')}</Link>
             <button type="button" onClick={() => setParams(previous => {
               const next = new URLSearchParams(previous)
               next.delete('logoWarning')
               return next
-            }, { replace: true })} className="min-h-11 font-semibold">{t('common.close')}</button>
+            }, { replace: true })} className="min-h-11 font-semibold text-amber-200">{t('common.close')}</button>
           </div>
         )}
         <Outlet />
       </main>
 
-      <nav ref={bottomNav} aria-label={t('nav.primary')} className="fixed inset-x-0 bottom-0 z-20 border-t border-green-200 bg-white/95 px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 backdrop-blur lg:hidden">
+      <nav ref={bottomNav} aria-label={t('nav.primary')} className="fixed inset-x-0 bottom-0 z-20 border-t border-slate-800/90 bg-[#090e1b]/95 px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 backdrop-blur lg:hidden">
         <div className="mx-auto flex max-w-lg items-stretch justify-between gap-1">
           {mobilePrimaryItems.map((item) => (
             <NavLink
@@ -258,19 +264,19 @@ export function AppLayout() {
 
       {moreOpen ? (
         <>
-          <div aria-hidden="true" className="fixed inset-0 z-20 bg-green-950/10 lg:hidden" onClick={closeMore} />
+          <div aria-hidden="true" className="fixed inset-0 z-20 bg-black/55 backdrop-blur-[2px] lg:hidden" onClick={closeMore} />
           <div
             id="mobile-more-menu"
             ref={morePanel}
             onKeyDown={event => closeOnEscape(event, closeMore)}
             onBlur={event => { if (leavesPanel(event, moreTrigger.current)) setMoreOpen(false) }}
-            className="fixed inset-x-3 bottom-[calc(var(--league-nav-height,4rem)+0.5rem)] z-30 mx-auto max-h-[calc(100dvh-var(--league-nav-height,4rem)-1rem)] max-w-sm overflow-y-auto overscroll-contain rounded-2xl border border-green-200 bg-white p-2 shadow-xl lg:hidden"
+            className="fixed inset-x-3 bottom-[calc(var(--league-nav-height,4rem)+0.5rem)] z-30 mx-auto max-h-[calc(100dvh-var(--league-nav-height,4rem)-1rem)] max-w-sm overflow-y-auto overscroll-contain rounded-2xl border border-slate-700/90 bg-[#0d1424] p-2 text-slate-100 shadow-2xl shadow-black/70 lg:hidden"
           >
             {isAdmin && (
-              <div className="mb-1 border-b border-green-100 pb-1">
+              <div className="mb-1 border-b border-slate-800 pb-1">
                   <button
                     type="button"
-                    className={`flex min-h-12 w-full items-center gap-3 rounded-xl px-4 py-3 text-left text-sm font-semibold ${manageActive || mobileManageOpen ? 'bg-green-50 text-green-800' : 'text-green-900 hover:bg-green-50'}`}
+                    className={`flex min-h-12 w-full items-center gap-3 rounded-xl px-4 py-3 text-left text-sm font-semibold ${manageActive || mobileManageOpen ? 'bg-emerald-500/15 text-emerald-300' : 'text-slate-200 hover:bg-slate-800/70'}`}
                     aria-expanded={mobileManageOpen}
                     aria-controls="mobile-manage-menu"
                     onClick={() => setMobileManageOpen((open) => !open)}
@@ -280,27 +286,27 @@ export function AppLayout() {
                     <span aria-hidden="true">{mobileManageOpen ? '▴' : '▾'}</span>
                   </button>
                   {mobileManageOpen ? (
-                    <div id="mobile-manage-menu" className="border-l-2 border-green-100 pl-2">
+                    <div id="mobile-manage-menu" className="border-l-2 border-slate-700 pl-2">
                       <ManageLinks onNavigate={closeMore} />
                     </div>
                   ) : showRosterShortcut ? (
-                    <Link to={leaguePath('/setup?section=roster')} onClick={closeMore} className="flex min-h-11 items-center gap-2 px-4 text-sm font-semibold text-green-800 underline">
+                    <Link to={leaguePath('/setup?section=roster')} onClick={closeMore} className="flex min-h-11 items-center gap-2 px-4 text-sm font-semibold text-emerald-300 underline">
                       <SetupSectionIcon section="roster" />{t('workspace.sections.roster')}
                     </Link>
                   ) : null}
                 </div>
             )}
-            {user ? <div className="mb-1 border-b border-green-100 pb-1"><NavLink to={leaguePath('/me?tab=overview')} onClick={closeMore} className="flex min-h-12 items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold text-green-900 hover:bg-green-50 focus-visible:ring-2 focus-visible:ring-green-600"><NavIcon to="/account" />{t('me.title')}</NavLink></div> : null}
+            {user ? <div className="mb-1 border-b border-slate-800 pb-1"><NavLink to={leaguePath('/me?tab=overview')} onClick={closeMore} className="flex min-h-12 items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold text-slate-100 hover:bg-slate-800/70 focus-visible:ring-2 focus-visible:ring-emerald-400"><NavIcon to="/account" />{t('me.title')}</NavLink></div> : null}
             {mobileMoreItems.map((item) => (
               <NavLink
                 key={item.to}
                 to={itemPath(item)}
                 onClick={closeMore}
                 className={({ isActive }) =>
-                  `flex min-h-12 items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600 ${
+                  `flex min-h-12 items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 ${
                     isActive
-                      ? 'bg-green-700 text-white'
-                      : 'text-green-900 hover:bg-green-50'
+                      ? 'bg-emerald-600 text-white'
+                      : 'text-slate-200 hover:bg-slate-800/70'
                   }`
                 }
               >
@@ -310,13 +316,13 @@ export function AppLayout() {
             ))}
             {isAdmin ? (
               <>
-                <button type="button" onClick={() => void signOut()} className="flex min-h-12 w-full items-center gap-3 rounded-xl px-4 py-3 text-left text-sm font-semibold text-red-700 hover:bg-red-50">
+                <button type="button" onClick={() => void signOut()} className="flex min-h-12 w-full items-center gap-3 rounded-xl px-4 py-3 text-left text-sm font-semibold text-rose-400 hover:bg-rose-950/40">
                   <span aria-hidden="true">↪</span>{t('auth.signOut')}
                 </button>
               </>
             ) : (
-              user ? <button type="button" onClick={() => void signOut()} className="flex min-h-12 w-full items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold text-red-700"><span aria-hidden="true">↪</span>{t('auth.signOut')}</button>
-              : <NavLink to={leaguePath('/login')} className="flex min-h-12 items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold text-green-900 hover:bg-green-50"><span aria-hidden="true">↳</span>{t('auth.signIn')}</NavLink>
+              user ? <button type="button" onClick={() => void signOut()} className="flex min-h-12 w-full items-center gap-3 rounded-xl px-4 py-3 text-left text-sm font-semibold text-rose-400 hover:bg-rose-950/40"><span aria-hidden="true">↪</span>{t('auth.signOut')}</button>
+              : <NavLink to={leaguePath('/login')} className="flex min-h-12 items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold text-slate-200 hover:bg-slate-800/70"><span aria-hidden="true">↳</span>{t('auth.signIn')}</NavLink>
             )}
           </div>
         </>
@@ -362,12 +368,12 @@ function ManageLinks({ onNavigate }: { onNavigate: () => void }) {
     <nav aria-label={t('nav.manage')} className="grid gap-4 p-2 lg:grid-cols-[repeat(auto-fit,minmax(10rem,1fr))]">
       {groups.map((group, index) => (
         <div key={index}>
-          <p className="mb-1 break-words px-3 text-xs font-semibold text-green-700">{group.label}</p>
+          <p className="mb-1 break-words px-3 text-xs font-semibold uppercase tracking-wider text-emerald-400">{group.label}</p>
           <ul className="space-y-1">
             {group.items.map(item => (
               <li key={item.to}>
                 <Link to={leaguePath(item.to)} onClick={onNavigate} aria-current={item.active ? 'page' : undefined}
-                  className={`flex min-h-11 items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold ${item.active ? 'bg-green-700 text-white' : 'text-green-900 hover:bg-green-50'}`}>
+                  className={`flex min-h-11 items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold ${item.active ? 'bg-emerald-600 text-white' : 'text-slate-200 hover:bg-slate-800/80 hover:text-white'}`}>
                   <span aria-hidden="true" className="shrink-0">{item.icon}</span>
                   <span className="min-w-0 break-words">{item.label}</span>
                 </Link>

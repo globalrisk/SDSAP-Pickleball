@@ -1,6 +1,6 @@
 import { useEffect, useId } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { fetchLeaguePickleLeaderboard, fetchPicklePreview } from '../lib/picklePointsApi'
+import { fetchLeagueBettingHonor, fetchLeaguePickleLeaderboard, fetchPicklePreview } from '../lib/picklePointsApi'
 import { supabase } from '../lib/supabase'
 import { useLeague } from '../context/LeagueContext'
 
@@ -35,4 +35,13 @@ export function usePickleLeaderboard() {
     return () => { void supabase.removeChannel(channel) }
   }, [queryClient, league.id])
   return useQuery({ queryKey: ['pickle-points', 'league-leaderboard', league.id], queryFn: () => fetchLeaguePickleLeaderboard(league.id), refetchOnWindowFocus: 'always' })
+}
+
+export function useBettingHonor() {
+  const { league } = useLeague()
+  return useQuery({
+    queryKey: ['pickle-points', 'betting-honor', league.id],
+    queryFn: () => fetchLeagueBettingHonor(league.id),
+    refetchOnWindowFocus: 'always',
+  })
 }

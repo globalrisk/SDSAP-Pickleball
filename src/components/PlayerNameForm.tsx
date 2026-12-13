@@ -44,18 +44,18 @@ export function PlayerNameForm({ playerId, playerName }: { playerId: string; pla
     } finally { setPending(false) }
   }
 
-  return <form onSubmit={event => void save(event)} className="mt-5 space-y-3 border-t border-green-100 pt-4">
-    <label htmlFor="my-player-name" className="block text-sm font-semibold text-green-950">{t('me.playerName')}</label>
+  return <form onSubmit={event => void save(event)} className="mt-5 space-y-3 border-t border-slate-800 pt-4">
+    <label htmlFor="my-player-name" className="block text-sm font-semibold text-slate-200">{t('me.playerName')}</label>
     <input id="my-player-name" type="text" required autoComplete="nickname" disabled={pending} value={name}
       onChange={event => { setName(event.target.value); setSaved(false); setError(null) }}
       aria-describedby="my-player-name-help" aria-invalid={error ? true : undefined}
-      className="min-h-11 w-full rounded-lg border border-green-200 px-3 text-base focus:outline-none focus:ring-2 focus:ring-green-600 disabled:opacity-60" />
-    <p id="my-player-name-help" className="text-xs text-gray-600">{t('me.playerNameHelp')}</p>
+      className="min-h-11 w-full rounded-lg border border-slate-700 bg-[#070a12] px-3 text-base text-white placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-400 disabled:opacity-60" />
+    <p id="my-player-name-help" className="text-xs text-slate-400">{t('me.playerNameHelp')}</p>
     <button type="submit" disabled={pending || name.trim() === playerName}
-      className="min-h-11 rounded-lg bg-green-700 px-4 py-2 text-sm font-bold text-white hover:bg-green-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600 focus-visible:ring-offset-2 disabled:opacity-50">
+      className="min-h-11 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-bold text-white hover:bg-emerald-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0b111e] disabled:opacity-50">
       {t(pending ? 'common.loading' : 'me.savePlayerName')}
     </button>
-    {saved ? <p role="status" className="text-sm font-semibold text-green-700">{t('me.playerNameSaved')}</p> : null}
-    {error ? <p role="alert" className="text-sm text-red-700">{error}</p> : null}
+    {saved ? <p role="status" className="text-sm font-semibold text-emerald-300">{t('me.playerNameSaved')}</p> : null}
+    {error ? <p role="alert" className="text-sm text-rose-400">{error}</p> : null}
   </form>
 }

@@ -14,14 +14,14 @@ export function SeasonRecapCard({ recap }: SeasonRecapCardProps) {
   const { leaguePath } = useLeague()
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-green-200 bg-gradient-to-br from-green-50 via-white to-amber-50 p-5 shadow-sm sm:p-6">
-      <div className="mb-5 border-b border-green-100 pb-4">
-        <p className="text-xs font-semibold uppercase tracking-wide text-green-700">
+    <div className="overflow-hidden rounded-2xl border border-slate-700/80 bg-gradient-to-br from-[#0e1928] via-[#0b111e] to-[#17120a] p-5 shadow-xl sm:p-6">
+      <div className="mb-5 border-b border-slate-800 pb-4">
+        <p className="text-xs font-semibold uppercase tracking-wide text-emerald-300">
           {t('recap.eyebrow')}
         </p>
-        <h2 className="mt-1 text-2xl font-bold text-green-950">{recap.seasonName}</h2>
+        <h2 className="mt-1 text-2xl font-bold text-white">{recap.seasonName}</h2>
         {recap.isPartial ? (
-          <p className="mt-2 rounded-lg bg-amber-100 px-3 py-2 text-xs text-amber-900">
+          <p className="mt-2 rounded-lg border border-amber-400/35 bg-amber-950/45 px-3 py-2 text-xs text-amber-200">
             {t('recap.partialNotice')}
           </p>
         ) : null}
@@ -47,7 +47,7 @@ export function SeasonRecapCard({ recap }: SeasonRecapCardProps) {
             title={
               <Link
                 to={leaguePath(`/players/${recap.mvp.playerId}`)}
-                className="text-green-800 underline-offset-2 hover:underline"
+                className="text-emerald-300 underline-offset-2 hover:text-emerald-200 hover:underline"
               >
                 {recap.mvp.playerName}
               </Link>
@@ -72,7 +72,7 @@ export function SeasonRecapCard({ recap }: SeasonRecapCardProps) {
             title={
               <Link
                 to={leaguePath(`/players/${recap.mostImproved.playerId}`)}
-                className="text-green-800 underline-offset-2 hover:underline"
+                className="text-emerald-300 underline-offset-2 hover:text-emerald-200 hover:underline"
               >
                 {recap.mostImproved.playerName}
               </Link>
@@ -121,7 +121,7 @@ export function SeasonRecapCard({ recap }: SeasonRecapCardProps) {
         )}
       </div>
 
-      <p className="mt-5 text-center text-[11px] text-gray-500">{t('recap.footer')}</p>
+      <p className="mt-5 text-center text-[11px] text-slate-500">{t('recap.footer')}</p>
     </div>
   )
 }
@@ -138,30 +138,30 @@ function TeamPodium({
   const { t } = useTranslation()
   const shell =
     tone === 'gold'
-      ? 'border-amber-300 bg-amber-50'
-      : 'border-slate-300 bg-slate-50'
+      ? 'border-amber-400/40 bg-amber-950/30'
+      : 'border-slate-500/45 bg-slate-800/45'
 
   if (teams.length === 0) {
     return (
       <div className={`rounded-xl border px-4 py-3 ${shell}`}>
-        <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-500">
+        <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">
           {label}
         </p>
-        <p className="mt-1 font-semibold text-gray-700">{t('recap.none')}</p>
+        <p className="mt-1 font-semibold text-slate-300">{t('recap.none')}</p>
       </div>
     )
   }
 
   return (
     <div className={`rounded-xl border px-4 py-3 ${shell}`}>
-      <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-500">
+      <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">
         {label}
       </p>
       <div className="mt-1 space-y-2">
         {teams.map((team) => (
           <div key={team.teamId}>
-            <p className="text-lg font-bold text-gray-900">{team.teamName}</p>
-            <p className="text-xs text-gray-600">
+            <p className="text-lg font-bold text-white">{team.teamName}</p>
+            <p className="text-xs text-slate-300">
               {team.playerNames.join(' & ')} · {t('standings.record', {
                 wins: team.wins,
                 losses: team.losses,
@@ -186,13 +186,13 @@ function AwardTile({
   note?: string
 }) {
   return (
-    <div className="rounded-xl border border-green-100 bg-white/80 px-4 py-3">
-      <p className="text-[11px] font-semibold uppercase tracking-wide text-green-700">
+    <div className="rounded-xl border border-slate-800 bg-[#070a12]/80 px-4 py-3">
+      <p className="text-[11px] font-semibold uppercase tracking-wide text-emerald-300">
         {eyebrow}
       </p>
-      <div className="mt-1 text-base font-bold text-gray-900">{title}</div>
-      {detail ? <p className="mt-1 text-xs text-gray-600">{detail}</p> : null}
-      {note ? <p className="mt-2 text-[11px] italic text-gray-500">{note}</p> : null}
+      <div className="mt-1 text-base font-bold text-white">{title}</div>
+      {detail ? <p className="mt-1 text-xs text-slate-300">{detail}</p> : null}
+      {note ? <p className="mt-2 text-[11px] italic text-slate-400">{note}</p> : null}
     </div>
   )
 }

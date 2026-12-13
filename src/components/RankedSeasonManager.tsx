@@ -43,24 +43,24 @@ export function RankedSeasonManager({playing}:{playing:boolean}) {
   </li>)
   const error=seasons.error ?? review.error ?? save.error
   const busy=review.isPending || save.isPending
-  const button='min-h-11 rounded-lg bg-green-800 px-4 py-2 font-bold text-white disabled:opacity-50'
-  return <section className="mb-5 space-y-3 rounded-2xl border border-green-200 bg-white p-5 text-sm text-green-950 shadow-sm">
-    <h2 className="text-lg font-bold">{label} {number} · {closing?copy('Active','Đang diễn ra'):copy('Not started','Chưa bắt đầu')}</h2>
-    {preview && <p className="rounded-lg bg-amber-50 p-2 text-amber-950">{copy('Local preview · Season controls affect this browser only. Tournament edits still use the shared database.','Xem thử · Mùa xếp hạng chỉ lưu trên trình duyệt này. Thay đổi giải đấu vẫn dùng dữ liệu chung.')}</p>}
-    {closing && <p>{copy('Started','Bắt đầu')} {date(latest.started_at)}</p>}
-    <p>{copy('Three months is a suggestion. Only an admin can start or end a ranked season.','Ba tháng là thời lượng gợi ý. Chỉ quản trị viên có thể bắt đầu hoặc kết thúc mùa.')}</p>
-    {playing && <p>{copy('Finish the current tournament first.','Hãy hoàn tất giải đấu hiện tại trước.')}</p>}
-    {error && <p role="alert" className="text-red-700">{error.message}</p>}
+  const button='min-h-11 rounded-lg bg-emerald-600 px-4 py-2 font-bold text-white hover:bg-emerald-500 disabled:opacity-50'
+  return <section className="mb-5 space-y-3 rounded-2xl border border-slate-700/80 bg-[#0b111e] p-5 text-sm text-slate-200 shadow-md">
+    <h2 className="text-lg font-bold text-white">{label} {number} · {closing?copy('Active','Đang diễn ra'):copy('Not started','Chưa bắt đầu')}</h2>
+    {preview && <p className="rounded-lg border border-amber-400/35 bg-amber-950/45 p-2 text-amber-200">{copy('Local preview · Season controls affect this browser only. Tournament edits still use the shared database.','Xem thử · Mùa xếp hạng chỉ lưu trên trình duyệt này. Thay đổi giải đấu vẫn dùng dữ liệu chung.')}</p>}
+    {closing && <p className="text-emerald-300">{copy('Started','Bắt đầu')} {date(latest.started_at)}</p>}
+    <p className="text-slate-400">{copy('Three months is a suggestion. Only an admin can start or end a ranked season.','Ba tháng là thời lượng gợi ý. Chỉ quản trị viên có thể bắt đầu hoặc kết thúc mùa.')}</p>
+    {playing && <p className="text-amber-300">{copy('Finish the current tournament first.','Hãy hoàn tất giải đấu hiện tại trước.')}</p>}
+    {error && <p role="alert" className="text-rose-400">{error.message}</p>}
     {decision && decision.number===number && !!decision.final===closing ? <>
-      <p className="font-semibold">{closing?copy('Save these final standings permanently?','Chốt vĩnh viễn bảng xếp hạng này?'):copy('Review opening RP. Matchmaking skill and past records stay intact.','Xem trước RP đầu mùa. Kỹ năng ghép trận và kỷ lục cũ được giữ nguyên.')}</p>
-      <ul className="max-h-60 divide-y overflow-y-auto pr-2 tabular-nums">{decision.final?rows(decision.final):Object.entries(decision.openings).sort((a,b)=>b[1]-a[1]).map(([player,rp])=>
-        <li key={player} className="flex justify-between gap-2 py-1"><span>{names[player]}</span><span>{division(rp).label} · {Math.round(rp)} RP</span></li>)}</ul>
+      <p className="font-semibold text-white">{closing?copy('Save these final standings permanently?','Chốt vĩnh viễn bảng xếp hạng này?'):copy('Review opening RP. Matchmaking skill and past records stay intact.','Xem trước RP đầu mùa. Kỹ năng ghép trận và kỷ lục cũ được giữ nguyên.')}</p>
+      <ul className="max-h-60 divide-y divide-slate-800 overflow-y-auto pr-2 tabular-nums">{decision.final?rows(decision.final):Object.entries(decision.openings).sort((a,b)=>b[1]-a[1]).map(([player,rp])=>
+        <li key={player} className="flex justify-between gap-2 py-1"><span>{names[player]}</span><span className="text-emerald-300">{division(rp).label} · {Math.round(rp)} RP</span></li>)}</ul>
       <button className={button} disabled={busy || playing} onClick={()=>save.mutate(decision)}>{copy('Confirm','Xác nhận')} · {action} {label} {number}</button>
-      <button className="ml-3 min-h-11 px-3" disabled={busy} onClick={()=>{setDecision(undefined); save.reset()}}>{copy('Cancel','Hủy')}</button>
+      <button className="ml-3 min-h-11 px-3 text-slate-300 hover:text-white" disabled={busy} onClick={()=>{setDecision(undefined); save.reset()}}>{copy('Cancel','Hủy')}</button>
     </>:<button className={button} disabled={!seasons.data || busy || playing} onClick={()=>review.mutate()}>{action} {label} {number}</button>}
     {seasons.data?.slice().reverse().map(s=>s.final_rows && <details key={s.number}>
-      <summary className="cursor-pointer py-2 font-semibold">{label} {s.number} · {date(s.started_at)} – {date(s.ended_at!)}</summary>
-      <ol className="divide-y">{rows(s.final_rows)}</ol>
+      <summary className="cursor-pointer py-2 font-semibold text-emerald-300">{label} {s.number} · {date(s.started_at)} – {date(s.ended_at!)}</summary>
+      <ol className="divide-y divide-slate-800">{rows(s.final_rows)}</ol>
     </details>)}
   </section>
 }

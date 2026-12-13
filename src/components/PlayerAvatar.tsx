@@ -25,7 +25,7 @@ export function PlayerAvatar({
   name,
   avatarUrl,
   size = 'md',
-  tone = 'light',
+  tone = 'dark',
   className = '',
 }: {
   name: string

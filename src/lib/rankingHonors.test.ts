@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import {
+  bettingStageForCount,
   computeActiveWinStreaks,
   computeConsecutiveTop1,
   computeRankedConsecutiveTop1,
   computeTournamentPodiumSnapshots,
+  getExclusiveHonorTheme,
   resolveRankingHonors,
   streakStageForCount,
   top1StageForCount,
@@ -69,6 +71,16 @@ describe('rankingHonors stages', () => {
     expect(streakStageForCount(6)).toBe(4)
     expect(streakStageForCount(7)).toBe(5)
     expect(streakStageForCount(12)).toBe(5)
+  })
+
+  it('maps consecutive betting tournament wins starting at 1 and caps at stage 5', () => {
+    expect(bettingStageForCount(0)).toBeNull()
+    expect(bettingStageForCount(1)).toBe(1)
+    expect(bettingStageForCount(2)).toBe(2)
+    expect(bettingStageForCount(3)).toBe(3)
+    expect(bettingStageForCount(4)).toBe(4)
+    expect(bettingStageForCount(5)).toBe(5)
+    expect(bettingStageForCount(9)).toBe(5)
   })
 })
 
@@ -250,5 +262,45 @@ describe('resolveRankingHonors', () => {
     expect(honors.streak).toEqual({ playerId: 'p3', count: 4, stage: 2 })
     expect(honors.byPlayerId.p1).toBeUndefined()
     expect(honors.byPlayerId.p5).toBeUndefined()
+  })
+
+  it('awards Betting King progressively across consecutive tournament wins and overlaps with skill honors', () => {
+    const honors = resolveRankingHonors({
+      rows,
+      consecutiveTop1: null,
+      activeStreaks: new Map(),
+      bettingChampion: {
+        playerId: 'p4',
+        consecutiveCount: 3,
+        latestNetProfit: '60000.000000',
+        latestSeasonName: 'Season 21',
+      },
+    })
+    expect(honors.betting).toEqual({
+      playerId: 'p4',
+      count: 3,
+      stage: 3,
+      latestNetProfit: '60000.000000',
+      latestSeasonName: 'Season 21',
+    })
+    expect(honors.byPlayerId.p4?.betting?.stage).toBe(3)
+    const theme = getExclusiveHonorTheme(honors.byPlayerId.p4!)
+    expect(theme.crestClass).toBe('honor-crest-jade')
+    expect(theme.trimAccent).toBe('#fde047')
+
+    // Overlaps cleanly when the Betting King is also Top 1
+    const overlapHonors = resolveRankingHonors({
+      rows,
+      consecutiveTop1: { playerId: 'p1', count: 2 },
+      activeStreaks: new Map(),
+      bettingChampion: {
+        playerId: 'p1',
+        consecutiveCount: 5,
+        latestNetProfit: '120000.000000',
+        latestSeasonName: 'Season 22',
+      },
+    })
+    expect(overlapHonors.byPlayerId.p1?.podium).toEqual({ kind: 'top1', count: 2, stage: 2 })
+    expect(overlapHonors.byPlayerId.p1?.betting?.stage).toBe(5)
   })
 })

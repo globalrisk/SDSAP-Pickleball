@@ -88,7 +88,7 @@ function pickNextTeamColor(usedColors: string[]): string {
 }
 
 const selectClass =
-  'min-h-11 w-full rounded-lg border border-green-200 bg-white px-3 py-2 text-base sm:text-sm [&>span:first-child]:break-words [&>span:first-child]:whitespace-normal'
+  'min-h-11 w-full rounded-lg border border-slate-700 bg-[#070a12] px-3 py-2 text-base text-slate-100 sm:text-sm [&>span:first-child]:break-words [&>span:first-child]:whitespace-normal'
 
 function validStartingRating(value: string) {
   const rating = Number(value)
@@ -110,15 +110,15 @@ function LeagueDuelGamesSettings() {
     },
   })
 
-  return <section className="mb-6 rounded-xl border border-green-200 bg-white p-5 shadow-sm">
-    <h2 className="text-lg font-semibold text-green-900">{t('leagueDuel.title')}</h2>
+  return <section className="mb-6 rounded-xl border border-slate-700/80 bg-[#0b111e] p-5 shadow-md">
+    <h2 className="text-lg font-semibold text-white">{t('leagueDuel.title')}</h2>
     <form className="mt-3 grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end" onSubmit={event => {
       event.preventDefault()
       save.mutate(games)
     }}>
       <div>
-        <label htmlFor="duel-games-per-fixture" className="block text-sm font-semibold text-gray-800">{t('leagueSettings.gamesPerFixture')}</label>
-        <p id="duel-games-help" className="mb-2 mt-1 text-sm text-gray-600">{t('leagueSettings.gamesPerFixtureHelp')}</p>
+        <label htmlFor="duel-games-per-fixture" className="block text-sm font-semibold text-slate-200">{t('leagueSettings.gamesPerFixture')}</label>
+        <p id="duel-games-help" className="mb-2 mt-1 text-sm text-slate-400">{t('leagueSettings.gamesPerFixtureHelp')}</p>
         <Select id="duel-games-per-fixture" aria-describedby="duel-games-help" className={selectClass}
           value={String(games)} disabled={save.isPending} onValueChange={value => {
             setChoice(value === '2' ? 2 : 1)
@@ -128,12 +128,12 @@ function LeagueDuelGamesSettings() {
           <option value="2">{t('leagueSettings.twoGames')}</option>
         </Select>
       </div>
-      <button type="submit" disabled={games === saved || save.isPending} className="min-h-11 rounded-lg bg-green-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
+      <button type="submit" disabled={games === saved || save.isPending} className="min-h-11 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-500 disabled:opacity-50">
         {t(save.isPending ? 'leagueSettings.saving' : 'common.save')}
       </button>
     </form>
-    {save.isSuccess ? <p className="mt-3 text-sm text-green-700" role="status">{t('leagueSettings.gamesPerFixtureSaved')}</p> : null}
-    {save.error ? <p className="mt-3 text-sm text-red-700" role="alert">{save.error.message}</p> : null}
+    {save.isSuccess ? <p className="mt-3 text-sm text-emerald-300" role="status">{t('leagueSettings.gamesPerFixtureSaved')}</p> : null}
+    {save.error ? <p className="mt-3 text-sm text-rose-400" role="alert">{save.error.message}</p> : null}
   </section>
 }
 
@@ -183,9 +183,9 @@ function LeagueBrandingForm() {
   const canSave = name.trim() && !mutation.isPending && (!logoFile || !validateLeagueLogo(logoFile))
 
   return (
-    <section className="mb-6 rounded-xl border border-green-200 bg-white p-5 shadow-sm">
-      <h2 className="text-lg font-semibold text-green-900">{t('workspace.leagueIdentity')}</h2>
-      <p className="mt-1 text-sm text-gray-600">{t('leagueSettings.description')}</p>
+    <section className="mb-6 rounded-xl border border-slate-700/80 bg-[#0b111e] p-5 shadow-md">
+      <h2 className="text-lg font-semibold text-white">{t('workspace.leagueIdentity')}</h2>
+      <p className="mt-1 text-sm text-slate-400">{t('leagueSettings.description')}</p>
       <form
         className="mt-4 grid gap-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end"
         onSubmit={(event) => {
@@ -194,25 +194,25 @@ function LeagueBrandingForm() {
         }}
       >
         <div className="space-y-3">
-          <label className="block text-sm font-semibold text-gray-800">
+          <label className="block text-sm font-semibold text-slate-200">
             {t('leagueSettings.name')}
             <input value={name} disabled={mutation.isPending} onChange={event => { setName(event.target.value); mutation.reset() }}
               aria-invalid={!name.trim() || undefined} aria-describedby={!name.trim() ? 'league-branding-name-error' : undefined}
-              className="mt-1 min-h-11 w-full rounded-lg border border-green-200 px-3 aria-invalid:border-red-700" required />
-            {!name.trim() && <span id="league-branding-name-error" className="mt-1 block font-normal text-red-800">{t('leagueCreate.leagueNameRequired')}</span>}
+              className="mt-1 min-h-11 w-full rounded-lg border border-slate-700 bg-[#070a12] px-3 text-white aria-invalid:border-rose-500" required />
+            {!name.trim() && <span id="league-branding-name-error" className="mt-1 block font-normal text-rose-400">{t('leagueCreate.leagueNameRequired')}</span>}
           </label>
           <LeagueLogoField file={logoFile} label={t('leagueSettings.logo')} inputId="league-logo" disabled={mutation.isPending}
             onChange={file => { setLogoFile(file); mutation.reset() }} />
         </div>
-        <button type="submit" disabled={!canSave} className="min-h-11 rounded-lg bg-green-700 px-4 py-2 text-sm font-bold text-white disabled:opacity-50">
+        <button type="submit" disabled={!canSave} className="min-h-11 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-bold text-white hover:bg-emerald-500 disabled:opacity-50">
           {mutation.isPending ? t('leagueSettings.saving') : t('common.save')}
         </button>
       </form>
-      {mutation.isSuccess ? <p className="mt-3 text-sm text-green-700" role="status">{t('leagueSettings.saved')}</p> : null}
-      {mutation.error ? <p className="mt-3 text-sm text-red-700" role="alert">{(mutation.error as Error).message}</p> : null}
-      <details className="mt-5 border-t border-gray-100 pt-4">
-        <summary className="min-h-11 cursor-pointer text-sm font-semibold text-green-900">{t('workspace.advancedLeague')}</summary>
-        <p className="text-sm text-gray-600">
+      {mutation.isSuccess ? <p className="mt-3 text-sm text-emerald-300" role="status">{t('leagueSettings.saved')}</p> : null}
+      {mutation.error ? <p className="mt-3 text-sm text-rose-400" role="alert">{(mutation.error as Error).message}</p> : null}
+      <details className="mt-5 border-t border-slate-800 pt-4">
+        <summary className="min-h-11 cursor-pointer text-sm font-semibold text-emerald-300">{t('workspace.advancedLeague')}</summary>
+        <p className="text-sm text-slate-400">
           {league.status === 'active' ? t('leagueSettings.archiveHint') : t('leagueSettings.restoreHint')}
         </p>
         <button
@@ -222,11 +222,11 @@ function LeagueBrandingForm() {
             const key = league.status === 'active' ? 'archiveConfirm' : 'restoreConfirm'
             if (await confirm(t(`leagueSettings.${key}`, { name: league.name }))) statusMutation.mutate()
           }}
-          className="mt-3 min-h-11 rounded-lg border border-amber-300 bg-amber-50 px-4 py-2 text-sm font-bold text-amber-900 disabled:opacity-50"
+          className="mt-3 min-h-11 rounded-lg border border-amber-400/40 bg-amber-950/45 px-4 py-2 text-sm font-bold text-amber-200 hover:bg-amber-900/50 disabled:opacity-50"
         >
           {league.status === 'active' ? t('leagueSettings.archive') : t('leagueSettings.restore')}
         </button>
-        {statusMutation.error ? <p className="mt-3 text-sm text-red-700" role="alert">{(statusMutation.error as Error).message}</p> : null}
+        {statusMutation.error ? <p className="mt-3 text-sm text-rose-400" role="alert">{(statusMutation.error as Error).message}</p> : null}
       </details>
     </section>
   )
@@ -291,34 +291,34 @@ function PoolPlayerRow({
     <li
       className={`rounded-lg border ${
         isActive
-          ? 'border-emerald-200 bg-emerald-50/70'
-          : 'border-slate-200 bg-slate-50'
+          ? 'border-emerald-400/25 bg-emerald-950/20'
+          : 'border-slate-800 bg-[#070a12]/70'
       }`}
     >
       <details>
         <summary className="flex min-h-14 cursor-pointer flex-wrap items-center gap-2 px-3 py-3">
-          <span className="w-full min-w-0 break-words font-semibold text-gray-900 sm:w-auto sm:flex-1">{playerLabel}</span>
-          <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${isActive ? 'bg-emerald-100 text-emerald-800' : 'bg-gray-200 text-gray-700'}`}>
+          <span className="w-full min-w-0 break-words font-semibold text-slate-100 sm:w-auto sm:flex-1">{playerLabel}</span>
+          <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${isActive ? 'border border-emerald-400/30 bg-emerald-950/60 text-emerald-200' : 'border border-slate-700 bg-slate-800 text-slate-300'}`}>
             {isActive ? t('pool.statusActive') : t('pool.statusInactive')}
           </span>
-          {seasonName && <span className="text-xs font-medium text-gray-700">
+          {seasonName && <span className="text-xs font-medium text-slate-400">
             {t(isAssigned ? 'pool.assignedThisSeason' : 'pool.unassignedThisSeason', { season: seasonName })}
           </span>}
         </summary>
         {archived ? (
-          <Link to={leaguePath('/players?archived=' + player.id)} className="inline-flex min-h-11 items-center px-3 text-sm font-semibold text-green-800 underline">
+          <Link to={leaguePath('/players?archived=' + player.id)} className="inline-flex min-h-11 items-center px-3 text-sm font-semibold text-emerald-300 underline">
             {t('directoryActions.restoreHint')}
           </Link>
-        ) : <div className="flex flex-col gap-3 border-t border-green-100 px-3 py-3 sm:flex-row sm:flex-wrap sm:items-end">
-          <label className="min-w-0 flex-1 text-xs font-medium text-gray-700">
+        ) : <div className="flex flex-col gap-3 border-t border-slate-800 px-3 py-3 sm:flex-row sm:flex-wrap sm:items-end">
+          <label className="min-w-0 flex-1 text-xs font-medium text-slate-300">
             {t('pool.playerNameLabel', { name: player.name })}
             <input
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className="mt-1 min-h-11 w-full rounded-lg border border-green-200 bg-white px-3 py-2 text-base sm:text-sm"
+              className="mt-1 min-h-11 w-full rounded-lg border border-slate-700 bg-[#070a12] px-3 py-2 text-base text-white sm:text-sm"
             />
           </label>
-          <Link to={leaguePath(`/players/${player.id}`)} className="inline-flex min-h-11 items-center rounded-lg border border-blue-200 bg-white px-3 py-2 text-sm font-medium text-blue-800 hover:bg-blue-50">
+          <Link to={leaguePath(`/players/${player.id}`)} className="inline-flex min-h-11 items-center rounded-lg border border-sky-400/35 bg-sky-950/40 px-3 py-2 text-sm font-medium text-sky-200 hover:bg-sky-900/45">
             {usesRanked(league.id) ? player.name : t('pool.ratingBadge', { rating: roundRating(player.rating) })}
           </Link>
           <div className="flex min-w-0 flex-col gap-1">
@@ -329,10 +329,10 @@ function PoolPlayerRow({
           }
           disabled={isStatusSaving || cannotDeactivate}
           title={cannotDeactivate ? t('pool.cannotDeactivateOnTeam') : undefined}
-          className={`min-h-11 rounded-lg border bg-white px-3 py-2 text-sm font-medium disabled:opacity-50 ${
+          className={`min-h-11 rounded-lg border px-3 py-2 text-sm font-medium disabled:opacity-50 ${
             isActive
-              ? 'border-slate-300 text-slate-700 hover:bg-slate-100'
-              : 'border-emerald-300 text-emerald-800 hover:bg-emerald-100'
+              ? 'border-slate-700 bg-slate-900 text-slate-200 hover:bg-slate-800'
+              : 'border-emerald-400/35 bg-emerald-950/45 text-emerald-200 hover:bg-emerald-900/50'
           }`}
         >
           {isStatusSaving
@@ -342,7 +342,7 @@ function PoolPlayerRow({
               : t('pool.setActive')}
         </button>
         {cannotDeactivate ? (
-          <p className="max-w-[14rem] text-[11px] leading-snug text-amber-800">
+          <p className="max-w-[14rem] text-[11px] leading-snug text-amber-300">
             {t('pool.cannotDeactivateOnTeam')}
           </p>
         ) : null}
@@ -351,7 +351,7 @@ function PoolPlayerRow({
         type="button"
         onClick={() => onSave(player.id, trimmed)}
         disabled={isSaving || !trimmed || !isDirty}
-        className="min-h-11 rounded-lg bg-green-700 px-3 py-2 text-sm font-medium text-white hover:bg-green-800 active:bg-green-900 disabled:opacity-50"
+        className="min-h-11 rounded-lg bg-emerald-600 px-3 py-2 text-sm font-medium text-white hover:bg-emerald-500 active:bg-emerald-700 disabled:opacity-50"
       >
         {isSaving ? t('pool.saving') : t('common.save')}
       </button>
@@ -359,7 +359,7 @@ function PoolPlayerRow({
         type="button"
         onClick={() => onDelete(player.id, player.name)}
         disabled={isSaving || isStatusSaving}
-        className="min-h-11 rounded-lg border border-red-200 px-3 py-2 text-sm text-red-700 hover:bg-red-50 disabled:opacity-50"
+        className="min-h-11 rounded-lg border border-rose-500/40 bg-rose-950/40 px-3 py-2 text-sm text-rose-200 hover:bg-rose-900/50 disabled:opacity-50"
       >
         {t('pool.deleteButton')}
       </button>
@@ -467,7 +467,7 @@ function TeamEditForm({
 
   return (
     <form
-      className="rounded-xl border border-green-200 bg-white p-5 shadow-sm"
+      className="rounded-xl border border-slate-800 bg-[#070a12]/80 p-5"
       onSubmit={(e) => {
         e.preventDefault()
         saveMutation.mutate()
@@ -477,7 +477,7 @@ function TeamEditForm({
         value={teamName}
         aria-label={t('setup.teamNameLabel')}
         onChange={(e) => setTeamName(e.target.value)}
-        className="mb-4 min-h-11 w-full rounded-lg border border-green-200 px-3 py-2 text-base font-medium sm:text-sm"
+        className="mb-4 min-h-11 w-full rounded-lg border border-slate-700 bg-[#0b111e] px-3 py-2 text-base font-medium text-white sm:text-sm"
         required
       />
 
@@ -527,7 +527,7 @@ function TeamEditForm({
             !poolPlayerIds[1] ||
             poolPlayerIds[0] === poolPlayerIds[1]
           }
-          className="min-h-11 w-full rounded-lg bg-green-700 px-4 py-3 text-sm font-medium text-white hover:bg-green-800 active:bg-green-900 disabled:opacity-50 sm:py-2"
+          className="min-h-11 w-full rounded-lg bg-emerald-600 px-4 py-3 text-sm font-medium text-white hover:bg-emerald-500 active:bg-emerald-700 disabled:opacity-50 sm:py-2"
         >
           {saveMutation.isPending ? t('setup.savingTeam') : t('setup.saveTeam')}
         </button>
@@ -539,7 +539,7 @@ function TeamEditForm({
               deleteMutation.mutate()
             }
           }}
-          className="min-h-11 rounded-lg border border-red-300 bg-white px-4 py-2 text-sm font-medium text-red-700 hover:bg-red-50 active:bg-red-100 disabled:opacity-50"
+          className="min-h-11 rounded-lg border border-rose-500/40 bg-rose-950/40 px-4 py-2 text-sm font-medium text-rose-200 hover:bg-rose-900/50 disabled:opacity-50"
         >
           {deleteMutation.isPending
             ? t('setup.deleteTeamWorking')
@@ -1157,16 +1157,16 @@ export function SetupPage() {
     return (
       <SetupWorkspace section={archivedSection} onSectionChange={navigateSection} season={selectedSeason} leagueName={league.name} archivedLeague>
         <PageHeader headingRef={sectionHeading} title={t(`workspace.titles.${archivedSection}`)} subtitle={t(`workspace.descriptions.${archivedSection}`)} />
-        <p className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+        <p className="rounded-xl border border-amber-400/35 bg-amber-950/45 p-4 text-sm text-amber-200">
           {t('leagueSettings.archivedReadOnly')}
         </p>
         <div className="mt-5">
           {archivedSection === 'settings' ? <><LeagueBrandingForm /><PicklePrizeSettings scope="league" /></>
-            : seasonsLoading ? <p role="status">{t('common.loading')}</p>
+            : seasonsLoading ? <p role="status" className="text-slate-400">{t('common.loading')}</p>
             : isDuel ? <PicklePrizeSettings scope="season" />
-            : <section className="rounded-xl border border-green-200 bg-white p-5">
-              <p className="text-sm text-gray-700">{t('workspace.prizesTeamDuelOnly')}</p>
-              <button type="button" onClick={() => navigateSection('settings')} className="mt-2 min-h-11 font-semibold text-green-800 underline">{t('workspace.sections.settings')}</button>
+            : <section className="rounded-xl border border-slate-700/80 bg-[#0b111e] p-5">
+              <p className="text-sm text-slate-300">{t('workspace.prizesTeamDuelOnly')}</p>
+              <button type="button" onClick={() => navigateSection('settings')} className="mt-2 min-h-11 font-semibold text-emerald-300 underline">{t('workspace.sections.settings')}</button>
             </section>}
         </div>
       </SetupWorkspace>
@@ -1204,8 +1204,8 @@ export function SetupPage() {
           activeSeasonMatches.some(m=>m.status==='completed' || m.live_status==='playing')
         ))} />
       )}
-      {!seasonsLoading && !selectedSeason && !['overview', 'members', 'accounts', 'settings'].includes(activeSection) ? <div className="mb-5 rounded-lg border border-green-200 bg-white p-4 text-sm text-gray-600">
-        <p>{t('workspace.noSeason')}</p><button type="button" onClick={() => navigateSection('overview')} className="mt-2 min-h-11 font-semibold text-green-800 underline">{t('workspace.sections.overview')}</button>
+      {!seasonsLoading && !selectedSeason && !['overview', 'members', 'accounts', 'settings'].includes(activeSection) ? <div className="mb-5 rounded-lg border border-slate-700/80 bg-[#0b111e] p-4 text-sm text-slate-400">
+        <p>{t('workspace.noSeason')}</p><button type="button" onClick={() => navigateSection('overview')} className="mt-2 min-h-11 font-semibold text-emerald-300 underline">{t('workspace.sections.overview')}</button>
       </div> : null}
 
       {feedback && (
@@ -1213,20 +1213,20 @@ export function SetupPage() {
           role={feedback.tone === 'error' ? 'alert' : 'status'}
           className={`mb-4 rounded-lg px-3 py-2 text-sm ${
             feedback.tone === 'error'
-              ? 'border border-red-200 bg-red-50 text-red-800'
-              : 'bg-green-100 text-green-800'
+              ? 'border border-rose-500/40 bg-rose-950/45 text-rose-200'
+              : 'border border-emerald-400/35 bg-emerald-950/45 text-emerald-200'
           }`}
         >
           {feedback.text}
         </p>
       )}
 
-      {sectionError ? <><ErrorState message={(sectionError as Error).message} /><button type="button" onClick={() => { void queryClient.invalidateQueries({ queryKey: ['seasons', league.id] }); void refetchTeams(); void refetchPool() }} className="mt-3 min-h-11 font-semibold text-green-800 underline">{t('workspace.retry')}</button></> : <>
-      {seasonsLoading && ['overview', 'roster', 'teams', 'prizes', 'finish'].includes(activeSection) ? <p role="status" className="mb-5 text-sm text-gray-600">{t('common.loading')}</p> : null}
+      {sectionError ? <><ErrorState message={(sectionError as Error).message} /><button type="button" onClick={() => { void queryClient.invalidateQueries({ queryKey: ['seasons', league.id] }); void refetchTeams(); void refetchPool() }} className="mt-3 min-h-11 font-semibold text-emerald-300 underline">{t('workspace.retry')}</button></> : <>
+      {seasonsLoading && ['overview', 'roster', 'teams', 'prizes', 'finish'].includes(activeSection) ? <p role="status" className="mb-5 text-sm text-slate-400">{t('common.loading')}</p> : null}
       {activeSection === 'overview' && selectedSeason ? (
         seasonRosterQuery.error || selectedMatchesQuery.error ? <>
           <ErrorState message={(seasonRosterQuery.error ?? selectedMatchesQuery.error)!.message} />
-          <button type="button" onClick={() => { void seasonRosterQuery.refetch(); void selectedMatchesQuery.refetch() }} className="mt-3 min-h-11 rounded-lg border border-green-200 px-4 text-sm font-semibold text-green-800">{t('workspace.retry')}</button>
+          <button type="button" onClick={() => { void seasonRosterQuery.refetch(); void selectedMatchesQuery.refetch() }} className="mt-3 min-h-11 rounded-lg border border-slate-700 bg-slate-900 px-4 text-sm font-semibold text-emerald-300 hover:bg-slate-800">{t('workspace.retry')}</button>
         </> : <SetupSeasonOverview
           season={selectedSeason}
           rosterCount={seasonRosterIds.size}
@@ -1244,9 +1244,9 @@ export function SetupPage() {
       {activeSection === 'accounts' ? <PlayerAccountLinks key={league.id} /> : null}
       {activeSection === 'prizes' && !seasonsLoading && selectedSeason && (isDuel
         ? <PicklePrizeSettings scope="season" />
-        : <section className="rounded-xl border border-green-200 bg-white p-5">
-          <p className="text-sm text-gray-700">{t('workspace.prizesTeamDuelOnly')}</p>
-          <button type="button" onClick={() => navigateSection('overview')} className="mt-2 min-h-11 font-semibold text-green-800 underline">{t('workspace.backToOverview')}</button>
+        : <section className="rounded-xl border border-slate-700/80 bg-[#0b111e] p-5">
+          <p className="text-sm text-slate-300">{t('workspace.prizesTeamDuelOnly')}</p>
+          <button type="button" onClick={() => navigateSection('overview')} className="mt-2 min-h-11 font-semibold text-emerald-300 underline">{t('workspace.backToOverview')}</button>
         </section>)}
 
       {activeSection === 'settings' ? (
@@ -1254,7 +1254,7 @@ export function SetupPage() {
           <LeagueBrandingForm />
           <LeagueDuelGamesSettings key={league.id} />
           <PicklePrizeSettings scope="league" />
-          <Link to={leaguePath('/admin/leagues/new')} className="inline-flex min-h-11 items-center rounded-lg border border-green-200 bg-white px-4 py-2 text-sm font-semibold text-green-800 hover:bg-green-50">
+          <Link to={leaguePath('/admin/leagues/new')} className="inline-flex min-h-11 items-center rounded-lg border border-slate-700 bg-slate-900 px-4 py-2 text-sm font-semibold text-emerald-300 hover:bg-slate-800 hover:text-emerald-200">
             {t('league.create')}
           </Link>
         </div>
@@ -1262,45 +1262,45 @@ export function SetupPage() {
 
       {activeSection === 'members' ? (
       <>
-      <section className="mb-8 rounded-xl border border-green-200 bg-white p-5 shadow-sm">
+      <section className="mb-8 rounded-xl border border-slate-700/80 bg-[#0b111e] p-5 shadow-md">
         <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-lg font-semibold text-green-900">{t('workspace.membersCount', { count: pool.length })}</h2>
-        <button type="button" aria-expanded={showAddPlayer} aria-controls="add-league-player" onClick={() => setShowAddPlayer(value => !value)} className="min-h-11 rounded-lg bg-green-700 px-4 py-2 text-sm font-semibold text-white hover:bg-green-800">{t(showAddPlayer ? 'common.close' : 'workspace.addPlayer')}</button>
+        <h2 className="text-lg font-semibold text-white">{t('workspace.membersCount', { count: pool.length })}</h2>
+        <button type="button" aria-expanded={showAddPlayer} aria-controls="add-league-player" onClick={() => setShowAddPlayer(value => !value)} className="min-h-11 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-500">{t(showAddPlayer ? 'common.close' : 'workspace.addPlayer')}</button>
         </div>
-        <p className="mt-1 text-sm text-gray-600">{t('pool.description')}</p>
-        {canStageAddedMember && <button type="button" onClick={stageAddedMember} className="mt-2 min-h-11 text-sm font-semibold text-green-800 underline">
+        <p className="mt-1 text-sm text-slate-400">{t('pool.description')}</p>
+        {canStageAddedMember && <button type="button" onClick={stageAddedMember} className="mt-2 min-h-11 text-sm font-semibold text-emerald-300 underline">
           {t('pool.addToRoster', { name: addedMember?.name, season: selectedSeason?.name })}
         </button>}
 
-        {showAddPlayer ? <div id="add-league-player" className="mt-4 rounded-xl border border-blue-200 bg-blue-50 p-4">
-          <h3 className="text-sm font-bold text-blue-950">{t('pool.addToLeagueTitle')}</h3>
+        {showAddPlayer ? <div id="add-league-player" className="mt-4 rounded-xl border border-sky-400/30 bg-sky-950/30 p-4">
+          <h3 className="text-sm font-bold text-sky-200">{t('pool.addToLeagueTitle')}</h3>
           <div className="mt-3 grid grid-cols-2 gap-2" role="group" aria-label={t('pool.addToLeagueTitle')}>
-            <button type="button" aria-pressed={addPlayerMode === 'existing'} onClick={() => setAddPlayerMode('existing')} className={`min-h-11 rounded-lg px-3 py-2 text-sm font-semibold ${addPlayerMode === 'existing' ? 'bg-blue-700 text-white' : 'bg-white text-blue-800'}`}>
+            <button type="button" aria-pressed={addPlayerMode === 'existing'} onClick={() => setAddPlayerMode('existing')} className={`min-h-11 rounded-lg px-3 py-2 text-sm font-semibold ${addPlayerMode === 'existing' ? 'bg-sky-600 text-white' : 'border border-slate-700 bg-[#0b111e] text-sky-200 hover:bg-slate-800'}`}>
               {t('pool.useExisting')}
             </button>
-            <button type="button" aria-pressed={addPlayerMode === 'new'} onClick={() => setAddPlayerMode('new')} className={`min-h-11 rounded-lg px-3 py-2 text-sm font-semibold ${addPlayerMode === 'new' ? 'bg-blue-700 text-white' : 'bg-white text-blue-800'}`}>
+            <button type="button" aria-pressed={addPlayerMode === 'new'} onClick={() => setAddPlayerMode('new')} className={`min-h-11 rounded-lg px-3 py-2 text-sm font-semibold ${addPlayerMode === 'new' ? 'bg-sky-600 text-white' : 'border border-slate-700 bg-[#0b111e] text-sky-200 hover:bg-slate-800'}`}>
               {t('pool.createAndAdd')}
             </button>
           </div>
           {addPlayerMode === 'existing' ? (
           <div className="mt-4">
-          <h3 className="text-sm font-bold text-blue-950">{t('pool.addExistingTitle')}</h3>
-          <p className="mt-1 text-sm text-blue-800">{t('pool.addExistingDescription')}</p>
+          <h3 className="text-sm font-bold text-white">{t('pool.addExistingTitle')}</h3>
+          <p className="mt-1 text-sm text-sky-200/80">{t('pool.addExistingDescription')}</p>
           {memberParam && membersReady && !sharedPlayersLoading && !sharedPlayersError && !availableSharedPlayers.some(player => player.id === memberParam)
-            && <p role="status" className="mt-2 text-sm text-amber-900">{t('pool.memberUnavailable')}</p>}
+            && <p role="status" className="mt-2 text-sm text-amber-300">{t('pool.memberUnavailable')}</p>}
           {sharedPlayersLoading || !membersReady ? (
-            <p className="mt-3 text-sm text-blue-800">{t('common.loading')}</p>
+            <p className="mt-3 text-sm text-sky-200/80">{t('common.loading')}</p>
           ) : sharedPlayersError ? (
-            <p className="mt-3 text-sm text-red-800">{t('pool.sharedPlayersLoadFailed')}</p>
+            <p className="mt-3 text-sm text-rose-400">{t('pool.sharedPlayersLoadFailed')}</p>
           ) : availableSharedPlayers.length === 0 ? (
-            <p className="mt-3 text-sm text-blue-800">{t('pool.noExistingAvailable')}</p>
+            <p className="mt-3 text-sm text-sky-200/80">{t('pool.noExistingAvailable')}</p>
           ) : (
             <form
               onSubmit={handleAddExistingPoolPlayer}
               className="mt-3 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end"
             >
               <label className="flex min-w-0 flex-1 flex-col gap-1">
-                <span className="text-xs font-medium text-blue-900">
+                <span className="text-xs font-medium text-sky-200">
                   {t('pool.existingPlayer')}
                 </span>
                 <Select
@@ -1321,7 +1321,7 @@ export function SetupPage() {
                 </Select>
               </label>
               <label className="flex w-full flex-col gap-1 sm:w-36">
-                <span className="text-xs font-medium text-blue-900">{t('pool.ratingLabel')}</span>
+                <span className="text-xs font-medium text-sky-200">{t('pool.ratingLabel')}</span>
                 <input
                   type="number"
                   min={800}
@@ -1332,15 +1332,15 @@ export function SetupPage() {
                   aria-invalid={!validStartingRating(existingPoolRating) || undefined}
                   aria-describedby={!validStartingRating(existingPoolRating) ? 'existing-rating-error' : undefined}
                   onChange={(event) => setExistingPoolRating(event.target.value)}
-                  className="min-h-11 w-full rounded-lg border border-blue-200 bg-white px-3 py-2 text-base aria-invalid:border-red-700 sm:text-sm"
+                  className="min-h-11 w-full rounded-lg border border-slate-700 bg-[#070a12] px-3 py-2 text-base text-white aria-invalid:border-rose-500 sm:text-sm"
                   required
                 />
-                {!validStartingRating(existingPoolRating) && <span id="existing-rating-error" className="text-xs text-red-800">{t('pool.ratingInvalid')}</span>}
+                {!validStartingRating(existingPoolRating) && <span id="existing-rating-error" className="text-xs text-rose-400">{t('pool.ratingInvalid')}</span>}
               </label>
               <button
                 type="submit"
                 disabled={addExistingPoolMutation.isPending || !validStartingRating(existingPoolRating) || !availableSharedPlayers.some(player => player.id === existingPoolPlayerId)}
-                className="min-h-11 rounded-lg bg-blue-700 px-4 py-3 text-sm font-medium text-white hover:bg-blue-800 active:bg-blue-900 disabled:opacity-50 sm:py-2"
+                className="min-h-11 rounded-lg bg-sky-600 px-4 py-3 text-sm font-medium text-white hover:bg-sky-500 active:bg-sky-700 disabled:opacity-50 sm:py-2"
               >
                 {addExistingPoolMutation.isPending
                   ? t('pool.addingExisting')
@@ -1351,19 +1351,19 @@ export function SetupPage() {
           </div>
           ) : (
           <div className="mt-4">
-        <h3 className="text-sm font-bold text-green-950">{t('pool.addNewTitle')}</h3>
+        <h3 className="text-sm font-bold text-white">{t('pool.addNewTitle')}</h3>
         <form onSubmit={event => { event.preventDefault(); addPoolPlayer() }} className="mt-2 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
           <input
             value={newPoolName}
             aria-label={t('pool.addPlaceholder')}
             onChange={(e) => setNewPoolName(e.target.value)}
             placeholder={t('pool.addPlaceholder')}
-            className="min-h-11 min-w-0 flex-1 rounded-lg border border-green-200 px-3 py-2 text-base sm:text-sm"
+            className="min-h-11 min-w-0 flex-1 rounded-lg border border-slate-700 bg-[#070a12] px-3 py-2 text-base text-white placeholder:text-slate-500 sm:text-sm"
             maxLength={120}
             required
           />
           <label className="flex w-full flex-col gap-1 sm:w-36">
-            <span className="text-xs font-medium text-gray-600">{t('pool.ratingLabel')}</span>
+            <span className="text-xs font-medium text-slate-300">{t('pool.ratingLabel')}</span>
             <input
               type="number"
               min={800}
@@ -1374,16 +1374,16 @@ export function SetupPage() {
               aria-invalid={!validStartingRating(newPoolRating) || undefined}
               aria-describedby={!validStartingRating(newPoolRating) ? 'new-rating-error' : undefined}
               onChange={(e) => setNewPoolRating(e.target.value)}
-              className="min-h-11 w-full rounded-lg border border-green-200 px-3 py-2 text-base aria-invalid:border-red-700 sm:text-sm"
+              className="min-h-11 w-full rounded-lg border border-slate-700 bg-[#070a12] px-3 py-2 text-base text-white aria-invalid:border-rose-500 sm:text-sm"
               required
             />
-            {!validStartingRating(newPoolRating) && <span id="new-rating-error" className="text-xs text-red-800">{t('pool.ratingInvalid')}</span>}
+            {!validStartingRating(newPoolRating) && <span id="new-rating-error" className="text-xs text-rose-400">{t('pool.ratingInvalid')}</span>}
           </label>
           <button
             type={matchingMembers.length ? 'button' : 'submit'}
             onClick={matchingMembers.length ? () => addPoolPlayer(true) : undefined}
             disabled={sharedPlayersLoading || sharedPlayersError || addPoolMutation.isPending || !validStartingRating(newPoolRating)}
-            className="min-h-11 rounded-lg bg-green-700 px-4 py-3 text-sm font-medium text-white hover:bg-green-800 active:bg-green-900 disabled:opacity-50 sm:py-2"
+            className="min-h-11 rounded-lg bg-emerald-600 px-4 py-3 text-sm font-medium text-white hover:bg-emerald-500 active:bg-emerald-700 disabled:opacity-50 sm:py-2"
           >
             {addPoolMutation.isPending ? t('pool.adding') : t(matchingMembers.length ? 'players.createDifferent' : 'pool.addButton')}
           </button>
@@ -1391,13 +1391,13 @@ export function SetupPage() {
         <MatchingPlayers matches={matchingMembers} labels={sharedLabels}
           actionLabel={id => t(pool.some(player => player.id === id) ? 'players.viewExisting' : 'pool.useExisting')}
           onUse={chooseMatchingMember} />
-        {sharedPlayersError && <p className="mt-2 text-sm text-red-800">{t('pool.sharedPlayersLoadFailed')}</p>}
+        {sharedPlayersError && <p className="mt-2 text-sm text-rose-400">{t('pool.sharedPlayersLoadFailed')}</p>}
           </div>
           )}
         </div> : null}
 
         {pool.length > 0 ? (
-          <div className="mt-5 rounded-xl border border-green-100 bg-green-50/40 p-2.5">
+          <div className="mt-5 rounded-xl border border-slate-800 bg-[#070a12]/80 p-2.5">
             <div
               className="grid grid-cols-3 gap-1.5"
               role="group"
@@ -1417,8 +1417,8 @@ export function SetupPage() {
                     onClick={() => setPoolStatusFilter(status)}
                     className={`min-h-11 rounded-lg px-2 py-2 text-sm font-semibold transition-colors ${
                       poolStatusFilter === status
-                        ? 'bg-green-700 text-white shadow-sm'
-                        : 'bg-white text-green-800 hover:bg-green-100'
+                        ? 'bg-emerald-600 text-white shadow-sm'
+                        : 'bg-[#0b111e] text-slate-300 hover:bg-slate-800 hover:text-white'
                     }`}
                   >
                     {t(`pool.statusFilter.${status}`, { count })}
@@ -1433,16 +1433,16 @@ export function SetupPage() {
                 value={poolSearch}
                 onChange={(event) => setPoolSearch(event.target.value)}
                 placeholder={t('pool.searchPlaceholder')}
-                className="min-h-11 w-full rounded-lg border border-green-200 bg-white px-3 py-2 text-base sm:text-sm"
+                className="min-h-11 w-full rounded-lg border border-slate-700 bg-[#0b111e] px-3 py-2 text-base text-white placeholder:text-slate-500 sm:text-sm"
               />
             </label>
           </div>
         ) : null}
 
         {pool.length === 0 ? (
-          <p className="mt-4 text-sm text-gray-500">{t('pool.empty')}</p>
+          <p className="mt-4 text-sm text-slate-400">{t('pool.empty')}</p>
         ) : visiblePool.length === 0 ? (
-          <p className="mt-4 rounded-lg bg-gray-50 px-3 py-4 text-sm text-gray-600">
+          <p className="mt-4 rounded-lg border border-slate-800 bg-[#070a12]/80 px-3 py-4 text-sm text-slate-400">
             {t('pool.noFilterResults')}
           </p>
         ) : (
@@ -1480,35 +1480,35 @@ export function SetupPage() {
       {activeSection === 'roster' && selectedSeason && isSelectedSeasonActive && selectedMatches?.length === 0 ? <SeasonFormatSelector season={selectedSeason} locked={false} /> : null}
 
       {activeSection === 'roster' && selectedSeason ? (
-        <section className="mb-6 rounded-xl border border-green-200 bg-white p-5 shadow-sm">
-          <h2 className="text-lg font-semibold text-green-900">
+        <section className="mb-6 rounded-xl border border-slate-700/80 bg-[#0b111e] p-5 shadow-md">
+          <h2 className="text-lg font-semibold text-white">
             {t('setup.seasonRosterTitle', { name: selectedSeason.name })}
           </h2>
-          <p className="mt-1 text-sm text-gray-600">{t(!isSelectedSeasonActive ? 'setup.seasonRosterArchived' : selectedMatchesQuery.isPending ? 'common.loading' : duelRosterLocked ? 'leagueDuel.frozen' : isDuel ? 'leagueDuel.rosterHelp' : 'setup.seasonRosterHelp', { name: selectedSeason.name })}</p>
-          {seasonRosterQuery.isLoading ? <p className="mt-4 text-sm text-gray-600">{t('common.loading')}</p> : null}
+          <p className="mt-1 text-sm text-slate-400">{t(!isSelectedSeasonActive ? 'setup.seasonRosterArchived' : selectedMatchesQuery.isPending ? 'common.loading' : duelRosterLocked ? 'leagueDuel.frozen' : isDuel ? 'leagueDuel.rosterHelp' : 'setup.seasonRosterHelp', { name: selectedSeason.name })}</p>
+          {seasonRosterQuery.isLoading ? <p className="mt-4 text-sm text-slate-400">{t('common.loading')}</p> : null}
           {seasonRosterQuery.error ? <div className="mt-4"><ErrorState message={(seasonRosterQuery.error as Error).message} /></div> : null}
           {seasonRosterQuery.isSuccess ? (
             <>
               <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
-                {rosterReadOnly && <p className="text-sm font-semibold text-green-900">
+                {rosterReadOnly && <p className="text-sm font-semibold text-emerald-300">
                   {t('setup.seasonRosterCount', { count: seasonRosterDraft.length })}
                 </p>}
                 {!rosterReadOnly ? <div className="flex flex-wrap gap-2">
-                  <button type="button" disabled={seasonRosterMutation.isPending} onClick={() => setSeasonRosterDraft(pool.filter((player) => player.status === 'active').map((player) => player.id))} className="min-h-11 rounded-lg border border-green-200 px-3 py-2 text-sm font-semibold text-green-800 hover:bg-green-50 disabled:opacity-50">
+                  <button type="button" disabled={seasonRosterMutation.isPending} onClick={() => setSeasonRosterDraft(pool.filter((player) => player.status === 'active').map((player) => player.id))} className="min-h-11 rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm font-semibold text-emerald-300 hover:bg-slate-800 disabled:opacity-50">
                     {t('setup.seasonRosterSelectAll')}
                   </button>
-                  <button type="button" disabled={seasonRosterMutation.isPending} onClick={() => setSeasonRosterDraft([...assignedIds])} className="min-h-11 rounded-lg border border-green-200 px-3 py-2 text-sm font-semibold text-green-800 hover:bg-green-50 disabled:opacity-50">
+                  <button type="button" disabled={seasonRosterMutation.isPending} onClick={() => setSeasonRosterDraft([...assignedIds])} className="min-h-11 rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm font-semibold text-emerald-300 hover:bg-slate-800 disabled:opacity-50">
                     {t('setup.seasonRosterClearUnassigned')}
                   </button>
                 </div> : null}
               </div>
               <div className="mt-4 flex flex-wrap items-end gap-3">
-                <label className="min-w-0 flex-1 text-sm font-semibold text-green-950">
+                <label className="min-w-0 flex-1 text-sm font-semibold text-slate-200">
                   {t('pool.searchLabel')}
-                  <input type="search" value={rosterSearch} onChange={event => setRosterSearch(event.target.value)} className="mt-1 block min-h-11 w-full rounded-lg border border-green-200 px-3" />
+                  <input type="search" value={rosterSearch} onChange={event => setRosterSearch(event.target.value)} className="mt-1 block min-h-11 w-full rounded-lg border border-slate-700 bg-[#070a12] px-3 text-white" />
                 </label>
-                {!rosterReadOnly && <label className="flex min-h-11 items-center gap-2 text-sm font-semibold text-green-950">
-                  <input type="checkbox" checked={selectedOnly} onChange={event => setSelectedOnly(event.target.checked)} />
+                {!rosterReadOnly && <label className="flex min-h-11 items-center gap-2 text-sm font-semibold text-slate-200">
+                  <input type="checkbox" checked={selectedOnly} onChange={event => setSelectedOnly(event.target.checked)} className="accent-emerald-500" />
                   {t('setup.rosterSelectedOnly')}
                 </label>}
               </div>
@@ -1517,7 +1517,7 @@ export function SetupPage() {
                   const isAssigned = assignedIds.has(player.id)
                   const isInactive = player.status !== 'active'
                   return (
-                    <label key={player.id} className={`flex items-center gap-3 rounded-lg border px-3 py-3 text-sm ${isInactive ? 'border-gray-200 bg-gray-50 text-gray-500' : 'border-green-100 bg-green-50/40 text-gray-900'}`}>
+                    <label key={player.id} className={`flex items-center gap-3 rounded-lg border px-3 py-3 text-sm ${isInactive ? 'border-slate-800 bg-[#070a12]/60 text-slate-500' : 'border-emerald-400/20 bg-emerald-950/20 text-slate-100'}`}>
                       <input
                         type="checkbox"
                         checked={draftRosterIds.has(player.id)}
@@ -1528,18 +1528,18 @@ export function SetupPage() {
                             ? [...current, player.id]
                             : current.filter(id => id !== player.id))
                         }}
-                        className="size-5 shrink-0 accent-green-700"
+                        className="size-5 shrink-0 accent-emerald-500"
                       />
                       <span className="min-w-0 flex-1 [overflow-wrap:anywhere] font-semibold">{poolLabels.get(player.id)}</span>
-                      {isAssigned ? <span className="text-xs text-green-800">{t('setup.seasonRosterOnTeam')}</span> : null}
+                      {isAssigned ? <span className="text-xs text-emerald-300">{t('setup.seasonRosterOnTeam')}</span> : null}
                       {isInactive ? <span className="text-xs">{t('pool.statusInactive')}</span> : null}
                     </label>
                   )
                 })}
               </div>
-              {pool.length === 0 ? <p className="mt-4 text-sm text-gray-600">{t('setup.seasonRosterEmpty')}</p> : null}
-              {pool.length > 0 && visibleRoster.length === 0 && <p className="mt-4 text-sm text-gray-600">{t('setup.rosterNoMatches')}</p>}
-              {rosterReadOnly && <button type="button" onClick={() => navigateSection('teams')} className="mt-4 min-h-11 font-semibold text-green-800 underline">
+              {pool.length === 0 ? <p className="mt-4 text-sm text-slate-400">{t('setup.seasonRosterEmpty')}</p> : null}
+              {pool.length > 0 && visibleRoster.length === 0 && <p className="mt-4 text-sm text-slate-400">{t('setup.rosterNoMatches')}</p>}
+              {rosterReadOnly && <button type="button" onClick={() => navigateSection('teams')} className="mt-4 min-h-11 font-semibold text-emerald-300 underline">
                 {t('workspace.sections.teams')} ›
               </button>}
             </>
@@ -1548,18 +1548,18 @@ export function SetupPage() {
       ) : null}
 
       {activeSection === 'roster' && selectedSeason && canSaveRoster && (
-        <div data-roster-actions className="sticky bottom-[var(--league-nav-height,0px)] z-10 -mt-4 rounded-xl border border-green-200 bg-white px-4 py-3 shadow-md">
-          {seasonRosterMutation.error && <p role="alert" className="mb-2 text-sm text-red-800">
+        <div data-roster-actions className="sticky bottom-[var(--league-nav-height,0px)] z-10 -mt-4 rounded-xl border border-slate-700 bg-[#0d1424] px-4 py-3 shadow-xl">
+          {seasonRosterMutation.error && <p role="alert" className="mb-2 text-sm text-rose-400">
             {t('setup.rosterSaveError')}
           </p>}
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <p role="status" className="text-sm font-semibold text-green-950">
+            <p role="status" className="text-sm font-semibold text-white">
               {t('setup.seasonRosterCount', { count: seasonRosterDraft.length })}
-              {seasonRosterDirty && <span className="block text-xs text-amber-800">{t('setup.rosterUnsaved')}</span>}
+              {seasonRosterDirty && <span className="block text-xs text-amber-300">{t('setup.rosterUnsaved')}</span>}
             </p>
             <button type="button" disabled={!seasonRosterDirty || seasonRosterMutation.isPending}
               onClick={() => seasonRosterMutation.mutate({ seasonId: selectedSeason.id, ids: seasonRosterDraft })}
-              className="min-h-11 rounded-lg bg-green-700 px-4 py-2 text-sm font-semibold text-white hover:bg-green-800 disabled:cursor-not-allowed disabled:opacity-50">
+              className="min-h-11 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-500 disabled:cursor-not-allowed disabled:opacity-50">
               {seasonRosterMutation.isPending ? t('common.loading') : t('setup.seasonRosterSave')}
             </button>
           </div>
@@ -1567,65 +1567,65 @@ export function SetupPage() {
       )}
 
       {activeSection === 'roster' && activeSeason && !isSelectedSeasonActive ? (
-        <section className="mb-8 rounded-xl border border-amber-200 bg-amber-50 p-5 text-sm text-amber-900">
+        <section className="mb-8 rounded-xl border border-amber-400/35 bg-amber-950/45 p-5 text-sm text-amber-200">
           <p>{t('setup.seasonRosterArchived', { name: selectedSeason?.name })}</p>
-          <button type="button" onClick={() => setSelectedSeasonId(activeSeason.id)} className="mt-3 font-semibold underline underline-offset-2">
+          <button type="button" onClick={() => setSelectedSeasonId(activeSeason.id)} className="mt-3 font-semibold text-amber-100 underline underline-offset-2">
             {t('setup.seasonRosterOpenActive', { name: activeSeason.name })}
           </button>
         </section>
       ) : null}
 
-      {activeSection === 'finish' && selectedSeason?.status === 'archived' ? <section className="mb-6 rounded-xl border border-green-200 bg-white p-5">
-        <h2 className="font-bold text-green-950">{t('workspace.seasonFinal')}</h2>
-        <p className="mt-2 text-sm text-gray-600">{t('workspace.archivedOverviewHelp')}</p>
-        <Link to={leaguePath('/bets?tab=history')} className="mt-3 inline-flex min-h-11 items-center text-sm font-semibold text-green-800 underline">{t('workspace.viewBetHistory')}</Link>
-        {isDuel ? selectedPreview.isLoading ? <p>{t('common.loading')}</p> : selectedPreview.error ? <ErrorState message={selectedPreview.error.message} /> : selectedPreview.data ? <PickleDistribution preview={selectedPreview.data} /> : null : null}
+      {activeSection === 'finish' && selectedSeason?.status === 'archived' ? <section className="mb-6 rounded-xl border border-slate-700/80 bg-[#0b111e] p-5">
+        <h2 className="font-bold text-white">{t('workspace.seasonFinal')}</h2>
+        <p className="mt-2 text-sm text-slate-400">{t('workspace.archivedOverviewHelp')}</p>
+        <Link to={leaguePath('/bets?tab=history')} className="mt-3 inline-flex min-h-11 items-center text-sm font-semibold text-emerald-300 underline">{t('workspace.viewBetHistory')}</Link>
+        {isDuel ? selectedPreview.isLoading ? <p className="text-slate-400">{t('common.loading')}</p> : selectedPreview.error ? <ErrorState message={selectedPreview.error.message} /> : selectedPreview.data ? <PickleDistribution preview={selectedPreview.data} /> : null : null}
       </section> : null}
 
-      {activeSection === 'finish' && activeSeason && isSelectedSeasonActive ? <section className="mb-6 rounded-xl border border-green-200 bg-white p-5">
-        <h2 className="font-bold text-green-950">{t('workspace.finishChecklist')}</h2>
-        <ul className="mt-2 divide-y divide-green-100">
-          <li className="flex flex-wrap items-center justify-between gap-3 py-4"><div><h3 className="font-semibold text-green-950">{t('workspace.matchResults')}</h3><p className="mt-1 text-sm text-gray-600">{selectedMatchesQuery.isLoading ? t('common.loading') : selectedMatchesQuery.error ? t('workspace.resultsUnavailable') : <SeasonResultsProgress results={seasonResults} />}</p></div>{selectedMatches?.length === 0 ? (
-            isDuel ? <button type="button" onClick={() => navigateSection('teams')} className="min-h-11 px-2 text-sm font-semibold text-green-800">{t('workspace.sections.teams')} ›</button>
-              : <Link to={leaguePath('/matches#create-fixtures')} className="min-h-11 content-center px-2 text-sm font-semibold text-green-800">{t('workspace.generateInMatches')} ›</Link>
-          ) : <Link to={leaguePath('/matches')} className="min-h-11 content-center px-2 text-sm font-semibold text-green-800">{t('nav.matches')} ›</Link>}</li>
-          <li className="flex flex-wrap items-center justify-between gap-3 py-4"><div><h3 className="font-semibold text-green-950">{t('workspace.betSettlements')}</h3><p className="mt-1 text-sm text-gray-600">{seasonBets.isLoading ? t('common.loading') : seasonBets.error ? t('workspace.betsUnavailable') : unsettledBetCount === 0 ? t('workspace.betsReady') : t('workspace.betsPending', { count: unsettledBetCount })}</p></div><Link to={leaguePath('/bets?tab=history')} className="min-h-11 content-center rounded-lg px-2 text-sm font-semibold text-green-800 hover:bg-green-50">{t('workspace.reviewBets')} ›</Link></li>
-          {isDuel ? <li className="flex flex-wrap items-center justify-between gap-3 py-4"><div><h3 className="font-semibold text-green-950">{t('workspace.prizeDistribution')}</h3><p className="mt-1 text-sm text-gray-600">{t(archivePreview.data?.configured && archivePreview.data.complete && archivePreview.data.valid ? 'workspace.prizesReady' : 'workspace.prizesReview')}</p></div><button type="button" onClick={() => navigateSection('prizes')} className="min-h-11 rounded-lg px-2 text-sm font-semibold text-green-800 hover:bg-green-50">{t('workspace.sections.prizes')} ›</button></li> : null}
+      {activeSection === 'finish' && activeSeason && isSelectedSeasonActive ? <section className="mb-6 rounded-xl border border-slate-700/80 bg-[#0b111e] p-5">
+        <h2 className="font-bold text-white">{t('workspace.finishChecklist')}</h2>
+        <ul className="mt-2 divide-y divide-slate-800/80">
+          <li className="flex flex-wrap items-center justify-between gap-3 py-4"><div><h3 className="font-semibold text-slate-100">{t('workspace.matchResults')}</h3><p className="mt-1 text-sm text-slate-400">{selectedMatchesQuery.isLoading ? t('common.loading') : selectedMatchesQuery.error ? t('workspace.resultsUnavailable') : <SeasonResultsProgress results={seasonResults} />}</p></div>{selectedMatches?.length === 0 ? (
+            isDuel ? <button type="button" onClick={() => navigateSection('teams')} className="min-h-11 px-2 text-sm font-semibold text-emerald-300">{t('workspace.sections.teams')} ›</button>
+              : <Link to={leaguePath('/matches#create-fixtures')} className="min-h-11 content-center px-2 text-sm font-semibold text-emerald-300">{t('workspace.generateInMatches')} ›</Link>
+          ) : <Link to={leaguePath('/matches')} className="min-h-11 content-center px-2 text-sm font-semibold text-emerald-300">{t('nav.matches')} ›</Link>}</li>
+          <li className="flex flex-wrap items-center justify-between gap-3 py-4"><div><h3 className="font-semibold text-slate-100">{t('workspace.betSettlements')}</h3><p className="mt-1 text-sm text-slate-400">{seasonBets.isLoading ? t('common.loading') : seasonBets.error ? t('workspace.betsUnavailable') : unsettledBetCount === 0 ? t('workspace.betsReady') : t('workspace.betsPending', { count: unsettledBetCount })}</p></div><Link to={leaguePath('/bets?tab=history')} className="min-h-11 content-center rounded-lg px-2 text-sm font-semibold text-emerald-300 hover:bg-slate-800">{t('workspace.reviewBets')} ›</Link></li>
+          {isDuel ? <li className="flex flex-wrap items-center justify-between gap-3 py-4"><div><h3 className="font-semibold text-slate-100">{t('workspace.prizeDistribution')}</h3><p className="mt-1 text-sm text-slate-400">{t(archivePreview.data?.configured && archivePreview.data.complete && archivePreview.data.valid ? 'workspace.prizesReady' : 'workspace.prizesReview')}</p></div><button type="button" onClick={() => navigateSection('prizes')} className="min-h-11 rounded-lg px-2 text-sm font-semibold text-emerald-300 hover:bg-slate-800">{t('workspace.sections.prizes')} ›</button></li> : null}
         </ul>
-        {seasonBets.error ? <><ErrorState message={betErrorMessage(seasonBets.error, t)} /><button type="button" onClick={() => void seasonBets.refetch()} className="mt-2 min-h-11 font-semibold text-green-800 underline">{t('workspace.retry')}</button></> : null}
+        {seasonBets.error ? <><ErrorState message={betErrorMessage(seasonBets.error, t)} /><button type="button" onClick={() => void seasonBets.refetch()} className="mt-2 min-h-11 font-semibold text-emerald-300 underline">{t('workspace.retry')}</button></> : null}
         {selectedMatchesQuery.error ? <ErrorState message={selectedMatchesQuery.error.message} /> : null}
       </section> : null}
 
       {activeSection === 'finish' && activeSeason && isSelectedSeasonActive && (
-        <section className="mb-8 rounded-xl border border-amber-200 bg-white p-5 shadow-sm">
-          <h2 className="text-lg font-semibold text-amber-900">{t('setup.archiveTitle')}</h2>
-          <p className="mt-1 text-sm text-gray-600">{t('setup.archiveDescription')}</p>
-          <p className="mt-2 text-sm text-gray-600">{t(isDuel ? 'pickle.archiveWarning' : 'workspace.archiveResultsWarning')}</p>
-          <p className="mt-2 text-sm font-medium text-gray-700">
+        <section className="mb-8 rounded-xl border border-amber-400/35 bg-[#0b111e] p-5 shadow-md">
+          <h2 className="text-lg font-semibold text-amber-200">{t('setup.archiveTitle')}</h2>
+          <p className="mt-1 text-sm text-slate-400">{t('setup.archiveDescription')}</p>
+          <p className="mt-2 text-sm text-slate-400">{t(isDuel ? 'pickle.archiveWarning' : 'workspace.archiveResultsWarning')}</p>
+          <p className="mt-2 text-sm font-medium text-slate-200">
             {t('setup.activeSeason', { name: activeSeason.name })}
           </p>
-          <p className="mt-1 text-sm text-gray-600">
+          <p className="mt-1 text-sm text-slate-400">
             {t('setup.recordedCount', { count: recordedCount })}
           </p>
           <button
             type="button"
             onClick={handleArchiveSeason}
             disabled={preparingArchive || archiveMutation.isPending || deleteSeasonMutation.isPending || seasonBets.isPending || seasonBets.isError || unsettledBetCount !== 0 || (isDuel && (!archivePreview.data?.configured || !archivePreview.data.complete || activeSeasonMatches?.some((m) => m.status === 'scheduled')))}
-            className="mt-4 min-h-11 w-full rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm font-medium text-amber-900 hover:bg-amber-100 active:bg-amber-200 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto sm:py-2"
+            className="mt-4 min-h-11 w-full rounded-lg border border-amber-400/40 bg-amber-950/50 px-4 py-3 text-sm font-medium text-amber-200 hover:bg-amber-900/50 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto sm:py-2"
           >
             {preparingArchive || archiveMutation.isPending ? t('setup.archiving') : t('workspace.reviewArchive')}
           </button>
           {isDuel ? <>
-            <button type="button" onClick={() => navigateSection('prizes')} className="ml-3 inline-flex min-h-11 items-center text-sm font-semibold text-green-800 underline">{t('workspace.sections.prizes')}</button>
-            {archivePreview.isLoading ? <p>{t('common.loading')}</p> : archivePreview.error ? <ErrorState message={archivePreview.error.message} /> : archivePreview.data ? <PickleDistribution preview={archivePreview.data} /> : null}
+            <button type="button" onClick={() => navigateSection('prizes')} className="ml-3 inline-flex min-h-11 items-center text-sm font-semibold text-emerald-300 underline">{t('workspace.sections.prizes')}</button>
+            {archivePreview.isLoading ? <p className="text-slate-400">{t('common.loading')}</p> : archivePreview.error ? <ErrorState message={archivePreview.error.message} /> : archivePreview.data ? <PickleDistribution preview={archivePreview.data} /> : null}
           </> : null}
         </section>
       )}
 
       {activeSection === 'finish' && selectedSeason && isSelectedSeasonActive && (
-        <details className="mb-8 rounded-xl border border-red-200 bg-white p-5 shadow-sm">
-          <summary className="min-h-11 cursor-pointer content-center font-semibold text-red-900">{t('setup.dangerZone')}</summary>
-          <p className="text-sm text-red-900">{t('entireSeasonDeletion.help')}</p>
+        <details className="mb-8 rounded-xl border border-rose-500/35 bg-rose-950/25 p-5 shadow-md">
+          <summary className="min-h-11 cursor-pointer content-center font-semibold text-rose-200">{t('setup.dangerZone')}</summary>
+          <p className="text-sm text-rose-200/90">{t('entireSeasonDeletion.help')}</p>
           <button
             type="button"
             onClick={() => {
@@ -1633,7 +1633,7 @@ export function SetupPage() {
               deleteSeasonMutation.mutate(selectedSeason.id)
             }}
             disabled={deleteSeasonMutation.isPending || preparingArchive || archiveMutation.isPending}
-            className="mt-4 min-h-11 rounded-lg border border-red-300 bg-white px-4 py-2 text-sm font-semibold text-red-800 hover:bg-red-100 disabled:opacity-50"
+            className="mt-4 min-h-11 rounded-lg border border-rose-500/45 bg-rose-950/60 px-4 py-2 text-sm font-semibold text-rose-200 hover:bg-rose-900/60 disabled:opacity-50"
           >
             {deleteSeasonMutation.isPending ? t('common.loading') : t('entireSeasonDeletion.button')}
           </button>
@@ -1641,9 +1641,9 @@ export function SetupPage() {
       )}
 
       {activeSection === 'overview' && !seasonsLoading && !activeSeason && (showNewSeason || !selectedSeason) && (
-        <section className="mb-8 rounded-xl border border-green-200 bg-white p-5 shadow-sm">
-          <h2 className="text-lg font-semibold text-green-900">{t('setup.newSeasonTitle')}</h2>
-          <p className="mt-1 text-sm text-gray-600">{t('setup.newSeasonDescription')}</p>
+        <section className="mb-8 rounded-xl border border-slate-700/80 bg-[#0b111e] p-5 shadow-md">
+          <h2 className="text-lg font-semibold text-white">{t('setup.newSeasonTitle')}</h2>
+          <p className="mt-1 text-sm text-slate-400">{t('setup.newSeasonDescription')}</p>
           <form onSubmit={handleStartNewSeason} className="mt-4 flex flex-col gap-3 sm:flex-row">
             <Select aria-label={t('leagueDuel.chooseFormat')} value={newSeasonFormat} onValueChange={(value) => setNewSeasonFormat(value as SeasonFormat)} className={selectClass}>
               <option value="round_robin">{t('leagueDuel.roundRobin')}</option><option value="team_duel">{t('leagueDuel.title')}</option>
@@ -1653,13 +1653,13 @@ export function SetupPage() {
               aria-label={t('setup.newSeasonPlaceholder')}
               onChange={(e) => setNewSeasonName(e.target.value)}
               placeholder={t('setup.newSeasonPlaceholder')}
-              className="min-h-11 min-w-0 flex-1 rounded-lg border border-green-200 px-3 py-2 text-base sm:text-sm"
+              className="min-h-11 min-w-0 flex-1 rounded-lg border border-slate-700 bg-[#070a12] px-3 py-2 text-base text-white placeholder:text-slate-500 sm:text-sm"
               required
             />
             <button
               type="submit"
               disabled={createSeasonMutation.isPending}
-              className="min-h-11 rounded-lg bg-green-700 px-4 py-3 text-sm font-medium text-white hover:bg-green-800 active:bg-green-900 disabled:opacity-50 sm:py-2"
+              className="min-h-11 rounded-lg bg-emerald-600 px-4 py-3 text-sm font-medium text-white hover:bg-emerald-500 active:bg-emerald-700 disabled:opacity-50 sm:py-2"
             >
               {createSeasonMutation.isPending
                 ? t('setup.creatingSeason')
@@ -1672,18 +1672,18 @@ export function SetupPage() {
       {activeSection === 'teams' && isDuel && selectedSeason ? <LeagueTeamDuelSetup key={selectedSeason.id} season={selectedSeason} rosterIds={seasonRosterQuery.data ?? []} teams={teams ?? []} fixtures={selectedMatches} hasFixtures={!selectedMatches || selectedMatches.length > 0 || !isSelectedSeasonActive} editable={isSelectedSeasonActive} /> : null}
 
       {activeSection === 'teams' && !isDuel && selectedSeason && isSelectedSeasonActive && selectedMatchesQuery.isSuccess && (
-        <section className="mb-5 rounded-xl border border-green-200 bg-white p-4">
-          <h2 className="font-semibold text-green-950">{t('matches.createTitle')}</h2>
+        <section className="mb-5 rounded-xl border border-slate-700/80 bg-[#0b111e] p-4">
+          <h2 className="font-semibold text-white">{t('matches.createTitle')}</h2>
           {selectedMatches?.length ? (
-            <Link to={leaguePath('/matches')} className="inline-flex min-h-11 items-center text-sm font-semibold text-green-800 underline">{t('workspace.viewFixtures')}</Link>
+            <Link to={leaguePath('/matches')} className="inline-flex min-h-11 items-center text-sm font-semibold text-emerald-300 underline">{t('workspace.viewFixtures')}</Link>
           ) : !teams ? (
-            <p className="text-sm text-gray-600">{t('common.loading')}</p>
+            <p className="text-sm text-slate-400">{t('common.loading')}</p>
           ) : teams.length < 2 ? (
-            <p className="mt-1 text-sm text-gray-700">{t('matches.createNeedTeams')}</p>
+            <p className="mt-1 text-sm text-slate-300">{t('matches.createNeedTeams')}</p>
           ) : (
             <>
-              <p className="mt-1 text-sm text-gray-700">{t('matches.createDescription')}</p>
-              <Link to={leaguePath('/matches#create-fixtures')} className="mt-3 inline-flex min-h-11 items-center rounded-lg bg-green-700 px-3 text-sm font-bold text-white">{t('workspace.generateInMatches')}</Link>
+              <p className="mt-1 text-sm text-slate-300">{t('matches.createDescription')}</p>
+              <Link to={leaguePath('/matches#create-fixtures')} className="mt-3 inline-flex min-h-11 items-center rounded-lg bg-emerald-600 px-3 text-sm font-bold text-white hover:bg-emerald-500">{t('workspace.generateInMatches')}</Link>
             </>
           )}
         </section>
@@ -1691,16 +1691,16 @@ export function SetupPage() {
 
       {activeSection === 'teams' && !isDuel ? (
         <section className="mb-6">
-          <h2 className="mb-3 text-lg font-semibold text-green-900">{t('setup.currentTeams')}</h2>
-          {(teams ?? []).length === 0 ? <p className="rounded-xl border border-green-200 bg-white p-4 text-sm text-gray-600">{t('setup.noTeams')}</p> : null}
+          <h2 className="mb-3 text-lg font-semibold text-white">{t('setup.currentTeams')}</h2>
+          {(teams ?? []).length === 0 ? <p className="rounded-xl border border-slate-700/80 bg-[#0b111e] p-4 text-sm text-slate-400">{t('setup.noTeams')}</p> : null}
           <div className="space-y-3">
             {(teams ?? []).map((team) => isSelectedSeasonActive ? (
-              <details key={team.id} className="rounded-xl border border-green-200 bg-white shadow-sm">
-                <summary className="flex min-h-14 cursor-pointer flex-wrap items-center justify-between gap-2 px-4 py-3 font-semibold text-green-950">
+              <details key={team.id} className="rounded-xl border border-slate-700/80 bg-[#0b111e] shadow-md">
+                <summary className="flex min-h-14 cursor-pointer flex-wrap items-center justify-between gap-2 px-4 py-3 font-semibold text-white">
                   <span className="min-w-0 break-words">{team.name}</span>
-                  <span className="min-w-0 break-words text-xs font-normal text-gray-600">{team.players.map((player) => player.name).join(' · ')}</span>
+                  <span className="min-w-0 break-words text-xs font-normal text-slate-400">{team.players.map((player) => player.name).join(' · ')}</span>
                 </summary>
-                <div className="border-t border-green-100 p-2">
+                <div className="border-t border-slate-800 p-2">
                   <TeamEditForm
                     team={team}
                     seasonId={selectedSeason!.id}
@@ -1714,9 +1714,9 @@ export function SetupPage() {
                 </div>
               </details>
             ) : (
-              <div key={team.id} className="rounded-xl border border-green-200 bg-white p-4 shadow-sm">
-                <h3 className="font-semibold text-green-950">{team.name}</h3>
-                <p className="mt-1 text-sm text-gray-600">{team.players.map((player) => player.name).join(' · ')}</p>
+              <div key={team.id} className="rounded-xl border border-slate-700/80 bg-[#0b111e] p-4 shadow-md">
+                <h3 className="font-semibold text-white">{team.name}</h3>
+                <p className="mt-1 text-sm text-slate-400">{team.players.map((player) => player.name).join(' · ')}</p>
               </div>
             ))}
           </div>
@@ -1724,26 +1724,26 @@ export function SetupPage() {
       ) : null}
 
       {activeSection === 'teams' && !isDuel && isSelectedSeasonActive && (
-        <section className="mb-8 rounded-xl border border-green-200 bg-white p-5 shadow-sm">
-          <h2 className="text-lg font-semibold text-green-900">{t('setup.createTeamTitle')}</h2>
-          <p className="mt-1 text-sm text-gray-600">{t('setup.createTeamDescription')}</p>
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-blue-200 bg-blue-50 p-3">
-            <p className="text-sm font-semibold text-blue-900">{t('setup.seasonRosterTeamSummary', { count: seasonRosterIds.size, available: activeUnassigned.length })}</p>
-            <button type="button" onClick={() => navigateSection('roster')} className="text-sm font-bold text-blue-800 underline underline-offset-2">
+        <section className="mb-8 rounded-xl border border-slate-700/80 bg-[#0b111e] p-5 shadow-md">
+          <h2 className="text-lg font-semibold text-white">{t('setup.createTeamTitle')}</h2>
+          <p className="mt-1 text-sm text-slate-400">{t('setup.createTeamDescription')}</p>
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-sky-400/30 bg-sky-950/30 p-3">
+            <p className="text-sm font-semibold text-sky-200">{t('setup.seasonRosterTeamSummary', { count: seasonRosterIds.size, available: activeUnassigned.length })}</p>
+            <button type="button" onClick={() => navigateSection('roster')} className="text-sm font-bold text-sky-300 underline underline-offset-2 hover:text-sky-200">
               {t('setup.seasonRosterManage')}
             </button>
-            {activeUnassigned.length % 2 !== 0 && <p className="mt-2 text-sm text-amber-800">{t('setup.rosterOddPlayers')}</p>}
+            {activeUnassigned.length % 2 !== 0 && <p className="mt-2 text-sm text-amber-300">{t('setup.rosterOddPlayers')}</p>}
           </div>
           {seasonRosterQuery.error ? <div className="mt-3"><ErrorState message={(seasonRosterQuery.error as Error).message} /></div> : null}
           {activeUnassigned.length < 2 && (
-            <p className="mt-2 text-sm text-amber-700">{t('setup.notEnoughPlayers')}</p>
+            <p className="mt-2 text-sm text-amber-300">{t('setup.notEnoughPlayers')}</p>
           )}
 
-          <div className="mt-4 rounded-lg border border-blue-200 bg-blue-50 p-4">
-            <h3 className="text-sm font-semibold text-blue-900">
+          <div className="mt-4 rounded-lg border border-sky-400/30 bg-sky-950/25 p-4">
+            <h3 className="text-sm font-semibold text-sky-200">
               {t('setup.balancedTeamsTitle')}
             </h3>
-            <p className="mt-1 text-sm text-blue-800">{t('setup.balancedTeamsDescription')}</p>
+            <p className="mt-1 text-sm text-sky-200/80">{t('setup.balancedTeamsDescription')}</p>
             <BalancedTeamsBuilder
               hideRatings={usesRanked(league.id)}
               key={activeUnassigned.map((player) => player.id).sort().join(':')}
@@ -1755,15 +1755,15 @@ export function SetupPage() {
             />
           </div>
 
-          <form onSubmit={handleCreateTeam} className="mt-6 space-y-3 border-t border-green-100 pt-6">
-            <p className="text-sm font-medium text-green-900">{t('setup.createTeamManual')}</p>
+          <form onSubmit={handleCreateTeam} className="mt-6 space-y-3 border-t border-slate-800 pt-6">
+            <p className="text-sm font-medium text-white">{t('setup.createTeamManual')}</p>
             <TeamColorField value={newTeam.color || pickNextTeamColor((teams ?? []).map(team => team.color))} onChange={color => setNewTeam(previous => ({ ...previous, color }))} disabled={createTeamMutation.isPending} />
             <input
               value={newTeam.name}
               aria-label={t('setup.teamNameLabel')}
               onChange={(e) => setNewTeam((prev) => ({ ...prev, name: e.target.value }))}
               placeholder={t('setup.teamNamePlaceholder')}
-              className="min-h-11 w-full rounded-lg border border-green-200 px-3 py-2 text-base sm:text-sm"
+              className="min-h-11 w-full rounded-lg border border-slate-700 bg-[#070a12] px-3 py-2 text-base text-white placeholder:text-slate-500 sm:text-sm"
               required
             />
             <Select
@@ -1807,7 +1807,7 @@ export function SetupPage() {
                 !newTeam.poolPlayerId2 ||
                 newTeam.poolPlayerId1 === newTeam.poolPlayerId2
               }
-              className="min-h-11 w-full rounded-lg bg-green-700 px-4 py-3 text-sm font-medium text-white hover:bg-green-800 active:bg-green-900 disabled:opacity-50 sm:py-2"
+              className="min-h-11 w-full rounded-lg bg-emerald-600 px-4 py-3 text-sm font-medium text-white hover:bg-emerald-500 active:bg-emerald-700 disabled:opacity-50 sm:py-2"
             >
               {createTeamMutation.isPending
                 ? t('setup.creatingTeam')
@@ -1820,14 +1820,14 @@ export function SetupPage() {
       {activeSection === 'teams' && !isDuel && isSelectedSeasonActive && selectedSeason && !!activeSeasonMatches?.length ? <div className="mb-8"><SeasonMatchDeletion season={selectedSeason} fixtures={activeSeasonMatches} busy={deleteTeamsMutation.isPending || createTeamMutation.isPending || balanceTeamsMutation.isPending} /></div> : null}
 
       {activeSection === 'teams' && !isDuel && isSelectedSeasonActive && (teams ?? []).length > 0 ? (
-        <details className="mb-8 rounded-xl border border-red-200 bg-red-50 p-4">
-          <summary className="cursor-pointer text-sm font-semibold text-red-900">{t('setup.dangerZone')}</summary>
-          <p className="mt-3 text-sm text-red-800">{t('setup.deleteTeamsHint')}</p>
+        <details className="mb-8 rounded-xl border border-rose-500/35 bg-rose-950/25 p-4">
+          <summary className="cursor-pointer text-sm font-semibold text-rose-200">{t('setup.dangerZone')}</summary>
+          <p className="mt-3 text-sm text-rose-200/90">{t('setup.deleteTeamsHint')}</p>
           <button
             type="button"
             onClick={handleDeleteAllTeams}
             disabled={deleteTeamsMutation.isPending || balanceTeamsMutation.isPending || createTeamMutation.isPending || recordedCount > 0}
-            className="mt-3 min-h-11 rounded-lg border border-red-300 bg-white px-4 py-2 text-sm font-semibold text-red-700 hover:bg-red-100 disabled:opacity-50"
+            className="mt-3 min-h-11 rounded-lg border border-rose-500/45 bg-rose-950/60 px-4 py-2 text-sm font-semibold text-rose-200 hover:bg-rose-900/60 disabled:opacity-50"
           >
             {deleteTeamsMutation.isPending ? t('setup.deleteTeamsWorking') : t('setup.deleteTeamsButton')}
           </button>

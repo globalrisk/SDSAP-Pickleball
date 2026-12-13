@@ -28,7 +28,7 @@ import type { PlayerProfile, PoolPlayer } from '../types'
 
 function Retry({ onRetry, message }: { onRetry: () => void; message: string }) {
   const { t } = useTranslation()
-  return <div><ErrorState message={message} /><button type="button" onClick={onRetry} className="mt-2 min-h-11 rounded-lg px-3 text-sm font-bold text-green-700 underline focus-visible:ring-2 focus-visible:ring-green-600">{t('me.retry')}</button></div>
+  return <div><ErrorState message={message} /><button type="button" onClick={onRetry} className="mt-2 min-h-11 rounded-lg px-3 text-sm font-bold text-emerald-300 underline focus-visible:ring-2 focus-visible:ring-emerald-400">{t('me.retry')}</button></div>
 }
 
 export function MyProfilePage() {
@@ -44,7 +44,7 @@ export function MyProfilePage() {
   let content: ReactNode
   if (tab === 'settings') {
     content = <>
-      {account.isError ? <Retry message={t('me.accountError')} onRetry={() => void account.refetch()} /> : account.isLoading ? <p role="status" className="mb-3 text-sm text-gray-600">{t('common.loading')}</p> : null}
+      {account.isError ? <Retry message={t('me.accountError')} onRetry={() => void account.refetch()} /> : account.isLoading ? <p role="status" className="mb-3 text-sm text-slate-400">{t('common.loading')}</p> : null}
       <MyAccountSettings key={user?.id} playerId={account.data?.playerId} playerName={account.data?.name} avatarUrl={account.data?.avatarUrl} isLeagueMember={!!member} />
     </>
   } else if (account.isLoading) content = <LoadingState />
@@ -59,15 +59,15 @@ export function MyProfilePage() {
       <div className="mb-5 flex flex-wrap items-center gap-3 sm:mb-6">
         <PlayerAvatar name={account.data.name} avatarUrl={account.data.avatarUrl} size="xl" />
         <div className="min-w-0 flex-1">
-          <h1 tabIndex={-1} className="break-words text-xl font-bold text-green-900 sm:text-2xl">{account.data.name}</h1>
-          <p className="mt-0.5 text-sm text-green-700">{league.name}</p>
+          <h1 tabIndex={-1} className="break-words text-xl font-bold text-white sm:text-2xl">{account.data.name}</h1>
+          <p className="mt-0.5 text-sm text-emerald-300/90">{league.name}</p>
           <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
-            <p className="text-xs font-semibold text-green-700">{t('me.linked')}</p>
+            <p className="text-xs font-semibold text-slate-400">{t('me.linked')}</p>
             {tab !== 'settings' ? (
               <button
                 type="button"
                 onClick={() => selectTab('settings')}
-                className="text-xs font-semibold text-green-800 underline underline-offset-2 hover:text-green-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600"
+                className="text-xs font-semibold text-emerald-300 underline underline-offset-2 hover:text-emerald-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
               >
                 {account.data.avatarUrl ? t('me.changePhoto') : t('me.addPhoto')}
               </button>
@@ -78,15 +78,15 @@ export function MyProfilePage() {
     ) : (
       <PageHeader title={t('me.title')} subtitle={league.name} />
     )}
-    <nav aria-label={t('me.menu')} className="mb-5 grid grid-cols-5 gap-1 rounded-xl border border-green-200 bg-white p-1">
-      {PROFILE_TABS.map(item => <button key={item} type="button" aria-current={tab === item ? 'page' : undefined} onClick={() => selectTab(item)} className={`min-h-11 min-w-0 break-words rounded-lg px-1 text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600 focus-visible:ring-offset-1 sm:px-3 sm:text-sm ${tab === item ? 'bg-green-700 text-white' : 'text-green-800 hover:bg-green-50'}`}>{t(`me.tabs.${item}`)}</button>)}
+    <nav aria-label={t('me.menu')} className="mb-5 grid grid-cols-5 gap-1 rounded-xl border border-slate-700/80 bg-[#0b111e] p-1">
+      {PROFILE_TABS.map(item => <button key={item} type="button" aria-current={tab === item ? 'page' : undefined} onClick={() => selectTab(item)} className={`min-h-11 min-w-0 break-words rounded-lg px-1 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:ring-offset-1 focus-visible:ring-offset-[#0b111e] sm:px-3 sm:text-sm ${tab === item ? 'bg-emerald-600 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white'}`}>{t(`me.tabs.${item}`)}</button>)}
     </nav>
     {content}
   </div>
 }
 
 function IdentityNotice({ message }: { message: string }) {
-  return <p className="rounded-xl border border-amber-200 bg-amber-50 p-5 text-sm leading-relaxed text-amber-900">{message}</p>
+  return <p className="rounded-xl border border-amber-400/35 bg-amber-950/40 p-5 text-sm leading-relaxed text-amber-200">{message}</p>
 }
 
 function MemberProfile({ member, players, tab }: { member: PoolPlayer; players: PoolPlayer[]; tab: ProfileTab }) {
@@ -113,19 +113,19 @@ function MemberProfile({ member, players, tab }: { member: PoolPlayer; players: 
   const stats = seasonal ? seasonStats : data
   return <div className="space-y-5">
     {member.status === 'inactive' ? <IdentityNotice message={t('me.inactive')} /> : null}
-    {pending ? <p>RP —</p> : data.ranked ? <Progress s={data.ranked} name={data.name} avatarUrl={data.avatarUrl ?? member.avatar_url} personal={data.id}/> : <section className="rounded-xl border border-green-200 bg-white p-5">
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3"><h2 className="font-bold text-green-950">{t('me.currentStanding')}</h2>{data.title ? <PlayerTitleBadge title={data.title} size="md" /> : null}</div>
+    {pending ? <p className="text-slate-400">RP —</p> : data.ranked ? <Progress s={data.ranked} name={data.name} avatarUrl={data.avatarUrl ?? member.avatar_url} personal={data.id}/> : <section className="rounded-xl border border-slate-700/80 bg-[#0b111e] p-5 shadow-md">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3"><h2 className="font-bold text-white">{t('me.currentStanding')}</h2>{data.title ? <PlayerTitleBadge title={data.title} size="md" /> : null}</div>
       <div className="grid grid-cols-2 gap-3"><ProfileStatCard label={t('me.currentRating')} value={String(roundRating(data.rating))} /><ProfileStatCard label={t('me.currentRank')} value={data.rank == null ? t(data.provisional ? 'me.provisional' : 'me.unranked') : `#${data.rank}`} /></div>
     </section>}
     <PlayerSkills playerId={member.id} />
-    {tab === 'stats' ? <div className="flex flex-wrap items-center justify-between gap-3"><div role="group" aria-label={t('me.statsPeriod')} className="flex gap-2">{['all', 'season'].map(scope => <button key={scope} type="button" aria-pressed={seasonal === (scope === 'season')} onClick={() => setParams(previous => { const next = new URLSearchParams(previous); next.set('scope', scope); return next })} className={`min-h-11 rounded-lg px-4 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600 ${seasonal === (scope === 'season') ? 'bg-green-700 text-white' : 'border border-green-200 bg-white text-green-800'}`}>{t(scope === 'all' ? 'me.allTime' : 'me.selectedSeason')}</button>)}</div><p className="text-sm text-gray-600">{seasonal ? selectedSeason?.name : t('me.allTimeLeague')}</p></div> : <p className="text-sm font-semibold text-gray-600">{t('me.allTimeLeague')}</p>}
+    {tab === 'stats' ? <div className="flex flex-wrap items-center justify-between gap-3"><div role="group" aria-label={t('me.statsPeriod')} className="flex gap-2">{['all', 'season'].map(scope => <button key={scope} type="button" aria-pressed={seasonal === (scope === 'season')} onClick={() => setParams(previous => { const next = new URLSearchParams(previous); next.set('scope', scope); return next })} className={`min-h-11 rounded-lg px-4 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 ${seasonal === (scope === 'season') ? 'bg-emerald-600 text-white' : 'border border-slate-700/80 bg-[#0b111e] text-slate-300 hover:bg-slate-800 hover:text-white'}`}>{t(scope === 'all' ? 'me.allTime' : 'me.selectedSeason')}</button>)}</div><p className="text-sm text-slate-400">{seasonal ? selectedSeason?.name : t('me.allTimeLeague')}</p></div> : <p className="text-sm font-semibold text-slate-400">{t('me.allTimeLeague')}</p>}
     {tab === 'stats' && seasonal && (!stats || matches.isError || seasonsError) ? matchesView() : <>
       <RecordStats ranked={!!data.ranked} stats={pending || (data.ranked && data.provisional) ? {...(stats ?? data),ratingDelta:null} : tab === 'overview' ? data : stats ?? data} seasonal={tab === 'stats' && seasonal} />
       {tab === 'stats' && stats ? <>
-        {'forfeits' in stats ? <p className="text-xs text-gray-600">{t('me.forfeitsSeparate', { count: stats.forfeits })}</p> : null}
+        {'forfeits' in stats ? <p className="text-xs text-slate-400">{t('me.forfeitsSeparate', { count: stats.forfeits })}</p> : null}
         <ProfileFunStats stats={stats.funStats} playerName={data.name} personal />
         <ProfileRivalries playerName={data.name} rivalries={stats.rivalries} />
-        {!pending && <section className="rounded-xl border border-green-200 bg-white p-5"><h2 className="mb-3 text-lg font-bold text-green-950">{data.ranked ? 'RP' : t('profile.historyTitle')}</h2>{data.ranked ? <RankChart profile={data}/> : <RatingHistoryChart key={`${member.id}:${seasonal ? selectedSeason?.id : 'all'}`} points={stats.history} />}</section>}
+        {!pending && <section className="rounded-xl border border-slate-700/80 bg-[#0b111e] p-5 shadow-md"><h2 className="mb-3 text-lg font-bold text-white">{data.ranked ? 'RP' : t('profile.historyTitle')}</h2>{data.ranked ? <RankChart profile={data}/> : <RatingHistoryChart key={`${member.id}:${seasonal ? selectedSeason?.id : 'all'}`} points={stats.history} />}</section>}
       </> : null}
     </>}
     {tab === 'overview' ? matchesView(true) : null}
@@ -142,9 +142,9 @@ function RecordStats({ stats, seasonal, ranked }: { ranked:boolean; stats: Pick<
       <ProfileStatCard label={t('profile.winRate')} value={stats.played ? `${Math.round(stats.winRate * 100)}%` : '—'} />
       <ProfileStatCard label={ranked ? 'Δ RP' : t(seasonal ? 'me.seasonChange' : 'me.totalChange')} value={delta == null ? '—' : `${delta > 0 ? '+' : ''}${delta}`} accent={delta != null && delta > 0 ? 'up' : delta != null && delta < 0 ? 'down' : 'neutral'} />
     </div>
-    {delta == null ? <p className="text-xs text-gray-600">{t('me.ratingUnavailable')}</p> : null}
-    <section className="rounded-xl border border-green-200 bg-white p-5"><h2 className="mb-3 font-bold text-green-950">{t('profile.formTitle')}</h2>
-      {!stats.form.length ? <p className="text-sm text-gray-600">{t('profile.noMatches')}</p> : <div className="flex flex-wrap items-center gap-2">{stats.form.map((result, index) => <span key={index} className={`flex h-9 w-9 items-center justify-center rounded-full text-sm font-bold text-white ${result === 'W' ? 'bg-green-600' : 'bg-red-500'}`}>{result}</span>)}{stats.funStats.currentStreak ? <p className="ml-2 text-sm text-gray-600">{t(stats.funStats.currentStreak.result === 'W' ? 'profile.streakValueWin' : 'profile.streakValueLoss', { count: stats.funStats.currentStreak.count })}</p> : null}</div>}
+    {delta == null ? <p className="text-xs text-slate-400">{t('me.ratingUnavailable')}</p> : null}
+    <section className="rounded-xl border border-slate-700/80 bg-[#0b111e] p-5 shadow-md"><h2 className="mb-3 font-bold text-white">{t('profile.formTitle')}</h2>
+      {!stats.form.length ? <p className="text-sm text-slate-400">{t('profile.noMatches')}</p> : <div className="flex flex-wrap items-center gap-2">{stats.form.map((result, index) => <span key={index} className={`flex h-9 w-9 items-center justify-center rounded-full text-sm font-bold text-white ${result === 'W' ? 'bg-emerald-600' : 'bg-rose-600'}`}>{result}</span>)}{stats.funStats.currentStreak ? <p className="ml-2 text-sm text-slate-400">{t(stats.funStats.currentStreak.result === 'W' ? 'profile.streakValueWin' : 'profile.streakValueLoss', { count: stats.funStats.currentStreak.count })}</p> : null}</div>}
     </section>
   </>
 }

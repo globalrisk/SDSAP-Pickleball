@@ -39,18 +39,18 @@ export function ProfileMenu() {
   }} onKeyDown={event => {
     if (event.key === 'Escape') { setOpen(false); trigger.current?.focus() }
   }}>
-    <button ref={trigger} type="button" aria-expanded={open} aria-controls="profile-menu" onClick={() => setOpen(value => !value)} className="inline-flex min-h-11 max-w-48 items-center gap-2 rounded-lg border border-green-200 px-3 text-sm font-bold text-green-900 hover:bg-green-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600">
-      <PlayerAvatar name={name} avatarUrl={account.data?.avatarUrl} size="sm" />
-      <span className="truncate">{t('me.title')}</span><span aria-hidden="true">⌄</span>
+    <button ref={trigger} type="button" aria-expanded={open} aria-controls="profile-menu" onClick={() => setOpen(value => !value)} className="inline-flex min-h-11 max-w-48 items-center gap-2 rounded-lg border border-slate-700/90 bg-slate-900/90 px-3 text-sm font-bold text-slate-100 hover:border-slate-500 hover:bg-slate-800/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400">
+      <PlayerAvatar name={name} avatarUrl={account.data?.avatarUrl} size="sm" tone="dark" />
+      <span className="truncate">{t('me.title')}</span><span aria-hidden="true" className="text-slate-400">⌄</span>
     </button>
-    {open ? <nav id="profile-menu" aria-label={t('me.menu')} className="absolute right-0 top-full z-40 mt-2 w-64 rounded-xl border border-green-200 bg-white p-2 shadow-lg">
-      <div className="flex items-center gap-2.5 border-b border-green-100 px-3 py-2">
-        <PlayerAvatar name={name} avatarUrl={account.data?.avatarUrl} size="sm" />
-        <p className="min-w-0 truncate text-sm font-bold text-green-950">{name}</p>
+    {open ? <nav id="profile-menu" aria-label={t('me.menu')} className="absolute right-0 top-full z-40 mt-2 w-64 rounded-xl border border-slate-700/90 bg-[#0d1424] p-2 text-slate-100 shadow-2xl shadow-black/70">
+      <div className="flex items-center gap-2.5 border-b border-slate-800 px-3 py-2">
+        <PlayerAvatar name={name} avatarUrl={account.data?.avatarUrl} size="sm" tone="dark" />
+        <p className="min-w-0 truncate text-sm font-bold text-white">{name}</p>
       </div>
-      {PROFILE_TABS.map(tab => <Link key={tab} to={leaguePath(`/me?tab=${tab}`)} className="flex min-h-11 items-center rounded-lg px-3 py-2 text-sm font-semibold text-green-900 hover:bg-green-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600">{t(`me.menuItems.${tab}`)}</Link>)}
-      <button type="button" disabled={pending} onClick={() => void logout()} className="mt-1 flex min-h-11 w-full items-center rounded-lg border-t border-green-100 px-3 py-2 text-sm font-semibold text-red-700 hover:bg-red-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600 disabled:opacity-50">{t('auth.signOut')}</button>
-      {failed ? <p role="alert" className="p-3 text-sm text-red-700">{t('me.signOutError')}</p> : null}
+      {PROFILE_TABS.map(tab => <Link key={tab} to={leaguePath(`/me?tab=${tab}`)} className="flex min-h-11 items-center rounded-lg px-3 py-2 text-sm font-semibold text-slate-200 hover:bg-slate-800/80 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400">{t(`me.menuItems.${tab}`)}</Link>)}
+      <button type="button" disabled={pending} onClick={() => void logout()} className="mt-1 flex min-h-11 w-full items-center rounded-lg border-t border-slate-800 px-3 py-2 text-sm font-semibold text-rose-400 hover:bg-rose-950/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 disabled:opacity-50">{t('auth.signOut')}</button>
+      {failed ? <p role="alert" className="p-3 text-sm text-rose-400">{t('me.signOutError')}</p> : null}
     </nav> : null}
   </div>
 }

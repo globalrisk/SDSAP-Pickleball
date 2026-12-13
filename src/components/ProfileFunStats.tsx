@@ -20,8 +20,8 @@ export function ProfileFunStats({ stats, playerName, personal = false }: Profile
   }
 
   return (
-    <section className="mb-6 rounded-xl border border-green-200 bg-white p-4 shadow-sm sm:p-5">
-      <h2 className="mb-3 text-lg font-semibold text-green-900">
+    <section className="mb-6 rounded-xl border border-slate-700/80 bg-[#0b111e] p-4 shadow-md sm:p-5">
+      <h2 className="mb-3 text-lg font-semibold text-white">
         {t('profile.funStatsTitle')}
       </h2>
       <div className="grid gap-3 sm:grid-cols-2">
@@ -48,12 +48,12 @@ export function ProfileFunStats({ stats, playerName, personal = false }: Profile
           />
         )}
         {biggestSwing && (
-          <div className="min-w-0 rounded-xl border border-gray-200 p-3 sm:col-span-2 sm:p-4">
-            <div className="mb-4 flex flex-wrap items-start justify-between gap-3"><div><p className="text-[10px] font-bold uppercase tracking-wide text-gray-500">{t('profile.biggestSwingLabel')}</p><p className={`mt-1 text-2xl font-black tabular-nums ${roundRating(biggestSwing.delta) > 0 ? 'text-green-700' : roundRating(biggestSwing.delta) < 0 ? 'text-red-600' : 'text-gray-900'}`}>{formatSwingDelta(biggestSwing.delta)}</p></div>
-              {biggestSwing.result ? <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${biggestSwing.result === 'W' ? 'bg-green-100 text-green-800' : 'bg-red-50 text-red-700'}`}>{t(biggestSwing.result === 'W' ? 'profile.swingResultWin' : 'profile.swingResultLoss')}{biggestSwing.scoreLabel ? ` · ${biggestSwing.scoreLabel}` : ''}</span> : null}
+          <div className="min-w-0 rounded-xl border border-slate-800 bg-[#070a12]/80 p-3 sm:col-span-2 sm:p-4">
+            <div className="mb-4 flex flex-wrap items-start justify-between gap-3"><div><p className="text-[10px] font-bold uppercase tracking-wide text-slate-400">{t('profile.biggestSwingLabel')}</p><p className={`mt-1 text-2xl font-black tabular-nums ${roundRating(biggestSwing.delta) > 0 ? 'text-emerald-300' : roundRating(biggestSwing.delta) < 0 ? 'text-rose-400' : 'text-white'}`}>{formatSwingDelta(biggestSwing.delta)}</p></div>
+              {biggestSwing.result ? <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${biggestSwing.result === 'W' ? 'border border-emerald-400/35 bg-emerald-950/50 text-emerald-200' : 'border border-rose-500/35 bg-rose-950/50 text-rose-200'}`}>{t(biggestSwing.result === 'W' ? 'profile.swingResultWin' : 'profile.swingResultLoss')}{biggestSwing.scoreLabel ? ` · ${biggestSwing.scoreLabel}` : ''}</span> : null}
             </div>
             <ProfileMatchup pair={[{ name: playerName, isYou: personal }, ...(biggestSwing.partnerName ? [{ name: biggestSwing.partnerName }] : [])]} opponents={biggestSwing.opponentNames.map(name => ({ name }))} pairLabel={personal ? t('personal.yourPair') : t('me.pair')} />
-            <p className="mt-3 text-xs text-gray-500">{[biggestSwing.seasonName, formatMatchDate(biggestSwing.resultRecordedAt, i18n.language)].filter(Boolean).join(' · ')}</p>
+            <p className="mt-3 text-xs text-slate-400">{[biggestSwing.seasonName, formatMatchDate(biggestSwing.resultRecordedAt, i18n.language)].filter(Boolean).join(' · ')}</p>
           </div>
         )}
       </div>
@@ -74,18 +74,18 @@ function FunStat({
 }) {
   const valueClass =
     accent === 'up'
-      ? 'text-green-700'
+      ? 'text-emerald-300'
       : accent === 'down'
-        ? 'text-red-600'
-        : 'text-gray-900'
+        ? 'text-rose-400'
+        : 'text-white'
 
   return (
-    <div className="rounded-lg bg-green-50 px-3 py-3">
-      <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-500">
+    <div className="rounded-lg border border-slate-800 bg-[#070a12]/80 px-3 py-3">
+      <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">
         {label}
       </p>
       <p className={`mt-1 text-lg font-bold [overflow-wrap:anywhere] ${valueClass}`}>{value}</p>
-      {detail ? <p className="mt-0.5 text-xs text-gray-600">{detail}</p> : null}
+      {detail ? <p className="mt-0.5 text-xs text-slate-400">{detail}</p> : null}
     </div>
   )
 }

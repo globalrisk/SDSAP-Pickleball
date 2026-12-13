@@ -39,11 +39,11 @@ import type {
 } from '../lib/rotationTypes'
 
 const inputClass =
-  'min-h-11 w-full rounded-xl border border-cyan-200 bg-white px-3 py-2 text-base text-slate-900 shadow-sm focus:border-cyan-500 sm:text-sm'
+  'min-h-11 w-full rounded-xl border border-slate-700 bg-[#070a12] px-3 py-2 text-base text-white placeholder:text-slate-500 shadow-sm focus:border-cyan-400 sm:text-sm'
 const primaryButton =
-  'inline-flex min-h-11 items-center justify-center rounded-xl bg-cyan-600 px-4 py-2 text-sm font-bold text-white shadow-sm transition hover:bg-cyan-700 disabled:cursor-not-allowed disabled:opacity-50'
+  'inline-flex min-h-11 items-center justify-center rounded-xl bg-cyan-600 px-4 py-2 text-sm font-bold text-white shadow-sm transition hover:bg-cyan-500 disabled:cursor-not-allowed disabled:opacity-50'
 const secondaryButton =
-  'inline-flex min-h-11 items-center justify-center rounded-xl border border-cyan-200 bg-white px-4 py-2 text-sm font-bold text-cyan-900 transition hover:bg-cyan-50 disabled:cursor-not-allowed disabled:opacity-50'
+  'inline-flex min-h-11 items-center justify-center rounded-xl border border-slate-700 bg-slate-900 px-4 py-2 text-sm font-bold text-cyan-200 transition hover:bg-slate-800 hover:text-white disabled:cursor-not-allowed disabled:opacity-50'
 
 type MobilePlannerSection = 'courts' | 'queue' | 'standings'
 
@@ -123,7 +123,7 @@ function PlayerQueueFilter({
 
   return (
     <div ref={containerRef} className="relative mt-4">
-      <p id="rotation-queue-player-filter-label" className="mb-1.5 text-xs font-black uppercase tracking-wider text-cyan-700">
+      <p id="rotation-queue-player-filter-label" className="mb-1.5 text-xs font-black uppercase tracking-wider text-cyan-300">
         {t('rotation.filterByPlayer')}
       </p>
       <button
@@ -133,7 +133,7 @@ function PlayerQueueFilter({
         aria-labelledby="rotation-queue-player-filter-label rotation-queue-player-filter"
         id="rotation-queue-player-filter"
         onClick={() => setIsOpen((current) => !current)}
-        className="flex min-h-12 w-full items-center gap-3 rounded-2xl border-2 border-cyan-100 bg-gradient-to-r from-white to-cyan-50 px-4 py-3 text-left text-sm font-black text-slate-900 shadow-sm transition hover:border-cyan-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-600 focus-visible:ring-offset-2"
+        className="flex min-h-12 w-full items-center gap-3 rounded-2xl border border-slate-700 bg-[#070a12] px-4 py-3 text-left text-sm font-black text-white shadow-sm transition hover:border-cyan-400/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0b111e]"
       >
         <span className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-cyan-600 text-white shadow-sm" aria-hidden="true">
           <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2">
@@ -143,7 +143,7 @@ function PlayerQueueFilter({
         <span className="min-w-0 flex-1 truncate">{selectedPlayer?.name ?? t('rotation.allPlayers')}</span>
         <svg
           viewBox="0 0 20 20"
-          className={`size-5 shrink-0 text-cyan-700 transition-transform ${isOpen ? 'rotate-180' : ''}`}
+          className={`size-5 shrink-0 text-cyan-300 transition-transform ${isOpen ? 'rotate-180' : ''}`}
           fill="currentColor"
           aria-hidden="true"
         >
@@ -154,7 +154,7 @@ function PlayerQueueFilter({
         <div
           role="listbox"
           aria-labelledby="rotation-queue-player-filter-label"
-          className="absolute inset-x-0 top-full z-30 mt-2 max-h-72 space-y-1 overflow-y-auto rounded-2xl border border-cyan-100 bg-white p-2 shadow-2xl shadow-cyan-950/15"
+          className="absolute inset-x-0 top-full z-30 mt-2 max-h-72 space-y-1 overflow-y-auto rounded-2xl border border-slate-700 bg-[#0d1424] p-2 shadow-2xl"
         >
           {options.map((option) => {
             const selected = option.id === value
@@ -165,9 +165,9 @@ function PlayerQueueFilter({
                 role="option"
                 aria-selected={selected}
                 onClick={() => choosePlayer(option.id)}
-                className={`flex min-h-11 w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-sm font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-600 ${selected ? 'bg-cyan-600 text-white shadow-sm' : 'text-slate-700 hover:bg-cyan-50 hover:text-cyan-950'}`}
+                className={`flex min-h-11 w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-sm font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 ${selected ? 'bg-cyan-600 text-white shadow-sm' : 'text-slate-200 hover:bg-slate-800 hover:text-white'}`}
               >
-                <span className={`size-2.5 rounded-full ${selected ? 'bg-white' : 'bg-cyan-300'}`} aria-hidden="true" />
+                <span className={`size-2.5 rounded-full ${selected ? 'bg-white' : 'bg-cyan-400'}`} aria-hidden="true" />
                 <span className="min-w-0 flex-1 truncate">{option.name}</span>
                 {selected ? (
                   <svg viewBox="0 0 20 20" className="size-4 shrink-0" fill="currentColor" aria-hidden="true">
@@ -194,21 +194,21 @@ function MatchTeams({
 }) {
   const { t } = useTranslation()
   const teamClass = compact
-    ? 'rounded-lg bg-slate-50 px-3 py-2 text-sm font-semibold text-slate-800'
+    ? 'rounded-lg border border-slate-800 bg-[#0b111e] px-3 py-2 text-sm font-semibold text-slate-100'
     : 'rounded-xl border border-white/15 bg-white/10 px-4 py-3 text-base font-bold text-white'
   return (
     <div className={`grid items-center gap-2 ${compact ? 'sm:grid-cols-[1fr_auto_1fr]' : 'grid-cols-[1fr_auto_1fr]'}`}>
       <div className={teamClass}>
         {playerName(playersById, match.team_a_player_1_id)}
-        <span className="mx-1 text-cyan-500">+</span>
+        <span className="mx-1 text-cyan-400">+</span>
         {playerName(playersById, match.team_a_player_2_id)}
       </div>
-      <span className={`text-center text-xs font-black uppercase ${compact ? 'text-slate-400' : 'text-cyan-100'}`}>
+      <span className={`text-center text-xs font-black uppercase ${compact ? 'text-slate-500' : 'text-cyan-100'}`}>
         {t('common.vs')}
       </span>
       <div className={teamClass}>
         {playerName(playersById, match.team_b_player_1_id)}
-        <span className="mx-1 text-cyan-500">+</span>
+        <span className="mx-1 text-cyan-400">+</span>
         {playerName(playersById, match.team_b_player_2_id)}
       </div>
     </div>
@@ -248,7 +248,7 @@ function ScoreForm({
   return (
     <div className="mt-4">
       <div className="grid grid-cols-[1fr_auto_1fr] items-end gap-2">
-        <label className={`text-xs font-bold ${tone === 'court' ? 'text-cyan-50' : 'text-slate-700'}`}>
+        <label className={`text-xs font-bold ${tone === 'court' ? 'text-cyan-50' : 'text-slate-300'}`}>
           {playerName(playersById, match.team_a_player_1_id)} + {playerName(playersById, match.team_a_player_2_id)}
           <input
             type="number"
@@ -256,12 +256,12 @@ function ScoreForm({
             inputMode="numeric"
             value={teamA}
             onChange={(event) => setTeamA(event.target.value)}
-            className="mt-1 min-h-12 w-full rounded-xl border border-white/20 bg-white px-3 text-center text-xl font-black text-slate-950"
+            className="mt-1 min-h-12 w-full rounded-xl border border-slate-700 bg-[#070a12] px-3 text-center text-xl font-black text-white"
             aria-label={t('rotation.teamAScore')}
           />
         </label>
-        <span className={`pb-3 text-sm font-black ${tone === 'court' ? 'text-cyan-100' : 'text-slate-400'}`}>–</span>
-        <label className={`text-xs font-bold ${tone === 'court' ? 'text-cyan-50' : 'text-slate-700'}`}>
+        <span className={`pb-3 text-sm font-black ${tone === 'court' ? 'text-cyan-100' : 'text-slate-500'}`}>–</span>
+        <label className={`text-xs font-bold ${tone === 'court' ? 'text-cyan-50' : 'text-slate-300'}`}>
           {playerName(playersById, match.team_b_player_1_id)} + {playerName(playersById, match.team_b_player_2_id)}
           <input
             type="number"
@@ -269,17 +269,17 @@ function ScoreForm({
             inputMode="numeric"
             value={teamB}
             onChange={(event) => setTeamB(event.target.value)}
-            className="mt-1 min-h-12 w-full rounded-xl border border-white/20 bg-white px-3 text-center text-xl font-black text-slate-950"
+            className="mt-1 min-h-12 w-full rounded-xl border border-slate-700 bg-[#070a12] px-3 text-center text-xl font-black text-white"
             aria-label={t('rotation.teamBScore')}
           />
         </label>
       </div>
-      {error ? <p className={`mt-2 text-xs font-semibold ${tone === 'court' ? 'text-amber-200' : 'text-red-700'}`}>{error}</p> : null}
+      {error ? <p className={`mt-2 text-xs font-semibold ${tone === 'court' ? 'text-amber-200' : 'text-rose-400'}`}>{error}</p> : null}
       <button
         type="button"
         onClick={submit}
         disabled={isSaving || teamA === '' || teamB === ''}
-        className={`mt-3 min-h-11 w-full rounded-xl px-4 py-2 text-sm font-black disabled:opacity-50 ${tone === 'court' ? 'bg-white text-cyan-900 hover:bg-cyan-50' : 'bg-cyan-600 text-white hover:bg-cyan-700'}`}
+        className={`mt-3 min-h-11 w-full rounded-xl px-4 py-2 text-sm font-black disabled:opacity-50 ${tone === 'court' ? 'bg-cyan-500 text-slate-950 hover:bg-cyan-400' : 'bg-cyan-600 text-white hover:bg-cyan-500'}`}
       >
         {isSaving ? t('rotation.savingScore') : t('rotation.saveScore')}
       </button>
@@ -294,7 +294,7 @@ function StandingsTable({ standings }: { standings: RotationStanding[] }) {
     <div className="overflow-x-auto">
       <table className="w-full border-collapse text-left text-sm">
         <thead>
-          <tr className="border-b border-slate-200 text-xs uppercase tracking-wide text-slate-500">
+          <tr className="border-b border-slate-800 text-xs uppercase tracking-wide text-slate-400">
             <th className="px-2 py-3">#</th>
             <th className="px-2 py-3">{t('rotation.player')}</th>
             <th className="px-2 py-3 text-center">{t('rotation.played')}</th>
@@ -304,12 +304,12 @@ function StandingsTable({ standings }: { standings: RotationStanding[] }) {
         </thead>
         <tbody>
           {standings.map((row) => (
-            <tr key={row.playerId} className="border-b border-slate-100 last:border-0">
-              <td className="px-2 py-3 font-black text-cyan-700">{row.rank}</td>
-              <td className="px-2 py-3 font-bold text-slate-900">{row.name}</td>
-              <td className="px-2 py-3 text-center">{row.played}</td>
-              <td className="px-2 py-3 text-center font-black text-emerald-700">{row.wins}</td>
-              <td className={`px-2 py-3 text-center font-black tabular-nums ${row.pointDifferential > 0 ? 'text-emerald-700' : row.pointDifferential < 0 ? 'text-red-600' : 'text-slate-500'}`}>{formatDifferential(row.pointDifferential)}</td>
+            <tr key={row.playerId} className="border-b border-slate-800/80 last:border-0">
+              <td className="px-2 py-3 font-black text-cyan-300">{row.rank}</td>
+              <td className="px-2 py-3 font-bold text-slate-100">{row.name}</td>
+              <td className="px-2 py-3 text-center text-slate-300">{row.played}</td>
+              <td className="px-2 py-3 text-center font-black text-emerald-300">{row.wins}</td>
+              <td className={`px-2 py-3 text-center font-black tabular-nums ${row.pointDifferential > 0 ? 'text-emerald-300' : row.pointDifferential < 0 ? 'text-rose-400' : 'text-slate-400'}`}>{formatDifferential(row.pointDifferential)}</td>
             </tr>
           ))}
         </tbody>
@@ -339,15 +339,15 @@ function ConfirmationDialog({
 }) {
   const { t } = useTranslation()
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/60 p-4 backdrop-blur-sm sm:items-center" role="presentation">
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/75 p-4 backdrop-blur-sm sm:items-center" role="presentation">
       <section
         role="dialog"
         aria-modal="true"
         aria-labelledby="rotation-confirm-title"
-        className="w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl"
+        className="w-full max-w-md rounded-3xl border border-slate-700 bg-[#0d1424] p-6 shadow-2xl"
       >
-        <h2 id="rotation-confirm-title" className="text-xl font-black text-slate-950">{title}</h2>
-        <p className="mt-3 text-sm leading-6 text-slate-600">{message}</p>
+        <h2 id="rotation-confirm-title" className="text-xl font-black text-white">{title}</h2>
+        <p className="mt-3 text-sm leading-6 text-slate-300">{message}</p>
         {error ? <div className="mt-4"><ErrorState message={error.message} /></div> : null}
         <div className="mt-6 grid grid-cols-2 gap-3">
           <button type="button" disabled={busy} onClick={onCancel} className={secondaryButton}>
@@ -357,7 +357,7 @@ function ConfirmationDialog({
             type="button"
             disabled={busy}
             onClick={onConfirm}
-            className={`inline-flex min-h-11 items-center justify-center rounded-xl px-4 py-2 text-sm font-black text-white disabled:opacity-50 ${destructive ? 'bg-red-600 hover:bg-red-700' : 'bg-cyan-600 hover:bg-cyan-700'}`}
+            className={`inline-flex min-h-11 items-center justify-center rounded-xl px-4 py-2 text-sm font-black text-white disabled:opacity-50 ${destructive ? 'bg-rose-600 hover:bg-rose-500' : 'bg-cyan-600 hover:bg-cyan-500'}`}
           >
             {busy ? t('rotation.working') : confirmLabel}
           </button>
@@ -370,11 +370,11 @@ function ConfirmationDialog({
 function ScheduleLoadingOverlay() {
   const { t } = useTranslation()
   return (
-    <div className="fixed inset-0 z-40 flex items-center justify-center bg-slate-950/55 p-4 backdrop-blur-sm">
-      <div role="status" aria-live="polite" className="w-full max-w-sm rounded-3xl bg-white p-7 text-center shadow-2xl">
-        <span className="mx-auto block size-12 animate-spin rounded-full border-4 border-cyan-100 border-t-cyan-600" aria-hidden="true" />
-        <h2 className="mt-5 text-xl font-black text-slate-950">{t('rotation.generationTitle')}</h2>
-        <p className="mt-2 text-sm leading-6 text-slate-600">{t('rotation.generationDescription')}</p>
+    <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
+      <div role="status" aria-live="polite" className="w-full max-w-sm rounded-3xl border border-slate-700 bg-[#0d1424] p-7 text-center shadow-2xl">
+        <span className="mx-auto block size-12 animate-spin rounded-full border-4 border-slate-700 border-t-cyan-400" aria-hidden="true" />
+        <h2 className="mt-5 text-xl font-black text-white">{t('rotation.generationTitle')}</h2>
+        <p className="mt-2 text-sm leading-6 text-slate-300">{t('rotation.generationDescription')}</p>
       </div>
     </div>
   )
@@ -454,7 +454,7 @@ function PlannerSetup({
       </section>
 
       <form
-        className="rounded-3xl border border-cyan-100 bg-white p-4 pb-24 shadow-sm sm:p-7"
+        className="rounded-3xl border border-slate-700/80 bg-[#0b111e] p-4 pb-24 shadow-xl sm:p-7"
         onSubmit={(event) => {
           event.preventDefault()
           if (validation.valid && playerCountInputValid && namesValid && name.trim()) {
@@ -462,28 +462,28 @@ function PlannerSetup({
           }
         }}
       >
-        <h2 className="text-xl font-black text-slate-950">{t('rotation.eventSetup')}</h2>
+        <h2 className="text-xl font-black text-white">{t('rotation.eventSetup')}</h2>
         <div className="mt-4 grid grid-cols-2 gap-3 sm:mt-5 sm:gap-4 lg:grid-cols-4">
-          <label className="col-span-2 text-sm font-bold text-slate-700">
+          <label className="col-span-2 text-sm font-bold text-slate-200">
             {t('rotation.eventName')}
             <input value={name} onChange={(event) => setName(event.target.value)} className={`${inputClass} mt-1`} maxLength={120} />
           </label>
-          <label className="text-sm font-bold text-slate-700">
+          <label className="text-sm font-bold text-slate-200">
             {t('rotation.playerCount')}
             <input type="number" min="4" max="40" inputMode="numeric" value={playerCountInput} onFocus={(event) => event.currentTarget.select()} onChange={(event) => editPlayerCount(event.target.value)} onBlur={() => changePlayerCount(Number(playerCountInput))} className={`${inputClass} mt-1`} />
           </label>
-          <label className="text-sm font-bold text-slate-700">
+          <label className="text-sm font-bold text-slate-200">
             {t('rotation.courtCount')}
             <input type="number" min="1" max={Math.floor(playerCount / 4)} value={courtCount} onChange={(event) => setCourtCount(Number(event.target.value))} className={`${inputClass} mt-1`} />
           </label>
-          <label className="col-span-2 text-sm font-bold text-slate-700 sm:col-span-1 lg:col-span-2">
+          <label className="col-span-2 text-sm font-bold text-slate-200 sm:col-span-1 lg:col-span-2">
             {t('rotation.matchesEach')}
             <input type="number" min="1" max={playerCount - 1} value={matchesPerPlayer} onChange={(event) => setMatchesPerPlayer(Number(event.target.value))} className={`${inputClass} mt-1`} />
           </label>
         </div>
 
         {!validation.valid ? (
-          <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          <div className="mt-4 rounded-xl border border-amber-400/35 bg-amber-950/45 px-4 py-3 text-sm text-amber-200">
             <p className="font-bold">{validationMessage}</p>
             {validation.suggestedMatchesPerPlayer.length > 0 ? <p className="mt-1">{t('rotation.tryMatches', { values: validation.suggestedMatchesPerPlayer.join(' or ') })}</p> : null}
           </div>
@@ -491,22 +491,22 @@ function PlannerSetup({
 
         <div className="mt-5 sm:mt-6">
           <div className="flex items-end justify-between gap-3">
-            <div><h3 className="font-black text-slate-950">{t('rotation.playerNames')}</h3><p className="text-sm text-slate-500">{t('rotation.uniqueNames')}</p></div>
-            <span className="rounded-full bg-cyan-50 px-3 py-1 text-xs font-bold text-cyan-800">{playerCount}</span>
+            <div><h3 className="font-black text-white">{t('rotation.playerNames')}</h3><p className="text-sm text-slate-400">{t('rotation.uniqueNames')}</p></div>
+            <span className="rounded-full border border-cyan-400/35 bg-cyan-950/50 px-3 py-1 text-xs font-bold text-cyan-200">{playerCount}</span>
           </div>
           <div className="mt-3 grid grid-cols-2 gap-2 sm:gap-3">
             {playerNames.map((playerName, index) => (
-              <label key={index} className="text-xs font-bold text-slate-500">
+              <label key={index} className="text-xs font-bold text-slate-400">
                 {t('rotation.playerNumber', { number: index + 1 })}
                 <input value={playerName} maxLength={80} onChange={(event) => setPlayerNames((current) => current.map((value, currentIndex) => currentIndex === index ? event.target.value : value))} className={`${inputClass} mt-1`} />
               </label>
             ))}
           </div>
-          {!namesValid ? <p className="mt-3 text-sm font-semibold text-red-700">{t('rotation.namesError')}</p> : null}
+          {!namesValid ? <p className="mt-3 text-sm font-semibold text-rose-400">{t('rotation.namesError')}</p> : null}
         </div>
 
         {error ? <div className="mt-5"><ErrorState message={error.message} /></div> : null}
-        <div className="fixed inset-x-4 bottom-4 z-30 rounded-2xl border border-cyan-100 bg-white/95 p-2 shadow-xl backdrop-blur sm:static sm:mt-6 sm:border-0 sm:bg-transparent sm:p-0 sm:shadow-none">
+        <div className="fixed inset-x-4 bottom-4 z-30 rounded-2xl border border-slate-700 bg-[#0d1424]/95 p-2 shadow-2xl backdrop-blur sm:static sm:mt-6 sm:border-0 sm:bg-transparent sm:p-0 sm:shadow-none">
           <button type="submit" disabled={isSaving || !validation.valid || !playerCountInputValid || !namesValid || !name.trim()} className={`${primaryButton} w-full`}>
             {isSaving ? t('rotation.generating') : t('rotation.generate')}
           </button>
@@ -640,20 +640,20 @@ function PlannerEvent({
       {actionError ? <div className="mt-5"><ErrorState message={(actionError as Error).message} /></div> : null}
 
       {event.status === 'completed' ? (
-        <section className="mt-6 rounded-3xl border border-amber-200 bg-gradient-to-br from-amber-50 to-yellow-100 p-6 text-center shadow-sm">
+        <section className="mt-6 rounded-3xl border border-amber-400/35 bg-gradient-to-br from-amber-950/45 via-[#18130a] to-amber-950/35 p-6 text-center shadow-lg">
           <p className="text-4xl" aria-hidden="true">🏆</p>
-          <h2 className="mt-2 text-2xl font-black text-amber-950">{t('rotation.finalPodium')}</h2>
+          <h2 className="mt-2 text-2xl font-black text-amber-200">{t('rotation.finalPodium')}</h2>
           <div className="mx-auto mt-5 grid max-w-2xl gap-3 sm:grid-cols-3">
             {podium.map((row, index) => (
-              <div key={row.playerId} className={`rounded-2xl border bg-white p-4 shadow-sm ${index === 0 ? 'border-amber-400 sm:-translate-y-2' : 'border-amber-200'}`}>
-                <p className="text-2xl">{['🥇', '🥈', '🥉'][index]}</p><p className="mt-1 font-black text-slate-950">{row.name}</p><p className="text-sm text-slate-600">{t('rotation.pointRecord', { points: row.wins, played: row.played })}</p>
+              <div key={row.playerId} className={`rounded-2xl border bg-[#0b111e] p-4 shadow-md ${index === 0 ? 'border-amber-400/60 sm:-translate-y-2' : 'border-slate-700/80'}`}>
+                <p className="text-2xl">{['🥇', '🥈', '🥉'][index]}</p><p className="mt-1 font-black text-white">{row.name}</p><p className="text-sm text-slate-400">{t('rotation.pointRecord', { points: row.wins, played: row.played })}</p>
               </div>
             ))}
           </div>
         </section>
       ) : null}
 
-      <nav className="sticky top-2 z-20 mt-4 grid grid-cols-3 gap-1 rounded-2xl border border-cyan-100 bg-white/95 p-1.5 shadow-lg backdrop-blur xl:hidden" role="tablist" aria-label={t('rotation.mobileSections')}>
+      <nav className="sticky top-2 z-20 mt-4 grid grid-cols-3 gap-1 rounded-2xl border border-slate-700/80 bg-[#0d1424]/95 p-1.5 shadow-xl backdrop-blur xl:hidden" role="tablist" aria-label={t('rotation.mobileSections')}>
         {([
           ['courts', t('rotation.courtsTab')],
           ['queue', t('rotation.queueTab')],
@@ -665,9 +665,9 @@ function PlannerEvent({
             role="tab"
             aria-selected={mobileSection === section}
             onClick={() => setMobileSection(section)}
-            className={`min-h-11 rounded-xl px-2 py-2 text-sm font-black transition ${mobileSection === section ? 'bg-cyan-600 text-white shadow-sm' : 'text-cyan-900 hover:bg-cyan-50'}`}
+            className={`min-h-11 rounded-xl px-2 py-2 text-sm font-black transition ${mobileSection === section ? 'bg-cyan-600 text-white shadow-sm' : 'text-slate-300 hover:bg-slate-800 hover:text-white'}`}
           >
-            {label}{section === 'queue' ? <span className={`ml-1 rounded-full px-1.5 py-0.5 text-xs ${mobileSection === section ? 'bg-white/20' : 'bg-cyan-100'}`}>{available.length}</span> : null}
+            {label}{section === 'queue' ? <span className={`ml-1 rounded-full px-1.5 py-0.5 text-xs ${mobileSection === section ? 'bg-white/20' : 'bg-slate-800 text-cyan-300'}`}>{available.length}</span> : null}
           </button>
         ))}
       </nav>
@@ -675,17 +675,17 @@ function PlannerEvent({
       <div className="mt-4 grid gap-6 sm:mt-6 xl:grid-cols-[minmax(0,1fr)_23rem]">
         <div className="min-w-0 space-y-6">
           <section className={mobileSection === 'courts' ? 'block' : 'hidden xl:block'} role="tabpanel">
-            <div className="mb-3 flex items-end justify-between"><div><p className="text-xs font-black uppercase tracking-wider text-cyan-700">{t('rotation.courtsEyebrow')}</p><h2 className="text-xl font-black text-slate-950">{t('rotation.courts')}</h2></div><span className="text-sm text-slate-500">{t('rotation.flexibleHint')}</span></div>
-            <div className="mb-4 flex flex-col gap-3 rounded-2xl border border-cyan-200 bg-cyan-50 p-4 lg:flex-row lg:items-center lg:justify-between">
+            <div className="mb-3 flex items-end justify-between"><div><p className="text-xs font-black uppercase tracking-wider text-cyan-300">{t('rotation.courtsEyebrow')}</p><h2 className="text-xl font-black text-white">{t('rotation.courts')}</h2></div><span className="text-sm text-slate-400">{t('rotation.flexibleHint')}</span></div>
+            <div className="mb-4 flex flex-col gap-3 rounded-2xl border border-cyan-400/25 bg-cyan-950/25 p-4 lg:flex-row lg:items-center lg:justify-between">
               <div className="min-w-0 flex-1">
-                <p className="font-black text-cyan-950">
+                <p className="font-black text-white">
                   {customRound
                     ? t('rotation.customRound')
                     : plannedRound
                       ? t('rotation.roundLabel', { number: plannedRound.roundNumber })
                       : t('rotation.allRoundsComplete')}
                 </p>
-                <p className="mt-1 text-sm text-cyan-800">
+                <p className="mt-1 text-sm text-cyan-200/90">
                   {customRound
                     ? t('rotation.customRoundHint')
                     : lighterRoundInProgress
@@ -701,10 +701,10 @@ function PlannerEvent({
                 {plannedRound && !customRound ? (
                   <div className="mt-3 grid gap-2 md:grid-cols-2">
                     {plannedRound.matches.map((match, index) => (
-                      <div key={match.id} className="rounded-xl border border-cyan-200 bg-white p-3">
-                        <p className="mb-2 text-xs font-black uppercase tracking-wide text-cyan-700">
+                      <div key={match.id} className="rounded-xl border border-slate-700/80 bg-[#0b111e] p-3">
+                        <p className="mb-2 text-xs font-black uppercase tracking-wide text-cyan-300">
                           {t('rotation.court', { number: index + 1 })}
-                          <span className="mx-1 text-cyan-300">·</span>
+                          <span className="mx-1 text-slate-600">·</span>
                           {t('rotation.matchNumber', { number: match.sequence_number })}
                         </p>
                         <MatchTeams match={match} playersById={playersById} compact />
@@ -712,7 +712,7 @@ function PlannerEvent({
                     ))}
                   </div>
                 ) : null}
-                {plannedRound ? <p className="mt-1 text-xs font-semibold text-cyan-700">{t('rotation.manualOrderHint')}</p> : null}
+                {plannedRound ? <p className="mt-1 text-xs font-semibold text-cyan-300/80">{t('rotation.manualOrderHint')}</p> : null}
               </div>
               {canManage && playingMatches.length === 0 && roundMatchesToStart.length > 0 ? (
                 <button
@@ -742,43 +742,43 @@ function PlannerEvent({
                     ? plannedCourtMatch
                     : recommended
                 return (
-                  <article key={court} className={`min-h-64 rounded-3xl p-5 shadow-sm ${playing ? 'bg-gradient-to-br from-cyan-800 to-cyan-600' : 'border-2 border-dashed border-cyan-200 bg-cyan-50/50'}`}>
-                    <div className="flex items-center justify-between"><h3 className={`text-sm font-black uppercase tracking-wider ${playing ? 'text-cyan-100' : 'text-cyan-800'}`}>{t('rotation.court', { number: court })}</h3>{playing ? <span className="rounded-full bg-red-500 px-2.5 py-1 text-xs font-black text-white">{t('rotation.playing')}</span> : null}</div>
-                    {playing ? <><div className="mt-4"><MatchTeams match={playing} playersById={playersById} /></div>{canManage ? <><ScoreForm match={playing} playersById={playersById} isSaving={scoreMutation.isPending} onSave={(a, b) => scoreMutation.mutate({ match: playing, a, b })} /><button type="button" disabled={queueMutation.isPending} onClick={() => queueMutation.mutate(playing)} className="mt-2 min-h-10 w-full text-xs font-bold text-cyan-100 underline underline-offset-4 disabled:opacity-50">{t('rotation.returnQueue')}</button></> : null}</> : courtRecommendation ? <><p className="mt-5 text-xs font-bold uppercase tracking-wide text-cyan-700">{t('rotation.recommended')}</p><div className="mt-2"><MatchTeams match={courtRecommendation} playersById={playersById} compact /></div>{canManage ? <button type="button" disabled={startMutation.isPending || startRoundMutation.isPending || connectionStatus === 'offline'} onClick={() => startMutation.mutate({ match: courtRecommendation, court })} className={`${primaryButton} mt-5 w-full`}>{t('rotation.startMatch')}</button> : null}</> : <div className="flex min-h-48 items-center justify-center text-center text-sm text-slate-500">{lighterRoundInProgress ? t('rotation.restCourt') : available.length > 0 ? t('rotation.waitingPlayers') : t('rotation.noMatchesWaiting')}</div>}
+                  <article key={court} className={`min-h-64 rounded-3xl p-5 shadow-md ${playing ? 'border border-cyan-400/35 bg-gradient-to-br from-[#0c2638] to-[#0a1a29]' : 'border-2 border-dashed border-slate-700 bg-[#0b111e]/70'}`}>
+                    <div className="flex items-center justify-between"><h3 className={`text-sm font-black uppercase tracking-wider ${playing ? 'text-cyan-200' : 'text-cyan-300'}`}>{t('rotation.court', { number: court })}</h3>{playing ? <span className="rounded-full bg-rose-600 px-2.5 py-1 text-xs font-black text-white">{t('rotation.playing')}</span> : null}</div>
+                    {playing ? <><div className="mt-4"><MatchTeams match={playing} playersById={playersById} /></div>{canManage ? <><ScoreForm match={playing} playersById={playersById} isSaving={scoreMutation.isPending} onSave={(a, b) => scoreMutation.mutate({ match: playing, a, b })} /><button type="button" disabled={queueMutation.isPending} onClick={() => queueMutation.mutate(playing)} className="mt-2 min-h-10 w-full text-xs font-bold text-cyan-200 underline underline-offset-4 disabled:opacity-50">{t('rotation.returnQueue')}</button></> : null}</> : courtRecommendation ? <><p className="mt-5 text-xs font-bold uppercase tracking-wide text-cyan-300">{t('rotation.recommended')}</p><div className="mt-2"><MatchTeams match={courtRecommendation} playersById={playersById} compact /></div>{canManage ? <button type="button" disabled={startMutation.isPending || startRoundMutation.isPending || connectionStatus === 'offline'} onClick={() => startMutation.mutate({ match: courtRecommendation, court })} className={`${primaryButton} mt-5 w-full`}>{t('rotation.startMatch')}</button> : null}</> : <div className="flex min-h-48 items-center justify-center text-center text-sm text-slate-400">{lighterRoundInProgress ? t('rotation.restCourt') : available.length > 0 ? t('rotation.waitingPlayers') : t('rotation.noMatchesWaiting')}</div>}
                   </article>
                 )
               })}
             </div>
           </section>
 
-          <section className={`${mobileSection === 'queue' ? 'block' : 'hidden xl:block'} rounded-3xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5`} role="tabpanel">
-            <div className="flex items-end justify-between gap-3"><div><p className="text-xs font-black uppercase tracking-wider text-cyan-700">{t('rotation.queueEyebrow')}</p><h2 className="text-xl font-black text-slate-950">{t('rotation.waitingMatches')}</h2></div><span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-600">{playerFilteredAvailable.length}</span></div>
+          <section className={`${mobileSection === 'queue' ? 'block' : 'hidden xl:block'} rounded-3xl border border-slate-700/80 bg-[#0b111e] p-4 shadow-md sm:p-5`} role="tabpanel">
+            <div className="flex items-end justify-between gap-3"><div><p className="text-xs font-black uppercase tracking-wider text-cyan-300">{t('rotation.queueEyebrow')}</p><h2 className="text-xl font-black text-white">{t('rotation.waitingMatches')}</h2></div><span className="rounded-full border border-slate-700 bg-slate-900 px-3 py-1 text-xs font-bold text-slate-300">{playerFilteredAvailable.length}</span></div>
             <PlayerQueueFilter
               players={players}
               value={queuePlayerId}
               onChange={setQueuePlayerId}
             />
             <div className="mt-4 space-y-3">
-              {available.length === 0 ? <p className="py-6 text-center text-sm text-slate-500">{t('rotation.queueEmpty')}</p> : orderedAvailable.length === 0 ? <p className="py-6 text-center text-sm text-slate-500">{t('rotation.noPlayerMatches')}</p> : orderedAvailable.map((match, index) => {
+              {available.length === 0 ? <p className="py-6 text-center text-sm text-slate-400">{t('rotation.queueEmpty')}</p> : orderedAvailable.length === 0 ? <p className="py-6 text-center text-sm text-slate-400">{t('rotation.noPlayerMatches')}</p> : orderedAvailable.map((match, index) => {
                 const blocked = matchPlayerIds(match).some((id) => matches.some((active) => active.status === 'playing' && matchPlayerIds(active).includes(id)))
                 const strandsCourt =
                   !blocked &&
                   !startableMatchIds.has(match.id) &&
                   !plannedRestRoundMatchIds.has(match.id)
-                return <article key={match.id} className={`${index >= 3 && !showAllQueue && !queuePlayerId ? 'hidden xl:block' : 'block'} rounded-2xl border p-4 ${recommended?.id === match.id ? 'border-cyan-300 bg-cyan-50' : 'border-slate-200'}`}><div className="flex flex-wrap items-center justify-between gap-2"><span className="text-xs font-black text-slate-500">{t('rotation.matchNumber', { number: match.sequence_number })}</span>{recommended?.id === match.id ? <span className="rounded-full bg-cyan-600 px-2.5 py-1 text-xs font-black text-white">{t('rotation.bestNext')}</span> : null}</div><div className="mt-2"><MatchTeams match={match} playersById={playersById} compact /></div>{canManage ? <div className="mt-3 flex flex-wrap gap-2">{emptyCourts.map((court) => <button key={court} type="button" disabled={blocked || strandsCourt || startMutation.isPending || startRoundMutation.isPending || connectionStatus === 'offline'} onClick={() => startMutation.mutate({ match, court })} className={secondaryButton}>{t('rotation.startCourt', { number: court })}</button>)}</div> : null}{blocked ? <p className="mt-2 text-xs font-semibold text-amber-700">{t('rotation.playersBusy')}</p> : strandsCourt ? <p className="mt-2 text-xs font-semibold text-amber-700">{t('rotation.blocksOtherCourts')}</p> : null}</article>
+                return <article key={match.id} className={`${index >= 3 && !showAllQueue && !queuePlayerId ? 'hidden xl:block' : 'block'} rounded-2xl border p-4 ${recommended?.id === match.id ? 'border-cyan-400/45 bg-cyan-950/30' : 'border-slate-800 bg-[#070a12]/80'}`}><div className="flex flex-wrap items-center justify-between gap-2"><span className="text-xs font-black text-slate-400">{t('rotation.matchNumber', { number: match.sequence_number })}</span>{recommended?.id === match.id ? <span className="rounded-full bg-cyan-600 px-2.5 py-1 text-xs font-black text-white">{t('rotation.bestNext')}</span> : null}</div><div className="mt-2"><MatchTeams match={match} playersById={playersById} compact /></div>{canManage ? <div className="mt-3 flex flex-wrap gap-2">{emptyCourts.map((court) => <button key={court} type="button" disabled={blocked || strandsCourt || startMutation.isPending || startRoundMutation.isPending || connectionStatus === 'offline'} onClick={() => startMutation.mutate({ match, court })} className={secondaryButton}>{t('rotation.startCourt', { number: court })}</button>)}</div> : null}{blocked ? <p className="mt-2 text-xs font-semibold text-amber-300">{t('rotation.playersBusy')}</p> : strandsCourt ? <p className="mt-2 text-xs font-semibold text-amber-300">{t('rotation.blocksOtherCourts')}</p> : null}</article>
               })}
               {!queuePlayerId && available.length > 3 ? <button type="button" onClick={() => setShowAllQueue((current) => !current)} className={`${secondaryButton} w-full xl:hidden`}>{showAllQueue ? t('rotation.showFewerMatches') : t('rotation.showAllMatches', { count: available.length })}</button> : null}
             </div>
           </section>
 
-          {completed.length > 0 ? <details className={`${mobileSection === 'queue' ? 'block' : 'hidden xl:block'} rounded-3xl border border-slate-200 bg-white p-5 shadow-sm`}><summary className="cursor-pointer text-lg font-black text-slate-950">{t('rotation.completedMatches', { count: completed.length })}</summary><div className="mt-4 space-y-3">{completed.slice().reverse().map((match) => <article key={match.id} className="rounded-2xl bg-slate-50 p-4"><div className="flex flex-wrap items-center justify-between gap-2"><span className="text-xs font-bold text-slate-500">{t('rotation.matchNumber', { number: match.sequence_number })}</span><span className="text-lg font-black text-slate-950">{match.team_a_score}–{match.team_b_score}</span></div><div className="mt-2"><MatchTeams match={match} playersById={playersById} compact /></div>{canManage ? <ScoreForm key={`${match.id}-${match.revision}`} match={match} playersById={playersById} isSaving={scoreMutation.isPending} onSave={(a, b) => scoreMutation.mutate({ match, a, b })} tone="edit" /> : null}</article>)}</div></details> : null}
+          {completed.length > 0 ? <details className={`${mobileSection === 'queue' ? 'block' : 'hidden xl:block'} rounded-3xl border border-slate-700/80 bg-[#0b111e] p-5 shadow-md`}><summary className="cursor-pointer text-lg font-black text-white">{t('rotation.completedMatches', { count: completed.length })}</summary><div className="mt-4 space-y-3">{completed.slice().reverse().map((match) => <article key={match.id} className="rounded-2xl border border-slate-800 bg-[#070a12]/80 p-4"><div className="flex flex-wrap items-center justify-between gap-2"><span className="text-xs font-bold text-slate-400">{t('rotation.matchNumber', { number: match.sequence_number })}</span><span className="text-lg font-black text-white">{match.team_a_score}–{match.team_b_score}</span></div><div className="mt-2"><MatchTeams match={match} playersById={playersById} compact /></div>{canManage ? <ScoreForm key={`${match.id}-${match.revision}`} match={match} playersById={playersById} isSaving={scoreMutation.isPending} onSave={(a, b) => scoreMutation.mutate({ match, a, b })} tone="edit" /> : null}</article>)}</div></details> : null}
         </div>
 
         <aside className={`${mobileSection === 'standings' ? 'block' : 'hidden xl:block'} min-w-0 xl:sticky xl:top-5 xl:self-start`} role="tabpanel">
-          <section className="rounded-3xl border border-cyan-100 bg-white p-5 shadow-sm">
-            <p className="text-xs font-black uppercase tracking-wider text-cyan-700">{event.status === 'completed' ? t('rotation.final') : t('rotation.provisional')}</p>
-            <h2 className="mt-1 text-xl font-black text-slate-950">{t('rotation.standings')}</h2>
-            <p className="mt-1 text-sm leading-5 text-slate-500">{t('rotation.rankingNote')}</p>
+          <section className="rounded-3xl border border-slate-700/80 bg-[#0b111e] p-5 shadow-md">
+            <p className="text-xs font-black uppercase tracking-wider text-cyan-300">{event.status === 'completed' ? t('rotation.final') : t('rotation.provisional')}</p>
+            <h2 className="mt-1 text-xl font-black text-white">{t('rotation.standings')}</h2>
+            <p className="mt-1 text-sm leading-5 text-slate-400">{t('rotation.rankingNote')}</p>
             <div className="mt-4"><StandingsTable standings={standings} /></div>
           </section>
         </aside>
@@ -842,16 +842,16 @@ export function MatchPlannerPage() {
   }
 
   return (
-    <div className="min-h-dvh bg-[radial-gradient(circle_at_top_right,_#cffafe_0,_#f8fafc_38%,_#ecfeff_100%)] text-slate-900">
-      <header className="border-b border-cyan-100 bg-white/90 backdrop-blur">
+    <div className="min-h-dvh bg-[#070a12] bg-[radial-gradient(ellipse_at_top_right,_rgba(6,182,212,0.14),_transparent_58%)] text-slate-100">
+      <header className="border-b border-slate-800 bg-[#090e1b]/92 backdrop-blur">
         <div className="mx-auto flex min-h-16 max-w-7xl items-center justify-between gap-3 px-4 py-2 sm:px-6">
-          <Link to={leaguePath()} className="inline-flex min-h-11 items-center gap-2 rounded-xl px-2 text-sm font-black text-cyan-900 hover:bg-cyan-50"><span aria-hidden="true">←</span>{t('rotation.backToLeague')}</Link>
+          <Link to={leaguePath()} className="inline-flex min-h-11 items-center gap-2 rounded-xl px-2 text-sm font-black text-cyan-300 hover:bg-slate-800 hover:text-cyan-200"><span aria-hidden="true">←</span>{t('rotation.backToLeague')}</Link>
           <LanguageSwitcher />
         </div>
       </header>
       <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-8">
         <SetupBanner />
-        {snapshotQuery.isLoading ? <LoadingState /> : snapshotQuery.error ? <ErrorState message={(snapshotQuery.error as Error).message} /> : snapshot ? <PlannerEvent event={snapshot.event} players={snapshot.players} matches={snapshot.matches} connectionStatus={connection.status} onRefresh={refreshSnapshot} onRegenerate={() => setPendingAction('regenerate')} onReset={() => setPendingAction('reset')} canManage={canManage} /> : canManage ? <PlannerSetup isSaving={createMutation.isPending} error={createMutation.error as Error | null} onCreate={(input) => createMutation.mutate(input)} /> : <p className="rounded-2xl border border-cyan-100 bg-white p-6 text-sm text-slate-600">{t('rotation.adminRequired')}</p>}
+        {snapshotQuery.isLoading ? <LoadingState /> : snapshotQuery.error ? <ErrorState message={(snapshotQuery.error as Error).message} /> : snapshot ? <PlannerEvent event={snapshot.event} players={snapshot.players} matches={snapshot.matches} connectionStatus={connection.status} onRefresh={refreshSnapshot} onRegenerate={() => setPendingAction('regenerate')} onReset={() => setPendingAction('reset')} canManage={canManage} /> : canManage ? <PlannerSetup isSaving={createMutation.isPending} error={createMutation.error as Error | null} onCreate={(input) => createMutation.mutate(input)} /> : <p className="rounded-2xl border border-slate-700/80 bg-[#0b111e] p-6 text-sm text-slate-300">{t('rotation.adminRequired')}</p>}
         {resetMutation.error ? <div className="mt-5"><ErrorState message={(resetMutation.error as Error).message} /></div> : null}
       </main>
       {canManage && pendingAction ? (

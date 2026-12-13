@@ -28,10 +28,10 @@ export function SetupWorkspace({ section, onSectionChange, season, leagueName, c
   const { t } = useTranslation()
   const { season: seasonSections, league: leagueSections } = visibleSetupSections(season?.format === 'team_duel', archivedLeague)
   const availableSections: SetupSection[] = [...seasonSections, ...leagueSections]
-  return <div className="overflow-clip rounded-xl border border-green-200 bg-white md:grid md:grid-cols-[12rem_minmax(0,1fr)] lg:grid-cols-[13rem_minmax(0,1fr)]">
-    <div className="border-b border-green-100 bg-green-50/30 p-4 md:hidden">
-      <label htmlFor="setup-section" className="mb-1.5 block text-xs font-semibold text-green-800">{t('setup.title')}</label>
-      <select id="setup-section" value={availableSections.includes(section) ? section : ''} onChange={event => onSectionChange(event.target.value as SetupSection)} className="min-h-11 w-full min-w-0 rounded-lg border border-green-200 bg-white px-3 py-2 text-base font-semibold text-green-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600">
+  return <div className="overflow-clip rounded-xl border border-slate-700/80 bg-[#0b111e] shadow-xl md:grid md:grid-cols-[12rem_minmax(0,1fr)] lg:grid-cols-[13rem_minmax(0,1fr)]">
+    <div className="border-b border-slate-800 bg-[#090e1b] p-4 md:hidden">
+      <label htmlFor="setup-section" className="mb-1.5 block text-xs font-semibold text-emerald-300">{t('setup.title')}</label>
+      <select id="setup-section" value={availableSections.includes(section) ? section : ''} onChange={event => onSectionChange(event.target.value as SetupSection)} className="min-h-11 w-full min-w-0 rounded-lg border border-slate-700 bg-[#070a12] px-3 py-2 text-base font-semibold text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400">
         {!availableSections.includes(section) && <option value="" disabled>{t('workspace.unavailableSection')}</option>}
         {seasonSections.length > 0 && <optgroup label={season?.name ?? t('workspace.seasonGroup')}>
           {seasonSections.map(item => <option key={item} value={item}>{t('workspace.mobileSeasonSection', { section: t(`workspace.sections.${item}`) })}</option>)}
@@ -41,20 +41,20 @@ export function SetupWorkspace({ section, onSectionChange, season, leagueName, c
         </optgroup>
       </select>
     </div>
-    <aside className="hidden border-r border-green-100 bg-green-50/20 p-3 md:block">
+    <aside className="hidden border-r border-slate-800 bg-[#090e1b] p-3 md:block">
       <nav aria-label={t('setup.sectionsLabel')} className="sticky top-[calc(var(--league-header-height,8rem)+0.75rem)] space-y-6">
         {[{ scope: 'season', label: season?.name ?? t('workspace.seasonGroup'), items: seasonSections }, { scope: 'league', label: t('workspace.leagueGroup'), items: leagueSections }].filter(group => group.items.length > 0).map(group => <div key={group.scope}>
-          <p className="mb-2 break-words px-3 text-xs font-semibold uppercase tracking-wide text-green-700">{group.label}</p>
+          <p className="mb-2 break-words px-3 text-xs font-semibold uppercase tracking-wide text-emerald-300/90">{group.label}</p>
           <ul className="space-y-1">{group.items.map(item => <li key={item}>
-            <button type="button" aria-current={section === item ? 'page' : undefined} onClick={() => onSectionChange(item)} className={`flex min-h-11 w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600 ${section === item ? 'bg-green-100 text-green-900' : 'text-green-800 hover:bg-green-50'}`}>
+            <button type="button" aria-current={section === item ? 'page' : undefined} onClick={() => onSectionChange(item)} className={`flex min-h-11 w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 ${section === item ? 'bg-emerald-600/20 text-emerald-300 ring-1 ring-emerald-400/35' : 'text-slate-300 hover:bg-slate-800 hover:text-white'}`}>
               <SetupSectionIcon section={item} /><span className="min-w-0 break-words">{t(`workspace.sections.${item}`)}</span>
             </button>
           </li>)}</ul>
         </div>)}
       </nav>
     </aside>
-    <div className="min-w-0 bg-green-50/20 p-4 sm:p-5 lg:p-7">
-      <p className="mb-3 break-words text-xs text-green-700">{leagueName} / {seasonSetupSections.includes(section as (typeof seasonSetupSections)[number]) ? season?.name ?? t('workspace.seasonGroup') : t('workspace.leagueGroup')}</p>
+    <div className="min-w-0 bg-[#070a12]/60 p-4 sm:p-5 lg:p-7">
+      <p className="mb-3 break-words text-xs text-slate-400">{leagueName} / {seasonSetupSections.includes(section as (typeof seasonSetupSections)[number]) ? season?.name ?? t('workspace.seasonGroup') : t('workspace.leagueGroup')}</p>
       {children}
     </div>
   </div>

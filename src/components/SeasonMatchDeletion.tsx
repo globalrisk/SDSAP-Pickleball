@@ -48,14 +48,14 @@ export function SeasonMatchDeletion({ season, fixtures, busy = false, onCleared 
   const error = deletion.error
   const message = error?.message.includes('SEASON_DELETE_STALE') ? t('seasonDelete.stale')
     : error?.message.includes('SEASON_DELETE_BLOCKED') ? t('seasonDelete.blocked') : error?.message
-  return <details className="rounded-lg border border-red-200 p-4">
-    <summary className="min-h-11 cursor-pointer text-sm font-semibold text-red-900">{t('workspace.advancedFixtures')}</summary>
-    <p className="mb-3 text-sm text-red-900">{t(canDelete ? 'seasonDelete.help' : 'seasonDelete.blocked')}</p>
+  return <details className="rounded-lg border border-rose-500/35 bg-rose-950/25 p-4">
+    <summary className="min-h-11 cursor-pointer text-sm font-semibold text-rose-200">{t('workspace.advancedFixtures')}</summary>
+    <p className="mb-3 text-sm text-rose-200/90">{t(canDelete ? 'seasonDelete.help' : 'seasonDelete.blocked')}</p>
     <button type="button" disabled={!canDelete || busy || deletion.isPending} onClick={() => deletion.mutate()}
-      className="min-h-11 rounded-lg border border-red-300 bg-white px-4 py-2 text-sm font-semibold text-red-800 hover:bg-red-100 disabled:opacity-50">
+      className="min-h-11 rounded-lg border border-rose-500/45 bg-rose-950/60 px-4 py-2 text-sm font-semibold text-rose-200 hover:bg-rose-900/60 disabled:opacity-50">
       {deletion.isPending ? t('common.loading') : t('seasonDelete.button')}
     </button>
-    {deletion.data ? <p role="status" className="mt-3 text-sm text-green-800">{t('seasonDelete.success', { matches: deletion.data.matchCount, bets: deletion.data.betCount })}</p> : null}
+    {deletion.data ? <p role="status" className="mt-3 text-sm text-emerald-300">{t('seasonDelete.success', { matches: deletion.data.matchCount, bets: deletion.data.betCount })}</p> : null}
     {message ? <div className="mt-3"><ErrorState message={message} /></div> : null}
   </details>
 }

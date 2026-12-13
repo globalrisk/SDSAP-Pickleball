@@ -35,6 +35,37 @@ export async function archiveWithPicklePoints(seasonId: string, fingerprint?: st
   return data as PickleArchiveResult
 }
 
+export interface BettingHonorRecord {
+  playerId: string
+  consecutiveCount: number
+  latestNetProfit: string
+  latestSeasonId: string
+  latestSeasonName: string
+}
+
+export async function fetchLeagueBettingHonor(leagueId: string): Promise<BettingHonorRecord | null> {
+  const { data, error } = await supabase.rpc('pickle_betting_honors', { p_league_id: leagueId })
+  if (error) throw error
+  const rows = Array.isArray(data) ? data : data ? [data] : []
+  const row = rows[0] as
+    | {
+        player_id?: string
+        consecutive_count?: number
+        latest_net_profit?: string
+        latest_season_id?: string
+        latest_season_name?: string
+      }
+    | undefined
+  if (!row?.player_id || !row.consecutive_count || row.consecutive_count < 1) return null
+  return {
+    playerId: row.player_id,
+    consecutiveCount: Number(row.consecutive_count),
+    latestNetProfit: String(row.latest_net_profit ?? '0'),
+    latestSeasonId: String(row.latest_season_id ?? ''),
+    latestSeasonName: String(row.latest_season_name ?? ''),
+  }
+}
+
 export async function fetchLeaguePickleLeaderboard(leagueId: string): Promise<PickleRankingRow[]> {
   const { data } = await fetchAllPages((from, to) => supabase.rpc('pickle_leaderboard', { p_league_id: leagueId })
     .order('rank').order('name').order('id').range(from, to))

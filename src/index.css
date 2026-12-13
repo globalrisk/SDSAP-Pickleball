@@ -2,13 +2,15 @@
 
 html {
   -webkit-text-size-adjust: 100%;
+  color-scheme: dark;
 }
 
 body {
   margin: 0;
   min-height: 100vh;
   min-height: 100dvh;
-  background-color: #f0fdf4;
+  background-color: #070a12;
+  color: #f1f5f9;
   overflow-x: hidden;
   -webkit-tap-highlight-color: transparent;
 }
@@ -19,7 +21,7 @@ body {
 }
 
 :where(a, button, input, select, textarea):focus-visible {
-  outline: 3px solid #16a34a;
+  outline: 2px solid #34d399;
   outline-offset: 2px;
 }
 
@@ -100,7 +102,7 @@ html:has([data-roster-actions]) {
 }
 
 .league-app :where(a, button, input, select, textarea, summary):focus-visible {
-  outline: 2px solid #166534;
+  outline: 2px solid #34d399;
   outline-offset: 2px;
 }
 
@@ -157,6 +159,17 @@ html:has([data-roster-actions]) {
     }
   }
 
+  @keyframes honor-jade-rim {
+    0%, 100% {
+      filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.95))
+        drop-shadow(0 0 var(--r1, 8px) rgba(16, 185, 129, var(--a1, 0.50)));
+    }
+    50% {
+      filter: drop-shadow(0 5px 10px rgba(0, 0, 0, 0.98))
+        drop-shadow(0 0 var(--r2, 16px) rgba(250, 204, 21, var(--a2, 0.85)));
+    }
+  }
+
   @keyframes honor-edge-gleam {
     0%, 48% { transform: translateX(-140%); opacity: 0; }
     58% { opacity: 1; }
@@ -167,5 +180,6 @@ html:has([data-roster-actions]) {
   .honor-crest-storm { animation: honor-storm-rim var(--dur, 2.2s) ease-in-out infinite; }
   .honor-crest-fire { animation: honor-fire-rim var(--dur, 1.8s) ease-in-out infinite; }
   .honor-crest-gold { animation: honor-gold-rim 3.4s ease-in-out infinite; }
+  .honor-crest-jade { animation: honor-jade-rim var(--dur, 2.4s) ease-in-out infinite; }
   .honor-edge-gleam { animation: honor-edge-gleam var(--gleam-dur, 4.0s) ease-in-out infinite; }
 }

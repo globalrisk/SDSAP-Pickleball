@@ -75,13 +75,13 @@ export function Dashboard() {
       <LeagueTeamDuelScoreboard />
 
       {setupIncomplete && isAdmin && league.status === 'active' ? (
-        <section className="mb-8 overflow-hidden rounded-2xl border border-green-300 bg-white shadow-sm">
-          <div className="bg-gradient-to-r from-green-800 to-emerald-600 px-5 py-5 text-white sm:px-6">
-            <p className="text-xs font-bold uppercase tracking-wider text-green-100">
+        <section className="mb-8 overflow-hidden rounded-2xl border border-emerald-400/35 bg-[#0b111e] shadow-xl">
+          <div className="border-b border-emerald-400/20 bg-gradient-to-r from-[#0a1d1a] via-[#0d2420] to-[#0b1526] px-5 py-5 text-white sm:px-6">
+            <p className="text-xs font-bold uppercase tracking-wider text-emerald-300">
               {t('dashboard.getStartedEyebrow')}
             </p>
-            <h2 className="mt-1 text-xl font-bold">{t('dashboard.getStartedTitle')}</h2>
-            <p className="mt-1 text-sm text-green-50">{t('dashboard.getStartedDescription')}</p>
+            <h2 className="mt-1 text-xl font-bold text-white">{t('dashboard.getStartedTitle')}</h2>
+            <p className="mt-1 text-sm text-slate-300">{t('dashboard.getStartedDescription')}</p>
           </div>
           <ol className="grid gap-0 sm:grid-cols-3">
             <SetupStep
@@ -110,12 +110,12 @@ export function Dashboard() {
       ) : null}
 
       {showRecap && selectedSeason ? (
-        <div className="mb-6 rounded-xl border border-green-300 bg-green-50 px-4 py-3 text-sm text-green-900">
-          <p className="font-semibold">{t('recap.dashboardTitle')}</p>
-          <p className="mt-1">{t('recap.dashboardMessage')}</p>
+        <div className="mb-6 rounded-xl border border-emerald-400/35 bg-emerald-950/35 px-4 py-3 text-sm text-emerald-100">
+          <p className="font-semibold text-white">{t('recap.dashboardTitle')}</p>
+          <p className="mt-1 text-slate-300">{t('recap.dashboardMessage')}</p>
           <Link
             to={leaguePath(`/seasons/${selectedSeason.id}/recap`)}
-            className="mt-2 inline-flex font-semibold text-green-800 underline-offset-2 hover:underline"
+            className="mt-2 inline-flex font-semibold text-emerald-300 underline-offset-2 hover:text-emerald-200 hover:underline"
           >
             {t('recap.dashboardLink')}
           </Link>
@@ -126,10 +126,10 @@ export function Dashboard() {
 
       <section className="mb-8">
         <div className="mb-3 flex items-center justify-between">
-          <h2 className="text-lg font-semibold text-green-900">
+          <h2 className="text-lg font-semibold text-white">
             {t('dashboard.standings')}
           </h2>
-          <Link to={leaguePath('/standings')} className="text-sm text-green-700 hover:underline">
+          <Link to={leaguePath('/standings')} className="text-sm font-medium text-emerald-300 hover:text-emerald-200 hover:underline">
             {t('common.viewAll')}
           </Link>
         </div>
@@ -138,11 +138,11 @@ export function Dashboard() {
 
       <div className="grid gap-8 md:grid-cols-2">
         <section>
-          <h2 className="mb-3 text-lg font-semibold text-green-900">
+          <h2 className="mb-3 text-lg font-semibold text-white">
             {t('dashboard.upcomingMatches')}
           </h2>
           {upcoming.length === 0 ? (
-            <p className="text-sm text-gray-500">{t('dashboard.noUpcoming')}</p>
+            <p className="text-sm text-slate-400">{t('dashboard.noUpcoming')}</p>
           ) : (
             <div className="space-y-4">
               {upcoming.map((match) => (
@@ -153,11 +153,11 @@ export function Dashboard() {
         </section>
 
         <section>
-          <h2 className="mb-3 text-lg font-semibold text-green-900">
+          <h2 className="mb-3 text-lg font-semibold text-white">
             {t('dashboard.recentResults')}
           </h2>
           {recent.length === 0 ? (
-            <p className="text-sm text-gray-500">{t('dashboard.noResults')}</p>
+            <p className="text-sm text-slate-400">{t('dashboard.noResults')}</p>
           ) : (
             <div className="space-y-4">
               {recent.map((match) => (
@@ -187,27 +187,29 @@ function SetupStep({
   const { t } = useTranslation()
 
   return (
-    <li className="border-b border-green-100 p-4 last:border-0 sm:border-b-0 sm:border-r sm:last:border-r-0">
+    <li className="border-b border-slate-800 p-4 last:border-0 sm:border-b-0 sm:border-r sm:last:border-r-0">
       <div className="flex items-start gap-3">
         <span
           className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-bold ${
-            done ? 'bg-green-600 text-white' : 'bg-green-100 text-green-800'
+            done
+              ? 'bg-emerald-600 text-white'
+              : 'border border-emerald-400/35 bg-emerald-950/50 text-emerald-300'
           }`}
           aria-hidden="true"
         >
           {done ? '✓' : number}
         </span>
         <div className="min-w-0">
-          <p className="font-semibold text-green-950">{title}</p>
-          <p className="mt-0.5 text-sm text-gray-600">{detail}</p>
+          <p className="font-semibold text-white">{title}</p>
+          <p className="mt-0.5 text-sm text-slate-400">{detail}</p>
           {done ? (
-            <span className="mt-2 inline-flex text-xs font-bold text-green-700">
+            <span className="mt-2 inline-flex text-xs font-bold text-emerald-300">
               {t('dashboard.stepDone')}
             </span>
           ) : (
             <Link
               to={to}
-              className="mt-2 inline-flex min-h-10 items-center rounded-lg font-bold text-green-700 underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600"
+              className="mt-2 inline-flex min-h-10 items-center rounded-lg font-bold text-emerald-300 underline-offset-4 hover:text-emerald-200 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
             >
               {t('dashboard.stepAction')} →
             </Link>

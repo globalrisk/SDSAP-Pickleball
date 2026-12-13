@@ -152,40 +152,40 @@ export function MatchesPage() {
         title={t('matches.title')}
         subtitle={t(isDuel ? 'matches.duelSubtitle' : 'matches.subtitle', { count: matchCount })}
       />
-      <div className="mb-5 rounded-xl border border-green-200 bg-white p-4">
+      <div className="mb-5 rounded-xl border border-slate-700/80 bg-[#0b111e] p-4 shadow-md">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div><h2 className="font-semibold text-green-950">{t('matchBets.heading')}</h2><p className="mt-1 text-sm text-gray-600">{t('matchBets.help')}</p></div>
-          <Link to={leaguePath('/bets?tab=mine')} className="inline-flex min-h-11 items-center rounded-lg border border-green-200 px-3 text-sm font-semibold text-green-800">{t('matchBets.manage')}</Link>
+          <div><h2 className="font-semibold text-white">{t('matchBets.heading')}</h2><p className="mt-1 text-sm text-slate-400">{t('matchBets.help')}</p></div>
+          <Link to={leaguePath('/bets?tab=mine')} className="inline-flex min-h-11 items-center rounded-lg border border-slate-700 bg-slate-900 px-3 text-sm font-semibold text-emerald-300 transition-colors hover:bg-slate-800 hover:text-emerald-200">{t('matchBets.manage')}</Link>
         </div>
-        {user ? account.isLoading || pool.isLoading || (playerId && wallet.isLoading) ? <p className="mt-3 text-sm text-gray-600">{t('common.loading')}</p>
+        {user ? account.isLoading || pool.isLoading || (playerId && wallet.isLoading) ? <p className="mt-3 text-sm text-slate-400">{t('common.loading')}</p>
           : account.error || pool.error || wallet.error ? <div className="mt-3"><ErrorState message={betErrorMessage(account.error ?? pool.error ?? wallet.error, t)} /></div>
-            : !playerId ? <p className="mt-3 text-sm text-amber-900">{t('bets.unlinked')}</p>
-              : !activeMember ? <p className="mt-3 text-sm text-amber-900">{t('bets.inactive')}</p>
-                : wallet.data ? <p className="mt-3 text-sm text-green-900">{t('bets.available')}: <strong>{formatPicklePoints(wallet.data.available)}</strong></p> : null
-          : <Link to={leaguePath('/login')} className="mt-2 inline-flex min-h-11 items-center text-sm font-semibold text-green-800 underline">{t('matchBets.signIn')}</Link>}
-        {canBet ? <label className="mt-3 flex min-h-11 items-center gap-2 text-sm font-semibold text-green-900"><input type="checkbox" checked={bettingOnly} onChange={event => { const enabled = event.target.checked; setParams(previous => { const next = new URLSearchParams(previous); if (enabled) next.set('betting', 'open'); else next.delete('betting'); return next }); if (enabled) { setStatusFilter('all'); setTeamFilterId('all'); setPlayerFilter({ playerId: 'all' }) } }} className="size-5 accent-green-700" />{t('matchBets.eligibleOnly')}</label> : null}
-        {bets.error ? <div className="mt-3"><ErrorState message={betErrorMessage(bets.error, t)} /><button type="button" onClick={() => void bets.refetch()} className="min-h-11 text-sm font-semibold text-green-800 underline">{t('workspace.retry')}</button></div> : null}
+            : !playerId ? <p className="mt-3 text-sm text-amber-300">{t('bets.unlinked')}</p>
+              : !activeMember ? <p className="mt-3 text-sm text-amber-300">{t('bets.inactive')}</p>
+                : wallet.data ? <p className="mt-3 text-sm text-slate-300">{t('bets.available')}: <strong className="text-emerald-300">{formatPicklePoints(wallet.data.available)}</strong></p> : null
+          : <Link to={leaguePath('/login')} className="mt-2 inline-flex min-h-11 items-center text-sm font-semibold text-emerald-300 underline hover:text-emerald-200">{t('matchBets.signIn')}</Link>}
+        {canBet ? <label className="mt-3 flex min-h-11 items-center gap-2 text-sm font-semibold text-slate-200"><input type="checkbox" checked={bettingOnly} onChange={event => { const enabled = event.target.checked; setParams(previous => { const next = new URLSearchParams(previous); if (enabled) next.set('betting', 'open'); else next.delete('betting'); return next }); if (enabled) { setStatusFilter('all'); setTeamFilterId('all'); setPlayerFilter({ playerId: 'all' }) } }} className="size-5 accent-emerald-500" />{t('matchBets.eligibleOnly')}</label> : null}
+        {bets.error ? <div className="mt-3"><ErrorState message={betErrorMessage(bets.error, t)} /><button type="button" onClick={() => void bets.refetch()} className="min-h-11 text-sm font-semibold text-emerald-300 underline">{t('workspace.retry')}</button></div> : null}
       </div>
 
       <LeagueTeamDuelScoreboard />
 
       {showScheduler && (
-        <section id="create-fixtures" ref={scheduleSection} tabIndex={-1} className="mb-6 scroll-mt-2 rounded-xl border border-green-200 bg-white p-4 shadow-sm sm:p-5">
+        <section id="create-fixtures" ref={scheduleSection} tabIndex={-1} className="mb-6 scroll-mt-2 rounded-xl border border-slate-700/80 bg-[#0b111e] p-4 shadow-md sm:p-5">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <h2 className="text-base font-semibold text-green-900">
+              <h2 className="text-base font-semibold text-white">
                 {t('matches.createTitle')}
               </h2>
-              <p className="mt-1 text-sm text-gray-600">{t(isDuel ? 'leagueDuel.generateDescription' : 'matches.createDescription')}</p>
+              <p className="mt-1 text-sm text-slate-400">{t(isDuel ? 'leagueDuel.generateDescription' : 'matches.createDescription')}</p>
               {matchCount === 0 && teamCount < 2 && (
-                <p className="mt-1 text-sm text-amber-700">{t('matches.createNeedTeams')}</p>
+                <p className="mt-1 text-sm text-amber-300">{t('matches.createNeedTeams')}</p>
               )}
             </div>
             <button
               type="button"
               onClick={handleCreateMatches}
               disabled={!canCreateMatches || createMatchesMutation.isPending}
-              className="min-h-11 shrink-0 rounded-lg bg-green-600 px-4 py-3 text-sm font-medium text-white hover:bg-green-700 active:bg-green-800 disabled:cursor-not-allowed disabled:opacity-50 sm:py-2"
+              className="min-h-11 shrink-0 rounded-lg bg-emerald-600 px-4 py-3 text-sm font-medium text-white hover:bg-emerald-500 active:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50 sm:py-2"
             >
               {createMatchesMutation.isPending
                 ? t('matches.creating')
@@ -193,26 +193,26 @@ export function MatchesPage() {
             </button>
           </div>
           {message && (
-            <p className="mt-3 rounded-lg bg-green-50 px-3 py-2 text-sm text-green-800">{message}</p>
+            <p className="mt-3 rounded-lg border border-emerald-400/35 bg-emerald-950/45 px-3 py-2 text-sm text-emerald-200">{message}</p>
           )}
         </section>
       )}
 
       {isDuel ? <div className="mb-4">
-        <label htmlFor="match-player-filter" className="mb-2 block text-xs font-semibold uppercase tracking-wide text-green-800">
+        <label htmlFor="match-player-filter" className="mb-2 block text-xs font-semibold uppercase tracking-wide text-emerald-300/90">
           {t('matches.filterByPlayer')}
         </label>
         <Select
           id="match-player-filter"
           value={playerFilterId}
           onValueChange={(value) => setPlayerFilter({ seasonId: selectedSeason?.id, playerId: value })}
-          className="min-h-11 w-full rounded-lg border border-green-200 bg-white px-3 py-2 text-sm text-green-900 sm:max-w-sm"
+          className="min-h-11 w-full rounded-lg border border-slate-700 bg-[#0b111e] px-3 py-2 text-sm text-slate-100 sm:max-w-sm"
         >
           <option value="all">{t('matches.allPlayers')}</option>
           {players.map((player) => <option key={player.id} value={player.id}>{player.name}</option>)}
         </Select>
       </div> : <div className="mb-4">
-        <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-green-800">
+        <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-emerald-300/90">
           {t('matches.filterByTeam')}
         </p>
         <div className="flex gap-2 overflow-x-auto pb-1">
@@ -222,8 +222,8 @@ export function MatchesPage() {
             onClick={() => setTeamFilterId('all')}
             className={`shrink-0 rounded-full px-4 py-2 text-sm font-medium transition-colors ${
               teamFilterId === 'all'
-                ? 'bg-green-600 text-white'
-                : 'border border-green-200 bg-white text-green-800 hover:bg-green-50'
+                ? 'bg-emerald-600 text-white shadow-sm shadow-emerald-950/40'
+                : 'border border-slate-700/80 bg-[#0b111e] text-slate-300 hover:border-slate-600 hover:bg-slate-800 hover:text-white'
             }`}
           >
             {t('matches.allTeams')}
@@ -236,12 +236,12 @@ export function MatchesPage() {
               onClick={() => setTeamFilterId(team.id)}
               className={`flex shrink-0 items-center gap-2 rounded-full px-4 py-2 text-sm font-medium transition-colors ${
                 teamFilterId === team.id
-                  ? 'bg-green-600 text-white'
-                  : 'border border-green-200 bg-white text-green-800 hover:bg-green-50'
+                  ? 'bg-emerald-600 text-white shadow-sm shadow-emerald-950/40'
+                  : 'border border-slate-700/80 bg-[#0b111e] text-slate-300 hover:border-slate-600 hover:bg-slate-800 hover:text-white'
               }`}
             >
               <span
-                className="inline-block h-2.5 w-2.5 rounded-full"
+                className="inline-block h-2.5 w-2.5 rounded-full ring-1 ring-white/25"
                 style={{ backgroundColor: team.color }}
               />
               {team.name}
@@ -259,8 +259,8 @@ export function MatchesPage() {
             onClick={() => setStatusFilter(key)}
             className={`min-h-11 rounded-full px-4 py-2.5 text-sm font-medium transition-colors sm:py-1.5 ${
               activeStatusFilter === key
-                ? 'bg-green-600 text-white'
-                : 'border border-green-200 bg-white text-green-800 hover:bg-green-50 active:bg-green-100'
+                ? 'bg-emerald-600 text-white shadow-sm shadow-emerald-950/40'
+                : 'border border-slate-700/80 bg-[#0b111e] text-slate-300 hover:border-slate-600 hover:bg-slate-800 hover:text-white'
             }`}
           >
             {t(labelKey)}
@@ -269,23 +269,23 @@ export function MatchesPage() {
       </div>
 
       {filtered.length > 0 && (
-        <p className="mb-4 text-sm text-gray-500">
+        <p className="mb-4 text-sm text-slate-400">
           {t('matches.showing', { count: filtered.length })}
         </p>
       )}
 
-      {isLoading || (bettingOnly && (account.isLoading || pool.isLoading || (!!playerId && wallet.isLoading))) ? <p role="status" className="text-sm text-gray-600">{t('common.loading')}</p> : filtered.length === 0 ? (
-        <p className="text-sm text-gray-500">{t('matches.empty')}</p>
+      {isLoading || (bettingOnly && (account.isLoading || pool.isLoading || (!!playerId && wallet.isLoading))) ? <p role="status" className="text-sm text-slate-400">{t('common.loading')}</p> : filtered.length === 0 ? (
+        <p className="text-sm text-slate-400">{t('matches.empty')}</p>
       ) : (
         <div className="space-y-4">
           {filtered.map((match) => (
             <MatchCard key={match.id} match={match} waitingForFirstGame={blockedGames.has(match.id)} showForm={!bettingOnly && betMatchId !== match.id} betting={user && (playerId || isAdmin) && isSelectedSeasonActive && league.status === 'active' ? <>
-              <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-green-100 pt-3">
-                {canBet && matchBettingStatus(match) === 'open' ? <button type="button" aria-expanded={betMatchId === match.id && betView === 'offer'} aria-controls={betMatchId === match.id ? `match-bets-${match.id}` : undefined} onClick={() => toggleBet(match.id, 'offer')} className="min-h-11 rounded-lg bg-green-700 px-4 py-2 text-sm font-semibold text-white hover:bg-green-800">{t('matchBets.bet')} <span aria-hidden="true">{betMatchId === match.id && betView === 'offer' ? '▴' : '▾'}</span></button>
-                  : matchBettingStatus(match) === 'closed' ? <p className="text-xs text-gray-600">{t('matchBets.closed')}</p> : null}
-                {(offersByMatch.get(match.id)?.length ?? 0) > 0 ? <button type="button" aria-expanded={betMatchId === match.id && betView === 'offers'} aria-controls={betMatchId === match.id ? `match-bets-${match.id}` : undefined} onClick={() => toggleBet(match.id, 'offers')} className={`min-h-11 rounded-lg border px-3 py-2 text-sm font-semibold text-green-800 ${betMatchId === match.id && betView === 'offers' ? 'border-amber-200 bg-amber-50' : 'border-green-200'}`}>{t('matchBets.offers', { count: offersByMatch.get(match.id)!.length })} <span aria-hidden="true">{betMatchId === match.id && betView === 'offers' ? '▴' : '▾'}</span></button> : null}
+              <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-slate-800 pt-3">
+                {canBet && matchBettingStatus(match) === 'open' ? <button type="button" aria-expanded={betMatchId === match.id && betView === 'offer'} aria-controls={betMatchId === match.id ? `match-bets-${match.id}` : undefined} onClick={() => toggleBet(match.id, 'offer')} className="min-h-11 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-500">{t('matchBets.bet')} <span aria-hidden="true">{betMatchId === match.id && betView === 'offer' ? '▴' : '▾'}</span></button>
+                  : matchBettingStatus(match) === 'closed' ? <p className="text-xs text-slate-400">{t('matchBets.closed')}</p> : null}
+                {(offersByMatch.get(match.id)?.length ?? 0) > 0 ? <button type="button" aria-expanded={betMatchId === match.id && betView === 'offers'} aria-controls={betMatchId === match.id ? `match-bets-${match.id}` : undefined} onClick={() => toggleBet(match.id, 'offers')} className={`min-h-11 rounded-lg border px-3 py-2 text-sm font-semibold transition-colors ${betMatchId === match.id && betView === 'offers' ? 'border-amber-400/50 bg-amber-950/50 text-amber-200' : 'border-slate-700 bg-slate-900/80 text-emerald-300 hover:bg-slate-800'}`}>{t('matchBets.offers', { count: offersByMatch.get(match.id)!.length })} <span aria-hidden="true">{betMatchId === match.id && betView === 'offers' ? '▴' : '▾'}</span></button> : null}
               </div>
-              {createdOffer?.matchId === match.id && createdOffer.seasonId === selectedSeason?.id ? <p role="status" className="mt-3 rounded-xl border border-green-200 bg-green-50 p-3 text-sm font-semibold text-green-800">{t('bets.created')}</p> : null}
+              {createdOffer?.matchId === match.id && createdOffer.seasonId === selectedSeason?.id ? <p role="status" className="mt-3 rounded-xl border border-emerald-400/35 bg-emerald-950/45 p-3 text-sm font-semibold text-emerald-200">{t('bets.created')}</p> : null}
               {betMatchId === match.id ? <MatchBetPanel key={`${match.id}:${playerId ?? user.id}`} match={match} playerId={playerId} wallet={wallet.data} pool={pool.data ?? []} offers={offersByMatch.get(match.id) ?? []} view={betView} eligible={canBet} onViewChange={view => toggleBet(match.id, view)} onCreated={() => {
                 setCreatedOffer({ matchId: match.id, seasonId: selectedSeason?.id })
                 setParams(previous => {

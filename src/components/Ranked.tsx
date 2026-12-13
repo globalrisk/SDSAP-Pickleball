@@ -52,12 +52,12 @@ function Finish({s,player,Badge}: {s:Ranked;player:string;Badge:typeof RankCrest
     {f.record && <strong className="block">{copy('New personal best','Kỷ lục cá nhân mới')}</strong>}
   </div>
   return <>
-    <div className={'mt-4 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-950 ' + (f.promotion || f.record ? 'rank-rise' : '')}>{result}</div>
-    {major && <dialog aria-label={title} ref={dialog} className="m-auto h-dvh max-h-none w-screen max-w-none bg-green-950 text-center text-white backdrop:bg-green-950">
+    <div className={'mt-4 rounded-xl border border-emerald-400/35 bg-emerald-950/65 p-3 text-sm text-emerald-100 ' + (f.promotion || f.record ? 'rank-rise' : '')}>{result}</div>
+    {major && <dialog aria-label={title} ref={dialog} className="m-auto h-dvh max-h-none w-screen max-w-none bg-[#070a12] text-center text-white backdrop:bg-[#070a12]">
       <div className="rank-rise flex h-full flex-col items-center justify-center gap-6 p-5">
-        <p className="text-sm font-bold tracking-[.2em] text-emerald-200 uppercase">{title}</p>
+        <p className="text-sm font-bold tracking-[.2em] text-emerald-300 uppercase">{title}</p>
         <Badge className="w-52 drop-shadow-xl" score={f.score}/><h2 className="text-4xl font-black">{division(f.score).label}</h2>{result}
-        <button className="rounded-full bg-white px-8 py-3 font-bold text-green-900" onClick={()=>dialog.current?.close()}>{copy('Continue','Tiếp tục')}</button>
+        <button className="rounded-full bg-emerald-500 px-8 py-3 font-bold text-slate-950 hover:bg-emerald-400" onClick={()=>dialog.current?.close()}>{copy('Continue','Tiếp tục')}</button>
       </div>
     </dialog>}
   </>
@@ -177,6 +177,7 @@ function ExclusiveRankedRow({
       to={to}
       data-podium-honor={entry.podium?.kind}
       data-streak-honor={entry.streak?.stage}
+      data-betting-honor={entry.betting?.stage}
       className={`relative isolate flex items-center gap-1.5 overflow-hidden border-b border-black/80 bg-[#090b10] px-2.5 text-sm tabular-nums last:border-0 min-[420px]:gap-3 min-[420px]:px-3.5 ${theme.padYClass}`}
       style={
         {
@@ -277,6 +278,7 @@ function ExclusivePlacementRow({
       to={to}
       data-podium-honor={entry.podium?.kind}
       data-streak-honor={entry.streak?.stage}
+      data-betting-honor={entry.betting?.stage}
       className={`relative isolate flex items-center gap-3 overflow-hidden border-b border-black/80 bg-[#090b10] px-4 text-sm last:border-0 ${theme.padYClass}`}
       style={
         {
@@ -392,10 +394,10 @@ export function RankChart({profile}:{profile:PlayerProfile}) {
   const s=profile.ranked!
   const seasons=Object.keys(s.openings).reverse().map(Number).filter(n=>n!==s.q || s.finish)
   const q=selected && seasons.includes(selected) ? selected : seasons[0]
-  if (!q) return <p className="text-sm text-gray-600">{copy('History unlocks after placement.','Lịch sử sẽ hiển thị sau khi phân hạng.')}</p>
+  if (!q) return <p className="text-sm text-slate-400">{copy('History unlocks after placement.','Lịch sử sẽ hiển thị sau khi phân hạng.')}</p>
   const date=(time:number)=>new Date(time).toLocaleDateString(undefined,{timeZone:'Asia/Bangkok',day:'numeric',month:'short',year:'numeric'})
   return <>
-    <select aria-label={copy('Ranked season','Mùa xếp hạng')} className="mb-3 max-w-full rounded-lg border p-2 text-sm" value={q} onChange={e=>setSelected(Number(e.target.value))}>
+    <select aria-label={copy('Ranked season','Mùa xếp hạng')} className="mb-3 max-w-full rounded-lg border border-slate-700 bg-[#070a12] p-2 text-sm text-slate-100" value={q} onChange={e=>setSelected(Number(e.target.value))}>
       {seasons.map(n=>{
         const period=s.periods?.find(p=>p.number===n)
         return <option key={n} value={n}>{copy('Ranked season','Mùa xếp hạng')} {n}{period && ' · '+date(Date.parse(period.started_at))+' – '+(period.ended_at ? date(Date.parse(period.ended_at)) : copy('Live','Đang diễn ra'))}</option>

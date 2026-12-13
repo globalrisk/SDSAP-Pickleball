@@ -82,6 +82,7 @@ function PodiumCard({
       to={to}
       data-podium-honor={honor?.podium?.kind}
       data-streak-honor={honor?.streak?.stage}
+      data-betting-honor={honor?.betting?.stage}
       aria-label={t('rankings.viewProfile', { name: row.name })}
       className={`group relative isolate flex flex-col items-center overflow-hidden rounded-2xl border bg-[#090b10] text-center transition-transform duration-150 hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 ${gridOrderClass} ${cardChromeClass} ${
         isMe ? 'ring-2 ring-emerald-400/80 ring-offset-2 ring-offset-[#090e1a]' : ''

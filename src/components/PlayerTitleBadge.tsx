@@ -9,7 +9,7 @@ interface PlayerTitleBadgeProps {
 export function PlayerTitleBadge({
   title,
   size = 'sm',
-  tone = 'light',
+  tone = 'dark',
 }: PlayerTitleBadgeProps) {
   const toneClass =
     tone === 'dark'

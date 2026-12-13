@@ -9,8 +9,8 @@ import { fetchPicklePayoutWallet, recordPicklePayout, type PicklePayoutReceipt }
 
 type PayoutRequest = { id: string; amount: string; reason: string | null }
 const points = (value: string) => formatPicklePoints(value, 6)
-const inputClass = 'mt-1 block min-h-11 w-full rounded-lg border border-green-200 bg-white px-3 py-2 text-gray-900'
-const buttonClass = 'min-h-11 rounded-lg bg-green-700 px-4 font-bold text-white hover:bg-green-800 disabled:cursor-not-allowed disabled:opacity-50'
+const inputClass = 'mt-1 block min-h-11 w-full rounded-lg border border-slate-700 bg-[#070a12] px-3 py-2 text-white placeholder:text-slate-500'
+const buttonClass = 'min-h-11 rounded-lg bg-emerald-600 px-4 font-bold text-white hover:bg-emerald-500 disabled:cursor-not-allowed disabled:opacity-50'
 
 function readPendingPayout(key: string): PayoutRequest | null {
   try {
@@ -71,7 +71,7 @@ export function PicklePayoutForm({ player, adminId }: { player: PickleRankingRow
           after: points(addPoints(wallet.data.balance, '-' + payout)),
         }), {
           title: t('picklePayout.reviewTitle'), confirmLabel: t('picklePayout.confirm'), tone: 'danger',
-          details: note ? <p className="break-words text-sm text-gray-600">{note}</p> : undefined,
+          details: note ? <p className="break-words text-sm text-slate-300">{note}</p> : undefined,
         })
         if (!approved) return
         request = { id: crypto.randomUUID(), amount: payout, reason: note }
@@ -99,31 +99,31 @@ export function PicklePayoutForm({ player, adminId }: { player: PickleRankingRow
     }
   }
 
-  return <form aria-label={t('picklePayout.title')} onSubmit={(event) => void submit(event)} className="mt-3 space-y-3 border-t border-green-100 pt-3">
-    {wallet.isLoading ? <p role="status" className="text-sm">{t('common.loading')}</p> : null}
-    {wallet.isError ? <p role="alert" className="text-sm text-red-700">{t('picklePayout.walletError')}{' '}
+  return <form aria-label={t('picklePayout.title')} onSubmit={(event) => void submit(event)} className="mt-3 space-y-3 border-t border-slate-800 pt-3">
+    {wallet.isLoading ? <p role="status" className="text-sm text-slate-400">{t('common.loading')}</p> : null}
+    {wallet.isError ? <p role="alert" className="text-sm text-rose-400">{t('picklePayout.walletError')}{' '}
       <button type="button" onClick={() => void wallet.refetch()} className="min-h-11 font-bold underline">{t('me.retry')}</button>
     </p> : null}
     {wallet.data ? <dl className="grid grid-cols-1 gap-2 text-sm sm:grid-cols-3">
       {(['balance', 'reserved', 'available'] as const).map((key) => <div key={key}>
-        <dt className="text-gray-600">{t(`bets.${key}`)}</dt>
-        <dd className="break-words font-semibold text-green-950">{points(wallet.data[key])}</dd>
+        <dt className="text-slate-400">{t(`bets.${key}`)}</dt>
+        <dd className="break-words font-semibold text-white">{points(wallet.data[key])}</dd>
       </div>)}
     </dl> : null}
     <fieldset disabled={busy || !!pending} className="grid gap-3 sm:grid-cols-2">
-      <label className="text-sm font-semibold text-green-950">{t('picklePayout.amount')}
+      <label className="text-sm font-semibold text-slate-200">{t('picklePayout.amount')}
         <input className={inputClass} value={amount} onChange={(event) => setAmount(event.target.value)} inputMode="decimal" maxLength={25} />
       </label>
-      <label className="text-sm font-semibold text-green-950">{t('picklePayout.reason')}
+      <label className="text-sm font-semibold text-slate-200">{t('picklePayout.reason')}
         <input className={inputClass} value={reason} onChange={(event) => setReason(event.target.value)} maxLength={240} />
       </label>
     </fieldset>
-    {!pending && amount && (!payout || exceedsAvailable) ? <p className="text-sm text-red-700">
+    {!pending && amount && (!payout || exceedsAvailable) ? <p className="text-sm text-rose-400">
       {t(payout ? 'picklePayout.errors.PAYOUT_FUNDS' : 'picklePayout.errors.PAYOUT_AMOUNT')}
     </p> : null}
-    {error ? <p role="alert" className="text-sm text-red-700">{error}</p> : null}
-    {pending && !busy && !error ? <p className="text-sm text-gray-600">{t('picklePayout.retryHelp')}</p> : null}
-    <p role="status" className={receipt ? 'rounded-lg bg-green-50 px-3 py-2 text-sm font-medium break-words text-green-900' : 'sr-only'}>
+    {error ? <p role="alert" className="text-sm text-rose-400">{error}</p> : null}
+    {pending && !busy && !error ? <p className="text-sm text-slate-400">{t('picklePayout.retryHelp')}</p> : null}
+    <p role="status" className={receipt ? 'rounded-lg border border-emerald-400/35 bg-emerald-950/45 px-3 py-2 text-sm font-medium break-words text-emerald-200' : 'sr-only'}>
       {receipt ? t('picklePayout.recorded', { amount: points(receipt.amount) }) : null}
     </p>
     <button type="submit" disabled={busy || (!pending && !canReview)} className={buttonClass}>

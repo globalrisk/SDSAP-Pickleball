@@ -5,9 +5,9 @@ import { formatPicklePoints, formatSignedPicklePoints } from '../lib/picklePoint
 export function BetPairSummary({ names, label, highlighted = false }: {
   names: string[]; label: string; highlighted?: boolean
 }) {
-  return <div className={`min-w-0 rounded-xl p-3 ${highlighted ? 'bg-green-50' : ''}`}>
-    <p className={`break-words text-xs font-semibold ${highlighted ? 'text-green-700' : 'text-gray-500'}`}>{label}</p>
-    <ul className="mt-2 space-y-1 text-base font-semibold text-green-950">
+  return <div className={`min-w-0 rounded-xl p-3 ${highlighted ? 'border border-emerald-400/30 bg-emerald-950/45' : 'bg-slate-900/60'}`}>
+    <p className={`break-words text-xs font-semibold ${highlighted ? 'text-emerald-300' : 'text-slate-400'}`}>{label}</p>
+    <ul className="mt-2 space-y-1 text-base font-semibold text-white">
       {names.map((name, index) => <li key={index} className="[overflow-wrap:anywhere]">{name}</li>)}
     </ul>
   </div>
@@ -18,23 +18,23 @@ export function BetTerms({ stake, profit, personal = true, showStake = true, liv
 }) {
   const { t } = useTranslation()
   return <div className="mt-4" aria-live={live ? 'polite' : undefined}>
-    <dl className={`grid gap-4 border-b border-gray-100 pb-4 ${showStake ? 'grid-cols-2' : 'grid-cols-1'}`}>
+    <dl className={`grid gap-4 border-b border-slate-800 pb-4 ${showStake ? 'grid-cols-2' : 'grid-cols-1'}`}>
       {showStake ? <div className="min-w-0">
-        <dt className="text-xs text-gray-500">{t(personal ? 'bets.yourStake' : 'betSlip.stakeToAccept')}</dt>
-        <dd className="mt-1 text-lg font-semibold text-green-950 tabular-nums [overflow-wrap:anywhere]">{formatPicklePoints(stake)}</dd>
+        <dt className="text-xs text-slate-400">{t(personal ? 'bets.yourStake' : 'betSlip.stakeToAccept')}</dt>
+        <dd className="mt-1 text-lg font-semibold text-white tabular-nums [overflow-wrap:anywhere]">{formatPicklePoints(stake)}</dd>
       </div> : null}
       <div className="min-w-0">
-        <dt className="text-xs text-gray-500">{t(personal ? 'betSlip.profitIfWon' : 'betSlip.opposingProfit')}</dt>
-        <dd className="mt-1 text-lg font-semibold text-green-950 tabular-nums [overflow-wrap:anywhere]">{formatSignedPicklePoints(profit)}</dd>
+        <dt className="text-xs text-slate-400">{t(personal ? 'betSlip.profitIfWon' : 'betSlip.opposingProfit')}</dt>
+        <dd className="mt-1 text-lg font-semibold text-emerald-300 tabular-nums [overflow-wrap:anywhere]">{formatSignedPicklePoints(profit)}</dd>
       </div>
     </dl>
     <dl className="mt-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
       <div className="contents">
-        <dt className="text-sm text-gray-700">{t('betSlip.totalReturn')}<span className="mt-1 block text-xs text-gray-500">{t(personal ? 'betSlip.includesStake' : 'betSlip.includesAcceptorStake')}</span></dt>
-        <dd className="min-w-0 text-xl font-semibold text-green-950 tabular-nums [overflow-wrap:anywhere]">{formatPicklePoints(addPoints(stake, profit))}</dd>
+        <dt className="text-sm text-slate-300">{t('betSlip.totalReturn')}<span className="mt-1 block text-xs text-slate-400">{t(personal ? 'betSlip.includesStake' : 'betSlip.includesAcceptorStake')}</span></dt>
+        <dd className="min-w-0 text-xl font-semibold text-white tabular-nums [overflow-wrap:anywhere]">{formatPicklePoints(addPoints(stake, profit))}</dd>
       </div>
     </dl>
-    <p className="mt-3 text-xs text-gray-500">{t(personal ? 'betSlip.ifLost' : 'betSlip.ifOpposingLost', { amount: formatPicklePoints(`-${stake}`) })}</p>
+    <p className="mt-3 text-xs text-slate-400">{t(personal ? 'betSlip.ifLost' : 'betSlip.ifOpposingLost', { amount: formatPicklePoints(`-${stake}`) })}</p>
   </div>
 }
 

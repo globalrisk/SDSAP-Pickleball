@@ -14,7 +14,7 @@ export function SeasonSelector() {
       <Select
         value={selectedSeason?.id ?? ''}
         onValueChange={(value) => setSelectedSeasonId(value)}
-        className="min-h-11 w-full min-w-0 truncate rounded-lg border border-green-200 bg-white px-2 py-1.5 text-xs font-medium text-green-800 sm:text-sm lg:min-h-9 lg:w-auto lg:max-w-[11rem]"
+        className="min-h-11 w-full min-w-0 truncate rounded-lg border border-slate-700/90 bg-slate-900/90 px-2 py-1.5 text-xs font-medium text-slate-200 sm:text-sm lg:min-h-9 lg:w-auto lg:max-w-[11rem]"
         aria-label={t('season.label')}
       >
         {seasons.map((season) => (

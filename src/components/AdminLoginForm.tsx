@@ -30,11 +30,11 @@ export function AdminLoginForm({ onSuccess }: { onSuccess: (user: User) => void 
   }
 
   return (
-    <section className="mx-auto max-w-md rounded-2xl border border-green-200 bg-white p-6 shadow-sm">
-      <p className="text-xs font-bold uppercase tracking-wider text-green-700">{t('auth.eyebrow')}</p>
-      <h1 className="mt-1 text-2xl font-black text-green-950">{t('auth.title')}</h1>
+    <section className="mx-auto max-w-md rounded-2xl border border-slate-700/80 bg-[#0b111e] p-6 shadow-xl">
+      <p className="text-xs font-bold uppercase tracking-wider text-emerald-300">{t('auth.eyebrow')}</p>
+      <h1 className="mt-1 text-2xl font-black text-white">{t('auth.title')}</h1>
       <form onSubmit={submit} className="mt-6 space-y-4">
-        <label className="block text-sm font-semibold text-gray-800">
+        <label className="block text-sm font-semibold text-slate-200">
           {t('auth.identifier')}
           <input
             type="text"
@@ -42,11 +42,11 @@ export function AdminLoginForm({ onSuccess }: { onSuccess: (user: User) => void 
             required
             value={identifier}
             onChange={(event) => setIdentifier(event.target.value)}
-            className="mt-1 min-h-11 w-full rounded-xl border border-green-200 px-3 py-2 text-base"
+            className="mt-1 min-h-11 w-full rounded-xl border border-slate-700 bg-[#070a12] px-3 py-2 text-base text-white placeholder:text-slate-500"
           />
         </label>
-        <p className="text-xs text-gray-600">{t('auth.identifierHelp')}</p>
-        <label className="block text-sm font-semibold text-gray-800">
+        <p className="text-xs text-slate-400">{t('auth.identifierHelp')}</p>
+        <label className="block text-sm font-semibold text-slate-200">
           {t('auth.password')}
           <input
             type="password"
@@ -54,21 +54,21 @@ export function AdminLoginForm({ onSuccess }: { onSuccess: (user: User) => void 
             required
             value={password}
             onChange={(event) => setPassword(event.target.value)}
-            className="mt-1 min-h-11 w-full rounded-xl border border-green-200 px-3 py-2 text-base"
+            className="mt-1 min-h-11 w-full rounded-xl border border-slate-700 bg-[#070a12] px-3 py-2 text-base text-white placeholder:text-slate-500"
           />
         </label>
-        {error ? <p className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-800" role="alert">{error}</p> : null}
+        {error ? <p className="rounded-xl border border-rose-500/40 bg-rose-950/45 px-3 py-2 text-sm text-rose-200" role="alert">{error}</p> : null}
         <button
           type="submit"
           disabled={isSubmitting}
-          className="min-h-11 w-full rounded-xl bg-green-600 px-5 py-2 font-bold text-white hover:bg-green-700 disabled:opacity-60"
+          className="min-h-11 w-full rounded-xl bg-emerald-600 px-5 py-2 font-bold text-white hover:bg-emerald-500 disabled:opacity-60"
         >
           {isSubmitting ? t('auth.signingIn') : t('auth.signIn')}
         </button>
       </form>
-      <p className="mt-5 text-center text-sm text-gray-700">
+      <p className="mt-5 text-center text-sm text-slate-300">
         {t('auth.noAccount')}{' '}
-        <Link to={leaguePath('/signup')} className="font-bold text-green-700 underline underline-offset-4">{t('auth.signUp')}</Link>
+        <Link to={leaguePath('/signup')} className="font-bold text-emerald-300 underline underline-offset-4 hover:text-emerald-200">{t('auth.signUp')}</Link>
       </p>
     </section>
   )

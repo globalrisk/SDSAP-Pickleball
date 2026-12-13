@@ -19,7 +19,7 @@ import { createDuelFeasibilityState, findFeasibleDuelSquads } from '../lib/fastD
 import { compareDuelOptions, decodeFastDuelSplit } from '../lib/fastDuel'
 import { requestDuelBalance, requestFastDuel, type DuelBalanceResult, type DuelPreview, type DuelSearchProgress } from '../lib/fastDuelApi'
 
-const button = 'min-h-11 rounded-lg border border-green-300 px-4 py-2 font-semibold text-green-900 disabled:opacity-50'
+const button = 'min-h-11 rounded-lg border border-slate-700 bg-slate-900 px-4 py-2 font-semibold text-emerald-300 hover:bg-slate-800 hover:text-emerald-200 disabled:opacity-50'
 const recommendedSettings: DuelGenerationSettings = {
   maxPartnerMeetings: 2,
   maxOpponentMeetings: 3,
@@ -244,53 +244,53 @@ export function FlexibleDuelSetup({ season, rosterIds, teams, fixtures, hasFixtu
     min: Number.isFinite(settings.maxMatchProbability) ? Math.round((1 - settings.maxMatchProbability!) * 10000) / 100 : '—',
   }
 
-  return <section className="mb-8 space-y-4 rounded-xl border border-green-200 bg-white p-5">
-    <h2 className="text-lg font-bold text-green-950">{t('leagueDuel.title')}</h2>
-    <p className="text-sm text-gray-600">{t(gamesPerFixture === 2 ? 'flexibleDuel.twoGameFormat' : 'flexibleDuel.rules')}</p>
+  return <section className="mb-8 space-y-4 rounded-xl border border-slate-700/80 bg-[#0b111e] p-5 shadow-md text-slate-200">
+    <h2 className="text-lg font-bold text-white">{t('leagueDuel.title')}</h2>
+    <p className="text-sm text-slate-400">{t(gamesPerFixture === 2 ? 'flexibleDuel.twoGameFormat' : 'flexibleDuel.rules')}</p>
     {hasFixtures ? <>
-      <p>{t('leagueDuel.frozen')}</p>
-      <p className="text-sm text-gray-600">{t('flexibleDuel.followUpsBeforeFixtures')}</p>
-      <div className="grid gap-4 sm:grid-cols-2">{teams.map(team => <div key={team.id}><h3 className="font-bold" style={{ color: team.color }}>{team.name}</h3>{editable ? <LeagueDuelTeamNameForm team={team} disabled={persist.isPending} /> : null}<ul>{team.players.map(p => <li key={p.id}>{p.name}</li>)}</ul></div>)}</div>
+      <p className="text-emerald-300">{t('leagueDuel.frozen')}</p>
+      <p className="text-sm text-slate-400">{t('flexibleDuel.followUpsBeforeFixtures')}</p>
+      <div className="grid gap-4 sm:grid-cols-2">{teams.map(team => <div key={team.id} className="rounded-lg border border-slate-800 border-t-2 bg-[#070a12]/80 p-3" style={{ borderTopColor: team.color }}><h3 className="flex items-center gap-2 font-bold text-white"><span className="inline-block h-2.5 w-2.5 shrink-0 rounded-full ring-1 ring-white/25" style={{ backgroundColor: team.color }} />{team.name}</h3>{editable ? <LeagueDuelTeamNameForm team={team} disabled={persist.isPending} /> : null}<ul className="mt-2 space-y-1 text-sm text-slate-300">{team.players.map(p => <li key={p.id}>{p.name}</li>)}</ul></div>)}</div>
       {saved ? <><p>{t('flexibleDuel.savedLimits', { partner: saved.settings.maxPartnerMeetings ?? t('flexibleDuel.noLimit'), opponent: saved.settings.maxOpponentMeetings ?? t('flexibleDuel.noLimit'), gap: saved.settings.maxRatingDifference ?? t('flexibleDuel.noLimit') })}</p>{saved.settings.maxMatchProbability !== undefined ? <p>{t('flexibleDuel.matchProbabilityHelp', { max: Math.round(saved.settings.maxMatchProbability * 10000) / 100, min: Math.round((1 - saved.settings.maxMatchProbability) * 10000) / 100 })}</p> : null}</> : null}
       {editable && fixtures?.length ? <SeasonMatchDeletion season={season} fixtures={fixtures} busy={persist.isPending} onCleared={() => { stop(); previewCache.current.clear(); setPreview(undefined); setHash(null) }} /> : null}
-      <Link to={leaguePath('/matches')} className="text-green-800 underline">{t('leagueDuel.viewGames')}</Link>
+      <Link to={leaguePath('/matches')} className="text-emerald-300 underline hover:text-emerald-200">{t('leagueDuel.viewGames')}</Link>
     </> : editable ? <>
-      <p className="text-xs text-gray-600">{t('flexibleDuel.fastHelp')}</p>
-      {!validSize ? <p>{t('flexibleDuel.rosterSize', { count: actualCount })}</p> : <>
-        <div className="rounded-lg bg-green-50 p-3">
-          <h3 className="text-sm font-bold text-green-950">{t(recommended ? 'flexibleDuel.recommended' : 'flexibleDuel.customSettings')}</h3>
-          <p className="mt-1 text-sm text-green-950">{t('flexibleDuel.searchLimits', limitSummary)}</p>
+      <p className="text-xs text-slate-400">{t('flexibleDuel.fastHelp')}</p>
+      {!validSize ? <p className="text-amber-300">{t('flexibleDuel.rosterSize', { count: actualCount })}</p> : <>
+        <div className="rounded-lg border border-slate-800 bg-[#070a12]/80 p-3">
+          <h3 className="text-sm font-bold text-white">{t(recommended ? 'flexibleDuel.recommended' : 'flexibleDuel.customSettings')}</h3>
+          <p className="mt-1 text-sm text-slate-300">{t('flexibleDuel.searchLimits', limitSummary)}</p>
         </div>
-        <details className="space-y-3 rounded-lg border border-green-200 px-3 py-2">
-          <summary className="min-h-11 cursor-pointer content-center text-sm font-semibold text-green-900">{t('flexibleDuel.advancedSettings')}</summary>
-          {!recommended && <button type="button" onClick={() => setSettings(recommendedSettings)} disabled={persist.isPending} className="min-h-11 text-sm font-semibold text-green-800 underline">
+        <details className="space-y-3 rounded-lg border border-slate-800 bg-[#070a12]/60 px-3 py-2">
+          <summary className="min-h-11 cursor-pointer content-center text-sm font-semibold text-emerald-300">{t('flexibleDuel.advancedSettings')}</summary>
+          {!recommended && <button type="button" onClick={() => setSettings(recommendedSettings)} disabled={persist.isPending} className="min-h-11 text-sm font-semibold text-emerald-300 underline">
             {t('flexibleDuel.resetRecommended')}
           </button>}
         <div className="grid gap-4 sm:grid-cols-2">{(['maxPartnerMeetings', 'maxOpponentMeetings'] as const).map(field => {
           const label = t(`flexibleDuel.${gamesPerFixture === 2 ? `${field}PerFixture` : field}`)
-          return <label key={field} className="text-sm font-semibold">{label}<select aria-label={label} className="mt-1 block min-h-11 w-full rounded-lg border px-3" value={settings[field] ?? 'none'} disabled={persist.isPending} onChange={e => setSettings(s => ({ ...s, [field]: e.target.value === 'none' ? null : Number(e.target.value) }))}>
+          return <label key={field} className="text-sm font-semibold text-slate-200">{label}<select aria-label={label} className="mt-1 block min-h-11 w-full rounded-lg border border-slate-700 bg-[#0b111e] px-3 text-slate-100" value={settings[field] ?? 'none'} disabled={persist.isPending} onChange={e => setSettings(s => ({ ...s, [field]: e.target.value === 'none' ? null : Number(e.target.value) }))}>
             {settings[field] !== null && settings[field]! > size - 1 ? <option value={settings[field]!} disabled>{settings[field]}</option> : null}{Array.from({ length: size - 1 }, (_, i) => i + 1).map(n => <option key={n} value={n} disabled={field === 'maxOpponentMeetings' && n * size < 2 * (size - 1)}>{n}</option>)}<option value="none">{t('flexibleDuel.noLimit')}</option>
           </select></label>
         })}</div>
         <div className="flex flex-wrap items-end gap-3">
-          <label className="block text-sm font-semibold">{t('flexibleDuel.maxRatingDifference')}
-            <select aria-label={t('flexibleDuel.maxRatingDifference')} className="mt-1 block min-h-11 rounded-lg border px-3" value={settings.maxRatingDifference == null ? 'none' : 'limit'} disabled={persist.isPending} onChange={e => setSettings(s => ({ ...s, maxRatingDifference: e.target.value === 'none' ? null : 400 }))}>
+          <label className="block text-sm font-semibold text-slate-200">{t('flexibleDuel.maxRatingDifference')}
+            <select aria-label={t('flexibleDuel.maxRatingDifference')} className="mt-1 block min-h-11 rounded-lg border border-slate-700 bg-[#0b111e] px-3 text-slate-100" value={settings.maxRatingDifference == null ? 'none' : 'limit'} disabled={persist.isPending} onChange={e => setSettings(s => ({ ...s, maxRatingDifference: e.target.value === 'none' ? null : 400 }))}>
               <option value="none">{t('flexibleDuel.noLimit')}</option><option value="limit">{t('flexibleDuel.setLimit')}</option>
             </select>
           </label>
-          {settings.maxRatingDifference != null ? <label className="block text-sm font-semibold">{t('flexibleDuel.ratingDifferencePoints')}
-            <input type="number" min={0} step={1} aria-label={t('flexibleDuel.ratingDifferencePoints')} className="mt-1 block min-h-11 w-40 rounded-lg border px-3" value={Number.isFinite(settings.maxRatingDifference) ? settings.maxRatingDifference : ''} disabled={persist.isPending} onChange={e => setSettings(s => ({ ...s, maxRatingDifference: e.target.value === '' ? NaN : Number(e.target.value) }))} />
+          {settings.maxRatingDifference != null ? <label className="block text-sm font-semibold text-slate-200">{t('flexibleDuel.ratingDifferencePoints')}
+            <input type="number" min={0} step={1} aria-label={t('flexibleDuel.ratingDifferencePoints')} className="mt-1 block min-h-11 w-40 rounded-lg border border-slate-700 bg-[#0b111e] px-3 text-white" value={Number.isFinite(settings.maxRatingDifference) ? settings.maxRatingDifference : ''} disabled={persist.isPending} onChange={e => setSettings(s => ({ ...s, maxRatingDifference: e.target.value === '' ? NaN : Number(e.target.value) }))} />
           </label> : null}
         </div>
-        <p className="text-xs text-gray-600">{t('flexibleDuel.ratingDifferenceHelp')}</p>
-        <label className="block text-sm font-semibold">{t('flexibleDuel.maxMatchProbability')}
-          <input type="number" min={50} max={100} step={0.01} aria-label={t('flexibleDuel.maxMatchProbability')} className="mt-1 block min-h-11 w-full rounded-lg border px-3 sm:w-40" value={Number.isFinite(settings.maxMatchProbability) ? Math.round(settings.maxMatchProbability! * 10000) / 100 : ''} disabled={persist.isPending} onChange={e => setSettings(s => ({ ...s, maxMatchProbability: e.target.value === '' ? NaN : Number(e.target.value) / 100 }))} />
+        <p className="text-xs text-slate-400">{t('flexibleDuel.ratingDifferenceHelp')}</p>
+        <label className="block text-sm font-semibold text-slate-200">{t('flexibleDuel.maxMatchProbability')}
+          <input type="number" min={50} max={100} step={0.01} aria-label={t('flexibleDuel.maxMatchProbability')} className="mt-1 block min-h-11 w-full rounded-lg border border-slate-700 bg-[#0b111e] px-3 text-white sm:w-40" value={Number.isFinite(settings.maxMatchProbability) ? Math.round(settings.maxMatchProbability! * 10000) / 100 : ''} disabled={persist.isPending} onChange={e => setSettings(s => ({ ...s, maxMatchProbability: e.target.value === '' ? NaN : Number(e.target.value) / 100 }))} />
         </label>
-        <p className="text-xs text-gray-600">{t('flexibleDuel.matchProbabilityHelp', { max: Number.isFinite(settings.maxMatchProbability) ? Math.round(settings.maxMatchProbability! * 10000) / 100 : '—', min: Number.isFinite(settings.maxMatchProbability) ? Math.round((1 - settings.maxMatchProbability!) * 10000) / 100 : '—' })}</p>
-        <p className="text-xs text-gray-600">{t(gamesPerFixture === 2 ? 'flexibleDuel.fixtureLimitHelp' : 'flexibleDuel.limitHelp')}</p>
+        <p className="text-xs text-slate-400">{t('flexibleDuel.matchProbabilityHelp', { max: Number.isFinite(settings.maxMatchProbability) ? Math.round(settings.maxMatchProbability! * 10000) / 100 : '—', min: Number.isFinite(settings.maxMatchProbability) ? Math.round((1 - settings.maxMatchProbability!) * 10000) / 100 : '—' })}</p>
+        <p className="text-xs text-slate-400">{t(gamesPerFixture === 2 ? 'flexibleDuel.fixtureLimitHelp' : 'flexibleDuel.limitHelp')}</p>
         </details>
-        {invalidLimits ? <p role="alert" className="text-sm text-red-800">{t('flexibleDuel.invalidLimits')}</p> : null}
-        <p className="text-xs">{t('flexibleDuel.participation', { games: (size - 1) * gamesPerFixture })} {t('flexibleDuel.seasonBalanceLimit')}</p>
+        {invalidLimits ? <p role="alert" className="text-sm text-rose-400">{t('flexibleDuel.invalidLimits')}</p> : null}
+        <p className="text-xs text-slate-400">{t('flexibleDuel.participation', { games: (size - 1) * gamesPerFixture })} {t('flexibleDuel.seasonBalanceLimit')}</p>
         <div className="flex flex-wrap gap-3">
           <button type="button" className={button} disabled={invalidLimits || !context.data || context.isFetching || busy || persist.isPending || noAlternative} onClick={() => void fastSearch()}>
             {t(preview ? 'flexibleDuel.shuffle' : notice === 'rosterLimited' ? 'flexibleDuel.continueConditions' : 'flexibleDuel.search')}
@@ -305,13 +305,13 @@ export function FlexibleDuelSetup({ season, rosterIds, teams, fixtures, hasFixtu
             {t('flexibleDuel.cancel')}
           </button> : null}
         </div>
-        {busy ? <p role="status">{checkingBalance
+        {busy ? <p role="status" className="text-sm text-slate-300">{checkingBalance
           ? t(balanceCap === null ? 'flexibleDuel.balanceStarting' : 'flexibleDuel.balanceProgress', { cap: (100 * (balanceCap ?? 0)).toFixed(2), seconds: elapsed })
           : livePreview ? t('flexibleDuel.optimizingPreview', { seconds: elapsed })
           : refining ? t('flexibleDuel.refiningProgress', { seconds: elapsed })
           : squadProgress?.phase === 'optimizing' ? t('flexibleDuel.fastProgress', { seconds: elapsed })
           : t('flexibleDuel.checkingConditions', { checked: squadProgress?.checked ?? 0, total: squadProgress?.total ?? '…', seconds: elapsed })}</p> : null}
-        {balance && <div className="rounded-xl border border-green-200 bg-green-50 p-4 text-sm text-green-950">
+        {balance && <div className="rounded-xl border border-emerald-400/35 bg-emerald-950/35 p-4 text-sm text-emerald-100">
           <p role="status">{t(`flexibleDuel.${alternativeBalance ? 'alternativeBalanceResult' : 'balanceResult'}.${balance.status}`, { cap: (100 * (balance.cap ?? 0)).toFixed(2) })}</p>
           {balance.ruledOutThrough !== null && balance.status !== 'proved' && balance.status !== 'impossible' && <p className="mt-1">
             {t(alternativeBalance ? 'flexibleDuel.alternativeLowerBound' : 'flexibleDuel.balanceLowerBound', { cap: (100 * balance.ruledOutThrough).toFixed(2) })}
@@ -319,22 +319,22 @@ export function FlexibleDuelSetup({ season, rosterIds, teams, fixtures, hasFixtu
           {balance.preview && <button type="button" className={`${button} mt-2`} disabled={busy || persist.isPending || context.isFetching}
             onClick={useRecommendedLimit}>{t('flexibleDuel.useBalancePreview')}</button>}
         </div>}
-        {context.isFetching ? <p role="status">{t('common.loading')}</p> : null}
+        {context.isFetching ? <p role="status" className="text-slate-400">{t('common.loading')}</p> : null}
         {context.error ? <ErrorState message={context.error.message} /> : null}
-        {noScheduleNotice || feedbackError ? <div ref={feedbackRef} role="alert" tabIndex={-1} className={`scroll-mt-6 rounded-xl border p-4 text-sm focus:outline-none focus:ring-2 ${feedbackError ? 'border-red-300 bg-red-50 text-red-900 focus:ring-red-500' : 'border-amber-400 bg-amber-50 text-amber-950 focus:ring-amber-500'}`}>
+        {noScheduleNotice || feedbackError ? <div ref={feedbackRef} role="alert" tabIndex={-1} className={`scroll-mt-6 rounded-xl border p-4 text-sm focus:outline-none focus:ring-2 ${feedbackError ? 'border-rose-500/40 bg-rose-950/45 text-rose-200 focus:ring-rose-400' : 'border-amber-400/35 bg-amber-950/45 text-amber-200 focus:ring-amber-400'}`}>
           <p className="font-bold">{t(feedbackError ? 'error.title' : noScheduleNotice === 'rosterLimited' ? 'flexibleDuel.searchTimeLimitTitle' : 'flexibleDuel.conditionsImpossibleTitle')}</p>
           <p className="mt-1">{feedbackError || t(`flexibleDuel.notice.${noScheduleNotice}`)}</p>
           {noScheduleNotice === 'rosterLimited' && squadProgress ? <p className="mt-2">{t('flexibleDuel.conditionCoverage', { checked: squadProgress.checked, total: squadProgress.total })}</p> : null}
           {!feedbackError ? <p className="mt-2 font-medium">{t('flexibleDuel.searchLimits', limitSummary)}</p> : null}
         </div> : null}
-        {notice && !noScheduleNotice ? <p role="status" className="text-sm text-green-900">{t(`flexibleDuel.notice.${notice}`)}</p> : null}
-        {!busy && isOptimized && notice !== 'optimalSchedule' ? <p className="text-sm text-green-900">{t('flexibleDuel.notice.optimalSchedule')}</p> : null}
-        {split ? <div className="grid gap-4 sm:grid-cols-2">{split.squads.map((s, side) => <div key={side}><label className="text-sm font-bold">{t(side ? 'leagueDuel.nameB' : 'leagueDuel.nameA')}<input className="mt-1 block min-h-11 w-full rounded-lg border px-3" value={names[side]} maxLength={120} disabled={persist.isPending} onChange={e => { named.current = true; setNames(ns => side === 0 ? [e.target.value, ns[1]] : [ns[0], e.target.value]) }} /></label><div className="mt-3"><TeamColorField value={colors[side]!} disabled={persist.isPending} onChange={color => { setColors(side === 0 ? [color, colors[1]] : [colors[0], color]); persist.reset() }} /></div><ul className="mt-2 text-sm">{s.map(id => <li key={id}>{playerName(id)} <span className="text-gray-500">{!usesRanked(league.id) && pool.get(id) ? Math.round(pool.get(id)!.rating) : ''}</span></li>)}</ul></div>)}</div> : null}
-        {selected && metrics && hardest ? <section aria-label={t('flexibleDuel.preview')} className="rounded-lg border border-green-600 bg-green-50 p-4">
+        {notice && !noScheduleNotice ? <p role="status" className="text-sm text-emerald-300">{t(`flexibleDuel.notice.${notice}`)}</p> : null}
+        {!busy && isOptimized && notice !== 'optimalSchedule' ? <p className="text-sm text-emerald-300">{t('flexibleDuel.notice.optimalSchedule')}</p> : null}
+        {split ? <div className="grid gap-4 sm:grid-cols-2">{split.squads.map((s, side) => <div key={side}><label className="text-sm font-bold text-slate-200">{t(side ? 'leagueDuel.nameB' : 'leagueDuel.nameA')}<input className="mt-1 block min-h-11 w-full rounded-lg border border-slate-700 bg-[#070a12] px-3 text-white" value={names[side]} maxLength={120} disabled={persist.isPending} onChange={e => { named.current = true; setNames(ns => side === 0 ? [e.target.value, ns[1]] : [ns[0], e.target.value]) }} /></label><div className="mt-3"><TeamColorField value={colors[side]!} disabled={persist.isPending} onChange={color => { setColors(side === 0 ? [color, colors[1]] : [colors[0], color]); persist.reset() }} /></div><ul className="mt-2 text-sm text-slate-200">{s.map(id => <li key={id}>{playerName(id)} <span className="text-slate-400">{!usesRanked(league.id) && pool.get(id) ? Math.round(pool.get(id)!.rating) : ''}</span></li>)}</ul></div>)}</div> : null}
+        {selected && metrics && hardest ? <section aria-label={t('flexibleDuel.preview')} className="rounded-lg border border-emerald-400/40 bg-emerald-950/30 p-4 text-slate-200">
             {livePreview ? <button type="button" className={button} onClick={() => {
               stop(); accept(livePreview); setNotice('keptSchedule')
             }}>{t('flexibleDuel.useCurrentPreview')}</button> : null}
-            {selected.solver ? <p className="text-xs font-semibold">{t(selected.solver.coverageProof === 'roster' ? 'flexibleDuel.solverCoverageRoster' : selected.solver.coverageProof === 'squads' ? 'flexibleDuel.solverCoverageSquads' : 'flexibleDuel.solverFeasible')}</p> : null}
+            {selected.solver ? <p className="text-xs font-semibold text-emerald-300">{t(selected.solver.coverageProof === 'roster' ? 'flexibleDuel.solverCoverageRoster' : selected.solver.coverageProof === 'squads' ? 'flexibleDuel.solverCoverageSquads' : 'flexibleDuel.solverFeasible')}</p> : null}
             <p className="mt-2">{t('flexibleDuel.matchMetrics', { worst: (100 * metrics.worstFavorite).toFixed(1), within: metrics.within60 * gamesPerFixture, total: selected.games.length * gamesPerFixture, average: (100 * metrics.averageFavorite).toFixed(1) })}</p>
             <div className="mt-2 text-sm">
               <p>{t('flexibleDuel.opponentCoverage', { covered: metrics.coveredOpponents, possible: size * size })}</p>
@@ -344,21 +344,21 @@ export function FlexibleDuelSetup({ season, rosterIds, teams, fixtures, hasFixtu
                 : t('flexibleDuel.partnersPerPlayerRange', { min: minPartners, max: maxPartners })}</p>
             </div>
             <p className="mt-2 text-sm">{t('flexibleDuel.hardest', { name: playerName(hardest.id), games: hardest.below40 * gamesPerFixture })}</p>
-            <p className="mt-2 text-xs">{t('flexibleDuel.actualCaps', { partner: metrics.maxPartnerMeetings, opponent: metrics.maxOpponentMeetings })}</p>
+            <p className="mt-2 text-xs text-slate-400">{t('flexibleDuel.actualCaps', { partner: metrics.maxPartnerMeetings, opponent: metrics.maxOpponentMeetings })}</p>
             <div className="mt-3"><SeasonForecastSummary forecast={metrics.forecast} names={names} /></div>
           </section> : null}
-        {selected && split ? <details className="rounded-lg border p-3"><summary className="cursor-pointer font-semibold">{t('flexibleDuel.details')}</summary><div className="mt-3 overflow-x-auto"><table className="w-full text-left text-sm"><thead><tr>{[gamesPerFixture === 2 ? 'fixture' : 'game', 'round', 'sideA', 'sideB', 'chance'].map(key => <th key={key} className="p-2">{t(`flexibleDuel.${key}`)}</th>)}</tr></thead><tbody>{selected.games.map(g => { return <tr key={g.sequenceNumber} className="border-t"><td className="p-2">{g.sequenceNumber}</td><td className="p-2">{g.roundNumber}</td><td className="p-2">{g.homePoolPlayerIds.map(playerName).join(' + ')}</td><td className="p-2">{g.awayPoolPlayerIds.map(playerName).join(' + ')}</td><td className="p-2"><GameChance ids={[g.homePoolPlayerIds, g.awayPoolPlayerIds]} pool={context.data?.pool ?? []} /></td></tr> })}</tbody></table></div>
-          <h4 className="mt-4 font-semibold">{t('flexibleDuel.playerDetails')}</h4><ul className="space-y-1 text-sm">{selected.metrics.players.map(p => <li key={p.id}>{t('flexibleDuel.playerRow', { name: playerName(p.id), games: p.games * gamesPerFixture, wins: (p.expectedWins * gamesPerFixture).toFixed(1), hard: p.below40 * gamesPerFixture, partners: p.partners, opponents: p.opponents })}</li>)}</ul>
-          <h4 className="mt-4 font-semibold">{t('flexibleDuel.opponentMatrix')}</h4><CountMatrix names={split.squads.map(s => s.map(playerName)) as [string[], string[]]} counts={selected.metrics.opponentCounts} />
-          <h4 className="mt-4 font-semibold">{t('flexibleDuel.partnerMatrix')}</h4>{split.squads.map((s, i) => <CountMatrix key={i} names={[s.map(playerName), s.map(playerName)]} counts={selected.metrics.partnerCounts[i]!} />)}
+        {selected && split ? <details className="rounded-lg border border-slate-800 bg-[#070a12]/70 p-3"><summary className="cursor-pointer font-semibold text-emerald-300">{t('flexibleDuel.details')}</summary><div className="mt-3 overflow-x-auto"><table className="w-full text-left text-sm"><thead><tr className="text-slate-400">{[gamesPerFixture === 2 ? 'fixture' : 'game', 'round', 'sideA', 'sideB', 'chance'].map(key => <th key={key} className="p-2">{t(`flexibleDuel.${key}`)}</th>)}</tr></thead><tbody>{selected.games.map(g => { return <tr key={g.sequenceNumber} className="border-t border-slate-800"><td className="p-2">{g.sequenceNumber}</td><td className="p-2">{g.roundNumber}</td><td className="p-2">{g.homePoolPlayerIds.map(playerName).join(' + ')}</td><td className="p-2">{g.awayPoolPlayerIds.map(playerName).join(' + ')}</td><td className="p-2"><GameChance ids={[g.homePoolPlayerIds, g.awayPoolPlayerIds]} pool={context.data?.pool ?? []} /></td></tr> })}</tbody></table></div>
+          <h4 className="mt-4 font-semibold text-white">{t('flexibleDuel.playerDetails')}</h4><ul className="space-y-1 text-sm">{selected.metrics.players.map(p => <li key={p.id}>{t('flexibleDuel.playerRow', { name: playerName(p.id), games: p.games * gamesPerFixture, wins: (p.expectedWins * gamesPerFixture).toFixed(1), hard: p.below40 * gamesPerFixture, partners: p.partners, opponents: p.opponents })}</li>)}</ul>
+          <h4 className="mt-4 font-semibold text-white">{t('flexibleDuel.opponentMatrix')}</h4><CountMatrix names={split.squads.map(s => s.map(playerName)) as [string[], string[]]} counts={selected.metrics.opponentCounts} />
+          <h4 className="mt-4 font-semibold text-white">{t('flexibleDuel.partnerMatrix')}</h4>{split.squads.map((s, i) => <CountMatrix key={i} names={[s.map(playerName), s.map(playerName)]} counts={selected.metrics.partnerCounts[i]!} />)}
           <p className="mt-3 text-sm">{t('flexibleDuel.missing')} {split.squads[0].flatMap((a, i) => split.squads[1].flatMap((b, j) => selected.metrics.opponentCounts[i]![j] === 0 ? [`${playerName(a)} / ${playerName(b)}`] : [])).join('; ') || t('flexibleDuel.none')}</p>
           <p className="mt-2 text-sm">{t(gamesPerFixture === 2 ? 'flexibleDuel.fixtureRest' : 'flexibleDuel.rest', { consecutive: selected.metrics.backToBack, idle: selected.metrics.maxIdleGames })}</p>
         </details> : null}
-        <div className="flex flex-wrap gap-3"><button type="button" className={button} disabled={disabled} onClick={() => persist.mutate(false)}>{t('flexibleDuel.saveDraft')}</button><button type="button" className={`${button} bg-green-700 text-white`} disabled={disabled} onClick={() => persist.mutate(true)}>{t('flexibleDuel.generate')}</button></div>
+        <div className="flex flex-wrap gap-3"><button type="button" className={button} disabled={disabled} onClick={() => persist.mutate(false)}>{t('flexibleDuel.saveDraft')}</button><button type="button" className="min-h-11 rounded-lg bg-emerald-600 px-4 py-2 font-semibold text-white hover:bg-emerald-500 disabled:opacity-50" disabled={disabled} onClick={() => persist.mutate(true)}>{t('flexibleDuel.generate')}</button></div>
       </>}
     </> : <p>{t('flexibleDuel.adminOnly')}</p>}
     {(hasFixtures || !editable || !validSize) && feedbackError ? <ErrorState message={feedbackError} /> : null}
-    <Link to={leaguePath('/setup?section=season')} className="text-sm text-green-800 underline">{t('setup.seasonRosterManage')}</Link>
+    <Link to={leaguePath('/setup?section=season')} className="text-sm text-emerald-300 underline hover:text-emerald-200">{t('setup.seasonRosterManage')}</Link>
   </section>
 }
 
@@ -369,5 +369,5 @@ function GameChance({ ids, pool }: { ids: [string[], string[]]; pool: PoolPlayer
   return <>{(chance * 100).toFixed(1)}% / {((1 - chance) * 100).toFixed(1)}%</>
 }
 function CountMatrix({ names, counts }: { names: [string[], string[]]; counts: number[][] }) {
-  return <div className="mt-2 overflow-x-auto"><table className="text-left text-xs"><thead><tr><td />{names[1].map((n, i) => <th scope="col" key={i} className="p-2">{n}</th>)}</tr></thead><tbody>{names[0].map((n, i) => <tr key={i}><th scope="row" className="p-2">{n}</th>{counts[i]!.map((count, j) => <td key={j} className="border p-2">{count}</td>)}</tr>)}</tbody></table></div>
+  return <div className="mt-2 overflow-x-auto"><table className="text-left text-xs"><thead><tr><td />{names[1].map((n, i) => <th scope="col" key={i} className="p-2 text-slate-400">{n}</th>)}</tr></thead><tbody>{names[0].map((n, i) => <tr key={i}><th scope="row" className="p-2 text-slate-300">{n}</th>{counts[i]!.map((count, j) => <td key={j} className="border border-slate-800 p-2 text-slate-200">{count}</td>)}</tr>)}</tbody></table></div>
 }

@@ -18,12 +18,12 @@ export function AdminLoginPage() {
 
   if (user) {
     return (
-      <section className="mx-auto max-w-md rounded-2xl border border-green-200 bg-white p-6 text-center shadow-sm">
-        <h1 className="text-xl font-bold text-green-950">{t('auth.signedInTitle')}</h1>
+      <section className="mx-auto max-w-md rounded-2xl border border-slate-700/80 bg-[#0b111e] p-6 text-center shadow-xl">
+        <h1 className="text-xl font-bold text-white">{t('auth.signedInTitle')}</h1>
         <button
           type="button"
           onClick={() => navigate(leaguePath(isAdmin ? '/setup' : '/bets'))}
-          className="mt-5 min-h-11 rounded-xl bg-green-600 px-5 py-2 font-bold text-white hover:bg-green-700"
+          className="mt-5 min-h-11 rounded-xl bg-emerald-600 px-5 py-2 font-bold text-white hover:bg-emerald-500"
         >
           {t(isAdmin ? 'auth.openAdmin' : 'bets.title')}
         </button>

@@ -41,7 +41,7 @@ export function UndoResultProvider({ children }: { children: ReactNode }) {
       {children}
       {offer ? (
         <div
-          className="fixed inset-x-3 bottom-24 z-40 mx-auto flex max-w-md items-center gap-3 rounded-2xl bg-green-950 px-4 py-3 text-white shadow-xl md:bottom-6"
+          className="fixed inset-x-3 bottom-24 z-40 mx-auto flex max-w-md items-center gap-3 rounded-2xl border border-emerald-400/35 bg-[#0b111e] px-4 py-3 text-slate-100 shadow-2xl md:bottom-6"
           role={undoMutation.isError ? 'alert' : 'status'}
           aria-live="polite"
         >
@@ -51,7 +51,7 @@ export function UndoResultProvider({ children }: { children: ReactNode }) {
           {undoMutation.isError ? (
             <button
               type="button"
-              className="min-h-10 shrink-0 rounded-lg px-3 text-sm font-bold text-green-200 hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+              className="min-h-10 shrink-0 rounded-lg px-3 text-sm font-bold text-slate-300 hover:bg-slate-800 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
               onClick={() => setOffer(null)}
             >
               {t('common.close')}
@@ -60,7 +60,7 @@ export function UndoResultProvider({ children }: { children: ReactNode }) {
             <button
               type="button"
               disabled={undoMutation.isPending}
-              className="min-h-10 shrink-0 rounded-lg bg-white px-3 text-sm font-bold text-green-900 hover:bg-green-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white disabled:opacity-60"
+              className="min-h-10 shrink-0 rounded-lg bg-emerald-600 px-3 text-sm font-bold text-white hover:bg-emerald-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 disabled:opacity-60"
               onClick={() => undoMutation.mutate(offer.matchId)}
             >
               {undoMutation.isPending ? t('record.undoing') : t('common.undo')}

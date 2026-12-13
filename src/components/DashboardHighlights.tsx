@@ -24,7 +24,7 @@ export function DashboardHighlights({ highlights }: DashboardHighlightsProps) {
 
   return (
     <section className="mb-8">
-      <h2 className="mb-3 text-lg font-semibold text-green-900">
+      <h2 className="mb-3 text-lg font-semibold text-white">
         {t('dashboard.highlightsTitle')}
       </h2>
       <div className="grid gap-3 sm:grid-cols-3">
@@ -34,7 +34,7 @@ export function DashboardHighlights({ highlights }: DashboardHighlightsProps) {
             title={
               <Link
                 to={leaguePath(`/players/${hotStreak.playerId}`)}
-                className="text-green-800 underline-offset-2 hover:underline"
+                className="text-emerald-300 underline-offset-2 hover:text-emerald-200 hover:underline"
               >
                 {hotStreak.playerName}
               </Link>
@@ -92,11 +92,11 @@ function HighlightCard({
 }) {
   const body = (
     <>
-      <p className="text-[11px] font-semibold uppercase tracking-wide text-green-700">
+      <p className="text-[11px] font-semibold uppercase tracking-wide text-emerald-300">
         {eyebrow}
       </p>
-      <p className="mt-1 text-base font-bold text-gray-900">{title}</p>
-      <p className="mt-1 text-sm text-gray-600">{detail}</p>
+      <p className="mt-1 text-base font-bold text-white">{title}</p>
+      <p className="mt-1 text-sm text-slate-400">{detail}</p>
     </>
   )
 
@@ -104,7 +104,7 @@ function HighlightCard({
     return (
       <Link
         to={to}
-        className="block rounded-xl border border-green-200 bg-gradient-to-br from-green-50 to-white p-4 shadow-sm transition-colors hover:border-green-300"
+        className="block rounded-xl border border-slate-700/80 bg-gradient-to-br from-[#0e1928] to-[#0b111e] p-4 shadow-md transition-colors hover:border-emerald-400/40"
       >
         {body}
       </Link>
@@ -112,7 +112,7 @@ function HighlightCard({
   }
 
   return (
-    <div className="rounded-xl border border-green-200 bg-gradient-to-br from-green-50 to-white p-4 shadow-sm">
+    <div className="rounded-xl border border-slate-700/80 bg-gradient-to-br from-[#0e1928] to-[#0b111e] p-4 shadow-md">
       {body}
     </div>
   )

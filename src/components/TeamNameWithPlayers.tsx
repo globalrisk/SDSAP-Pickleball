@@ -15,7 +15,7 @@ function PlayerLabel({ player }: { player: TeamPlayerLink }) {
   return (
     <Link
       to={leaguePath(`/players/${player.poolPlayerId}`)}
-      className="text-green-700 underline-offset-2 hover:underline"
+      className="text-emerald-300 underline-offset-2 hover:text-emerald-200 hover:underline"
       onClick={(e) => e.stopPropagation()}
     >
       {player.name}
@@ -46,14 +46,14 @@ export function TeamNameWithPlayers({
     <div className={`min-w-0 ${alignEnd ? 'sm:text-right' : ''}`}>
       <div className={`flex items-center gap-2 ${alignEnd ? 'sm:justify-end' : ''}`}>
         <span
-          className="inline-block h-3 w-3 shrink-0 rounded-full"
+          className="inline-block h-3 w-3 shrink-0 rounded-full ring-1 ring-white/25"
           style={{ backgroundColor: color }}
         />
-        <span className="min-w-0 font-medium text-gray-900 [overflow-wrap:anywhere]">{name}</span>
+        <span className="min-w-0 font-semibold text-slate-100 [overflow-wrap:anywhere]">{name}</span>
       </div>
       {linkedPlayers.length > 0 && (
         <p
-          className={`mt-0.5 whitespace-normal text-xs text-gray-500 [overflow-wrap:anywhere] ${alignEnd ? 'sm:text-right' : stackPlayers ? '' : 'pl-5'}`}
+          className={`mt-0.5 whitespace-normal text-xs text-slate-400 [overflow-wrap:anywhere] ${alignEnd ? 'sm:text-right' : stackPlayers ? '' : 'pl-5'}`}
         >
           {linkedPlayers.map((player, index) => (
             <span key={`${player.name}-${index}`} className={stackPlayers ? 'block' : undefined}>

@@ -1,0 +1,141 @@
+import { useMemo } from 'react'
+import { usePlayerRankings } from './usePlayerRankings'
+import { useRankingHonors } from './useRankingHonors'
+import {
+  EMPTY_RANKING_HONORS,
+  type PlayerHonorEntry,
+  type RankingHonors,
+} from '../lib/rankingHonors'
+import type { PlayerRankingRow } from '../types'
+
+export interface SideHonorSummary {
+  /** Highest-prestige podium on this side: 0 = none, 1 = Top 1 Storm, 2 = Top 2 Gold, 3 = Top 3 Silver */
+  podiumMode: 0 | 1 | 2 | 3
+  /** Upper-row podium (or sole podium when not split) */
+  topPodiumMode: 0 | 1 | 2 | 3
+  /** Lower-row podium when two distinct podium players share this side (0 when not split) */
+  bottomPodiumMode: 0 | 1 | 2 | 3
+  /** True when two distinct podium teammates trigger the diagonal rift split on this side */
+  hasSplit: boolean
+  podiumStage: number
+  /** 0 = none, 1..5 = 3W..7W+ fire */
+  fireStage: number
+  hasHonor: boolean
+  /** Highest-prestige honor entry on this side for rim & glow styling */
+  primaryEntry: PlayerHonorEntry | null
+}
+
+const EMPTY_SIDE_HONOR: SideHonorSummary = {
+  podiumMode: 0,
+  topPodiumMode: 0,
+  bottomPodiumMode: 0,
+  hasSplit: false,
+  podiumStage: 1,
+  fireStage: 0,
+  hasHonor: false,
+  primaryEntry: null,
+}
+
+export function resolveSideHonor(
+  playerIds: readonly (string | undefined)[],
+  honors: RankingHonors,
+): SideHonorSummary {
+  let podiumMode: 0 | 1 | 2 | 3 = 0
+  let podiumStage = 1
+  let fireStage = 0
+  let bestPodium: PlayerHonorEntry['podium'] = null
+  let bestStreak: PlayerHonorEntry['streak'] = null
+  const orderedPodiums: Array<1 | 2 | 3> = []
+
+  for (const id of playerIds) {
+    if (!id) continue
+    const entry = honors.byPlayerId[id]
+    if (!entry) continue
+    if (entry.podium) {
+      const mode: 1 | 2 | 3 =
+        entry.podium.kind === 'top1' ? 1 : entry.podium.kind === 'top2' ? 2 : 3
+      if (!orderedPodiums.includes(mode)) {
+        orderedPodiums.push(mode)
+      }
+      if (podiumMode === 0 || mode < podiumMode) {
+        podiumMode = mode
+        podiumStage = entry.podium.kind === 'top1' ? entry.podium.stage : 1
+        bestPodium = entry.podium
+      }
+    }
+    if (entry.streak && entry.streak.stage > fireStage) {
+      fireStage = entry.streak.stage
+      bestStreak = entry.streak
+    }
+  }
+
+  if (podiumMode === 0 && fireStage === 0) return EMPTY_SIDE_HONOR
+  const hasSplit = orderedPodiums.length >= 2
+  const topPodiumMode: 0 | 1 | 2 | 3 = hasSplit ? orderedPodiums[0]! : podiumMode
+  const bottomPodiumMode: 0 | 1 | 2 | 3 = hasSplit ? orderedPodiums[1]! : 0
+
+  return {
+    podiumMode,
+    topPodiumMode,
+    bottomPodiumMode,
+    hasSplit,
+    podiumStage,
+    fireStage,
+    hasHonor: true,
+    primaryEntry: { podium: bestPodium, streak: bestStreak },
+  }
+}
+
+export function useMatchPlayerMeta(): {
+  rankingsById: Map<string, PlayerRankingRow>
+  honors: RankingHonors
+  isRankedLeagueBoard: boolean
+} {
+  const { data: rankings } = usePlayerRankings()
+  const honors = useRankingHonors(rankings)
+  const rankingsById = useMemo(
+    () => new Map((rankings ?? []).map((row) => [row.id, row])),
+    [rankings],
+  )
+  const isRankedLeagueBoard = Boolean(rankings?.[0]?.ranked)
+  return {
+    rankingsById,
+    honors: honors ?? EMPTY_RANKING_HONORS,
+    isRankedLeagueBoard,
+  }
+}
+
+function podiumFallbackLayer(mode: 0 | 1 | 2 | 3, xPct: number, yPct: number): string | null {
+  if (mode === 1) return `radial-gradient(ellipse at ${xPct}% ${yPct}%, rgba(139, 92, 246, 0.34), transparent 56%)`
+  if (mode === 2) return `radial-gradient(ellipse at ${xPct}% ${yPct}%, rgba(200, 170, 110, 0.24), transparent 56%)`
+  if (mode === 3) return `radial-gradient(ellipse at ${xPct}% ${yPct}%, rgba(108, 156, 196, 0.22), transparent 52%)`
+  return null
+}
+
+export function matchCardFallbackBg(left: SideHonorSummary, right: SideHonorSummary): string {
+  const layers: string[] = []
+  if (left.hasSplit) {
+    const topL = podiumFallbackLayer(left.topPodiumMode, 18, 26)
+    const botL = podiumFallbackLayer(left.bottomPodiumMode, 18, 76)
+    if (topL) layers.push(topL)
+    if (botL) layers.push(botL)
+  } else {
+    const singleL = podiumFallbackLayer(left.podiumMode, 18, 45)
+    if (singleL) layers.push(singleL)
+  }
+  if (left.fireStage > 0) layers.push('radial-gradient(ellipse at 22% 94%, rgba(234, 88, 12, 0.34), transparent 56%)')
+
+  if (right.hasSplit) {
+    const topR = podiumFallbackLayer(right.topPodiumMode, 82, 26)
+    const botR = podiumFallbackLayer(right.bottomPodiumMode, 82, 76)
+    if (topR) layers.push(topR)
+    if (botR) layers.push(botR)
+  } else {
+    const singleR = podiumFallbackLayer(right.podiumMode, 82, 45)
+    if (singleR) layers.push(singleR)
+  }
+  if (right.fireStage > 0) layers.push('radial-gradient(ellipse at 78% 94%, rgba(234, 88, 12, 0.34), transparent 56%)')
+
+  layers.push('linear-gradient(120deg, #0d1322 0%, #090c14 100%)')
+  return layers.join(', ')
+}
