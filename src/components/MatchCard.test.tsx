@@ -288,3 +288,28 @@ it('layers a streak under Bet King and hides Bet King beside a podium or Giant S
   expect(shared.fireStage).toBe(3)
   expect(resolveSideHonor(['bettor', 'slayer'], honors).portraits).toEqual([{ kind: 'giantSlayer', stage: 3 }])
 })
+
+it('renders an individual mobile score and a linked, unabridged name for each team', () => {
+  mockMeta.honors = { top1: null, top2: null, top3: null, streak: null, byPlayerId: {} }
+  const longName = '🪽 Nguyễn Trường Giang 💫 Tour'
+  const match: MatchWithTeams = {
+    ...sampleMatch,
+    status: 'completed',
+    home_score: 15,
+    away_score: 13,
+    winner_team_id: sampleMatch.home_team_id,
+    home_team: {
+      ...sampleMatch.home_team,
+      players: [{ ...sampleMatch.home_team.players![0]!, name: longName }],
+    },
+  }
+  const html = renderToStaticMarkup(
+    <MemoryRouter><MatchCard match={match} showForm={false} /></MemoryRouter>,
+  )
+  expect(html).toContain('data-match-side="home"')
+  expect(html).toContain('data-match-side="away"')
+  expect(html.match(/data-match-team-score/g)).toHaveLength(2)
+  expect(html).toContain('15 : 13')
+  expect(html).toContain('href="/players/p1"')
+  expect(html).toContain(longName)
+})

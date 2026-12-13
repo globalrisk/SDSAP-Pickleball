@@ -593,6 +593,7 @@
     "filterByPlayer": "Filter by player",
     "allPlayers": "All players",
     "showing": "Showing {{count}} matches",
+    "teamScore": "{{name}}, score {{score}}",
     "teamWins": "{{name}} wins",
     "editResult": "Edit result",
     "winProbability": "Estimated win chance",

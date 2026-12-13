@@ -590,6 +590,7 @@
     "filterByPlayer": "Lọc theo người chơi",
     "allPlayers": "Tất cả người chơi",
     "showing": "Hiển thị {{count}} trận",
+    "teamScore": "{{name}}, điểm số {{score}}",
     "teamWins": "{{name}} thắng",
     "editResult": "Sửa kết quả",
     "winProbability": "Xác suất thắng ước tính",

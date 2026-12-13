@@ -32,50 +32,66 @@ function sideBottomTrimHex(side: SideHonorSummary): string | null {
   return podiumHex(side.podiumMode) ?? (side.primaryEntry?.betting ? '#52d89d' : '#ea762a')
 }
 
+export function MatchSideBackdrop({
+  honor,
+  side,
+  compact = false,
+}: {
+  honor: SideHonorSummary
+  side: 'home' | 'away'
+  compact?: boolean
+}) {
+  if (!honor.hasHonor) return null
+
+  const variant = compact ? 'row' : side
+  const [first, second] = honor.portraits
+  // Mirror the teammate podium split across the card on wide screens.
+  const [start, end] = side === 'home' && !compact ? [40, 67] : [67, 40]
+  return (
+    <div
+      aria-hidden="true"
+      className={compact ? 'pointer-events-none absolute inset-0 opacity-85 sm:hidden' : 'relative overflow-hidden'}
+      style={compact ? undefined : {
+        maskImage: `linear-gradient(${side === 'home' ? '90deg' : '270deg'}, black 88%, transparent)`,
+      }}
+    >
+      {second ? (
+        <>
+          <HonorAnimation
+            portrait={first}
+            variant={variant}
+            portraitFocus={0.29}
+            clipPath={`polygon(0 0, 100% 0, 100% ${end}%, 0 ${start}%)`}
+          />
+          <HonorAnimation
+            portrait={second}
+            variant={variant}
+            portraitFocus={0.71}
+            clipPath={`polygon(0 ${start}%, 100% ${end}%, 100% 100%, 0 100%)`}
+          />
+        </>
+      ) : <HonorAnimation portrait={first} variant={variant} />}
+      <HonorAnimation fire={honor.fireStage || null} variant={variant} />
+      {second && (
+        <div
+          data-honor-divider={compact ? undefined : side}
+          className="absolute inset-0"
+          style={{
+            clipPath: `polygon(0 ${start - 0.9}%, 100% ${end - 0.9}%, 100% ${end + 0.9}%, 0 ${start + 0.9}%)`,
+            background: 'linear-gradient(90deg, #171b24, #b4bdcd 42%, #8c97ab 70%, #171b24)',
+          }}
+        />
+      )}
+      {compact && <div className="absolute inset-0 bg-linear-to-r from-[#080e19]/95 via-[#080e19]/55 to-[#080e19]/25" />}
+    </div>
+  )
+}
+
 export function MatchHonorBackdrop({ left, right }: { left: SideHonorSummary; right: SideHonorSummary }) {
   return (
-    <div aria-hidden="true" className="pointer-events-none absolute inset-0 grid grid-cols-2">
-      {([left, right] as const).map((side, index) => {
-        const variant = index === 0 ? 'home' : 'away'
-        const [first, second] = side.portraits
-        // Mirror the diagonal from the original teammate podium split.
-        const [start, end] = variant === 'home' ? [40, 67] : [67, 40]
-        return (
-          <div
-            key={variant}
-            className="relative overflow-hidden"
-            style={{ maskImage: `linear-gradient(${variant === 'home' ? '90deg' : '270deg'}, black 88%, transparent)` }}
-          >
-            {second ? (
-              <>
-                <HonorAnimation
-                  portrait={first}
-                  variant={variant}
-                  portraitFocus={0.29}
-                  clipPath={`polygon(0 0, 100% 0, 100% ${end}%, 0 ${start}%)`}
-                />
-                <HonorAnimation
-                  portrait={second}
-                  variant={variant}
-                  portraitFocus={0.71}
-                  clipPath={`polygon(0 ${start}%, 100% ${end}%, 100% 100%, 0 100%)`}
-                />
-              </>
-            ) : <HonorAnimation portrait={first} variant={variant} />}
-            <HonorAnimation fire={side.fireStage || null} variant={variant} />
-            {second && (
-              <div
-                data-honor-divider={variant}
-                className="absolute inset-0"
-                style={{
-                  clipPath: `polygon(0 ${start - 0.9}%, 100% ${end - 0.9}%, 100% ${end + 0.9}%, 0 ${start + 0.9}%)`,
-                  background: 'linear-gradient(90deg, #171b24, #b4bdcd 42%, #8c97ab 70%, #171b24)',
-                }}
-              />
-            )}
-          </div>
-        )
-      })}
+    <div aria-hidden="true" className="pointer-events-none absolute inset-0 hidden grid-cols-2 sm:grid">
+      {left.hasHonor ? <MatchSideBackdrop honor={left} side="home" /> : <div />}
+      {right.hasHonor ? <MatchSideBackdrop honor={right} side="away" /> : <div />}
     </div>
   )
 }
@@ -220,14 +236,14 @@ export function MatchPlayerRow({
             className={`inline-flex shrink-0 items-center justify-center ${theme?.crestClass ?? ''}`}
             style={theme?.crestStyle as CSSProperties | undefined}
           >
-            <RankedBadge className="w-7 sm:w-8" score={ranking.ranked.official} />
+            <RankedBadge className="w-5 drop-shadow-[0_1px_2px_#000] sm:w-8" score={ranking.ranked.official} />
           </span>
         )
       }
       return (
         <span
           aria-hidden="true"
-          className="grid size-6 shrink-0 place-items-center rounded-full border border-dashed border-slate-500/80 bg-slate-900/90 text-[10px] font-bold text-slate-400"
+          className="hidden size-6 shrink-0 place-items-center rounded-full border border-dashed border-slate-500/80 bg-slate-900/90 text-[10px] font-bold text-slate-400 sm:grid"
         >
           ?
         </span>
@@ -246,7 +262,7 @@ export function MatchPlayerRow({
       return (
         <span
           aria-hidden="true"
-          className={`font-serif-crest grid size-6 shrink-0 place-items-center rounded-full border text-[10px] font-bold ${rankPillClass}`}
+          className={`font-serif-crest grid size-4 shrink-0 place-items-center rounded-full border text-[9px] font-bold sm:size-6 sm:text-[10px] ${rankPillClass}`}
         >
           {ranking.rank}
         </span>
@@ -256,46 +272,35 @@ export function MatchPlayerRow({
     return null
   })()
 
-  const nameNode = poolPlayerId ? (
+  const layout = `flex min-h-9 min-w-0 items-center gap-2 rounded-md sm:min-h-0 sm:gap-1.5 ${alignEnd ? 'sm:flex-row-reverse sm:text-right' : ''}`
+  const content = (
+    <>
+      <span className={`relative inline-flex shrink-0 items-center gap-1.5 ${alignEnd ? 'sm:flex-row-reverse' : ''}`}>
+        {crestNode && <span className="absolute -right-1 -bottom-1 z-10 sm:static">{crestNode}</span>}
+        <PlayerAvatar
+          name={name}
+          avatarUrl={ranking?.avatarUrl}
+          size="xs"
+          tone="dark"
+          className={avatarRing}
+        />
+      </span>
+      <span className={`flex min-w-0 flex-1 flex-wrap items-center gap-x-1.5 gap-y-0.5 ${alignEnd ? 'sm:justify-end' : ''}`}>
+        <span data-match-player-name className="min-w-0 text-sm leading-tight font-bold text-slate-100 [overflow-wrap:anywhere] drop-shadow-[0_1px_4px_rgba(0,0,0,.95)] sm:truncate sm:text-[13px]">
+          {name}
+        </span>
+        {honor ? <PlayerHonorMiniTags entry={honor} showBetting={showBetting} /> : null}
+      </span>
+    </>
+  )
+
+  return poolPlayerId ? (
     <Link
       to={leaguePath(`/players/${poolPlayerId}`)}
       onClick={(event) => event.stopPropagation()}
-      className={`truncate text-xs font-bold underline-offset-2 hover:underline sm:text-[13px] ${
-        honor?.podium?.kind === 'top1'
-          ? 'text-white'
-          : honor?.podium?.kind === 'top2'
-            ? 'text-[#f4ecdc]'
-            : 'text-slate-100'
-      } drop-shadow-[0_1px_4px_rgba(0,0,0,0.95)]`}
+      className={`${layout} underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300`}
     >
-      {name}
+      {content}
     </Link>
-  ) : (
-    <span className="truncate text-xs font-bold text-slate-100 sm:text-[13px]">{name}</span>
-  )
-
-  return (
-    <div
-      className={`flex min-w-0 items-center gap-1.5 ${
-        alignEnd ? 'flex-row-reverse text-right' : ''
-      }`}
-    >
-      {crestNode}
-      <PlayerAvatar
-        name={name}
-        avatarUrl={ranking?.avatarUrl}
-        size="xs"
-        tone="dark"
-        className={avatarRing}
-      />
-      <div
-        className={`flex min-w-0 flex-1 flex-wrap items-center gap-1 ${
-          alignEnd ? 'justify-end' : ''
-        }`}
-      >
-        {nameNode}
-        {honor ? <PlayerHonorMiniTags entry={honor} showBetting={showBetting} /> : null}
-      </div>
-    </div>
-  )
+  ) : <div className={layout}>{content}</div>
 }
