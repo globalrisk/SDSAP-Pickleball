@@ -1,12 +1,11 @@
-import { usesRanked } from '../lib/ranked'
+import { division, PLACEMENTS, usesRanked } from '../lib/ranked'
 import { useTournamentRealtime } from '../hooks/useTournamentRealtime'
 import { useSeason } from '../context/SeasonContext'
-import { Progress, RankChart } from '../components/Ranked'
+import { RankChart } from '../components/Ranked'
 import { Link, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { ErrorState, PageHeader, SetupBanner } from '../components/Layout'
-import { PlayerTitleBadge } from '../components/PlayerTitleBadge'
-import { PlayerAvatar } from '../components/PlayerAvatar'
+import { PlayerProfileHero } from '../components/PlayerProfileHero'
 import { ProfileFunStats } from '../components/ProfileFunStats'
 import { ProfileRivalries } from '../components/ProfileRivalries'
 import { RatingHistoryChart } from '../components/RatingHistoryChart'
@@ -81,25 +80,24 @@ export function PlayerProfilePage() {
           ← {t('profile.backToRankings')}
         </Link>
       </div>
-      <div className="mb-5 flex items-center gap-4 sm:mb-6">
-        <PlayerAvatar name={profile.name} avatarUrl={profile.avatarUrl} size="xl" />
-        <div className="min-w-0 flex-1">
-          <h1 tabIndex={-1} className="break-words text-xl font-bold text-white sm:text-2xl">{profile.name}</h1>
-          <p className="mt-1 text-sm text-emerald-300/90">
-            {pending ? 'RP —' : profile.ranked ? (profile.rank ? '#' + profile.rank : '—') :
-              profile.rank == null
+      <PlayerProfileHero
+        playerId={profile.id}
+        name={profile.name}
+        avatarUrl={profile.avatarUrl}
+        title={profile.title}
+        ranked={profile.ranked}
+        subtitle={
+          pending
+            ? 'RP —'
+            : profile.ranked
+              ? profile.ranked.finish
+                ? `${profile.rank ? `#${profile.rank} · ` : ''}${division(profile.ranked.official).label}`
+                : `${i18n.language.startsWith('vi') ? 'Chưa xếp hạng · Phân hạng' : 'Unranked · Placement'} ${profile.ranked.placements?.length ?? 0}/${PLACEMENTS}`
+              : profile.rank == null
                 ? t(profile.provisional ? 'profile.provisionalSubtitle' : 'profile.unrankedSubtitle')
                 : t('profile.subtitle', { rank: profile.rank })
-            }
-          </p>
-        </div>
-      </div>
-      {profile.title ? (
-        <div className="mb-6 -mt-2">
-          <PlayerTitleBadge title={profile.title} size="md" />
-        </div>
-      ) : null}
-      {profile.ranked && <Progress name={profile.name} avatarUrl={profile.avatarUrl} s={profile.ranked}/>}
+        }
+      />
       <PlayerBadgeEditor key={`${league.id}:${profile.id}`} playerId={profile.id} badge={profile.title?.label ?? ''} />
 
       <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">

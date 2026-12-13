@@ -28,7 +28,7 @@ function useCopy() {
   return (en:string, vi:string) => i18n.language.startsWith('vi') ? vi : en
 }
 
-function Finish({s,player,Badge}: {s:Ranked;player:string;Badge:typeof RankCrest}) {
+export function RankedFinish({s,player,Badge}: {s:Ranked;player:string;Badge:typeof RankCrest}) {
   const f = s.finish
   const dialog = useRef<HTMLDialogElement>(null)
   const copy = useCopy()
@@ -148,7 +148,7 @@ export function Progress({s,name,avatarUrl,personal,Badge=RankCrest}:{s:Ranked;n
     <dl className="mt-4 grid grid-cols-2 gap-3 border-t border-white/15 pt-3 text-sm">
       {[[copy('Season peak','Đỉnh mùa'),peak(s.peak)],[copy('Personal best','Kỷ lục cá nhân'),peak(s.best)]].map(([label,value])=><div key={label}><dt className="text-xs text-slate-300">{label}</dt><dd className="mt-0.5 font-semibold">{value}</dd></div>)}
     </dl>
-    {personal && !s.periods?.at(-1)?.ended_at && <Finish Badge={Badge} s={s} player={personal}/>}
+    {personal && !s.periods?.at(-1)?.ended_at && <RankedFinish Badge={Badge} s={s} player={personal}/>}
   </section>
 }
 

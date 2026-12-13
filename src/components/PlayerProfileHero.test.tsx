@@ -1,0 +1,111 @@
+import { expect, it, vi } from 'vitest'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { PlayerProfileHero } from './PlayerProfileHero'
+import type { Ranked } from '../lib/ranked'
+
+vi.mock('react-i18next', () => ({
+  useTranslation: () => ({
+    t: (key: string, params?: Record<string, unknown>) =>
+      params?.count != null ? `${key}:${params.count}` : key,
+    i18n: { language: 'en' },
+  }),
+}))
+
+const placementRanked: Ranked = {
+  q: 1,
+  rp: 1500,
+  official: 1500,
+  delta: 0,
+  movement: 0,
+  wins: 0,
+  points: {},
+  placements: [],
+  openings: { 1: 1500 },
+}
+
+const placedRanked: Ranked = {
+  q: 1,
+  rp: 2150,
+  official: 2150,
+  delta: 18,
+  movement: 0,
+  wins: 12,
+  peak: 2180,
+  best: 2210,
+  points: {},
+  placements: ['W', 'W', 'W', 'W', 'W'],
+  openings: { 1: 1500 },
+  finish: {
+    id: 'f1',
+    score: 2150,
+    previous: 2120,
+    change: 30,
+    reveal: false,
+    promotion: false,
+    record: false,
+  },
+}
+
+it('renders unified hero banner with fire + Bet King honors and placement tracker for an unplaced player', () => {
+  const html = renderToStaticMarkup(
+    <PlayerProfileHero
+      name="Kizaru"
+      subtitle="Unranked · Placement 0/5"
+      ranked={placementRanked}
+      honorOverride={{
+        podium: null,
+        streak: { count: 4, stage: 2 },
+        betting: { count: 1, stage: 1, latestNetProfit: '20000.000000', latestSeasonName: 'Special season' },
+      }}
+    />,
+  )
+
+  expect(html).toContain('data-profile-hero="true"')
+  expect(html).toContain('data-streak-honor="2"')
+  expect(html).toContain('data-betting-honor="1"')
+  expect(html).toContain('data-honor-kind="streak"')
+  expect(html).toContain('data-honor-kind="betting"')
+  expect(html).toContain('honor-crest-jade')
+  expect(html).toContain('Placement matches')
+  expect(html).toContain('0/5')
+})
+
+it('renders unified hero showcase with Top 1 + Bet King 5x, Grandmaster 3D crest, and integrated RP progress bar', () => {
+  const html = renderToStaticMarkup(
+    <PlayerProfileHero
+      name="Hoang Nam"
+      subtitle="#1 · Grandmaster"
+      ranked={placedRanked}
+      honorOverride={{
+        podium: { kind: 'top1', count: 3, stage: 3 },
+        streak: null,
+        betting: { count: 5, stage: 5, latestNetProfit: '120000.000000', latestSeasonName: 'Season 22' },
+      }}
+    />,
+  )
+
+  expect(html).toContain('data-podium-honor="top1"')
+  expect(html).toContain('data-betting-honor="5"')
+  expect(html).toContain('grandmaster.webp')
+  expect(html).toContain('role="progressbar"')
+  expect(html).toContain('2150')
+  expect(html).toContain('Season peak')
+  expect(html).toContain('Personal best')
+})
+
+it('renders a clean obsidian hero banner without honor attributes for a regular player', () => {
+  const html = renderToStaticMarkup(
+    <PlayerProfileHero
+      name="Minh Tuan"
+      subtitle="#8 · Platinum III"
+      ranked={placedRanked}
+      honorOverride={undefined}
+    />,
+  )
+
+  expect(html).toContain('data-profile-hero="true"')
+  expect(html).not.toContain('data-podium-honor=')
+  expect(html).not.toContain('data-streak-honor=')
+  expect(html).not.toContain('data-betting-honor=')
+  expect(html).toContain('Minh Tuan')
+})

@@ -20,7 +20,7 @@ import { ProfileStatCard } from '../components/ProfileStatCard'
 import { ProfileFunStats } from '../components/ProfileFunStats'
 import { ProfileRivalries } from '../components/ProfileRivalries'
 import { PlayerTitleBadge } from '../components/PlayerTitleBadge'
-import { PlayerAvatar } from '../components/PlayerAvatar'
+import { PlayerProfileHero } from '../components/PlayerProfileHero'
 import { RatingHistoryChart } from '../components/RatingHistoryChart'
 import { ErrorState, LoadingState, PageHeader } from '../components/Layout'
 import { PlayerSkills } from '../components/PlayerSkills'
@@ -56,13 +56,15 @@ export function MyProfilePage() {
   else content = <MemberProfile key={`${league.id}:${user?.id}:${member.id}`} member={member} players={pool.data ?? []} tab={tab} />
   return <div>
     {account.data ? (
-      <div className="mb-5 flex flex-wrap items-center gap-3 sm:mb-6">
-        <PlayerAvatar name={account.data.name} avatarUrl={account.data.avatarUrl} size="xl" />
-        <div className="min-w-0 flex-1">
-          <h1 tabIndex={-1} className="break-words text-xl font-bold text-white sm:text-2xl">{account.data.name}</h1>
-          <p className="mt-0.5 text-sm text-emerald-300/90">{league.name}</p>
-          <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
-            <p className="text-xs font-semibold text-slate-400">{t('me.linked')}</p>
+      <PlayerProfileHero
+        playerId={member?.id}
+        name={account.data.name}
+        avatarUrl={account.data.avatarUrl}
+        subtitle={league.name}
+        showRankedProgress={false}
+        extraActions={
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <p className="text-xs font-semibold text-slate-300">{t('me.linked')}</p>
             {tab !== 'settings' ? (
               <button
                 type="button"
@@ -73,8 +75,8 @@ export function MyProfilePage() {
               </button>
             ) : null}
           </div>
-        </div>
-      </div>
+        }
+      />
     ) : (
       <PageHeader title={t('me.title')} subtitle={league.name} />
     )}
