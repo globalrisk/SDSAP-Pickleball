@@ -83,3 +83,68 @@ it('maps every official tier to its crest in leaderboard rows, excluding placeme
     'grandmaster', 'master', 'diamond', 'platinum', 'gold', 'silver', 'bronze', 'iron',
   ])
 })
+
+it('renders tiered Top 1/2/3 podium rows and overlapping Win Streak on LiveBoard', () => {
+  account.playerId = ''
+  const sample = rows[0]!
+  const list = [
+    { ...sample, id: 'p1', name: 'Ares', rank: 1, ranked: { ...sample.ranked!, official: 2150 } },
+    { ...sample, id: 'p2', name: 'Lina', rank: 2, ranked: { ...sample.ranked!, official: 1950 } },
+    { ...sample, id: 'p3', name: 'Sven', rank: 3, ranked: { ...sample.ranked!, official: 1820 } },
+    { ...sample, id: 'p4', name: 'Normal', rank: 4, ranked: { ...sample.ranked!, official: 1700 } },
+  ]
+  const html = renderToStaticMarkup(
+    <MemoryRouter>
+      <LiveBoard
+        rows={list}
+        honors={{
+          top1: { playerId: 'p1', count: 4, stage: 4 },
+          top2: { playerId: 'p2' },
+          top3: { playerId: 'p3' },
+          streak: { playerId: 'p1', count: 6, stage: 4 },
+          byPlayerId: {
+            p1: {
+              podium: { kind: 'top1', count: 4, stage: 4 },
+              streak: { count: 6, stage: 4 },
+            },
+            p2: { podium: { kind: 'top2' }, streak: null },
+            p3: { podium: { kind: 'top3' }, streak: null },
+          },
+        }}
+      />
+    </MemoryRouter>,
+  )
+  expect(html).toContain('data-podium-honor="top1"')
+  expect(html).toContain('data-streak-honor="4"')
+  expect(html).toContain('data-podium-honor="top2"')
+  expect(html).toContain('data-podium-honor="top3"')
+  expect(html).toContain('rankings.honorTop1Consecutive')
+  expect(html).toContain('rankings.honorStreakUnstoppable')
+  expect(html).toContain('rankings.honorTop2')
+  expect(html).toContain('rankings.honorTop3')
+})
+
+it('renders active win streak on placement rows while keeping podium empty and hiding RP and tier', () => {
+  account.playerId = ''
+  const games = entries.map((e) => ({ id: e.match_id, quarter: 1, finished: false, winners: ['p'], event: 'opening' }))
+  const pending = ladder([player], entries, games, 1)
+  const html = renderToStaticMarkup(
+    <MemoryRouter>
+      <LiveBoard
+        rows={pending}
+        honors={{
+          top1: null,
+          top2: null,
+          top3: null,
+          streak: { playerId: 'p', count: 5, stage: 3 },
+          byPlayerId: { p: { podium: null, streak: { count: 5, stage: 3 } } },
+        }}
+      />
+    </MemoryRouter>,
+  )
+  expect(html).toContain('data-streak-honor="3"')
+  expect(html).not.toContain('data-podium-honor=')
+  expect(html).toContain('Placement 5/5')
+  expect(html).not.toContain('1546')
+  expect(html).not.toContain('Platinum IV')
+})

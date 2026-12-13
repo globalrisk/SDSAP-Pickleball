@@ -1,12 +1,23 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useMyPlayerAccount } from '../hooks/useBets'
 import { useLeague } from '../context/LeagueContext'
 import { division, PLACEMENTS, type Ranked } from '../lib/ranked'
+import {
+  getExclusiveHonorTheme,
+  type PlayerHonorEntry,
+  type RankingHonors,
+} from '../lib/rankingHonors'
 import type { PlayerRankingRow, PlayerProfile } from '../types'
 import { PlayerTitleBadge } from './PlayerTitleBadge'
 import { RatingHistoryChart } from './RatingHistoryChart'
+import {
+  ExclusiveHairlineFrame,
+  ExclusiveHonorTags,
+  ExclusiveRankMedallion,
+  ExclusiveShaderBackdrop,
+} from './ExclusiveHonorFx'
 
 import { RankCrest, RankedBadge, finishes } from './RankCrest'
 const signed = (n:number) => n > 0 ? '+' + n : String(n)
@@ -132,7 +143,168 @@ export function Progress({s,name,personal,Badge=RankCrest}:{s:Ranked;name:string
   </section>
 }
 
-export function LiveBoard({rows}:{rows:PlayerRankingRow[]}) {
+function ExclusiveRankedRow({
+  p,
+  to,
+  isMe,
+  entry,
+}: {
+  p: PlayerRankingRow
+  to: string
+  isMe: boolean
+  entry: PlayerHonorEntry
+}) {
+  const { t } = useTranslation()
+  const rowRef = useRef<HTMLAnchorElement>(null)
+  const anchorRef = useRef<HTMLDivElement>(null)
+  const s = p.ranked!
+  const div = division(s.official)
+  const theme = getExclusiveHonorTheme(entry)
+  const rimColor = finishes[div.index]![0]
+
+  return (
+    <Link
+      ref={rowRef}
+      to={to}
+      data-podium-honor={entry.podium?.kind}
+      data-streak-honor={entry.streak?.stage}
+      className={`relative isolate flex items-center gap-1.5 overflow-hidden border-b border-black/80 bg-[#090b10] px-2.5 text-sm tabular-nums last:border-0 min-[420px]:gap-3 min-[420px]:px-3.5 ${theme.padYClass}`}
+      style={
+        {
+          backgroundColor: '#090b10',
+          backgroundImage: theme.fallbackBg,
+          '--gleam-dur': theme.gleamDur,
+          ...(isMe ? { boxShadow: 'inset 3px 0 0 #10b981' } : {}),
+        } as CSSProperties
+      }
+    >
+      <ExclusiveShaderBackdrop entry={entry} rowRef={rowRef} anchorRef={anchorRef} />
+      <ExclusiveHairlineFrame theme={theme} />
+
+      <div
+        className={`font-serif-crest relative z-20 w-6 shrink-0 text-center drop-shadow-[0_1px_4px_rgba(0,0,0,0.95)] ${theme.rankTextClass}`}
+        style={{ color: theme.rankTint }}
+      >
+        {p.rank ?? '—'}
+        {s.movement !== 0 && (
+          <div className="font-sans text-xs font-semibold" style={{ color: theme.trimAccent }}>
+            {s.movement > 0 ? '↑' : '↓'}
+            {Math.abs(s.movement)}
+          </div>
+        )}
+      </div>
+
+      {p.rank !== null && (
+        <div
+          ref={anchorRef}
+          className="relative z-20 flex shrink-0 items-center justify-center"
+        >
+          <span className={`inline-flex ${theme.crestClass}`} style={theme.crestStyle}>
+            <RankedBadge className={theme.crestSizeClass} score={s.official} />
+          </span>
+        </div>
+      )}
+
+      <div className="relative z-20 min-w-0 flex-1">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span
+            className={`truncate drop-shadow-[0_1px_5px_rgba(0,0,0,0.98)] ${theme.nameTextClass}`}
+          >
+            {p.name}
+          </span>
+          <ExclusiveHonorTags entry={entry} />
+        </div>
+        {p.title && <PlayerTitleBadge title={p.title} />}
+        <span
+          className="text-xs font-bold drop-shadow-[0_1px_4px_rgba(0,0,0,0.98)]"
+          style={{ color: rimColor }}
+        >
+          {div.label}
+        </span>
+        {!p.provisional && (
+          <span className="text-xs text-[#b8b6c4] drop-shadow-[0_1px_4px_rgba(0,0,0,0.98)]">
+            {' '}
+            · {t('rankings.ratedMatches', { count: p.matchesPlayed })}
+          </span>
+        )}
+      </div>
+
+      <div className="relative z-20 shrink-0 text-right font-bold text-[#f4f4f8] drop-shadow-[0_1px_5px_rgba(0,0,0,0.98)]">
+        {Math.round(s.rp)} RP
+        {s.delta !== 0 && (
+          <div
+            className={'text-xs font-semibold ' + (s.delta > 0 ? '' : 'text-rose-300')}
+            style={s.delta > 0 ? { color: theme.deltaTint } : undefined}
+          >
+            {signed(s.delta)} RP
+          </div>
+        )}
+      </div>
+    </Link>
+  )
+}
+
+function ExclusivePlacementRow({
+  p,
+  to,
+  isMe,
+  entry,
+}: {
+  p: PlayerRankingRow
+  to: string
+  isMe: boolean
+  entry: PlayerHonorEntry
+}) {
+  const copy = useCopy()
+  const rowRef = useRef<HTMLAnchorElement>(null)
+  const anchorRef = useRef<HTMLSpanElement>(null)
+  const theme = getExclusiveHonorTheme(entry)
+
+  return (
+    <Link
+      ref={rowRef}
+      to={to}
+      data-podium-honor={entry.podium?.kind}
+      data-streak-honor={entry.streak?.stage}
+      className={`relative isolate flex items-center gap-3 overflow-hidden border-b border-black/80 bg-[#090b10] px-4 text-sm last:border-0 ${theme.padYClass}`}
+      style={
+        {
+          backgroundColor: '#090b10',
+          backgroundImage: theme.fallbackBg,
+          '--gleam-dur': theme.gleamDur,
+          ...(isMe ? { boxShadow: 'inset 3px 0 0 #10b981' } : {}),
+        } as CSSProperties
+      }
+    >
+      <ExclusiveShaderBackdrop entry={entry} rowRef={rowRef} anchorRef={anchorRef} />
+      <ExclusiveHairlineFrame theme={theme} />
+
+      <span ref={anchorRef} className="relative z-20 shrink-0">
+        <ExclusiveRankMedallion rank={null} label="?" entry={entry} />
+      </span>
+
+      <span className="relative z-20 min-w-0 flex-1">
+        <span className="flex flex-wrap items-center gap-1.5">
+          <span
+            className={`truncate drop-shadow-[0_1px_5px_rgba(0,0,0,0.98)] ${theme.nameTextClass}`}
+          >
+            {p.name}
+          </span>
+          <ExclusiveHonorTags entry={entry} />
+        </span>
+      </span>
+
+      <span
+        className="relative z-20 shrink-0 text-xs font-semibold drop-shadow-[0_1px_4px_rgba(0,0,0,0.98)]"
+        style={{ color: theme.deltaTint }}
+      >
+        {copy('Placement', 'Phân hạng')} {p.ranked?.placements?.length ?? 0}/{PLACEMENTS}
+      </span>
+    </Link>
+  )
+}
+
+export function LiveBoard({rows, honors}:{rows:PlayerRankingRow[]; honors?:RankingHonors}) {
   const account = useMyPlayerAccount()
   const {leaguePath} = useLeague()
   const copy = useCopy()
@@ -157,14 +329,23 @@ export function LiveBoard({rows}:{rows:PlayerRankingRow[]}) {
           const heading=inactive?copy('Inactive','Tạm nghỉ'):copy('Unranked','Chưa xếp hạng')
           const last=rows[i-1]
           const first=!last || last.status!==p.status || (!inactive && !last.provisional)
+          const placementHonor = !inactive ? honors?.byPlayerId[p.id] : undefined
           return <div key={p.id}>
             {first && <h3 className="border-b border-slate-200 bg-slate-100 px-4 py-2 text-xs font-bold tracking-wider text-slate-700 uppercase">{heading}</h3>}
-            <Link to={leaguePath('/players/'+p.id)} className={'flex items-center gap-3 border-b border-green-100 px-4 py-3 text-sm hover:bg-green-50 '+(me===p?'bg-emerald-50':'')}>
-              <span className="grid size-8 shrink-0 place-items-center rounded-full border border-dashed border-slate-400 bg-slate-50 font-bold text-slate-500">{inactive?'–':'?'}</span>
-              <span className="min-w-0 flex-1 truncate font-bold">{p.name}</span>
-              {!inactive && <span className="text-xs font-semibold text-slate-600">{copy('Placement','Phân hạng')} {p.ranked?.placements?.length ?? 0}/{PLACEMENTS}</span>}
-            </Link>
+            {placementHonor ? (
+              <ExclusivePlacementRow p={p} to={leaguePath('/players/'+p.id)} isMe={me===p} entry={placementHonor}/>
+            ) : (
+              <Link to={leaguePath('/players/'+p.id)} className={'flex items-center gap-3 border-b border-green-100 px-4 py-3 text-sm hover:bg-green-50 '+(me===p?'bg-emerald-50':'')}>
+                <span className="grid size-8 shrink-0 place-items-center rounded-full border border-dashed border-slate-400 bg-slate-50 font-bold text-slate-500">{inactive?'–':'?'}</span>
+                <span className="min-w-0 flex-1 truncate font-bold">{p.name}</span>
+                {!inactive && <span className="text-xs font-semibold text-slate-600">{copy('Placement','Phân hạng')} {p.ranked?.placements?.length ?? 0}/{PLACEMENTS}</span>}
+              </Link>
+            )}
           </div>
+        }
+        const honor = honors?.byPlayerId[p.id]
+        if (honor) {
+          return <ExclusiveRankedRow key={p.id} p={p} to={leaguePath('/players/'+p.id)} isMe={me===p} entry={honor}/>
         }
         const s=p.ranked!
         return <Link key={p.id} to={leaguePath('/players/'+p.id)} className={'flex items-center gap-1.5 min-[420px]:gap-3 border-b border-green-100 px-2 min-[420px]:px-3 py-3 text-sm tabular-nums last:border-0 hover:bg-green-50 '+(me===p?'bg-emerald-50 shadow-[inset_3px_0_0_#059669]':'')}>

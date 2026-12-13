@@ -104,10 +104,68 @@ html:has([data-roster-actions]) {
   outline-offset: 2px;
 }
 
+.font-serif-crest {
+  font-family: Georgia, 'Palatino Linotype', 'Book Antiqua', serif;
+}
+
+.honor-crest-silver {
+  filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.9))
+    drop-shadow(0 0 4px rgba(148, 186, 212, 0.32));
+}
+
 @media (prefers-reduced-motion: no-preference) {
   @keyframes rank-rise {
     from { opacity: 0; transform: translateY(10px) scale(.97); }
     to { opacity: 1; transform: none; }
   }
   .rank-rise { animation: rank-rise .42s ease-out; }
+
+  @keyframes honor-storm-rim {
+    0%, 100% {
+      filter: drop-shadow(0 5px 12px rgba(0, 0, 0, 0.98))
+        drop-shadow(0 0 var(--r1, 10px) rgba(162, 118, 252, var(--a1, 0.65)));
+    }
+    45% {
+      filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 1))
+        drop-shadow(0 0 var(--r2, 20px) rgba(232, 214, 255, var(--a2, 0.96)));
+    }
+  }
+
+  @keyframes honor-fire-rim {
+    0%, 100% {
+      filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.95))
+        drop-shadow(0 0 var(--r1, 8px) rgba(235, 92, 18, var(--a1, 0.55)));
+    }
+    35% {
+      filter: drop-shadow(0 4px 9px rgba(0, 0, 0, 0.98))
+        drop-shadow(0 0 var(--r2, 14px) rgba(255, 168, 56, var(--a2, 0.8)));
+    }
+    68% {
+      filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.95))
+        drop-shadow(0 0 var(--r1, 9px) rgba(196, 44, 12, var(--a1, 0.65)));
+    }
+  }
+
+  @keyframes honor-gold-rim {
+    0%, 100% {
+      filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.94))
+        drop-shadow(0 0 6px rgba(200, 170, 110, 0.38));
+    }
+    50% {
+      filter: drop-shadow(0 4px 9px rgba(0, 0, 0, 0.96))
+        drop-shadow(0 0 11px rgba(240, 218, 165, 0.65));
+    }
+  }
+
+  @keyframes honor-edge-gleam {
+    0%, 48% { transform: translateX(-140%); opacity: 0; }
+    58% { opacity: 1; }
+    88% { opacity: 1; }
+    100% { transform: translateX(260%); opacity: 0; }
+  }
+
+  .honor-crest-storm { animation: honor-storm-rim var(--dur, 2.2s) ease-in-out infinite; }
+  .honor-crest-fire { animation: honor-fire-rim var(--dur, 1.8s) ease-in-out infinite; }
+  .honor-crest-gold { animation: honor-gold-rim 3.4s ease-in-out infinite; }
+  .honor-edge-gleam { animation: honor-edge-gleam var(--gleam-dur, 4.0s) ease-in-out infinite; }
 }

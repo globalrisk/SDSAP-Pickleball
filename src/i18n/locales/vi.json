@@ -708,7 +708,14 @@
     "provisional": "Tạm xếp · {{count}}/5 trận tính điểm",
     "provisionalSection": "Người chơi tạm xếp",
     "inactiveSection": "Người chơi không hoạt động",
-    "empty": "Chưa có người chơi trong danh sách."
+    "empty": "Chưa có người chơi trong danh sách.",
+    "honorTop1Single": "{{roman}} · Đương kim hạng 1",
+    "honorTop1Consecutive": "{{roman}} · Hạng 1 {{count}} giải liên tiếp",
+    "honorTop2": "Top 2",
+    "honorTop3": "Top 3",
+    "honorStreak": "Chuỗi {{count}} thắng",
+    "honorStreakUnstoppable": "Chuỗi {{count}} · Bất khả chiến bại",
+    "honorStreakGodlike": "Chuỗi {{count}} · Huyền thoại"
   },
   "profile": {
     "title": "Hồ sơ người chơi",

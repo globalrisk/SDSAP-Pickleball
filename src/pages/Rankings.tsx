@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next'
 import { ErrorState, PageHeader, SetupBanner } from '../components/Layout'
 import { PlayerRankingsTable } from '../components/PlayerRankingsTable'
 import { usePlayerRankings } from '../hooks/usePlayerRankings'
+import { useRankingHonors } from '../hooks/useRankingHonors'
 import { useSearchParams } from 'react-router-dom'
 import { PicklePointsRankings } from '../components/PicklePointsRankings'
 import { useLeague } from '../context/LeagueContext'
@@ -16,8 +17,9 @@ function RatingRankings() {
   const { t,i18n } = useTranslation()
   const {league}=useLeague()
   const { data: rankings, isError, error, isLoading } = usePlayerRankings()
+  const honors = useRankingHonors(rankings)
 
-  if (rankings?.[0]?.ranked) return <LiveBoard rows={rankings}/>
+  if (rankings?.[0]?.ranked) return <LiveBoard rows={rankings} honors={honors} />
   if (isError) return <ErrorState message={(error as Error).message} />
   if (usesRanked(league.id)) return <p className="rounded-xl border border-green-200 bg-white p-5 text-green-950">{isLoading ? t('common.loading') : i18n.language.startsWith('vi') ? 'Mùa xếp hạng chưa bắt đầu.' : 'Ranked Season 1 has not started yet.'}</p>
 
@@ -30,7 +32,7 @@ function RatingRankings() {
       {isLoading ? (
         <p className="text-sm text-gray-500">{t('common.loading')}</p>
       ) : (
-        <PlayerRankingsTable rows={rankings ?? []} />
+        <PlayerRankingsTable rows={rankings ?? []} honors={honors} />
       )}
     </div>
   )

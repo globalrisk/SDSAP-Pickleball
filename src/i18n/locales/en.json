@@ -712,7 +712,14 @@
     "provisional": "Provisional · {{count}}/5 rated matches",
     "provisionalSection": "Provisional players",
     "inactiveSection": "Inactive players",
-    "empty": "No players in the pool yet."
+    "empty": "No players in the pool yet.",
+    "honorTop1Single": "{{roman}} · Reigning #1",
+    "honorTop1Consecutive": "{{roman}} · {{count}}× Consecutive #1",
+    "honorTop2": "Top 2",
+    "honorTop3": "Top 3",
+    "honorStreak": "{{count}} Win Streak",
+    "honorStreakUnstoppable": "{{count}} Streak · Unstoppable",
+    "honorStreakGodlike": "{{count}} Streak · Godlike"
   },
   "profile": {
     "title": "Player Profile",

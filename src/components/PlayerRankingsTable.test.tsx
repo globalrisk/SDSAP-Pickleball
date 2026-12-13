@@ -1,0 +1,98 @@
+import { expect, it, vi } from 'vitest'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { MemoryRouter } from 'react-router-dom'
+import { PlayerRankingsTable } from './PlayerRankingsTable'
+import type { PlayerRankingRow } from '../types'
+
+vi.mock('../context/LeagueContext', () => ({
+  useLeague: () => ({ leaguePath: (path: string) => path }),
+}))
+vi.mock('react-i18next', () => ({
+  useTranslation: () => ({ t: (key: string) => key }),
+}))
+
+const sampleRows: PlayerRankingRow[] = [
+  {
+    id: 'p1',
+    rank: 1,
+    name: 'Hoang Nam',
+    status: 'active',
+    rating: 1720,
+    ratingDeviation: 55,
+    conservativeRating: 1555,
+    matchesPlayed: 12,
+    provisional: false,
+    volatility: 0.06,
+    title: null,
+  },
+  {
+    id: 'p2',
+    rank: 2,
+    name: 'Khanh Vy',
+    status: 'active',
+    rating: 1640,
+    ratingDeviation: 60,
+    conservativeRating: 1460,
+    matchesPlayed: 9,
+    provisional: false,
+    volatility: 0.06,
+    title: null,
+  },
+  {
+    id: 'p3',
+    rank: 3,
+    name: 'Duc Anh',
+    status: 'active',
+    rating: 1580,
+    ratingDeviation: 65,
+    conservativeRating: 1385,
+    matchesPlayed: 8,
+    provisional: false,
+    volatility: 0.06,
+    title: null,
+  },
+  {
+    id: 'p4',
+    rank: 4,
+    name: 'Minh Tuan',
+    status: 'active',
+    rating: 1510,
+    ratingDeviation: 70,
+    conservativeRating: 1300,
+    matchesPlayed: 6,
+    provisional: false,
+    volatility: 0.06,
+    title: null,
+  },
+]
+
+it('renders tiered Top 1/2/3 rows and overlapping Win Streak for standard and newly created leagues', () => {
+  const html = renderToStaticMarkup(
+    <MemoryRouter>
+      <PlayerRankingsTable
+        rows={sampleRows}
+        honors={{
+          top1: { playerId: 'p1', count: 1, stage: 1 },
+          top2: { playerId: 'p2' },
+          top3: { playerId: 'p3' },
+          streak: { playerId: 'p2', count: 7, stage: 5 },
+          byPlayerId: {
+            p1: { podium: { kind: 'top1', count: 1, stage: 1 }, streak: null },
+            p2: { podium: { kind: 'top2' }, streak: { count: 7, stage: 5 } },
+            p3: { podium: { kind: 'top3' }, streak: null },
+          },
+        }}
+      />
+    </MemoryRouter>,
+  )
+
+  expect(html).toContain('data-podium-honor="top1"')
+  expect(html).toContain('data-podium-honor="top2"')
+  expect(html).toContain('data-podium-honor="top3"')
+  expect(html).toContain('data-streak-honor="5"')
+  expect(html).toContain('rankings.honorTop1Single')
+  expect(html).toContain('rankings.honorTop2')
+  expect(html).toContain('rankings.honorTop3')
+  expect(html).toContain('rankings.honorStreakGodlike')
+  expect(html).toContain('Minh Tuan')
+})

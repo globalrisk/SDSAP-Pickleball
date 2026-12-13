@@ -68,7 +68,7 @@ export function useTournamentRealtime(seasonId: string | undefined) {
           filter: `id=eq.${seasonId}`,
         },
         () => {
-          refreshAfterChange([['seasons']])
+          refreshAfterChange([['seasons'], ['player-rankings']])
         },
       )
       .on(

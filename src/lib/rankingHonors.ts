@@ -1,0 +1,467 @@
+import type { CSSProperties } from 'react'
+import { PLACEMENTS } from './ranked'
+import { PROVISIONAL_MATCH_COUNT } from './ratings'
+import { toDoublesMatchPlayers, type FinishedMatchForRatings } from './ratingReplay'
+import type { PlayerRankingRow } from '../types'
+
+export type HonorStage = 1 | 2 | 3 | 4 | 5
+
+export type PodiumHonor =
+  | { kind: 'top1'; count: number; stage: HonorStage }
+  | { kind: 'top2' }
+  | { kind: 'top3' }
+
+export interface StreakHonor {
+  count: number
+  stage: HonorStage
+}
+
+export interface PlayerHonorEntry {
+  podium: PodiumHonor | null
+  streak: StreakHonor | null
+}
+
+export interface RankingHonors {
+  byPlayerId: Record<string, PlayerHonorEntry>
+  top1: { playerId: string; count: number; stage: HonorStage } | null
+  top2: { playerId: string } | null
+  top3: { playerId: string } | null
+  streak: { playerId: string; count: number; stage: HonorStage } | null
+}
+
+export const EMPTY_RANKING_HONORS: RankingHonors = {
+  byPlayerId: {},
+  top1: null,
+  top2: null,
+  top3: null,
+  streak: null,
+}
+
+export const MIN_WIN_STREAK = 3
+export const MIN_CONSECUTIVE_TOP1 = 1
+
+export type HonorFrameLevel = 'supreme' | 'royal' | 'quiet'
+
+export interface ExclusiveHonorTheme {
+  frameLevel: HonorFrameLevel
+  trimColor: string
+  trimAccent: string
+  rankTint: string
+  deltaTint: string
+  gleamDur: string
+  padYClass: string
+  crestSizeClass: string
+  rankTextClass: string
+  nameTextClass: string
+  crestClass: string
+  crestStyle: CSSProperties
+  fallbackBg: string
+}
+
+const STORM_CREST_VARS: Record<HonorStage, CSSProperties> = {
+  1: { '--r1': '7px', '--r2': '13px', '--a1': '0.48', '--a2': '0.68', '--dur': '2.6s' } as CSSProperties,
+  2: { '--r1': '9px', '--r2': '16px', '--a1': '0.58', '--a2': '0.76', '--dur': '2.3s' } as CSSProperties,
+  3: { '--r1': '11px', '--r2': '18px', '--a1': '0.68', '--a2': '0.84', '--dur': '2.0s' } as CSSProperties,
+  4: { '--r1': '12px', '--r2': '21px', '--a1': '0.78', '--a2': '0.92', '--dur': '1.7s' } as CSSProperties,
+  5: { '--r1': '14px', '--r2': '24px', '--a1': '0.88', '--a2': '1.0', '--dur': '1.4s' } as CSSProperties,
+}
+
+const STREAK_CREST_VARS: Record<HonorStage, CSSProperties> = {
+  1: { '--r1': '4px', '--r2': '7px', '--a1': '0.28', '--a2': '0.45', '--dur': '2.6s' } as CSSProperties,
+  2: { '--r1': '6px', '--r2': '10px', '--a1': '0.40', '--a2': '0.62', '--dur': '2.2s' } as CSSProperties,
+  3: { '--r1': '8px', '--r2': '14px', '--a1': '0.55', '--a2': '0.78', '--dur': '1.8s' } as CSSProperties,
+  4: { '--r1': '10px', '--r2': '17px', '--a1': '0.68', '--a2': '0.92', '--dur': '1.4s' } as CSSProperties,
+  5: { '--r1': '12px', '--r2': '21px', '--a1': '0.80', '--a2': '1.0', '--dur': '1.05s' } as CSSProperties,
+}
+
+export function getExclusiveHonorTheme(entry: PlayerHonorEntry): ExclusiveHonorTheme {
+  const { podium, streak } = entry
+
+  if (podium?.kind === 'top1') {
+    const s = podium.stage
+    return {
+      frameLevel: 'supreme',
+      trimColor: s >= 4 ? '#a78bfa' : '#8465d4',
+      trimAccent: s >= 4 ? '#f5f0ff' : '#dfd2ff',
+      rankTint: '#ffffff',
+      deltaTint: '#dfd2ff',
+      gleamDur: s >= 4 ? '2.6s' : '3.6s',
+      padYClass: 'py-3.5',
+      crestSizeClass: 'w-12 min-[420px]:w-15',
+      rankTextClass: 'text-base font-black',
+      nameTextClass: 'text-[15px] font-extrabold tracking-tight text-white',
+      crestClass: 'honor-crest-storm',
+      crestStyle: STORM_CREST_VARS[s],
+      fallbackBg: streak
+        ? 'radial-gradient(ellipse at 18% 40%, rgba(139, 92, 246, 0.38), transparent 58%), radial-gradient(ellipse at 24% 92%, rgba(234, 88, 12, 0.36), transparent 55%), linear-gradient(112deg, #160c28, #090814 78%)'
+        : 'radial-gradient(ellipse at 18% 50%, rgba(139, 92, 246, 0.36), transparent 60%), linear-gradient(112deg, #160c28, #090814 78%)',
+    }
+  }
+
+  if (podium?.kind === 'top2') {
+    return {
+      frameLevel: 'royal',
+      trimColor: '#c8aa6e',
+      trimAccent: '#ecd7a8',
+      rankTint: '#e6cfa0',
+      deltaTint: '#d4b678',
+      gleamDur: '4.8s',
+      padYClass: 'py-2.5',
+      crestSizeClass: 'w-11 min-[420px]:w-14',
+      rankTextClass: 'text-sm font-bold',
+      nameTextClass: 'font-bold tracking-tight text-[#f2ead8]',
+      crestClass: streak ? 'honor-crest-fire' : 'honor-crest-gold',
+      crestStyle: streak ? STREAK_CREST_VARS[streak.stage] : {},
+      fallbackBg: streak
+        ? 'radial-gradient(ellipse at 18% 45%, rgba(200, 170, 110, 0.28), transparent 55%), radial-gradient(ellipse at 22% 92%, rgba(220, 72, 18, 0.34), transparent 56%), linear-gradient(112deg, #141219, #090b10 78%)'
+        : 'radial-gradient(ellipse at 18% 50%, rgba(200, 170, 110, 0.24), transparent 56%), linear-gradient(112deg, #121218, #0a0b10 78%)',
+    }
+  }
+
+  if (podium?.kind === 'top3') {
+    if (streak) {
+      const s = streak.stage
+      return {
+        frameLevel: 'royal',
+        trimColor: '#7ca5c4',
+        trimAccent: '#f3d7b0',
+        rankTint: '#cde2f2',
+        deltaTint: '#f5b064',
+        gleamDur: s >= 4 ? '3.2s' : '4.4s',
+        padYClass: 'py-2.5',
+        crestSizeClass: 'w-11 min-[420px]:w-13',
+        rankTextClass: 'text-sm font-bold',
+        nameTextClass: 'font-bold tracking-tight text-[#eaf1f7]',
+        crestClass: 'honor-crest-fire',
+        crestStyle: STREAK_CREST_VARS[s],
+        fallbackBg:
+          'radial-gradient(ellipse at 18% 40%, rgba(108, 156, 196, 0.24), transparent 55%), radial-gradient(ellipse at 22% 92%, rgba(220, 72, 18, 0.32), transparent 55%), linear-gradient(112deg, #101620, #0b0d12 78%)',
+      }
+    }
+    return {
+      frameLevel: 'quiet',
+      trimColor: '#6d94b2',
+      trimAccent: '#b8d4e8',
+      rankTint: '#b8d4e8',
+      deltaTint: '#9ac0d8',
+      gleamDur: '6s',
+      padYClass: 'py-2',
+      crestSizeClass: 'w-10 min-[420px]:w-12',
+      rankTextClass: 'text-sm font-semibold',
+      nameTextClass: 'font-semibold tracking-tight text-[#e2eaf2]',
+      crestClass: 'honor-crest-silver',
+      crestStyle: {},
+      fallbackBg:
+        'radial-gradient(ellipse at 16% 50%, rgba(108, 152, 188, 0.22), transparent 46%), linear-gradient(112deg, #11161f, #0d1016 78%)',
+    }
+  }
+
+  // Standalone Win Streak (Fire)
+  const s = streak?.stage ?? 1
+  return {
+    frameLevel: 'royal',
+    trimColor: s >= 4 ? '#c85a1e' : s >= 2 ? '#985826' : '#704524',
+    trimAccent: s >= 5 ? '#ffdf9e' : s >= 4 ? '#f59e42' : s >= 2 ? '#d99a54' : '#b87d44',
+    rankTint: '#f5d0a9',
+    deltaTint: '#f5b064',
+    gleamDur: s >= 4 ? '3.0s' : s >= 2 ? '4.2s' : '5.4s',
+    padYClass: 'py-2.5',
+    crestSizeClass: 'w-11 min-[420px]:w-14',
+    rankTextClass: 'text-sm font-bold',
+    nameTextClass: 'font-bold tracking-tight text-[#f4ecdc]',
+    crestClass: 'honor-crest-fire',
+    crestStyle: STREAK_CREST_VARS[s],
+    fallbackBg:
+      s >= 4
+        ? 'radial-gradient(ellipse at 18% 85%, rgba(220, 62, 18, 0.42), transparent 62%), linear-gradient(110deg, #1b0b0c, #0a090d 78%)'
+        : 'radial-gradient(ellipse at 18% 85%, rgba(180, 74, 18, 0.30), transparent 58%), linear-gradient(110deg, #160e10, #0a090d 78%)',
+  }
+}
+
+export function top1StageForCount(count: number): HonorStage | null {
+  if (count < MIN_CONSECUTIVE_TOP1) return null
+  return Math.min(5, Math.floor(count)) as HonorStage
+}
+
+export function streakStageForCount(count: number): HonorStage | null {
+  if (count < MIN_WIN_STREAK) return null
+  return Math.min(5, Math.floor(count) - (MIN_WIN_STREAK - 1)) as HonorStage
+}
+
+/**
+ * Counts consecutive #1 tournament finishes starting from the most recent completed tournament.
+ */
+export function computeConsecutiveTop1(
+  completedSeasonTop1IdsNewestFirst: readonly (string | null)[],
+): { playerId: string; count: number } | null {
+  if (completedSeasonTop1IdsNewestFirst.length === 0) return null
+  const reigning = completedSeasonTop1IdsNewestFirst[0]
+  if (!reigning) return null
+  let count = 1
+  for (let i = 1; i < completedSeasonTop1IdsNewestFirst.length; i++) {
+    if (completedSeasonTop1IdsNewestFirst[i] !== reigning) break
+    count += 1
+  }
+  return { playerId: reigning, count }
+}
+
+export interface TournamentHistoryRow {
+  pool_player_id: string
+  match_id: string | null
+  rating: number
+  sequence: number
+}
+
+export interface TournamentPodiumSnapshot {
+  seasonId: string
+  topIds: string[]
+}
+
+export interface CompletedSeasonMatches {
+  seasonId: string
+  matchIds: string[]
+}
+
+/**
+ * Computes consecutive #1 finishes strictly by RP across completed tournaments
+ * inside Ranked seasons, counting only players who completed placements (>= 5 games).
+ */
+export function computeRankedConsecutiveTop1({
+  rows,
+  completedSeasonMatchesOldestFirst,
+}: {
+  rows: readonly PlayerRankingRow[]
+  completedSeasonMatchesOldestFirst: readonly CompletedSeasonMatches[]
+}): { playerId: string; count: number } | null {
+  if (completedSeasonMatchesOldestFirst.length === 0) return null
+
+  const countsByQuarter = new Map<number, Map<string, number>>()
+  const rpByQuarter = new Map<number, Map<string, number>>()
+  const nameById = new Map(rows.map((row) => [row.id, row.name]))
+  const top1OldestFirst: (string | null)[] = []
+
+  for (const season of completedSeasonMatchesOldestFirst) {
+    let seasonQuarter: number | null = null
+    for (const matchId of season.matchIds) {
+      for (const row of rows) {
+        const point = row.ranked?.points[matchId]
+        if (!point) continue
+        seasonQuarter = point.q
+        let qCounts = countsByQuarter.get(point.q)
+        if (!qCounts) {
+          qCounts = new Map()
+          countsByQuarter.set(point.q, qCounts)
+        }
+        let qRp = rpByQuarter.get(point.q)
+        if (!qRp) {
+          qRp = new Map()
+          rpByQuarter.set(point.q, qRp)
+        }
+        qCounts.set(row.id, (qCounts.get(row.id) ?? 0) + 1)
+        qRp.set(row.id, point.rp)
+      }
+    }
+
+    if (seasonQuarter === null) continue
+    const qCounts = countsByQuarter.get(seasonQuarter)!
+    const qRp = rpByQuarter.get(seasonQuarter)!
+    const placed = [...qCounts.entries()]
+      .filter(([, count]) => count >= PLACEMENTS)
+      .map(([id]) => id)
+
+    if (placed.length === 0) {
+      top1OldestFirst.push(null)
+      continue
+    }
+
+    placed.sort((a, b) => {
+      const diff = (qRp.get(b) ?? 0) - (qRp.get(a) ?? 0)
+      if (diff !== 0) return diff
+      return (nameById.get(a) ?? a).localeCompare(nameById.get(b) ?? b)
+    })
+    top1OldestFirst.push(placed[0] ?? null)
+  }
+
+  return computeConsecutiveTop1([...top1OldestFirst].reverse())
+}
+
+/**
+ * Computes end-of-tournament #1 player IDs by TrueSkill rating for standard/non-ranked leagues
+ * in a single chronological pass over rating_history. Only counts players with >= 5 rated matches.
+ */
+export function computeTournamentPodiumSnapshots({
+  completedSeasonIdsOldestFirst,
+  matchSeasonById,
+  ratingHistoryChronological,
+  playerNamesById,
+}: {
+  completedSeasonIdsOldestFirst: readonly string[]
+  matchSeasonById: ReadonlyMap<string, string>
+  ratingHistoryChronological: readonly TournamentHistoryRow[]
+  playerNamesById: ReadonlyMap<string, string>
+}): TournamentPodiumSnapshot[] {
+  if (completedSeasonIdsOldestFirst.length === 0) return []
+
+  const lastIndexBySeason = new Map<string, number>()
+  for (let i = 0; i < ratingHistoryChronological.length; i++) {
+    const row = ratingHistoryChronological[i]!
+    if (!row.match_id) continue
+    const seasonId = matchSeasonById.get(row.match_id)
+    if (seasonId) lastIndexBySeason.set(seasonId, i)
+  }
+
+  const seasonOrder = new Map(completedSeasonIdsOldestFirst.map((id, idx) => [id, idx]))
+  const snapshotSeasonsAtIndex = new Map<number, string[]>()
+  for (const seasonId of completedSeasonIdsOldestFirst) {
+    const lastIdx = lastIndexBySeason.get(seasonId)
+    if (lastIdx === undefined) continue
+    const list = snapshotSeasonsAtIndex.get(lastIdx) ?? []
+    list.push(seasonId)
+    snapshotSeasonsAtIndex.set(lastIdx, list)
+  }
+
+  const ratings = new Map<string, number>()
+  const counts = new Map<string, number>()
+  const snapshots: TournamentPodiumSnapshot[] = []
+
+  const pickTop3 = (): string[] => {
+    const qualified = [...ratings.keys()].filter(
+      (id) => (counts.get(id) ?? 0) >= PROVISIONAL_MATCH_COUNT,
+    )
+    if (qualified.length === 0) return []
+    qualified.sort((a, b) => {
+      const diff = (ratings.get(b) ?? 0) - (ratings.get(a) ?? 0)
+      if (diff !== 0) return diff
+      return (playerNamesById.get(a) ?? a).localeCompare(playerNamesById.get(b) ?? b)
+    })
+    return qualified.slice(0, 3)
+  }
+
+  for (let i = 0; i < ratingHistoryChronological.length; i++) {
+    const row = ratingHistoryChronological[i]!
+    ratings.set(row.pool_player_id, row.rating)
+    if (row.match_id !== null) {
+      counts.set(row.pool_player_id, (counts.get(row.pool_player_id) ?? 0) + 1)
+    }
+    const finishedHere = snapshotSeasonsAtIndex.get(i)
+    if (finishedHere) {
+      const topIds = pickTop3()
+      for (const seasonId of finishedHere) {
+        snapshots.push({ seasonId, topIds })
+      }
+    }
+  }
+
+  snapshots.sort((a, b) => (seasonOrder.get(a.seasonId) ?? 0) - (seasonOrder.get(b.seasonId) ?? 0))
+  return snapshots
+}
+
+/**
+ * Computes each player's current active consecutive win streak from completed matches
+ * ordered chronologically (oldest -> newest). Any loss resets the streak to 0.
+ */
+export function computeActiveWinStreaks(
+  completedMatchesChronological: readonly FinishedMatchForRatings[],
+): Map<string, number> {
+  const streaks = new Map<string, number>()
+  for (const match of completedMatchesChronological) {
+    const pair = toDoublesMatchPlayers(match)
+    if (!pair) continue
+    for (const id of pair.winnerPoolIds) {
+      streaks.set(id, (streaks.get(id) ?? 0) + 1)
+    }
+    for (const id of pair.loserPoolIds) {
+      streaks.set(id, 0)
+    }
+  }
+  return streaks
+}
+
+function compareRowRankOrder(
+  a: PlayerRankingRow,
+  b: PlayerRankingRow,
+  indexById: Map<string, number>,
+): number {
+  const aRanked = !a.provisional && a.rank !== null
+  const bRanked = !b.provisional && b.rank !== null
+  if (aRanked !== bRanked) return aRanked ? -1 : 1
+  if (aRanked && bRanked && a.rank !== b.rank) return a.rank! - b.rank!
+  if (a.rating !== b.rating) return b.rating - a.rating
+  return (indexById.get(a.id) ?? 0) - (indexById.get(b.id) ?? 0)
+}
+
+/**
+ * Resolves Podium honors (Top 1 consecutive 1x-5x, Top 2, Top 3 — strictly ranked players only,
+ * decided by RP on Ranked boards and Rating on standard boards; never given to unranked/provisional rows)
+ * and the exclusive Active Win Streak (3W-7W+, ties broken by higher rank).
+ * Anyone active — including Top 1, Top 2, or Top 3 — may hold the Win Streak title (2 animations overlap).
+ */
+export function resolveRankingHonors({
+  rows,
+  consecutiveTop1,
+  activeStreaks,
+}: {
+  rows: readonly PlayerRankingRow[]
+  consecutiveTop1: { playerId: string; count: number } | null
+  activeStreaks: ReadonlyMap<string, number>
+}): RankingHonors {
+  const activeRows = rows.filter((row) => row.status === 'active')
+  if (activeRows.length === 0) return EMPTY_RANKING_HONORS
+
+  const indexById = new Map(rows.map((row, index) => [row.id, index]))
+
+  // Top 1, 2, 3 strictly belong to ranked players (placed by RP on Ranked boards, or >=5 rated on Rating boards).
+  const rankedActive = activeRows.filter((row) => !row.provisional && row.rank !== null)
+  const top1Id = rankedActive.find((row) => row.rank === 1)?.id ?? null
+  const top2Id = rankedActive.find((row) => row.rank === 2)?.id ?? null
+  const top3Id = rankedActive.find((row) => row.rank === 3)?.id ?? null
+
+  let top1: RankingHonors['top1'] = null
+  if (top1Id) {
+    const count =
+      consecutiveTop1 && consecutiveTop1.playerId === top1Id
+        ? Math.max(1, consecutiveTop1.count)
+        : 1
+    const stage = top1StageForCount(count)!
+    top1 = { playerId: top1Id, count, stage }
+  }
+  const top2 = top2Id && top2Id !== top1Id ? { playerId: top2Id } : null
+  const top3 = top3Id && top3Id !== top1Id && top3Id !== top2Id ? { playerId: top3Id } : null
+
+  // Win Streak: ANY active player (>= 3W), including Top 1/2/3 (2 animations can overlap).
+  let streakRow: PlayerRankingRow | null = null
+  let bestStreak = 0
+  for (const row of activeRows) {
+    const count = activeStreaks.get(row.id) ?? 0
+    if (count < MIN_WIN_STREAK) continue
+    if (
+      !streakRow ||
+      count > bestStreak ||
+      (count === bestStreak && compareRowRankOrder(row, streakRow, indexById) < 0)
+    ) {
+      streakRow = row
+      bestStreak = count
+    }
+  }
+
+  let streak: RankingHonors['streak'] = null
+  if (streakRow) {
+    const stage = streakStageForCount(bestStreak)
+    if (stage) {
+      streak = { playerId: streakRow.id, count: bestStreak, stage }
+    }
+  }
+
+  const byPlayerId: Record<string, PlayerHonorEntry> = {}
+  const ensure = (id: string): PlayerHonorEntry => {
+    if (!byPlayerId[id]) byPlayerId[id] = { podium: null, streak: null }
+    return byPlayerId[id]!
+  }
+
+  if (top1) ensure(top1.playerId).podium = { kind: 'top1', count: top1.count, stage: top1.stage }
+  if (top2) ensure(top2.playerId).podium = { kind: 'top2' }
+  if (top3) ensure(top3.playerId).podium = { kind: 'top3' }
+  if (streak) ensure(streak.playerId).streak = { count: streak.count, stage: streak.stage }
+
+  return { byPlayerId, top1, top2, top3, streak }
+}

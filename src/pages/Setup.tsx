@@ -860,6 +860,7 @@ export function SetupPage() {
     mutationFn: ({ seasonId, fingerprint }: { seasonId: string; fingerprint?: string }) => archiveSeason(seasonId, fingerprint),
     onSuccess: (season) => {
       invalidateSeasonData()
+      void queryClient.invalidateQueries({ queryKey: ['player-rankings'] })
       void queryClient.invalidateQueries({ queryKey: ['pickle-points'] })
       void queryClient.invalidateQueries({ queryKey: ['pickle-preview'] })
       setSelectedSeasonId(season.id)

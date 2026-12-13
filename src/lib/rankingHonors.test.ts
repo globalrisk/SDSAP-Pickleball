@@ -1,0 +1,254 @@
+import { describe, expect, it } from 'vitest'
+import {
+  computeActiveWinStreaks,
+  computeConsecutiveTop1,
+  computeRankedConsecutiveTop1,
+  computeTournamentPodiumSnapshots,
+  resolveRankingHonors,
+  streakStageForCount,
+  top1StageForCount,
+} from './rankingHonors'
+import { ladder } from './ranked'
+import type { FinishedMatchForRatings } from './ratingReplay'
+import type { PlayerRankingRow } from '../types'
+
+function makeRow(overrides: Partial<PlayerRankingRow> & { id: string }): PlayerRankingRow {
+  return {
+    rank: 1,
+    name: overrides.id,
+    status: 'active',
+    rating: 1600,
+    ratingDeviation: 60,
+    conservativeRating: 1420,
+    matchesPlayed: 10,
+    provisional: false,
+    volatility: 0.06,
+    title: null,
+    ...overrides,
+  }
+}
+
+function makeMatch(
+  id: string,
+  winners: [string, string],
+  losers: [string, string],
+): FinishedMatchForRatings {
+  return {
+    id,
+    season_id: 's1',
+    season_starts_at: '2026-01-01T00:00:00Z',
+    result_recorded_at: '2026-01-01T00:00:00Z',
+    winner_team_id: 'home',
+    home_team_id: 'home',
+    away_team_id: 'away',
+    home_score: 11,
+    away_score: 7,
+    home_pool_player_ids: winners,
+    away_pool_player_ids: losers,
+    home_players: winners.map((pool_player_id) => ({ pool_player_id })),
+    away_players: losers.map((pool_player_id) => ({ pool_player_id })),
+  }
+}
+
+describe('rankingHonors stages', () => {
+  it('maps consecutive Top 1 counts starting at 1 and caps at stage 5', () => {
+    expect(top1StageForCount(0)).toBeNull()
+    expect(top1StageForCount(1)).toBe(1)
+    expect(top1StageForCount(2)).toBe(2)
+    expect(top1StageForCount(3)).toBe(3)
+    expect(top1StageForCount(4)).toBe(4)
+    expect(top1StageForCount(5)).toBe(5)
+    expect(top1StageForCount(8)).toBe(5)
+  })
+
+  it('maps win streak counts starting at 3 and caps at stage 5 (7+)', () => {
+    expect(streakStageForCount(2)).toBeNull()
+    expect(streakStageForCount(3)).toBe(1)
+    expect(streakStageForCount(4)).toBe(2)
+    expect(streakStageForCount(5)).toBe(3)
+    expect(streakStageForCount(6)).toBe(4)
+    expect(streakStageForCount(7)).toBe(5)
+    expect(streakStageForCount(12)).toBe(5)
+  })
+})
+
+describe('computeConsecutiveTop1', () => {
+  it('counts only unbroken consecutive #1 finishes from the most recent completed tournament', () => {
+    expect(computeConsecutiveTop1([])).toBeNull()
+    expect(computeConsecutiveTop1([null, 'a', 'a'])).toBeNull()
+    expect(computeConsecutiveTop1(['a'])).toEqual({ playerId: 'a', count: 1 })
+    expect(computeConsecutiveTop1(['a', 'a', 'b', 'a', 'a'])).toEqual({ playerId: 'a', count: 2 })
+    expect(computeConsecutiveTop1(['a', 'a', 'a', 'a', 'a'])).toEqual({ playerId: 'a', count: 5 })
+  })
+})
+
+describe('computeRankedConsecutiveTop1', () => {
+  it('decides consecutive #1 strictly by RP across completed Ranked tournaments and ignores unplaced players', () => {
+    const pool = [
+      { id: 'a', name: 'An', status: 'active' as const, initial_rating: 1600, rating: 1700, rating_deviation: 80, volatility: 0, created_at: '' },
+      { id: 'b', name: 'Binh', status: 'active' as const, initial_rating: 1620, rating: 1650, rating_deviation: 80, volatility: 0, created_at: '' },
+    ]
+    const s1Matches = ['s1m1', 's1m2', 's1m3', 's1m4', 's1m5']
+    const s2Matches = ['s2m1', 's2m2']
+    const entries = [
+      ...s1Matches.flatMap((id, i) => [
+        { match_id: id, pool_player_id: 'a', rating: 1610 + i * 10 },
+        { match_id: id, pool_player_id: 'b', rating: 1615 - i * 5 },
+      ]),
+      ...s2Matches.flatMap((id, i) => [
+        { match_id: id, pool_player_id: 'a', rating: 1660 + i * 10 },
+        { match_id: id, pool_player_id: 'b', rating: 1590 - i * 5 },
+      ]),
+    ]
+    const games = [
+      ...s1Matches.map((id) => ({ id, event: 's1', quarter: 1, finished: true, winners: ['a'] })),
+      ...s2Matches.map((id) => ({ id, event: 's2', quarter: 1, finished: true, winners: ['a'] })),
+    ]
+    const rankedRows = ladder(pool, entries, games, 1)
+    const consecutive = computeRankedConsecutiveTop1({
+      rows: rankedRows,
+      completedSeasonMatchesOldestFirst: [
+        { seasonId: 'pre-ranked', matchIds: ['legacy1'] },
+        { seasonId: 's1', matchIds: s1Matches },
+        { seasonId: 's2', matchIds: s2Matches },
+      ],
+    })
+    expect(consecutive).toEqual({ playerId: 'a', count: 2 })
+  })
+})
+
+describe('computeTournamentPodiumSnapshots', () => {
+  it('captures Top 3 rankings among ranked (>=5 matches) players at the end of each completed tournament', () => {
+    const history = [
+      ...Array.from({ length: 5 }, (_, i) => [
+        { pool_player_id: 'a', match_id: `s1m${i}`, rating: 1580, sequence: i * 3 + 1 },
+        { pool_player_id: 'b', match_id: `s1m${i}`, rating: 1540, sequence: i * 3 + 2 },
+        { pool_player_id: 'c', match_id: `s1m${i}`, rating: 1510, sequence: i * 3 + 3 },
+      ]).flat(),
+      { pool_player_id: 'a', match_id: 's2m0', rating: 1620, sequence: 100 },
+      { pool_player_id: 'b', match_id: 's2m0', rating: 1650, sequence: 101 },
+      { pool_player_id: 'c', match_id: 's2m0', rating: 1530, sequence: 102 },
+    ]
+    const matchSeasonById = new Map<string, string>([
+      ...Array.from({ length: 5 }, (_, i): [string, string] => [`s1m${i}`, 's1']),
+      ['s2m0', 's2'],
+    ])
+    const snapshots = computeTournamentPodiumSnapshots({
+      completedSeasonIdsOldestFirst: ['s1', 's2'],
+      matchSeasonById,
+      ratingHistoryChronological: history,
+      playerNamesById: new Map([
+        ['a', 'An'],
+        ['b', 'Binh'],
+        ['c', 'Chi'],
+      ]),
+    })
+    expect(snapshots).toEqual([
+      { seasonId: 's1', topIds: ['a', 'b', 'c'] },
+      { seasonId: 's2', topIds: ['b', 'a', 'c'] },
+    ])
+  })
+})
+
+describe('computeActiveWinStreaks', () => {
+  it('tracks active consecutive wins from recent matches and resets on a loss', () => {
+    const matches = [
+      makeMatch('m1', ['a', 'b'], ['c', 'd']),
+      makeMatch('m2', ['a', 'c'], ['b', 'd']),
+      makeMatch('m3', ['a', 'b'], ['c', 'd']),
+      makeMatch('m4', ['a', 'd'], ['b', 'c']),
+    ]
+    const streaks = computeActiveWinStreaks(matches)
+    expect(streaks.get('a')).toBe(4)
+    expect(streaks.get('d')).toBe(1)
+    expect(streaks.get('b')).toBe(0)
+    expect(streaks.get('c')).toBe(0)
+  })
+})
+
+describe('resolveRankingHonors', () => {
+  const rows = [
+    makeRow({ id: 'p1', rank: 1, rating: 1900 }),
+    makeRow({ id: 'p2', rank: 2, rating: 1800 }),
+    makeRow({ id: 'p3', rank: 3, rating: 1700 }),
+    makeRow({ id: 'p4', rank: 4, rating: 1650 }),
+    makeRow({ id: 'p5', rank: null, status: 'inactive', rating: 2000 }),
+  ]
+
+  it('assigns Top 1 (consecutive), Top 2, Top 3, and allows Win Streak to overlap with Top 1', () => {
+    const honors = resolveRankingHonors({
+      rows,
+      consecutiveTop1: { playerId: 'p1', count: 4 },
+      activeStreaks: new Map([
+        ['p1', 7],
+        ['p2', 4],
+      ]),
+    })
+    expect(honors.top1).toEqual({ playerId: 'p1', count: 4, stage: 4 })
+    expect(honors.top2).toEqual({ playerId: 'p2' })
+    expect(honors.top3).toEqual({ playerId: 'p3' })
+    expect(honors.streak).toEqual({ playerId: 'p1', count: 7, stage: 5 })
+    expect(honors.byPlayerId.p1).toEqual({
+      podium: { kind: 'top1', count: 4, stage: 4 },
+      streak: { count: 7, stage: 5 },
+    })
+  })
+
+  it('allows a non-podium player (#4) to hold the exclusive Win Streak alongside Top 1/2/3', () => {
+    const honors = resolveRankingHonors({
+      rows,
+      consecutiveTop1: { playerId: 'p1', count: 2 },
+      activeStreaks: new Map([
+        ['p1', 2],
+        ['p4', 5],
+      ]),
+    })
+    expect(honors.byPlayerId.p1).toEqual({
+      podium: { kind: 'top1', count: 2, stage: 2 },
+      streak: null,
+    })
+    expect(honors.byPlayerId.p4).toEqual({
+      podium: null,
+      streak: { count: 5, stage: 3 },
+    })
+  })
+
+  it('breaks win streak ties by higher rank (smaller rank number)', () => {
+    const honors = resolveRankingHonors({
+      rows,
+      consecutiveTop1: null,
+      activeStreaks: new Map([
+        ['p4', 5],
+        ['p2', 5],
+      ]),
+    })
+    expect(honors.streak).toEqual({ playerId: 'p2', count: 5, stage: 3 })
+    expect(honors.byPlayerId.p2).toEqual({
+      podium: { kind: 'top2' },
+      streak: { count: 5, stage: 3 },
+    })
+  })
+
+  it('never assigns Top 1, 2, or 3 to unranked/provisional or inactive players, while still allowing active win streaks', () => {
+    const placementRows = [
+      makeRow({ id: 'p1', rank: null, provisional: true, matchesPlayed: 0 }),
+      makeRow({ id: 'p2', rank: null, provisional: true, matchesPlayed: 0 }),
+      makeRow({ id: 'p3', rank: null, provisional: true, matchesPlayed: 0 }),
+      makeRow({ id: 'p5', rank: null, status: 'inactive', matchesPlayed: 12 }),
+    ]
+    const honors = resolveRankingHonors({
+      rows: placementRows,
+      consecutiveTop1: { playerId: 'p1', count: 3 },
+      activeStreaks: new Map([
+        ['p5', 9],
+        ['p3', 4],
+      ]),
+    })
+    expect(honors.top1).toBeNull()
+    expect(honors.top2).toBeNull()
+    expect(honors.top3).toBeNull()
+    expect(honors.streak).toEqual({ playerId: 'p3', count: 4, stage: 2 })
+    expect(honors.byPlayerId.p1).toBeUndefined()
+    expect(honors.byPlayerId.p5).toBeUndefined()
+  })
+})
