@@ -20,6 +20,8 @@ export interface SideHonorSummary {
   podiumStage: number
   /** 0 = none, 1..5 = 3W..7W+ fire */
   fireStage: number
+  /** 0 = none, 1..5 = Giant Slayer Grim Reaper (2/4/6/8/10+ Top-3 kills) */
+  giantSlayerStage: number
   hasHonor: boolean
   /** Highest-prestige honor entry on this side for rim & glow styling */
   primaryEntry: PlayerHonorEntry | null
@@ -32,6 +34,7 @@ const EMPTY_SIDE_HONOR: SideHonorSummary = {
   hasSplit: false,
   podiumStage: 1,
   fireStage: 0,
+  giantSlayerStage: 0,
   hasHonor: false,
   primaryEntry: null,
 }
@@ -43,8 +46,10 @@ export function resolveSideHonor(
   let podiumMode: 0 | 1 | 2 | 3 = 0
   let podiumStage = 1
   let fireStage = 0
+  let giantSlayerStage = 0
   let bestPodium: PlayerHonorEntry['podium'] = null
   let bestStreak: PlayerHonorEntry['streak'] = null
+  let bestGiantSlayer: PlayerHonorEntry['giantSlayer'] = null
   const orderedPodiums: Array<1 | 2 | 3> = []
 
   for (const id of playerIds) {
@@ -67,9 +72,13 @@ export function resolveSideHonor(
       fireStage = entry.streak.stage
       bestStreak = entry.streak
     }
+    if (entry.giantSlayer && entry.giantSlayer.stage > giantSlayerStage) {
+      giantSlayerStage = entry.giantSlayer.stage
+      bestGiantSlayer = entry.giantSlayer
+    }
   }
 
-  if (podiumMode === 0 && fireStage === 0) return EMPTY_SIDE_HONOR
+  if (podiumMode === 0 && fireStage === 0 && giantSlayerStage === 0) return EMPTY_SIDE_HONOR
   const hasSplit = orderedPodiums.length >= 2
   const topPodiumMode: 0 | 1 | 2 | 3 = hasSplit ? orderedPodiums[0]! : podiumMode
   const bottomPodiumMode: 0 | 1 | 2 | 3 = hasSplit ? orderedPodiums[1]! : 0
@@ -81,8 +90,13 @@ export function resolveSideHonor(
     hasSplit,
     podiumStage,
     fireStage,
+    giantSlayerStage,
     hasHonor: true,
-    primaryEntry: { podium: bestPodium, streak: bestStreak },
+    primaryEntry: {
+      podium: bestPodium,
+      streak: bestStreak,
+      ...(bestGiantSlayer ? { giantSlayer: bestGiantSlayer } : {}),
+    },
   }
 }
 
@@ -123,6 +137,11 @@ export function matchCardFallbackBg(left: SideHonorSummary, right: SideHonorSumm
     const singleL = podiumFallbackLayer(left.podiumMode, 18, 45)
     if (singleL) layers.push(singleL)
   }
+  if (left.giantSlayerStage > 0) {
+    layers.push(
+      'radial-gradient(ellipse at 24% 48%, rgba(148, 163, 184, 0.24), transparent 52%), radial-gradient(ellipse at 28% 26%, rgba(220, 38, 38, 0.22), transparent 44%)',
+    )
+  }
   if (left.fireStage > 0) layers.push('radial-gradient(ellipse at 22% 94%, rgba(234, 88, 12, 0.34), transparent 56%)')
 
   if (right.hasSplit) {
@@ -133,6 +152,11 @@ export function matchCardFallbackBg(left: SideHonorSummary, right: SideHonorSumm
   } else {
     const singleR = podiumFallbackLayer(right.podiumMode, 82, 45)
     if (singleR) layers.push(singleR)
+  }
+  if (right.giantSlayerStage > 0) {
+    layers.push(
+      'radial-gradient(ellipse at 76% 48%, rgba(148, 163, 184, 0.24), transparent 52%), radial-gradient(ellipse at 72% 26%, rgba(220, 38, 38, 0.22), transparent 44%)',
+    )
   }
   if (right.fireStage > 0) layers.push('radial-gradient(ellipse at 78% 94%, rgba(234, 88, 12, 0.34), transparent 56%)')
 

@@ -4,11 +4,13 @@ import {
   getExclusiveHonorTheme,
   type BettingHonor,
   type ExclusiveHonorTheme,
+  type GiantSlayerHonor,
   type HonorStage,
   type PlayerHonorEntry,
   type PodiumHonor,
   type StreakHonor,
 } from '../lib/rankingHonors'
+import { ReaperHonorBackdrop } from './ReaperHonorBackdrop'
 
 const VERTEX_SHADER_SRC = `
 attribute vec2 aPos;
@@ -346,7 +348,7 @@ void main() {
 }
 `
 
-export function ExclusiveShaderBackdrop({
+function ProceduralHonorBackdrop({
   entry,
   rowRef,
   anchorRef,
@@ -566,6 +568,29 @@ export function ExclusiveShaderBackdrop({
   )
 }
 
+export function ExclusiveShaderBackdrop({
+  entry,
+  rowRef,
+  anchorRef,
+  variant = 'row',
+}: {
+  entry: PlayerHonorEntry
+  rowRef: RefObject<HTMLElement | null>
+  anchorRef: RefObject<HTMLElement | null>
+  variant?: 'row' | 'hero'
+}) {
+  if (entry.giantSlayer && !entry.podium) {
+    return (
+      <ReaperHonorBackdrop
+        stage={entry.giantSlayer.stage}
+        mode={variant}
+        containerRef={rowRef}
+      />
+    )
+  }
+  return <ProceduralHonorBackdrop entry={entry} rowRef={rowRef} anchorRef={anchorRef} />
+}
+
 export function ExclusiveHairlineFrame({ theme }: { theme: ExclusiveHonorTheme }) {
   if (theme.frameLevel === 'quiet') {
     return (
@@ -644,8 +669,7 @@ export function ExclusiveHairlineFrame({ theme }: { theme: ExclusiveHonorTheme }
         aria-hidden="true"
         className="pointer-events-none absolute inset-x-3 top-[3px] z-20 h-px opacity-45"
         style={{
-          background:
-            'linear-gradient(90deg, transparent, #e6cfa0 25%, #ffffff 50%, #e6cfa0 75%, transparent)',
+          background: `linear-gradient(90deg, transparent, ${theme.trimAccent} 25%, #ffffff 50%, ${theme.trimAccent} 75%, transparent)`,
         }}
       />
       <span
@@ -900,10 +924,69 @@ export function BettingKingEmblem({
   )
 }
 
+function GiantSlayerTag({ giantSlayer }: { giantSlayer: GiantSlayerHonor }) {
+  const { t } = useTranslation()
+  const s = giantSlayer.stage
+  const key = `rankings.honorGiantSlayer${s}` as const
+  const label = t(key, { count: giantSlayer.kills })
+  const border =
+    s >= 5
+      ? 'rgba(254, 202, 202, 0.85)'
+      : s >= 4
+        ? 'rgba(248, 113, 113, 0.78)'
+        : s >= 3
+          ? 'rgba(220, 38, 38, 0.68)'
+          : s >= 2
+            ? 'rgba(185, 28, 28, 0.56)'
+            : 'rgba(148, 163, 184, 0.45)'
+  const background =
+    s >= 5
+      ? 'linear-gradient(90deg, rgba(56, 12, 15, 0.96), rgba(15, 16, 20, 0.96))'
+      : s >= 4
+        ? 'linear-gradient(90deg, rgba(42, 12, 15, 0.95), rgba(13, 15, 19, 0.95))'
+        : s >= 3
+          ? 'linear-gradient(90deg, rgba(28, 13, 15, 0.93), rgba(13, 15, 19, 0.93))'
+          : 'rgba(15, 17, 22, 0.90)'
+  const color = s >= 5 ? '#ffffff' : s >= 4 ? '#fee2e2' : s >= 3 ? '#fecaca' : s >= 2 ? '#e2e8f0' : '#cbd5e1'
+
+  return (
+    <span
+      data-honor-kind="giant-slayer"
+      data-honor-stage={s}
+      className="font-serif-crest inline-flex max-w-full items-center gap-1.5 rounded-[3px] px-2 py-0.5 text-[11px] font-bold leading-tight tracking-[0.09em] whitespace-nowrap uppercase"
+      style={{
+        background,
+        border: `1px solid ${border}`,
+        color,
+        boxShadow:
+          s >= 4
+            ? '0 0 14px rgba(220, 38, 38, 0.42), inset 0 1px 0 rgba(254, 202, 202, 0.22)'
+            : 'inset 0 1px 0 rgba(203, 213, 225, 0.14)',
+      }}
+    >
+      <svg
+        className="h-3 w-3 shrink-0"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2.2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M5 21L17 4" />
+        <path d="M17 4C11.5 3 6.2 5.2 3.5 9.8C8.4 7.6 12.8 7.8 15.8 9.2" />
+      </svg>
+      <span className="truncate">{label}</span>
+    </span>
+  )
+}
+
 export function ExclusiveHonorTags({ entry }: { entry: PlayerHonorEntry }) {
   return (
     <>
       {entry.podium ? <PodiumTag podium={entry.podium} /> : null}
+      {entry.giantSlayer ? <GiantSlayerTag giantSlayer={entry.giantSlayer} /> : null}
       {entry.streak ? <StreakTag streak={entry.streak} /> : null}
       {entry.betting ? <BettingTag betting={entry.betting} /> : null}
     </>

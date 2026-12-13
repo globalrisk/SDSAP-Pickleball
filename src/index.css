@@ -170,6 +170,17 @@ html:has([data-roster-actions]) {
     }
   }
 
+  @keyframes honor-reaper-rim {
+    0%, 100% {
+      filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.98))
+        drop-shadow(0 0 var(--r1, 7px) rgba(185, 28, 28, var(--a1, 0.45)));
+    }
+    50% {
+      filter: drop-shadow(0 5px 12px rgba(0, 0, 0, 1))
+        drop-shadow(0 0 var(--r2, 16px) rgba(220, 38, 38, var(--a2, 0.85)));
+    }
+  }
+
   @keyframes honor-edge-gleam {
     0%, 48% { transform: translateX(-140%); opacity: 0; }
     58% { opacity: 1; }
@@ -181,5 +192,6 @@ html:has([data-roster-actions]) {
   .honor-crest-fire { animation: honor-fire-rim var(--dur, 1.8s) ease-in-out infinite; }
   .honor-crest-gold { animation: honor-gold-rim 3.4s ease-in-out infinite; }
   .honor-crest-jade { animation: honor-jade-rim var(--dur, 2.4s) ease-in-out infinite; }
+  .honor-crest-reaper { animation: honor-reaper-rim var(--dur, 2.4s) ease-in-out infinite; }
   .honor-edge-gleam { animation: honor-edge-gleam var(--gleam-dur, 4.0s) ease-in-out infinite; }
 }

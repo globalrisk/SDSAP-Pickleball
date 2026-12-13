@@ -10,6 +10,7 @@ import type { SideHonorSummary } from '../hooks/useMatchPlayerMeta'
 import type { PlayerRankingRow } from '../types'
 import { PlayerAvatar } from './PlayerAvatar'
 import { RankedBadge } from './RankCrest'
+import { ReaperMatchBackdrop } from './ReaperHonorBackdrop'
 
 const VERTEX_SHADER_SRC = `
 attribute vec2 aPos;
@@ -261,16 +262,18 @@ function podiumHex(mode: 0 | 1 | 2 | 3): string | null {
 
 function sideTopTrimHex(side: SideHonorSummary): string | null {
   if (!side.hasHonor) return null
+  if (side.giantSlayerStage > 0 && side.podiumMode === 0) return '#dc2626'
   return podiumHex(side.topPodiumMode) ?? podiumHex(side.podiumMode) ?? '#ea762a'
 }
 
 function sideBottomTrimHex(side: SideHonorSummary): string | null {
   if (!side.hasHonor) return null
+  if (side.giantSlayerStage > 0 && side.podiumMode === 0) return '#dc2626'
   if (side.hasSplit) return podiumHex(side.bottomPodiumMode) ?? podiumHex(side.podiumMode) ?? '#ea762a'
   return podiumHex(side.podiumMode) ?? '#ea762a'
 }
 
-export function MatchHonorBackdrop({
+function ProceduralMatchHonorBackdrop({
   left,
   right,
   cardRef,
@@ -488,6 +491,21 @@ export function MatchHonorBackdrop({
   )
 }
 
+export function MatchHonorBackdrop({
+  left,
+  right,
+  cardRef,
+}: {
+  left: SideHonorSummary
+  right: SideHonorSummary
+  cardRef: RefObject<HTMLElement | null>
+}) {
+  if (left.giantSlayerStage > 0 || right.giantSlayerStage > 0) {
+    return <ReaperMatchBackdrop left={left} right={right} cardRef={cardRef} />
+  }
+  return <ProceduralMatchHonorBackdrop left={left} right={right} cardRef={cardRef} />
+}
+
 export function MatchCardTrim({
   left,
   right,
@@ -551,6 +569,27 @@ function PlayerHonorMiniTags({ entry }: { entry: PlayerHonorEntry }) {
           #3
         </span>
       ) : null}
+      {entry.giantSlayer ? (
+        <span
+          data-honor-kind="giant-slayer"
+          className="font-serif-crest inline-flex items-center gap-0.5 rounded border border-red-500/80 bg-[#140a0c]/92 px-1 py-px text-[9px] font-bold tracking-wider text-red-100 uppercase"
+        >
+          <svg
+            className="h-2.5 w-2.5 shrink-0"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.4"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M5 21L17 4" />
+            <path d="M17 4C11.5 3 6.2 5.2 3.5 9.8C8.4 7.6 12.8 7.8 15.8 9.2" />
+          </svg>
+          {entry.giantSlayer.kills}
+        </span>
+      ) : null}
       {entry.streak ? (
         <span className="font-serif-crest inline-flex items-center rounded border border-orange-400/80 bg-[#140808]/90 px-1 py-px text-[9px] font-bold tracking-wider text-orange-100 uppercase">
           {entry.streak.count}W
@@ -584,9 +623,13 @@ export function MatchPlayerRow({
         ? 'ring-1 ring-[#c8aa6e]/80'
         : honor?.podium?.kind === 'top3'
           ? 'ring-1 ring-[#84aecc]/65'
-          : honor?.streak
-            ? 'ring-1 ring-orange-400/80'
-            : ''
+          : honor?.giantSlayer
+            ? honor.giantSlayer.stage >= 4
+              ? 'ring-1 ring-red-400/90'
+              : 'ring-1 ring-slate-300/75'
+            : honor?.streak
+              ? 'ring-1 ring-orange-400/80'
+              : ''
 
   const crestNode = (() => {
     if (ranking?.ranked) {

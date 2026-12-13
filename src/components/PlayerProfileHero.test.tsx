@@ -105,7 +105,29 @@ it('renders a clean obsidian hero banner without honor attributes for a regular 
 
   expect(html).toContain('data-profile-hero="true"')
   expect(html).not.toContain('data-podium-honor=')
+  expect(html).not.toContain('data-giant-slayer-honor=')
   expect(html).not.toContain('data-streak-honor=')
   expect(html).not.toContain('data-betting-honor=')
   expect(html).toContain('Minh Tuan')
+})
+
+it('renders Giant Slayer Grim Reaper hero banner with progressive stage tag and reaper crest', () => {
+  const html = renderToStaticMarkup(
+    <PlayerProfileHero
+      name="Duc Anh"
+      subtitle="#4 · Diamond I"
+      ranked={placedRanked}
+      honorOverride={{
+        podium: null,
+        streak: null,
+        giantSlayer: { kills: 10, top1Kills: 4, stage: 5 },
+      }}
+    />,
+  )
+
+  expect(html).toContain('data-profile-hero="true"')
+  expect(html).toContain('data-giant-slayer-honor="5"')
+  expect(html).toContain('data-honor-kind="giant-slayer"')
+  expect(html).toContain('honorGiantSlayer5:10')
+  expect(html).toContain('honor-crest-reaper')
 })

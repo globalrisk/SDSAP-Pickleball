@@ -67,11 +67,14 @@ export function MatchCard({ match, showForm = true, waitingForFirstGame = false,
   const rightHonor = resolveSideHonor(awayIds, honors)
   const hasHonor = leftHonor.hasHonor || rightHonor.hasHonor
   const hasSupreme = leftHonor.podiumMode === 1 || rightHonor.podiumMode === 1
+  const hasReaper = leftHonor.giantSlayerStage > 0 || rightHonor.giantSlayerStage > 0
   const borderClass = hasSupreme
     ? 'border-violet-300/45 shadow-[0_12px_32px_rgba(0,0,0,0.58)]'
-    : hasHonor
-      ? 'border-[#c8aa6e]/40 shadow-[0_10px_26px_rgba(0,0,0,0.52)]'
-      : 'border-slate-700/80 shadow-md shadow-black/35'
+    : hasReaper
+      ? 'border-red-400/45 shadow-[0_12px_32px_rgba(0,0,0,0.62)]'
+      : hasHonor
+        ? 'border-[#c8aa6e]/40 shadow-[0_10px_26px_rgba(0,0,0,0.52)]'
+        : 'border-slate-700/80 shadow-md shadow-black/35'
 
   return (
     <div

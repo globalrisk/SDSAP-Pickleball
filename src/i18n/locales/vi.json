@@ -734,7 +734,12 @@
     "honorStreakUnstoppable": "Chuỗi {{count}} · Bất khả chiến bại",
     "honorStreakGodlike": "Chuỗi {{count}} · Huyền thoại",
     "honorBetKingSingle": "Vua Kèo",
-    "honorBetKingConsecutive": "Vua Kèo · {{count}}×"
+    "honorBetKingConsecutive": "Vua Kèo · {{count}}×",
+    "honorGiantSlayer1": "Sát Thần · {{count}}",
+    "honorGiantSlayer2": "Gặt Hồn · {{count}}",
+    "honorGiantSlayer3": "Lưỡi Hái Đao Phủ · {{count}}",
+    "honorGiantSlayer4": "Tử Thần Dẫn Lối · {{count}}",
+    "honorGiantSlayer5": "Tử Thần Tái Thế · {{count}}"
   },
   "profile": {
     "title": "Hồ sơ người chơi",

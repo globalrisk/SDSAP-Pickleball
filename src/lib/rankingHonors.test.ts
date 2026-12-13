@@ -3,9 +3,11 @@ import {
   bettingStageForCount,
   computeActiveWinStreaks,
   computeConsecutiveTop1,
+  computeGiantSlayerStats,
   computeRankedConsecutiveTop1,
   computeTournamentPodiumSnapshots,
   getExclusiveHonorTheme,
+  giantSlayerStageForCount,
   resolveRankingHonors,
   streakStageForCount,
   top1StageForCount,
@@ -81,6 +83,21 @@ describe('rankingHonors stages', () => {
     expect(bettingStageForCount(4)).toBe(4)
     expect(bettingStageForCount(5)).toBe(5)
     expect(bettingStageForCount(9)).toBe(5)
+  })
+
+  it('maps Giant Slayer kills to 5 progressive stages (2/4/6/8/10+)', () => {
+    expect(giantSlayerStageForCount(0)).toBeNull()
+    expect(giantSlayerStageForCount(1)).toBeNull()
+    expect(giantSlayerStageForCount(2)).toBe(1)
+    expect(giantSlayerStageForCount(3)).toBe(1)
+    expect(giantSlayerStageForCount(4)).toBe(2)
+    expect(giantSlayerStageForCount(5)).toBe(2)
+    expect(giantSlayerStageForCount(6)).toBe(3)
+    expect(giantSlayerStageForCount(7)).toBe(3)
+    expect(giantSlayerStageForCount(8)).toBe(4)
+    expect(giantSlayerStageForCount(9)).toBe(4)
+    expect(giantSlayerStageForCount(10)).toBe(5)
+    expect(giantSlayerStageForCount(15)).toBe(5)
   })
 })
 
@@ -302,5 +319,76 @@ describe('resolveRankingHonors', () => {
     })
     expect(overlapHonors.byPlayerId.p1?.podium).toEqual({ kind: 'top1', count: 2, stage: 2 })
     expect(overlapHonors.byPlayerId.p1?.betting?.stage).toBe(5)
+  })
+
+  it('awards exclusive Giant Slayer to #1 non-Top-3 challenger with 2+ Top-3 kills and respects underdog tie-breakers', () => {
+    const extendedRows = [
+      ...rows,
+      makeRow({ id: 'p6', rank: 6, rating: 1550 }),
+      makeRow({ id: 'p7', rank: null, provisional: true, matchesPlayed: 2, rating: 1480 }),
+    ]
+    const matches = [
+      // p4 & p6 beat BOTH p1 (#1) and p2 (#2) in one match -> +2 giant kills, +1 top1 kill each
+      makeMatch('m1', ['p4', 'p6'], ['p1', 'p2']),
+      // p1 beats p2 & p3 -> p1 gets kills in raw stats, but p1 is Top 1 so excluded from Giant Slayer!
+      makeMatch('m2', ['p1', 'p5'], ['p2', 'p3']),
+      // p7 (unranked challenger) beats p1 & p3 -> +2 giant kills, +1 top1 kill (even bigger underdog than #6!)
+      makeMatch('m3', ['p7', 'p4'], ['p1', 'p3']),
+    ]
+
+    const stats = computeGiantSlayerStats({
+      completedMatchesChronological: matches,
+      giantIds: new Set(['p1', 'p2', 'p3']),
+      top1Id: 'p1',
+    })
+    expect(stats.get('p4')).toEqual({ kills: 4, top1Kills: 2, lastKillIndex: 2 })
+    expect(stats.get('p6')).toEqual({ kills: 2, top1Kills: 1, lastKillIndex: 0 })
+    expect(stats.get('p7')).toEqual({ kills: 2, top1Kills: 1, lastKillIndex: 2 })
+
+    // p4 leads with 4 kills (Stage 2)
+    const honors = resolveRankingHonors({
+      rows: extendedRows,
+      consecutiveTop1: null,
+      activeStreaks: new Map(),
+      giantSlayerStats: stats,
+    })
+    expect(honors.giantSlayer).toEqual({
+      playerId: 'p4',
+      kills: 4,
+      top1Kills: 2,
+      stage: 2,
+    })
+    expect(honors.byPlayerId.p4?.giantSlayer).toEqual({ kills: 4, top1Kills: 2, stage: 2 })
+    expect(honors.byPlayerId.p6?.giantSlayer).toBeUndefined()
+    expect(honors.byPlayerId.p1?.giantSlayer).toBeUndefined()
+
+    const theme = getExclusiveHonorTheme(honors.byPlayerId.p4!)
+    expect(theme.crestClass).toBe('honor-crest-reaper')
+
+    // Tie-breaker test: p4 (rank #4), p6 (rank #6), p7 (unranked) all tied at 6 kills & 2 top1Kills -> unranked p7 wins (biggest underdog)
+    const tiedStats = new Map([
+      ['p1', { kills: 12, top1Kills: 0, lastKillIndex: 9 }], // Top 1 excluded
+      ['p4', { kills: 6, top1Kills: 2, lastKillIndex: 5 }],
+      ['p6', { kills: 6, top1Kills: 2, lastKillIndex: 4 }],
+      ['p7', { kills: 6, top1Kills: 2, lastKillIndex: 3 }],
+    ])
+    const tiedHonors = resolveRankingHonors({
+      rows: extendedRows,
+      consecutiveTop1: null,
+      activeStreaks: new Map(),
+      giantSlayerStats: tiedStats,
+    })
+    expect(tiedHonors.giantSlayer?.playerId).toBe('p7')
+    expect(tiedHonors.giantSlayer?.stage).toBe(3)
+
+    // AllowedMatchIds scoping (e.g. current Ranked Season only)
+    const scopedStats = computeGiantSlayerStats({
+      completedMatchesChronological: matches,
+      giantIds: new Set(['p1', 'p2', 'p3']),
+      top1Id: 'p1',
+      allowedMatchIds: new Set(['m3']),
+    })
+    expect(scopedStats.get('p4')?.kills).toBe(2)
+    expect(scopedStats.get('p6')).toBeUndefined()
   })
 })

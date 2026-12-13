@@ -23,10 +23,23 @@ export interface BettingHonor {
   latestSeasonName: string
 }
 
+export interface GiantSlayerHonor {
+  kills: number
+  top1Kills: number
+  stage: HonorStage
+}
+
+export interface GiantSlayerStat {
+  kills: number
+  top1Kills: number
+  lastKillIndex: number
+}
+
 export interface PlayerHonorEntry {
   podium: PodiumHonor | null
   streak: StreakHonor | null
   betting?: BettingHonor | null
+  giantSlayer?: GiantSlayerHonor | null
 }
 
 export interface RankingHonors {
@@ -36,6 +49,7 @@ export interface RankingHonors {
   top3: { playerId: string } | null
   streak: { playerId: string; count: number; stage: HonorStage } | null
   betting?: ({ playerId: string } & BettingHonor) | null
+  giantSlayer?: ({ playerId: string } & GiantSlayerHonor) | null
 }
 
 export const EMPTY_RANKING_HONORS: RankingHonors = {
@@ -45,11 +59,13 @@ export const EMPTY_RANKING_HONORS: RankingHonors = {
   top3: null,
   streak: null,
   betting: null,
+  giantSlayer: null,
 }
 
 export const MIN_WIN_STREAK = 3
 export const MIN_CONSECUTIVE_TOP1 = 1
 export const MIN_CONSECUTIVE_BET_WINS = 1
+export const MIN_GIANT_SLAYER_KILLS = 2
 
 export type HonorFrameLevel = 'supreme' | 'royal' | 'quiet'
 
@@ -93,8 +109,16 @@ const JADE_CREST_VARS: Record<HonorStage, CSSProperties> = {
   5: { '--r1': '13px', '--r2': '22px', '--a1': '0.86', '--a2': '1.0', '--dur': '1.35s' } as CSSProperties,
 }
 
+const REAPER_CREST_VARS: Record<HonorStage, CSSProperties> = {
+  1: { '--r1': '5px', '--r2': '9px', '--a1': '0.28', '--a2': '0.46', '--dur': '3.4s' } as CSSProperties,
+  2: { '--r1': '7px', '--r2': '12px', '--a1': '0.40', '--a2': '0.62', '--dur': '2.9s' } as CSSProperties,
+  3: { '--r1': '9px', '--r2': '15px', '--a1': '0.54', '--a2': '0.78', '--dur': '2.4s' } as CSSProperties,
+  4: { '--r1': '11px', '--r2': '19px', '--a1': '0.68', '--a2': '0.92', '--dur': '1.9s' } as CSSProperties,
+  5: { '--r1': '13px', '--r2': '23px', '--a1': '0.82', '--a2': '1.0', '--dur': '1.5s' } as CSSProperties,
+}
+
 export function getExclusiveHonorTheme(entry: PlayerHonorEntry): ExclusiveHonorTheme {
-  const { podium, streak, betting } = entry
+  const { podium, streak, betting, giantSlayer } = entry
 
   if (podium?.kind === 'top1') {
     const s = podium.stage
@@ -175,6 +199,32 @@ export function getExclusiveHonorTheme(entry: PlayerHonorEntry): ExclusiveHonorT
     }
   }
 
+  // Giant Slayer (Grim Reaper — Cold Monochrome Ash & Razor Blood-Crimson)
+  if (giantSlayer) {
+    const s = giantSlayer.stage
+    return {
+      frameLevel: s >= 4 ? 'supreme' : 'royal',
+      trimColor: s >= 4 ? '#dc2626' : s >= 2 ? '#b91c1c' : '#94a3b8',
+      trimAccent: s >= 5 ? '#ffffff' : s >= 4 ? '#fecaca' : s >= 3 ? '#fca5a5' : '#cbd5e1',
+      rankTint: s >= 5 ? '#ffffff' : s >= 3 ? '#fca5a5' : '#cbd5e1',
+      deltaTint: s >= 4 ? '#fecaca' : s >= 3 ? '#fca5a5' : '#cbd5e1',
+      gleamDur: s >= 5 ? '2.7s' : s >= 4 ? '3.3s' : s >= 3 ? '3.9s' : s >= 2 ? '4.6s' : '5.4s',
+      padYClass: 'py-3.5',
+      crestSizeClass: s >= 4 ? 'w-12 min-[420px]:w-15' : 'w-11 min-[420px]:w-14',
+      rankTextClass: s >= 4 ? 'text-base font-black' : 'text-sm font-bold',
+      nameTextClass:
+        s >= 4
+          ? 'text-[15px] font-extrabold tracking-tight text-white'
+          : 'font-bold tracking-tight text-[#f1f5f9]',
+      crestClass: 'honor-crest-reaper',
+      crestStyle: REAPER_CREST_VARS[s],
+      fallbackBg:
+        s >= 3
+          ? 'radial-gradient(ellipse at 74% 48%, rgba(148, 163, 184, 0.24), transparent 52%), radial-gradient(ellipse at 78% 24%, rgba(220, 38, 38, 0.22), transparent 46%), linear-gradient(110deg, #0b0c10, #16181e 65%, #0a0b0e 100%)'
+          : 'radial-gradient(ellipse at 72% 50%, rgba(148, 163, 184, 0.16), transparent 54%), linear-gradient(110deg, #0a0b0e, #121419 72%, #090a0d 100%)',
+    }
+  }
+
   // Standalone Betting King (Emerald-Jade & Liquid-Gold Alchemy)
   if (!streak && betting) {
     const s = betting.stage
@@ -233,6 +283,15 @@ export function streakStageForCount(count: number): HonorStage | null {
 export function bettingStageForCount(count: number): HonorStage | null {
   if (count < MIN_CONSECUTIVE_BET_WINS) return null
   return Math.min(5, Math.floor(count)) as HonorStage
+}
+
+/**
+ * Maps Giant Slayer Top-3 kills to progressive tiers:
+ * 2-3 -> 1, 4-5 -> 2, 6-7 -> 3, 8-9 -> 4, 10+ -> 5.
+ */
+export function giantSlayerStageForCount(kills: number): HonorStage | null {
+  if (kills < MIN_GIANT_SLAYER_KILLS) return null
+  return Math.min(5, Math.floor(kills / 2)) as HonorStage
 }
 
 /**
@@ -424,6 +483,66 @@ export function computeActiveWinStreaks(
   return streaks
 }
 
+/**
+ * Counts Top-3 "Giant Kills" per winning player across completed rated matches.
+ * Each Top-3 opponent on the losing side of a match awards +1 kill (beating two
+ * Top-3 opponents in the same doubles game awards +2 kills).
+ */
+export function computeGiantSlayerStats({
+  completedMatchesChronological,
+  giantIds,
+  top1Id,
+  allowedMatchIds,
+}: {
+  completedMatchesChronological: readonly FinishedMatchForRatings[]
+  giantIds: ReadonlySet<string>
+  top1Id: string | null
+  allowedMatchIds?: ReadonlySet<string>
+}): Map<string, GiantSlayerStat> {
+  const stats = new Map<string, GiantSlayerStat>()
+  if (giantIds.size === 0) return stats
+  if (allowedMatchIds && allowedMatchIds.size === 0) return stats
+
+  for (let i = 0; i < completedMatchesChronological.length; i++) {
+    const match = completedMatchesChronological[i]!
+    if (allowedMatchIds && !allowedMatchIds.has(match.id)) continue
+    const pair = toDoublesMatchPlayers(match)
+    if (!pair) continue
+
+    let giantsOnLosingSide = 0
+    let top1OnLosingSide = 0
+    for (const loserId of pair.loserPoolIds) {
+      if (giantIds.has(loserId)) {
+        giantsOnLosingSide += 1
+        if (top1Id && loserId === top1Id) top1OnLosingSide += 1
+      }
+    }
+    if (giantsOnLosingSide === 0) continue
+
+    for (const winnerId of pair.winnerPoolIds) {
+      const prev = stats.get(winnerId)
+      stats.set(winnerId, {
+        kills: (prev?.kills ?? 0) + giantsOnLosingSide,
+        top1Kills: (prev?.top1Kills ?? 0) + top1OnLosingSide,
+        lastKillIndex: i,
+      })
+    }
+  }
+  return stats
+}
+
+function compareGiantSlayerUnderdog(
+  a: PlayerRankingRow,
+  b: PlayerRankingRow,
+): number {
+  const aUnranked = a.provisional || a.rank === null
+  const bUnranked = b.provisional || b.rank === null
+  if (aUnranked !== bUnranked) return aUnranked ? -1 : 1
+  if (!aUnranked && !bUnranked && a.rank !== b.rank) return b.rank! - a.rank!
+  if (a.rating !== b.rating) return a.rating - b.rating
+  return 0
+}
+
 function compareRowRankOrder(
   a: PlayerRankingRow,
   b: PlayerRankingRow,
@@ -448,6 +567,7 @@ export function resolveRankingHonors({
   consecutiveTop1,
   activeStreaks,
   bettingChampion = null,
+  giantSlayerStats,
 }: {
   rows: readonly PlayerRankingRow[]
   consecutiveTop1: { playerId: string; count: number } | null
@@ -458,6 +578,7 @@ export function resolveRankingHonors({
     latestNetProfit: string
     latestSeasonName: string
   } | null
+  giantSlayerStats?: ReadonlyMap<string, GiantSlayerStat>
 }): RankingHonors {
   const activeRows = rows.filter((row) => row.status === 'active')
   if (activeRows.length === 0) return EMPTY_RANKING_HONORS
@@ -521,6 +642,58 @@ export function resolveRankingHonors({
     }
   }
 
+  let giantSlayer: RankingHonors['giantSlayer'] = null
+  if (giantSlayerStats && giantSlayerStats.size > 0) {
+    const podiumIds = new Set<string>(
+      [top1?.playerId, top2?.playerId, top3?.playerId].filter((id): id is string => Boolean(id)),
+    )
+    let bestRow: PlayerRankingRow | null = null
+    let bestStat: GiantSlayerStat | null = null
+
+    for (const row of activeRows) {
+      if (podiumIds.has(row.id)) continue
+      const stat = giantSlayerStats.get(row.id)
+      if (!stat || stat.kills < MIN_GIANT_SLAYER_KILLS) continue
+      if (!bestRow || !bestStat) {
+        bestRow = row
+        bestStat = stat
+        continue
+      }
+      const isBetter =
+        stat.kills > bestStat.kills ||
+        (stat.kills === bestStat.kills && stat.top1Kills > bestStat.top1Kills) ||
+        (stat.kills === bestStat.kills &&
+          stat.top1Kills === bestStat.top1Kills &&
+          compareGiantSlayerUnderdog(row, bestRow) < 0) ||
+        (stat.kills === bestStat.kills &&
+          stat.top1Kills === bestStat.top1Kills &&
+          compareGiantSlayerUnderdog(row, bestRow) === 0 &&
+          stat.lastKillIndex > bestStat.lastKillIndex) ||
+        (stat.kills === bestStat.kills &&
+          stat.top1Kills === bestStat.top1Kills &&
+          compareGiantSlayerUnderdog(row, bestRow) === 0 &&
+          stat.lastKillIndex === bestStat.lastKillIndex &&
+          (indexById.get(row.id) ?? 0) < (indexById.get(bestRow.id) ?? 0))
+
+      if (isBetter) {
+        bestRow = row
+        bestStat = stat
+      }
+    }
+
+    if (bestRow && bestStat) {
+      const stage = giantSlayerStageForCount(bestStat.kills)
+      if (stage) {
+        giantSlayer = {
+          playerId: bestRow.id,
+          kills: bestStat.kills,
+          top1Kills: bestStat.top1Kills,
+          stage,
+        }
+      }
+    }
+  }
+
   const byPlayerId: Record<string, PlayerHonorEntry> = {}
   const ensure = (id: string): PlayerHonorEntry => {
     if (!byPlayerId[id]) byPlayerId[id] = { podium: null, streak: null }
@@ -539,6 +712,13 @@ export function resolveRankingHonors({
       latestSeasonName: betting.latestSeasonName,
     }
   }
+  if (giantSlayer) {
+    ensure(giantSlayer.playerId).giantSlayer = {
+      kills: giantSlayer.kills,
+      top1Kills: giantSlayer.top1Kills,
+      stage: giantSlayer.stage,
+    }
+  }
 
-  return { byPlayerId, top1, top2, top3, streak, betting }
+  return { byPlayerId, top1, top2, top3, streak, betting, giantSlayer }
 }
