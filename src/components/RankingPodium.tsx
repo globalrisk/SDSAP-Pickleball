@@ -1,0 +1,280 @@
+import { useRef, type CSSProperties } from 'react'
+import { Link } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
+import { division } from '../lib/ranked'
+import { roundRating } from '../lib/ratings'
+import {
+  getExclusiveHonorTheme,
+  type PlayerHonorEntry,
+  type RankingHonors,
+} from '../lib/rankingHonors'
+import type { PlayerRankingRow } from '../types'
+import { PlayerAvatar } from './PlayerAvatar'
+import { PlayerTitleBadge } from './PlayerTitleBadge'
+import { RankedBadge, finishes } from './RankCrest'
+import {
+  ExclusiveHonorTags,
+  ExclusiveRankMedallion,
+  ExclusiveShaderBackdrop,
+} from './ExclusiveHonorFx'
+
+const signed = (n: number) => (n > 0 ? `+${n}` : String(n))
+
+function fallbackPodiumEntry(rank: number): PlayerHonorEntry {
+  if (rank === 1) return { podium: { kind: 'top1', count: 1, stage: 1 }, streak: null }
+  if (rank === 2) return { podium: { kind: 'top2' }, streak: null }
+  return { podium: { kind: 'top3' }, streak: null }
+}
+
+function PodiumCard({
+  row,
+  to,
+  mode,
+  isMe,
+  honor,
+  totalPodium,
+}: {
+  row: PlayerRankingRow
+  to: string
+  mode: 'ranked' | 'rating'
+  isMe: boolean
+  honor?: PlayerHonorEntry
+  totalPodium: number
+}) {
+  const { t } = useTranslation()
+  const cardRef = useRef<HTMLAnchorElement>(null)
+  const anchorRef = useRef<HTMLDivElement>(null)
+
+  const rank = row.rank ?? 3
+  const isFirst = rank === 1
+  const isSecond = rank === 2
+  const visualEntry = honor ?? fallbackPodiumEntry(rank)
+  const theme = getExclusiveHonorTheme(visualEntry)
+
+  const rankedState = mode === 'ranked' ? row.ranked : undefined
+  const div = rankedState ? division(rankedState.official) : null
+  const rimColor = div ? finishes[div.index]![0] : theme.trimAccent
+
+  const gridOrderClass =
+    totalPodium === 3
+      ? isFirst
+        ? 'col-span-2 sm:col-span-1 sm:order-2'
+        : isSecond
+          ? 'sm:order-1'
+          : 'sm:order-3'
+      : ''
+
+  const cardChromeClass = isFirst
+    ? 'border-violet-300/75 px-4 pt-5 pb-4 shadow-[0_14px_38px_rgba(88,28,135,0.42)] sm:pt-6 sm:pb-5'
+    : isSecond
+      ? 'border-[#c8aa6e]/65 px-3 pt-4 pb-3.5 shadow-[0_10px_28px_rgba(0,0,0,0.45)] sm:px-3.5 sm:pt-4 sm:pb-4'
+      : 'border-[#84aecc]/45 px-3 pt-3.5 pb-3 shadow-[0_8px_22px_rgba(0,0,0,0.38)] sm:px-3.5'
+
+  const avatarRingClass = isFirst
+    ? 'ring-2 ring-violet-200/85 shadow-[0_0_16px_rgba(167,139,250,0.55)]'
+    : isSecond
+      ? 'ring-2 ring-[#c8aa6e]/80 shadow-[0_0_10px_rgba(200,170,110,0.35)]'
+      : 'ring-1 ring-[#84aecc]/65'
+
+  return (
+    <Link
+      ref={cardRef}
+      to={to}
+      data-podium-honor={honor?.podium?.kind}
+      data-streak-honor={honor?.streak?.stage}
+      aria-label={t('rankings.viewProfile', { name: row.name })}
+      className={`group relative isolate flex flex-col items-center overflow-hidden rounded-2xl border bg-[#090b10] text-center transition-transform duration-150 hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 ${gridOrderClass} ${cardChromeClass} ${
+        isMe ? 'ring-2 ring-emerald-400/80 ring-offset-2 ring-offset-[#090e1a]' : ''
+      }`}
+      style={
+        {
+          backgroundColor: '#090b10',
+          backgroundImage: theme.fallbackBg,
+          '--gleam-dur': theme.gleamDur,
+        } as CSSProperties
+      }
+    >
+      {honor ? (
+        <ExclusiveShaderBackdrop entry={honor} rowRef={cardRef} anchorRef={anchorRef} />
+      ) : null}
+
+      {/* Sculpted top metallic hairline + gleam */}
+      <span
+        aria-hidden="true"
+        className={`pointer-events-none absolute inset-x-0 top-0 z-20 ${isFirst ? 'h-[2px]' : 'h-px'}`}
+        style={{
+          background: isFirst
+            ? `linear-gradient(90deg, ${theme.trimColor}33, ${theme.trimColor}ee 20%, ${theme.trimAccent} 50%, ${theme.trimColor}ee 80%, ${theme.trimColor}33)`
+            : `linear-gradient(90deg, transparent, ${theme.trimColor}cc 30%, ${theme.trimAccent} 50%, ${theme.trimColor}cc 70%, transparent)`,
+        }}
+      />
+      {honor && theme.frameLevel !== 'quiet' ? (
+        <span
+          aria-hidden="true"
+          className={`honor-edge-gleam pointer-events-none absolute top-0 left-0 z-20 ${
+            isFirst ? 'h-[2px] w-2/5' : 'h-px w-1/3'
+          }`}
+          style={{
+            background: `linear-gradient(90deg, transparent, #ffffff, ${theme.trimAccent}, transparent)`,
+          }}
+        />
+      ) : null}
+
+      {/* Rank header */}
+      <div className="relative z-20 flex items-center justify-center gap-1.5">
+        <span
+          className={`font-serif-crest tracking-wider uppercase drop-shadow-[0_1px_4px_rgba(0,0,0,0.95)] ${
+            isFirst ? 'text-sm font-black' : 'text-xs font-bold'
+          }`}
+          style={{ color: theme.rankTint }}
+        >
+          #{rank}
+        </span>
+        {rankedState && rankedState.movement !== 0 ? (
+          <span
+            className="text-[11px] font-bold drop-shadow-[0_1px_4px_rgba(0,0,0,0.95)]"
+            style={{ color: rankedState.movement > 0 ? theme.trimAccent : '#fda4af' }}
+          >
+            {rankedState.movement > 0 ? '↑' : '↓'}
+            {Math.abs(rankedState.movement)}
+          </span>
+        ) : null}
+      </div>
+
+      {/* Centered crest + circular avatar lockup */}
+      <div
+        ref={anchorRef}
+        className={`relative z-20 flex items-center justify-center gap-2 ${
+          isFirst ? 'mt-2.5 mb-2.5' : 'mt-2 mb-2'
+        }`}
+      >
+        {mode === 'ranked' && rankedState ? (
+          <span className={`inline-flex ${theme.crestClass}`} style={theme.crestStyle}>
+            <RankedBadge
+              className={isFirst ? 'w-14 sm:w-16' : isSecond ? 'w-12 sm:w-13' : 'w-11 sm:w-12'}
+              score={rankedState.official}
+            />
+          </span>
+        ) : (
+          <ExclusiveRankMedallion rank={row.rank} entry={visualEntry} />
+        )}
+        <PlayerAvatar
+          name={row.name}
+          avatarUrl={row.avatarUrl}
+          size={isFirst ? 'lg' : 'md'}
+          tone="dark"
+          className={avatarRingClass}
+        />
+      </div>
+
+      {/* Player name & custom badge */}
+      <div className="relative z-20 w-full min-w-0">
+        <div
+          className={`truncate drop-shadow-[0_1px_6px_rgba(0,0,0,0.98)] ${
+            isFirst
+              ? 'text-base font-extrabold tracking-tight text-white sm:text-[17px]'
+              : isSecond
+                ? 'text-sm font-bold tracking-tight text-[#f4ecdc] sm:text-[15px]'
+                : 'text-sm font-semibold tracking-tight text-[#e5eef6]'
+          }`}
+        >
+          {row.name}
+        </div>
+        {row.title ? (
+          <div className="flex justify-center">
+            <PlayerTitleBadge title={row.title} tone="dark" />
+          </div>
+        ) : null}
+      </div>
+
+      {/* Division / Rating & Score */}
+      <div className="relative z-20 mt-1.5 flex flex-col items-center">
+        {mode === 'ranked' && rankedState && div ? (
+          <>
+            <span
+              className="text-xs font-bold drop-shadow-[0_1px_4px_rgba(0,0,0,0.98)]"
+              style={{ color: rimColor }}
+            >
+              {div.label}
+            </span>
+            <div className="mt-1 flex items-baseline justify-center gap-1.5 tabular-nums drop-shadow-[0_1px_5px_rgba(0,0,0,0.98)]">
+              <span className={isFirst ? 'text-base font-black text-white' : 'text-sm font-extrabold text-[#f4f4f8]'}>
+                {Math.round(rankedState.rp)} RP
+              </span>
+              {rankedState.delta !== 0 ? (
+                <span
+                  className={`text-[11px] font-bold ${rankedState.delta > 0 ? '' : 'text-rose-300'}`}
+                  style={rankedState.delta > 0 ? { color: theme.deltaTint } : undefined}
+                >
+                  {signed(rankedState.delta)} RP
+                </span>
+              ) : null}
+            </div>
+            <span className="mt-0.5 text-[11px] text-slate-300/85 drop-shadow-[0_1px_4px_rgba(0,0,0,0.98)]">
+              {t('rankings.ratedMatches', { count: row.matchesPlayed })}
+            </span>
+          </>
+        ) : (
+          <>
+            <span
+              className={`tabular-nums drop-shadow-[0_1px_5px_rgba(0,0,0,0.98)] ${
+                isFirst ? 'text-lg font-black text-white' : 'text-base font-extrabold text-[#f4f4f8]'
+              }`}
+            >
+              {roundRating(row.rating)}
+            </span>
+            <span className="text-[11px] text-slate-300/85 drop-shadow-[0_1px_4px_rgba(0,0,0,0.98)]">
+              {t('rankings.ratedMatches', { count: row.matchesPlayed })}
+            </span>
+          </>
+        )}
+      </div>
+
+      {/* Honor tags */}
+      {honor ? (
+        <div className="relative z-20 mt-2.5 flex flex-wrap items-center justify-center gap-1">
+          <ExclusiveHonorTags entry={honor} />
+        </div>
+      ) : null}
+    </Link>
+  )
+}
+
+export function RankingPodium({
+  rows,
+  mode,
+  honors,
+  meId,
+  playerPath,
+}: {
+  rows: PlayerRankingRow[]
+  mode: 'ranked' | 'rating'
+  honors?: RankingHonors
+  meId?: string
+  playerPath: (playerId: string) => string
+}) {
+  if (rows.length === 0) return null
+
+  const gridClass =
+    rows.length === 3
+      ? 'grid grid-cols-2 gap-2.5 sm:grid-cols-[1fr_1.18fr_1fr] sm:items-end sm:gap-3'
+      : rows.length === 2
+        ? 'mx-auto grid max-w-2xl grid-cols-1 gap-3 sm:grid-cols-[1.15fr_1fr] sm:items-end'
+        : 'mx-auto max-w-sm'
+
+  return (
+    <div className={`mb-4 ${gridClass}`}>
+      {rows.map((row) => (
+        <PodiumCard
+          key={row.id}
+          row={row}
+          to={playerPath(row.id)}
+          mode={mode}
+          isMe={Boolean(meId && row.id === meId)}
+          honor={honors?.byPlayerId[row.id]}
+          totalPodium={rows.length}
+        />
+      ))}
+    </div>
+  )
+}

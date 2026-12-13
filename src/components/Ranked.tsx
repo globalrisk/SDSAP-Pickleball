@@ -12,6 +12,7 @@ import {
 import type { PlayerRankingRow, PlayerProfile } from '../types'
 import { PlayerTitleBadge } from './PlayerTitleBadge'
 import { PlayerAvatar } from './PlayerAvatar'
+import { RankingPodium } from './RankingPodium'
 import { RatingHistoryChart } from './RatingHistoryChart'
 import {
   ExclusiveHairlineFrame,
@@ -67,7 +68,7 @@ function Placements({s,name,avatarUrl}:{s:Ranked;name:string;avatarUrl?:string|n
   const played = s.placements?.length ?? 0
   const ended = s.periods?.at(-1)?.ended_at
   const wins = s.placements?.filter(r=>r==='W').length ?? 0
-  return <section className="relative mb-4 overflow-hidden rounded-2xl bg-gradient-to-br from-indigo-950 via-slate-900 to-slate-950 p-5 text-white shadow-lg">
+  return <section className="relative mb-4 overflow-hidden rounded-2xl border border-indigo-400/25 bg-gradient-to-br from-indigo-950 via-slate-900 to-slate-950 p-5 text-white shadow-lg">
     <div className="flex items-center gap-3">
       <svg className="w-14 shrink-0" viewBox="0 0 64 70" aria-hidden="true">
         <path d="M32 3 60 15 55 48 32 67 9 48 4 15Z" fill="#29345b" stroke="#a5b4fc" strokeWidth="3"/>
@@ -113,7 +114,7 @@ export function Progress({s,name,avatarUrl,personal,Badge=RankCrest}:{s:Ranked;n
   const [rim,,stone,shadow] = finishes[official.index]!
   const ended = s.periods?.at(-1)?.ended_at
   const progress = 50 + live.rp - live.next
-  return <section className="relative isolate mb-4 overflow-hidden rounded-2xl bg-slate-950 p-4 text-white shadow-lg sm:p-5"
+  return <section className="relative isolate mb-4 overflow-hidden rounded-2xl border border-slate-700/70 bg-slate-950 p-4 text-white shadow-lg sm:p-5"
     style={{backgroundImage:'radial-gradient(ellipse at 10% 12%, '+shadow+'aa, transparent 55%),linear-gradient(116deg,#12233a,#0b1326 80%)'}}>
     <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 opacity-15"
       style={{backgroundImage:'repeating-linear-gradient(120deg,transparent 0 30px,'+rim+'45 31px, transparent 32px)',maskImage:'linear-gradient(to right,transparent 35%, black)'}}/>
@@ -224,7 +225,7 @@ function ExclusiveRankedRow({
           </span>
           <ExclusiveHonorTags entry={entry} />
         </div>
-        {p.title && <PlayerTitleBadge title={p.title} />}
+        {p.title && <PlayerTitleBadge title={p.title} tone="dark" />}
         <span
           className="text-xs font-bold drop-shadow-[0_1px_4px_rgba(0,0,0,0.98)]"
           style={{ color: rimColor }}
@@ -323,56 +324,65 @@ export function LiveBoard({rows, honors}:{rows:PlayerRankingRow[]; honors?:Ranki
   const {t} = useTranslation()
   const season = rows[0]?.ranked?.periods?.at(-1)
   const me = rows.find(p=>p.id===account.data?.playerId && p.status==='active')
+  const podiumRows = rows.filter(p => p.status === 'active' && !p.provisional && p.rank !== null && p.rank <= 3)
+  const podiumIds = new Set(podiumRows.map(p => p.id))
+  const listRows = rows.filter(p => !podiumIds.has(p.id))
   return <>
-    <h2 className="mb-3 text-lg font-bold text-green-950">{copy('Ranked season','Mùa xếp hạng')} {rows[0]?.ranked?.q} · {season?.ended_at ? copy('Ended','Đã kết thúc') : copy('Live','Đang diễn ra')}</h2>
+    <h2 className="mb-3 flex items-center gap-2 text-lg font-bold text-slate-100">
+      {!season?.ended_at && <span aria-hidden="true" className="inline-block size-2 shrink-0 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]"/>}
+      <span>{copy('Ranked season','Mùa xếp hạng')} {rows[0]?.ranked?.q} · {season?.ended_at ? copy('Ended','Đã kết thúc') : copy('Live','Đang diễn ra')}</span>
+    </h2>
     {me?.ranked && <Progress Badge={RankedBadge} s={me.ranked} name={me.name} avatarUrl={me.avatarUrl ?? account.data?.avatarUrl} personal={me.id}/>}
-    <details className="mb-3 rounded-xl border border-green-100 bg-white px-4 text-sm text-green-950">
-      <summary className="cursor-pointer py-3 font-semibold">{copy('How rank points work','Cách tính điểm xếp hạng')}</summary>
+    <details className="mb-3 rounded-xl border border-slate-700/75 bg-slate-900/75 px-4 text-sm text-slate-300">
+      <summary className="cursor-pointer py-3 font-semibold text-slate-100 hover:text-white">{copy('How rank points work','Cách tính điểm xếp hạng')}</summary>
       <p className="pb-3">{copy('Every season begins with five rated matches. Your first rank includes every rated result through the end of the qualifying tournament.', 'Mỗi mùa bắt đầu với 5 trận phân hạng. Hạng đầu mùa tính tất cả kết quả đến khi giải đấu đó kết thúc.')}</p>
       <p className="pb-3">{copy('The league administrator opens and closes each season. Your opening score is 100 RP below your matchmaking rating. Your first 10 rated wins each add 10 bonus RP. From the next game, gains and losses count 1.5×.', 'Quản trị viên mở và kết thúc từng mùa. Điểm đầu mùa thấp hơn điểm ghép trận 100 RP. Mỗi trận thắng trong 10 trận thắng đầu tiên được cộng thêm 10 RP. Từ trận tiếp theo, điểm tăng và giảm đều được nhân 1,5.')}</p>
       <p className="pb-3">{copy('Only tournament finishes set records. Bronze through Master have four divisions each, from IV to I, 50 RP apart.', 'Chỉ kết quả cuối giải mới xác lập kỷ lục. Từ Bronze đến Master, mỗi bậc có bốn hạng từ IV đến I, cách nhau 50 RP.')}</p>
-      <dl className="grid grid-cols-1 min-[420px]:grid-cols-2 gap-x-3 pb-4 text-xs">{[850,900,1100,1300,1500,1700,1900,2100].map(n=><div key={n} className="flex items-center justify-between gap-1 border-b border-green-100 py-1"><dt className="flex items-center gap-1 font-bold"><RankedBadge className="w-10" score={n}/>{division(n).name}</dt><dd>{n===850?'<900':n+'+'}</dd></div>)}</dl>
+      <dl className="grid grid-cols-1 min-[420px]:grid-cols-2 gap-x-3 pb-4 text-xs text-slate-200">{[850,900,1100,1300,1500,1700,1900,2100].map(n=><div key={n} className="flex items-center justify-between gap-1 border-b border-slate-800 py-1"><dt className="flex items-center gap-1.5 font-bold"><RankedBadge className="w-10" score={n}/>{division(n).name}</dt><dd className="tabular-nums text-slate-400">{n===850?'<900':n+'+'}</dd></div>)}</dl>
     </details>
-    <p className="mb-3 text-xs text-gray-600">{season?.ended_at ? copy('Final standings','Kết quả cuối mùa') : copy('Live standings · Changes since tournament start. Tiers lock at the finish.','Bảng trực tiếp · Thay đổi từ đầu giải. Chốt hạng khi kết thúc giải.')}</p>
-    <div className="overflow-hidden rounded-xl border border-green-200 bg-white">
-      {rows.map((p,i)=>{
-        if (p.provisional || p.status==='inactive') {
-          const inactive=p.status==='inactive'
-          const heading=inactive?copy('Inactive','Tạm nghỉ'):copy('Unranked','Chưa xếp hạng')
-          const last=rows[i-1]
-          const first=!last || last.status!==p.status || (!inactive && !last.provisional)
-          const placementHonor = !inactive ? honors?.byPlayerId[p.id] : undefined
-          return <div key={p.id}>
-            {first && <h3 className="border-b border-slate-200 bg-slate-100 px-4 py-2 text-xs font-bold tracking-wider text-slate-700 uppercase">{heading}</h3>}
-            {placementHonor ? (
-              <ExclusivePlacementRow p={p} to={leaguePath('/players/'+p.id)} isMe={me===p} entry={placementHonor}/>
-            ) : (
-              <Link to={leaguePath('/players/'+p.id)} className={'flex items-center gap-3 border-b border-green-100 px-4 py-3 text-sm hover:bg-green-50 '+(me===p?'bg-emerald-50':'')}>
-                <span className="grid size-8 shrink-0 place-items-center rounded-full border border-dashed border-slate-400 bg-slate-50 font-bold text-slate-500">{inactive?'–':'?'}</span>
-                <PlayerAvatar name={p.name} avatarUrl={p.avatarUrl} size="sm" />
-                <span className="min-w-0 flex-1 truncate font-bold">{p.name}</span>
-                {!inactive && <span className="text-xs font-semibold text-slate-600">{copy('Placement','Phân hạng')} {p.ranked?.placements?.length ?? 0}/{PLACEMENTS}</span>}
-              </Link>
-            )}
-          </div>
-        }
-        const honor = honors?.byPlayerId[p.id]
-        if (honor) {
-          return <ExclusiveRankedRow key={p.id} p={p} to={leaguePath('/players/'+p.id)} isMe={me===p} entry={honor}/>
-        }
-        const s=p.ranked!
-        return <Link key={p.id} to={leaguePath('/players/'+p.id)} className={'flex items-center gap-1.5 min-[420px]:gap-3 border-b border-green-100 px-2 min-[420px]:px-3 py-3 text-sm tabular-nums last:border-0 hover:bg-green-50 '+(me===p?'bg-emerald-50 shadow-[inset_3px_0_0_#059669]':'')}>
-          <div className="w-6 shrink-0 text-center font-bold text-slate-600">{p.rank ?? '—'}{s.movement!==0 && <div className="text-xs">{s.movement>0?'↑':'↓'}{Math.abs(s.movement)}</div>}</div>
-          {p.rank !== null && <RankedBadge className="w-11 min-[420px]:w-14" score={s.official}/>}
-          <PlayerAvatar name={p.name} avatarUrl={p.avatarUrl} size="md" />
-          <div className="min-w-0 flex-1"><div className="truncate font-bold">{p.name}</div>
-            {p.title && <PlayerTitleBadge title={p.title}/>}
-            <span className="text-xs font-bold" style={{color:finishes[division(s.official).index]![4]}}>{division(s.official).label}</span>
-            {!p.provisional && <span className="text-xs text-gray-500"> · {t('rankings.ratedMatches',{count:p.matchesPlayed})}</span>}</div>
-          <div className="shrink-0 text-right font-bold">{Math.round(s.rp)} RP{s.delta!==0 && <div className={'text-xs '+(s.delta>0?'text-emerald-700':'text-rose-700')}>{signed(s.delta)} RP</div>}</div>
-        </Link>
-      })}
-    </div>
+    <p className="mb-3 text-xs text-slate-400">{season?.ended_at ? copy('Final standings','Kết quả cuối mùa') : copy('Live standings · Changes since tournament start. Tiers lock at the finish.','Bảng trực tiếp · Thay đổi từ đầu giải. Chốt hạng khi kết thúc giải.')}</p>
+    <RankingPodium rows={podiumRows} mode="ranked" honors={honors} meId={me?.id} playerPath={id => leaguePath('/players/' + id)} />
+    {listRows.length > 0 && (
+      <div className="overflow-hidden rounded-xl border border-slate-700/75 bg-[#0b111e] text-slate-100 shadow-lg">
+        {listRows.map((p,i)=>{
+          if (p.provisional || p.status==='inactive') {
+            const inactive=p.status==='inactive'
+            const heading=inactive?copy('Inactive','Tạm nghỉ'):copy('Unranked','Chưa xếp hạng')
+            const last=listRows[i-1]
+            const first=!last || last.status!==p.status || (!inactive && !last.provisional)
+            const placementHonor = !inactive ? honors?.byPlayerId[p.id] : undefined
+            return <div key={p.id}>
+              {first && <h3 className="border-y border-slate-800 bg-slate-900/90 px-4 py-2 text-xs font-bold tracking-wider text-slate-400 uppercase first:border-t-0">{heading}</h3>}
+              {placementHonor ? (
+                <ExclusivePlacementRow p={p} to={leaguePath('/players/'+p.id)} isMe={me===p} entry={placementHonor}/>
+              ) : (
+                <Link to={leaguePath('/players/'+p.id)} className={'flex items-center gap-3 border-b border-slate-800/80 px-4 py-3 text-sm transition-colors hover:bg-slate-800/50 '+(me===p?'bg-emerald-500/12 shadow-[inset_3px_0_0_#10b981]':'')}>
+                  <span className="grid size-8 shrink-0 place-items-center rounded-full border border-dashed border-slate-600 bg-slate-900/80 font-bold text-slate-400">{inactive?'–':'?'}</span>
+                  <PlayerAvatar name={p.name} avatarUrl={p.avatarUrl} size="sm" tone="dark" />
+                  <span className={'min-w-0 flex-1 truncate font-bold '+(inactive?'text-slate-400':'text-slate-100')}>{p.name}</span>
+                  {!inactive && <span className="text-xs font-semibold text-slate-400">{copy('Placement','Phân hạng')} {p.ranked?.placements?.length ?? 0}/{PLACEMENTS}</span>}
+                </Link>
+              )}
+            </div>
+          }
+          const honor = honors?.byPlayerId[p.id]
+          if (honor) {
+            return <ExclusiveRankedRow key={p.id} p={p} to={leaguePath('/players/'+p.id)} isMe={me===p} entry={honor}/>
+          }
+          const s=p.ranked!
+          return <Link key={p.id} to={leaguePath('/players/'+p.id)} className={'flex items-center gap-1.5 min-[420px]:gap-3 border-b border-slate-800/80 px-2 min-[420px]:px-3 py-3 text-sm tabular-nums transition-colors last:border-0 hover:bg-slate-800/55 '+(me===p?'bg-emerald-500/12 shadow-[inset_3px_0_0_#10b981]':'')}>
+            <div className="w-6 shrink-0 text-center font-bold text-slate-400">{p.rank ?? '—'}{s.movement!==0 && <div className={'text-xs '+(s.movement>0?'text-emerald-400':'text-rose-400')}>{s.movement>0?'↑':'↓'}{Math.abs(s.movement)}</div>}</div>
+            {p.rank !== null && <RankedBadge className="w-11 min-[420px]:w-14" score={s.official}/>}
+            <PlayerAvatar name={p.name} avatarUrl={p.avatarUrl} size="md" tone="dark" />
+            <div className="min-w-0 flex-1"><div className="truncate font-bold text-slate-100">{p.name}</div>
+              {p.title && <PlayerTitleBadge title={p.title} tone="dark" />}
+              <span className="text-xs font-bold" style={{color:finishes[division(s.official).index]![0]}}>{division(s.official).label}</span>
+              {!p.provisional && <span className="text-xs text-slate-400"> · {t('rankings.ratedMatches',{count:p.matchesPlayed})}</span>}</div>
+            <div className="shrink-0 text-right font-bold text-slate-100">{Math.round(s.rp)} RP{s.delta!==0 && <div className={'text-xs '+(s.delta>0?'text-emerald-400':'text-rose-400')}>{signed(s.delta)} RP</div>}</div>
+          </Link>
+        })}
+      </div>
+    )}
   </>
 }
 

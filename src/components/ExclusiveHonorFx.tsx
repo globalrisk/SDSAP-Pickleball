@@ -129,7 +129,8 @@ void main() {
       fbm(p * vec2(1.6, 2.1) + vec2(3.7, 6.1) + vec2(t * 0.20, t * 0.22))
     );
     float cloud = fbm(p * vec2(2.0, 2.3) + (1.15 + k * 0.70) * wq + vec2(-t * 0.40, 0.0));
-    float cloudMask = exp(-dist * (1.05 - k * 0.55)) + (0.28 + k * 0.44) * mix(1.0, 0.58, uv.x);
+    float horizFalloff = smoothstep(0.08, 0.92, abs(uv.x - uCrestX) * 1.28);
+    float cloudMask = exp(-dist * (1.05 - k * 0.55)) + (0.28 + k * 0.44) * mix(1.0, 0.58, horizFalloff);
     float storm = smoothstep(0.36 - k * 0.14, 0.80, cloud) * cloudMask * (0.42 + k * 0.85);
 
     vec3 voidDeep = vec3(0.28, 0.09, 0.58);
@@ -151,7 +152,7 @@ void main() {
     float r2 = ridgedFbm(p * vec2(3.7, 4.3) + vec2(t * 0.72, -t * 0.48) + 4.3);
     float b1 = pow(smoothstep(0.75 - k * 0.11, 0.95, r1), 3.4);
     float b2 = pow(smoothstep(0.79 - k * 0.09, 0.96, r2), 3.8);
-    float region = exp(-dist * (1.05 - k * 0.55)) + (0.22 + 0.48 * k) * mix(1.0, 0.65, uv.x);
+    float region = exp(-dist * (1.05 - k * 0.55)) + (0.22 + 0.48 * k) * mix(1.0, 0.65, horizFalloff);
     float bolts = (b1 * (0.7 + 0.5 * pulse) + b2 * (0.35 + 0.45 * (1.0 - pulse))) * region * lk;
     col += voidMid * bolts * 1.35;
     col += voidArc * pow(bolts, 1.45) * 1.85;
@@ -167,13 +168,13 @@ void main() {
     vec3 gMid  = vec3(0.80, 0.65, 0.36);
     vec3 gHot  = vec3(0.98, 0.90, 0.72);
 
-    float leftFocus = smoothstep(0.72, 0.05, uv.x);
+    float crestFocus = smoothstep(0.85, 0.05, abs(uv.x - uCrestX) * 1.35);
     vec2 wq = vec2(
       fbm(p * vec2(1.4, 2.0) + vec2(-t * 0.12, -t * 0.17)),
       fbm(p * vec2(1.4, 2.0) + vec2(4.1, 2.8) + vec2(t * 0.08, -t * 0.13))
     );
     float mist = fbm(p * vec2(1.9, 2.3) + 0.95 * wq + vec2(-t * 0.15, -t * 0.12));
-    float aether = smoothstep(0.42, 0.84, mist) * (exp(-dist * 1.35) + 0.14 * leftFocus) * 0.46;
+    float aether = smoothstep(0.42, 0.84, mist) * (exp(-dist * 1.35) + 0.16 * crestFocus) * 0.46;
     col += mix(gDark, gMid, smoothstep(0.10, 0.50, aether)) * aether;
 
     float ang = atan(rel.y, rel.x);
@@ -220,7 +221,7 @@ void main() {
     // When overlapping a podium shader, let flames surge fiercely along the lower hearth & crest
     // while leaving upper podium lightning/rays cleanly visible!
     float reach = mix(0.18 + k * 0.88, 0.16 + k * 0.62, hasPodium);
-    float hs = mix(1.0, 0.18 + k * 0.68, smoothstep(0.18, 0.96, uv.x));
+    float hs = mix(1.0, 0.22 + k * 0.66, smoothstep(0.14, 0.92, abs(uv.x - uCrestX) * 1.35));
     float baseFire = smoothstep(reach, 0.0, uv.y) * hs;
 
     if (hasPodium < 0.5) {

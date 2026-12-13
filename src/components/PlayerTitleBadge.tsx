@@ -3,16 +3,23 @@ import type { PlayerTitle } from '../types'
 interface PlayerTitleBadgeProps {
   title: PlayerTitle
   size?: 'sm' | 'md'
+  tone?: 'light' | 'dark'
 }
 
 export function PlayerTitleBadge({
   title,
   size = 'sm',
+  tone = 'light',
 }: PlayerTitleBadgeProps) {
+  const toneClass =
+    tone === 'dark'
+      ? 'border border-amber-400/35 bg-amber-500/15 text-amber-200'
+      : 'bg-amber-100 text-amber-900'
+
   return (
     <div className={size === 'md' ? 'mt-2' : 'mt-0.5'}>
       <span
-        className={`inline-flex max-w-full items-center break-words rounded-full bg-amber-100 font-semibold text-amber-900 [overflow-wrap:anywhere] ${
+        className={`inline-flex max-w-full items-center break-words rounded-full font-semibold [overflow-wrap:anywhere] ${toneClass} ${
           size === 'md' ? 'px-3 py-1 text-sm' : 'px-2 py-0.5 text-[11px]'
         }`}
       >
