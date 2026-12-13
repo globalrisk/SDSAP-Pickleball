@@ -6,12 +6,13 @@ import { useLeague } from '../context/LeagueContext'
 import { LanguageSwitcher } from './LanguageSwitcher'
 import { validatePasswordChange } from '../lib/playerAuth'
 import { PlayerNameForm } from './PlayerNameForm'
+import { PlayerAvatarForm } from './PlayerAvatarForm'
 import { useQuery } from '@tanstack/react-query'
 import { fetchPlayerTitlesMap } from '../lib/api'
 import { PlayerBadgeEditor } from './PlayerBadgeEditor'
 import { PlayerTitleBadge } from './PlayerTitleBadge'
 
-export function MyAccountSettings({ playerId, playerName, isLeagueMember = false }: { playerId?: string; playerName?: string; isLeagueMember?: boolean }) {
+export function MyAccountSettings({ playerId, playerName, avatarUrl, isLeagueMember = false }: { playerId?: string; playerName?: string; avatarUrl?: string | null; isLeagueMember?: boolean }) {
   const { t } = useTranslation()
   const { user, isAdmin, changePassword } = useAuth()
   const { league, leaguePath } = useLeague()
@@ -53,6 +54,7 @@ export function MyAccountSettings({ playerId, playerName, isLeagueMember = false
         <div><dt className="text-gray-500">{t('me.linkedPlayer')}</dt><dd className="mt-1 font-semibold text-green-950">{playerName ?? t('me.notLinked')}</dd></div>
       </dl>
       <p className="mt-3 text-xs text-gray-600">{t('me.identityHelp')}</p>
+      {playerId && playerName !== undefined ? <PlayerAvatarForm key={`avatar:${playerId}`} playerId={playerId} playerName={playerName} avatarUrl={avatarUrl} /> : null}
       {playerId && playerName !== undefined ? <PlayerNameForm key={playerId} playerId={playerId} playerName={playerName} /> : null}
       {playerId && isLeagueMember ? <PlayerBadgeSettings key={`${league.id}:${playerId}`} playerId={playerId} /> : null}
       <div className="mt-5"><h3 className="mb-2 text-sm font-bold text-green-950">{t('language.label')}</h3><div className="inline-flex"><LanguageSwitcher /></div></div>

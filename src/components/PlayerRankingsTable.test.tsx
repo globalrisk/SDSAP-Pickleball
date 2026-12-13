@@ -96,3 +96,29 @@ it('renders tiered Top 1/2/3 rows and overlapping Win Streak for standard and ne
   expect(html).toContain('rankings.honorStreakGodlike')
   expect(html).toContain('Minh Tuan')
 })
+
+it('renders player profile pictures on both honor and standard rows when set', () => {
+  const withAvatars = sampleRows.map((row) =>
+    row.id === 'p1'
+      ? { ...row, avatarUrl: 'https://example.supabase.co/storage/v1/object/public/player-avatars/p1/avatar?v=1' }
+      : row.id === 'p4'
+        ? { ...row, avatarUrl: 'https://example.supabase.co/storage/v1/object/public/player-avatars/p4/avatar?v=2' }
+        : row,
+  )
+  const html = renderToStaticMarkup(
+    <MemoryRouter>
+      <PlayerRankingsTable
+        rows={withAvatars}
+        honors={{
+          top1: { playerId: 'p1', count: 1, stage: 1 },
+          top2: null,
+          top3: null,
+          streak: null,
+          byPlayerId: { p1: { podium: { kind: 'top1', count: 1, stage: 1 }, streak: null } },
+        }}
+      />
+    </MemoryRouter>,
+  )
+  expect(html).toContain('player-avatars/p1/avatar?v=1')
+  expect(html).toContain('player-avatars/p4/avatar?v=2')
+})

@@ -252,6 +252,7 @@ export function buildRankingRows(
   pool: {
     id: string
     name: string
+    avatar_url?: string | null
     status?: 'active' | 'inactive'
     rating: number
     rating_deviation: number
@@ -282,6 +283,7 @@ export function buildRankingRows(
     rank: ranked ? ladderRank : null,
     id: player.id,
     name: player.name,
+    ...(player.avatar_url ? { avatarUrl: player.avatar_url } : {}),
     status,
     rating: player.rating,
     ratingDeviation: player.rating_deviation,

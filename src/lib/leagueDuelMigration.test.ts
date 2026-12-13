@@ -49,7 +49,7 @@ describe('tier migration over populated mirror history', () => {
       const storedData = async () => {
         const data: Record<string, unknown> = {}
         const addedColumns = ['duel_tier', 'duel_schedule_mode', 'duel_draft_priority', 'betting_closed_at', 'badge',
-          'duel_planned_home_pool_player_ids', 'duel_planned_away_pool_player_ids', 'duel_game_in_fixture']
+          'duel_planned_home_pool_player_ids', 'duel_planned_away_pool_player_ids', 'duel_game_in_fixture', 'avatar_url']
         for (const table of ['seasons', 'season_roster', 'teams', 'players', 'matches', 'league_players', 'player_pool', 'rating_state', 'rating_history']) {
           data[table] = (await api.db.query(`SELECT to_jsonb(t) - $1::text[] AS data FROM public.${table} t ORDER BY (to_jsonb(t) - $1::text[])::text`, [addedColumns])).rows
         }
@@ -74,6 +74,7 @@ describe('tier migration over populated mirror history', () => {
       }
       expect(after).toEqual(before)
       expect((await api.db.query('SELECT count(*) AS n FROM public.league_players WHERE badge IS NOT NULL')).rows[0]).toEqual({ n: 0 })
+      expect((await api.db.query('SELECT count(*) AS n FROM public.player_pool WHERE avatar_url IS NOT NULL')).rows[0]).toEqual({ n: 0 })
       expect((await state.client!.rpc('validate_league_duel_season', { p_season_id: seasonId })).error).toBeNull()
       const lineups = (games: typeof fixtures) => games.map((game) => [game.id, game.home_pool_player_ids, game.away_pool_player_ids]).sort((a, b) => String(a[0]).localeCompare(String(b[0])))
       expect(lineups(await fetchMatches(seasonId, leagueId))).toEqual(lineups(fixtures))

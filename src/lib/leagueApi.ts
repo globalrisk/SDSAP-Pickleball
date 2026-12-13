@@ -6,6 +6,7 @@ import type { DuelGamesPerFixture, League } from '../types'
 export interface SharedPlayerIdentity {
   id: string
   name: string
+  avatarUrl?: string | null
   status: 'active' | 'inactive' | 'archived'
   leagueNames: string[]
   leagueIds: string[]
@@ -60,12 +61,13 @@ export async function fetchDefaultLeague(): Promise<League | null> {
 export async function fetchSharedPlayerIdentities(): Promise<SharedPlayerIdentity[]> {
   const { data, error } = await supabase
     .from('player_pool')
-    .select('id, name, status, league_players(league_id, leagues(name))')
+    .select('id, name, avatar_url, status, league_players(league_id, leagues(name))')
     .order('name')
   if (error) throw error
   return (data ?? []).map((player) => ({
     id: player.id,
     name: player.name,
+    avatarUrl: player.avatar_url ?? null,
     status: player.status as 'active' | 'inactive' | 'archived',
     leagueIds: [...new Set((player.league_players ?? []).map(membership => membership.league_id))],
     leagueNames: [

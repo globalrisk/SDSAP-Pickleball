@@ -17,7 +17,7 @@ export async function createTestDatabase({ beforeMigration } = {}) {
     GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA auth TO anon, authenticated;
     CREATE TABLE storage.buckets (id text PRIMARY KEY, name text, public boolean,
       file_size_limit bigint, allowed_mime_types text[]);
-    CREATE TABLE storage.objects (id uuid PRIMARY KEY, bucket_id text);
+    CREATE TABLE storage.objects (id uuid PRIMARY KEY, bucket_id text, name text);
     CREATE PUBLICATION supabase_realtime;
     ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO anon, authenticated;
   `)

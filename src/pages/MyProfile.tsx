@@ -20,6 +20,7 @@ import { ProfileStatCard } from '../components/ProfileStatCard'
 import { ProfileFunStats } from '../components/ProfileFunStats'
 import { ProfileRivalries } from '../components/ProfileRivalries'
 import { PlayerTitleBadge } from '../components/PlayerTitleBadge'
+import { PlayerAvatar } from '../components/PlayerAvatar'
 import { RatingHistoryChart } from '../components/RatingHistoryChart'
 import { ErrorState, LoadingState, PageHeader } from '../components/Layout'
 import { PlayerSkills } from '../components/PlayerSkills'
@@ -44,7 +45,7 @@ export function MyProfilePage() {
   if (tab === 'settings') {
     content = <>
       {account.isError ? <Retry message={t('me.accountError')} onRetry={() => void account.refetch()} /> : account.isLoading ? <p role="status" className="mb-3 text-sm text-gray-600">{t('common.loading')}</p> : null}
-      <MyAccountSettings key={user?.id} playerId={account.data?.playerId} playerName={account.data?.name} isLeagueMember={!!member} />
+      <MyAccountSettings key={user?.id} playerId={account.data?.playerId} playerName={account.data?.name} avatarUrl={account.data?.avatarUrl} isLeagueMember={!!member} />
     </>
   } else if (account.isLoading) content = <LoadingState />
   else if (account.isError) content = <Retry message={t('me.accountError')} onRetry={() => void account.refetch()} />
@@ -54,8 +55,29 @@ export function MyProfilePage() {
   else if (!member) content = <IdentityNotice message={t('me.nonMember', { league: league.name })} />
   else content = <MemberProfile key={`${league.id}:${user?.id}:${member.id}`} member={member} players={pool.data ?? []} tab={tab} />
   return <div>
-    <PageHeader title={account.data?.name ?? t('me.title')} subtitle={league.name} />
-    {account.data ? <p className="-mt-3 mb-5 text-xs font-semibold text-green-700">{t('me.linked')}</p> : null}
+    {account.data ? (
+      <div className="mb-5 flex flex-wrap items-center gap-3 sm:mb-6">
+        <PlayerAvatar name={account.data.name} avatarUrl={account.data.avatarUrl} size="xl" />
+        <div className="min-w-0 flex-1">
+          <h1 tabIndex={-1} className="break-words text-xl font-bold text-green-900 sm:text-2xl">{account.data.name}</h1>
+          <p className="mt-0.5 text-sm text-green-700">{league.name}</p>
+          <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
+            <p className="text-xs font-semibold text-green-700">{t('me.linked')}</p>
+            {tab !== 'settings' ? (
+              <button
+                type="button"
+                onClick={() => selectTab('settings')}
+                className="text-xs font-semibold text-green-800 underline underline-offset-2 hover:text-green-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600"
+              >
+                {account.data.avatarUrl ? t('me.changePhoto') : t('me.addPhoto')}
+              </button>
+            ) : null}
+          </div>
+        </div>
+      </div>
+    ) : (
+      <PageHeader title={t('me.title')} subtitle={league.name} />
+    )}
     <nav aria-label={t('me.menu')} className="mb-5 grid grid-cols-5 gap-1 rounded-xl border border-green-200 bg-white p-1">
       {PROFILE_TABS.map(item => <button key={item} type="button" aria-current={tab === item ? 'page' : undefined} onClick={() => selectTab(item)} className={`min-h-11 min-w-0 break-words rounded-lg px-1 text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600 focus-visible:ring-offset-1 sm:px-3 sm:text-sm ${tab === item ? 'bg-green-700 text-white' : 'text-green-800 hover:bg-green-50'}`}>{t(`me.tabs.${item}`)}</button>)}
     </nav>
@@ -91,7 +113,7 @@ function MemberProfile({ member, players, tab }: { member: PoolPlayer; players: 
   const stats = seasonal ? seasonStats : data
   return <div className="space-y-5">
     {member.status === 'inactive' ? <IdentityNotice message={t('me.inactive')} /> : null}
-    {pending ? <p>RP —</p> : data.ranked ? <Progress s={data.ranked} name={data.name} personal={data.id}/> : <section className="rounded-xl border border-green-200 bg-white p-5">
+    {pending ? <p>RP —</p> : data.ranked ? <Progress s={data.ranked} name={data.name} avatarUrl={data.avatarUrl ?? member.avatar_url} personal={data.id}/> : <section className="rounded-xl border border-green-200 bg-white p-5">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3"><h2 className="font-bold text-green-950">{t('me.currentStanding')}</h2>{data.title ? <PlayerTitleBadge title={data.title} size="md" /> : null}</div>
       <div className="grid grid-cols-2 gap-3"><ProfileStatCard label={t('me.currentRating')} value={String(roundRating(data.rating))} /><ProfileStatCard label={t('me.currentRank')} value={data.rank == null ? t(data.provisional ? 'me.provisional' : 'me.unranked') : `#${data.rank}`} /></div>
     </section>}

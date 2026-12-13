@@ -11,6 +11,7 @@ import {
 } from '../lib/rankingHonors'
 import type { PlayerRankingRow, PlayerProfile } from '../types'
 import { PlayerTitleBadge } from './PlayerTitleBadge'
+import { PlayerAvatar } from './PlayerAvatar'
 import { RatingHistoryChart } from './RatingHistoryChart'
 import {
   ExclusiveHairlineFrame,
@@ -61,7 +62,7 @@ function Finish({s,player,Badge}: {s:Ranked;player:string;Badge:typeof RankCrest
   </>
 }
 
-function Placements({s,name}:{s:Ranked;name:string}) {
+function Placements({s,name,avatarUrl}:{s:Ranked;name:string;avatarUrl?:string|null}) {
   const copy = useCopy()
   const played = s.placements?.length ?? 0
   const ended = s.periods?.at(-1)?.ended_at
@@ -73,7 +74,11 @@ function Placements({s,name}:{s:Ranked;name:string}) {
         <path d="M32 9 54 19 50 45 32 60 14 45 10 19Z" fill="#121831" stroke="#697ab4"/>
         <text x="32" y="46" textAnchor="middle" fill="#e0e7ff" fontSize="35" fontWeight="900">?</text>
       </svg>
-      <div className="min-w-0"><p className="truncate text-sm text-indigo-100">{name}</p>
+      <div className="min-w-0">
+        <div className="flex items-center gap-2">
+          {avatarUrl ? <PlayerAvatar name={name} avatarUrl={avatarUrl} size="xs" tone="dark"/> : null}
+          <p className="truncate text-sm text-indigo-100">{name}</p>
+        </div>
         <h2 className="text-2xl font-black">{copy('Unranked','Chưa xếp hạng')}</h2>
         {s.previousRank != null && <p className="text-xs text-indigo-200">{copy('Last season','Mùa trước')} · {division(s.previousRank).label}</p>}
       </div>
@@ -97,9 +102,9 @@ function Placements({s,name}:{s:Ranked;name:string}) {
   </section>
 }
 
-export function Progress({s,name,personal,Badge=RankCrest}:{s:Ranked;name:string;personal?:string;Badge?:typeof RankCrest}) {
+export function Progress({s,name,avatarUrl,personal,Badge=RankCrest}:{s:Ranked;name:string;avatarUrl?:string|null;personal?:string;Badge?:typeof RankCrest}) {
   const copy = useCopy()
-  if (!s.finish) return <Placements s={s} name={name}/>
+  if (!s.finish) return <Placements s={s} name={name} avatarUrl={avatarUrl}/>
   const official = division(s.official)
   const live = division(s.rp)
   const target = division(live.next)
@@ -118,7 +123,10 @@ export function Progress({s,name,personal,Badge=RankCrest}:{s:Ranked;name:string
         <Badge score={s.official} className="w-full drop-shadow-lg"/>
       </div>
       <div className="min-w-0 flex-1">
-        <p className="truncate text-xs font-semibold text-slate-200">{name}</p>
+        <div className="flex items-center gap-2">
+          {avatarUrl ? <PlayerAvatar name={name} avatarUrl={avatarUrl} size="xs" tone="dark"/> : null}
+          <p className="truncate text-xs font-semibold text-slate-200">{name}</p>
+        </div>
         <h2 className="mt-0.5 text-[clamp(1.2rem,5.5vw,2rem)] leading-tight font-black tracking-tight" style={{color:rim}}>{official.label}</h2>
         <p className="mt-1 text-sm font-bold tabular-nums min-[430px]:hidden">{live.rp} RP</p>
       </div>
@@ -205,6 +213,8 @@ function ExclusiveRankedRow({
         </div>
       )}
 
+      <PlayerAvatar name={p.name} avatarUrl={p.avatarUrl} size="md" tone="dark" className="relative z-20" />
+
       <div className="relative z-20 min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-1.5">
           <span
@@ -283,6 +293,8 @@ function ExclusivePlacementRow({
         <ExclusiveRankMedallion rank={null} label="?" entry={entry} />
       </span>
 
+      <PlayerAvatar name={p.name} avatarUrl={p.avatarUrl} size="sm" tone="dark" className="relative z-20" />
+
       <span className="relative z-20 min-w-0 flex-1">
         <span className="flex flex-wrap items-center gap-1.5">
           <span
@@ -313,7 +325,7 @@ export function LiveBoard({rows, honors}:{rows:PlayerRankingRow[]; honors?:Ranki
   const me = rows.find(p=>p.id===account.data?.playerId && p.status==='active')
   return <>
     <h2 className="mb-3 text-lg font-bold text-green-950">{copy('Ranked season','Mùa xếp hạng')} {rows[0]?.ranked?.q} · {season?.ended_at ? copy('Ended','Đã kết thúc') : copy('Live','Đang diễn ra')}</h2>
-    {me?.ranked && <Progress Badge={RankedBadge} s={me.ranked} name={me.name} personal={me.id}/>}
+    {me?.ranked && <Progress Badge={RankedBadge} s={me.ranked} name={me.name} avatarUrl={me.avatarUrl ?? account.data?.avatarUrl} personal={me.id}/>}
     <details className="mb-3 rounded-xl border border-green-100 bg-white px-4 text-sm text-green-950">
       <summary className="cursor-pointer py-3 font-semibold">{copy('How rank points work','Cách tính điểm xếp hạng')}</summary>
       <p className="pb-3">{copy('Every season begins with five rated matches. Your first rank includes every rated result through the end of the qualifying tournament.', 'Mỗi mùa bắt đầu với 5 trận phân hạng. Hạng đầu mùa tính tất cả kết quả đến khi giải đấu đó kết thúc.')}</p>
@@ -337,6 +349,7 @@ export function LiveBoard({rows, honors}:{rows:PlayerRankingRow[]; honors?:Ranki
             ) : (
               <Link to={leaguePath('/players/'+p.id)} className={'flex items-center gap-3 border-b border-green-100 px-4 py-3 text-sm hover:bg-green-50 '+(me===p?'bg-emerald-50':'')}>
                 <span className="grid size-8 shrink-0 place-items-center rounded-full border border-dashed border-slate-400 bg-slate-50 font-bold text-slate-500">{inactive?'–':'?'}</span>
+                <PlayerAvatar name={p.name} avatarUrl={p.avatarUrl} size="sm" />
                 <span className="min-w-0 flex-1 truncate font-bold">{p.name}</span>
                 {!inactive && <span className="text-xs font-semibold text-slate-600">{copy('Placement','Phân hạng')} {p.ranked?.placements?.length ?? 0}/{PLACEMENTS}</span>}
               </Link>
@@ -351,6 +364,7 @@ export function LiveBoard({rows, honors}:{rows:PlayerRankingRow[]; honors?:Ranki
         return <Link key={p.id} to={leaguePath('/players/'+p.id)} className={'flex items-center gap-1.5 min-[420px]:gap-3 border-b border-green-100 px-2 min-[420px]:px-3 py-3 text-sm tabular-nums last:border-0 hover:bg-green-50 '+(me===p?'bg-emerald-50 shadow-[inset_3px_0_0_#059669]':'')}>
           <div className="w-6 shrink-0 text-center font-bold text-slate-600">{p.rank ?? '—'}{s.movement!==0 && <div className="text-xs">{s.movement>0?'↑':'↓'}{Math.abs(s.movement)}</div>}</div>
           {p.rank !== null && <RankedBadge className="w-11 min-[420px]:w-14" score={s.official}/>}
+          <PlayerAvatar name={p.name} avatarUrl={p.avatarUrl} size="md" />
           <div className="min-w-0 flex-1"><div className="truncate font-bold">{p.name}</div>
             {p.title && <PlayerTitleBadge title={p.title}/>}
             <span className="text-xs font-bold" style={{color:finishes[division(s.official).index]![4]}}>{division(s.official).label}</span>

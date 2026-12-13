@@ -6,6 +6,7 @@ import { Link, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { ErrorState, PageHeader, SetupBanner } from '../components/Layout'
 import { PlayerTitleBadge } from '../components/PlayerTitleBadge'
+import { PlayerAvatar } from '../components/PlayerAvatar'
 import { ProfileFunStats } from '../components/ProfileFunStats'
 import { ProfileRivalries } from '../components/ProfileRivalries'
 import { RatingHistoryChart } from '../components/RatingHistoryChart'
@@ -80,20 +81,25 @@ export function PlayerProfilePage() {
           ← {t('profile.backToRankings')}
         </Link>
       </div>
-      <PageHeader
-        title={profile.name}
-        subtitle={pending ? 'RP —' : profile.ranked ? (profile.rank ? '#' + profile.rank : '—') :
-          profile.rank == null
-            ? t(profile.provisional ? 'profile.provisionalSubtitle' : 'profile.unrankedSubtitle')
-            : t('profile.subtitle', { rank: profile.rank })
-        }
-      />
+      <div className="mb-5 flex items-center gap-4 sm:mb-6">
+        <PlayerAvatar name={profile.name} avatarUrl={profile.avatarUrl} size="xl" />
+        <div className="min-w-0 flex-1">
+          <h1 tabIndex={-1} className="break-words text-xl font-bold text-green-900 sm:text-2xl">{profile.name}</h1>
+          <p className="mt-1 text-sm text-green-700">
+            {pending ? 'RP —' : profile.ranked ? (profile.rank ? '#' + profile.rank : '—') :
+              profile.rank == null
+                ? t(profile.provisional ? 'profile.provisionalSubtitle' : 'profile.unrankedSubtitle')
+                : t('profile.subtitle', { rank: profile.rank })
+            }
+          </p>
+        </div>
+      </div>
       {profile.title ? (
         <div className="mb-6 -mt-2">
           <PlayerTitleBadge title={profile.title} size="md" />
         </div>
       ) : null}
-      {profile.ranked && <Progress name={profile.name} s={profile.ranked}/>}
+      {profile.ranked && <Progress name={profile.name} avatarUrl={profile.avatarUrl} s={profile.ranked}/>}
       <PlayerBadgeEditor key={`${league.id}:${profile.id}`} playerId={profile.id} badge={profile.title?.label ?? ''} />
 
       <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">

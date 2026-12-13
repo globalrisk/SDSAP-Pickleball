@@ -2,6 +2,7 @@ import { Fragment, useRef, type CSSProperties } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { PlayerTitleBadge } from './PlayerTitleBadge'
+import { PlayerAvatar } from './PlayerAvatar'
 import {
   ExclusiveHairlineFrame,
   ExclusiveHonorTags,
@@ -89,6 +90,8 @@ function ExclusiveTableRow({
           <span ref={anchorRef} className={`relative z-20 px-3.5 ${theme.padYClass}`}>
             <ExclusiveRankMedallion rank={row.rank} entry={entry} />
           </span>
+
+          <PlayerAvatar name={row.name} avatarUrl={row.avatarUrl} size="md" tone="dark" className="relative z-20" />
 
           <span className={`relative z-20 min-w-0 flex-1 px-3 font-semibold sm:px-4 ${theme.padYClass}`}>
             <span className="flex flex-wrap items-center gap-1.5">
@@ -214,24 +217,27 @@ export function PlayerRankingsTable({ rows, honors }: PlayerRankingsTableProps) 
                           </span>
                         </span>
                         <span
-                          className={`min-w-0 flex-1 px-4 py-3 font-semibold ${
+                          className={`flex min-w-0 flex-1 items-center gap-2.5 px-4 py-3 font-semibold ${
                             isInactive ? 'text-gray-500' : 'text-green-800'
                           }`}
                         >
-                          <span className="block">{row.name}</span>
-                          {isInactive ? (
-                            <span className="mt-0.5 block text-xs font-normal text-gray-400">
-                              {t('rankings.inactive')}
-                            </span>
-                          ) : row.provisional ? (
-                            <span className="mt-0.5 block text-xs font-normal text-amber-700">
-                              {t('rankings.provisional', { count: row.matchesPlayed })}
-                            </span>
-                          ) : row.title ? (
-                            <span className="mt-0.5 block text-xs font-normal">
-                              <PlayerTitleBadge title={row.title} />
-                            </span>
-                          ) : null}
+                          <PlayerAvatar name={row.name} avatarUrl={row.avatarUrl} size="sm" />
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate">{row.name}</span>
+                            {isInactive ? (
+                              <span className="mt-0.5 block text-xs font-normal text-gray-400">
+                                {t('rankings.inactive')}
+                              </span>
+                            ) : row.provisional ? (
+                              <span className="mt-0.5 block text-xs font-normal text-amber-700">
+                                {t('rankings.provisional', { count: row.matchesPlayed })}
+                              </span>
+                            ) : row.title ? (
+                              <span className="mt-0.5 block text-xs font-normal">
+                                <PlayerTitleBadge title={row.title} />
+                              </span>
+                            ) : null}
+                          </span>
                         </span>
                         <span
                           className={`w-16 shrink-0 px-2 py-3 text-right font-bold sm:w-20 sm:px-4 ${

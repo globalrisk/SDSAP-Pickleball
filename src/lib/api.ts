@@ -50,7 +50,7 @@ type LeaguePlayerRow = {
   volatility: number
   initial_rating: number
   created_at: string
-  player_pool: { id: string; name: string; created_at: string } | { id: string; name: string; created_at: string }[]
+  player_pool: { id: string; name: string; avatar_url?: string | null; created_at: string } | { id: string; name: string; avatar_url?: string | null; created_at: string }[]
 }
 
 function mapLeaguePlayer(row: LeaguePlayerRow): PoolPlayer {
@@ -58,6 +58,7 @@ function mapLeaguePlayer(row: LeaguePlayerRow): PoolPlayer {
   return {
     id: row.pool_player_id,
     name: identity?.name ?? '',
+    avatar_url: identity?.avatar_url ?? null,
     status: row.status,
     rating: row.rating,
     rating_deviation: row.rating_deviation,
@@ -120,12 +121,31 @@ export async function fetchPlayerRankings(leagueId: string): Promise<PlayerRanki
   const seasons = await readSeasons(leagueId)
   const active = seasons.at(-1)
   if (usesRanked(leagueId) && !active) return []
-  if (active?.ended_at) return archivedRows(seasons)
+  if (active?.ended_at) {
+    const rows = archivedRows(seasons)
+    const ids = rows.map((row) => row.id)
+    if (ids.length === 0) return rows
+    const { data: avatars, error: avatarError } = await fetchAllPages((from, to) => supabase
+      .from('player_pool')
+      .select('id, avatar_url')
+      .in('id', ids)
+      .order('id')
+      .range(from, to))
+    if (avatarError) return rows
+    const avatarById = new Map((avatars ?? []).map((row) => [row.id, row.avatar_url ?? null]))
+    return rows.map((row) => {
+      const avatarUrl = avatarById.get(row.id) ?? null
+      if (avatarUrl) return { ...row, avatarUrl }
+      const next = { ...row }
+      delete next.avatarUrl
+      return next
+    })
+  }
   const [games, poolResult, historyResult, titles] = await Promise.all([
     active ? rankedGames(leagueId, active) : null,
     fetchAllPages((from, to) => supabase
       .from('league_players')
-      .select('pool_player_id, status, rating, rating_deviation, volatility, initial_rating, created_at, player_pool!inner(id, name, created_at)')
+      .select('pool_player_id, status, rating, rating_deviation, volatility, initial_rating, created_at, player_pool!inner(id, name, avatar_url, created_at)')
       .eq('league_id', leagueId)
       .order('pool_player_id').range(from, to)),
     fetchAllPages((from, to) => supabase
@@ -172,7 +192,7 @@ export async function fetchPlayerProfile(
 ): Promise<PlayerProfile> {
   const { data: playerRow, error: playerError } = await supabase
     .from('league_players')
-    .select('pool_player_id, status, rating, rating_deviation, volatility, initial_rating, created_at, player_pool!inner(id, name, created_at)')
+    .select('pool_player_id, status, rating, rating_deviation, volatility, initial_rating, created_at, player_pool!inner(id, name, avatar_url, created_at)')
     .eq('league_id', leagueId)
     .eq('pool_player_id', poolPlayerId)
     .single()
@@ -448,6 +468,7 @@ export async function fetchPlayerProfile(
   return {
     id: player.id,
     name: player.name,
+    avatarUrl: player.avatar_url ?? null,
     ranked,
     rating: pending ? 0 : ranked?.rp ?? player.rating,
     ratingDeviation: ranked || pending ? 0 : player.rating_deviation,
@@ -556,7 +577,7 @@ async function saveMatchAndRatingsAtomic(
 export async function fetchPlayerPool(leagueId: string): Promise<PoolPlayer[]> {
   const { data, error } = await fetchAllPages((from, to) => supabase
     .from('league_players')
-    .select('pool_player_id, status, rating, rating_deviation, volatility, initial_rating, created_at, player_pool!inner(id, name, created_at)')
+    .select('pool_player_id, status, rating, rating_deviation, volatility, initial_rating, created_at, player_pool!inner(id, name, avatar_url, created_at)')
     .eq('league_id', leagueId)
     .order('pool_player_id')
     .range(from, to),

@@ -7,7 +7,7 @@ export function betErrorMessage(error: unknown, t: TFunction): string {
   return code ? t(`bets.errors.${code}`, { defaultValue: message }) : message
 }
 
-export interface PlayerAccount { playerId: string; name: string }
+export interface PlayerAccount { playerId: string; name: string; avatarUrl?: string | null }
 export interface RegisteredPlayerAccount {
   email: string
   playerId: string | null

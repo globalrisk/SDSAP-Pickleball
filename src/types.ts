@@ -49,6 +49,7 @@ export interface Team {
 export interface PoolPlayer {
   id: string
   name: string
+  avatar_url?: string | null
   status: PoolPlayerStatus
   rating: number
   rating_deviation: number
@@ -66,6 +67,7 @@ export interface PlayerRankingRow {
   rank: number | null
   id: string
   name: string
+  avatarUrl?: string | null
   status: PoolPlayerStatus
   rating: number
   ratingDeviation: number
@@ -200,6 +202,7 @@ export interface PlayerProfile {
   ranked?: import('./lib/ranked').Ranked
   id: string
   name: string
+  avatarUrl?: string | null
   rating: number
   ratingDeviation: number
   initialRating: number

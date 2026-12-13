@@ -6,7 +6,7 @@ import { createInstance } from 'i18next'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import en from '../i18n/locales/en.json'
 import type { PlayerProfile, PoolPlayer } from '../types'
-const state = vi.hoisted(() => ({ user: { id: 'user', email: 'private@example.test' } as { id: string; email: string } | null, admin: false, account: null as { playerId: string; name: string } | null, players: [] as PoolPlayer[], profile: null as PlayerProfile | null, profileCalls: 0, pointsCalls: 0 }))
+const state = vi.hoisted(() => ({ user: { id: 'user', email: 'private@example.test' } as { id: string; email: string } | null, admin: false, account: null as { playerId: string; name: string; avatarUrl?: string | null } | null, players: [] as PoolPlayer[], profile: null as PlayerProfile | null, profileCalls: 0, pointsCalls: 0 }))
 vi.mock('../context/AuthContext', () => ({ useAuth: () => ({ user: state.user, isAdmin: state.admin, isLoading: false, changePassword: vi.fn() }) }))
 vi.mock('../context/LeagueContext', () => ({ useLeague: () => ({ league: { id: 'league', name: 'Current league' }, leaguePath: (path = '') => `/leagues/current${path}` }) }))
 vi.mock('../context/SeasonContext', () => ({ useSeason: () => ({ selectedSeason: null, isLoading: false, isError: false }) }))
@@ -40,13 +40,18 @@ describe('Personal hub identity and membership boundaries', () => {
     expect(render('settings')).toContain('private@example.test')
     expect(render('settings')).toContain('Change password')
     expect(render('settings')).not.toContain('Save player name')
+    expect(render('settings')).not.toContain('Profile picture')
   })
   it('keeps settings available to a linked non-member while gating league data', () => {
-    state.account = { playerId: 'other-player', name: 'Another player' }
+    state.account = { playerId: 'other-player', name: 'Another player', avatarUrl: 'https://example.supabase.co/storage/v1/object/public/player-avatars/other-player/avatar?v=1' }
     expect(render('points')).toContain('not a member of Current league')
     expect(state.pointsCalls).toBe(0); expect(state.profileCalls).toBe(0)
-    expect(render('settings')).toContain('Another player')
-    expect(render('settings')).toContain('Save player name')
+    const settingsHtml = render('settings')
+    expect(settingsHtml).toContain('Another player')
+    expect(settingsHtml).toContain('Profile picture')
+    expect(settingsHtml).toContain('Remove photo')
+    expect(settingsHtml).toContain('Save player name')
+    expect(settingsHtml).toContain('https://example.supabase.co/storage/v1/object/public/player-avatars/other-player/avatar?v=1')
   })
   it('uses the owned identity, keeps email in settings, and renders inactive history', () => {
     state.account = { playerId: 'player', name: 'Linked player' }

@@ -37,8 +37,10 @@ export function snapshot(rows:PlayerRankingRow[]) {
   return rows.map(row=>{
     const s=row.ranked!
     const points=row.provisional ? {} : Object.fromEntries(Object.entries(s.points).filter(([,p])=>p.q===s.q))
-    return {...row, ratingDeviation:0, conservativeRating:0, volatility:0,
+    const next = {...row, ratingDeviation:0, conservativeRating:0, volatility:0,
       ranked:{...s, periods:undefined, openings:row.provisional ? {} : {[s.q]:s.openings[s.q]!}, points}}
+    delete next.avatarUrl
+    return next
   })
 }
 

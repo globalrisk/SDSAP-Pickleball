@@ -9,6 +9,7 @@ import { teamDuelPlayersQueryKey } from '../lib/teamDuelApi'
 
 import { findPlayersWithName, playerIdentityLabels } from '../lib/playerIdentity'
 import { MatchingPlayers } from '../components/MatchingPlayers'
+import { PlayerAvatar } from '../components/PlayerAvatar'
 import { Select } from '../components/Select'
 import { useLeague } from '../context/LeagueContext'
 
@@ -173,7 +174,10 @@ export function PlayersPage() {
                 return (
                   <div key={player.id} className="py-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="min-w-0 [overflow-wrap:anywhere] font-semibold text-gray-900">{names.get(player.id)}</span>
+                      <span className="flex min-w-0 items-center gap-2.5">
+                        <PlayerAvatar name={player.name} avatarUrl={player.avatarUrl} size="sm" />
+                        <span className="min-w-0 [overflow-wrap:anywhere] font-semibold text-gray-900">{names.get(player.id)}</span>
+                      </span>
                       <div className="flex min-w-0 flex-wrap items-center gap-2 text-sm">
                         {player.status === 'inactive' && <span className="rounded-full bg-gray-100 px-2 py-1 text-gray-700">{t('players.inactive')}</span>}
                         <span className={`max-w-full [overflow-wrap:anywhere] rounded-full px-2 py-1 ${player.leagueNames.length === 0 ? 'bg-amber-50 text-amber-900' : 'bg-green-50 text-green-900'}`}>
