@@ -69,7 +69,7 @@ export function MatchCard({ match, showForm = true, waitingForFirstGame = false,
   const hasSupreme = leftHonor.podiumMode === 1 || rightHonor.podiumMode === 1
   const hasReaper = leftHonor.giantSlayerStage > 0 || rightHonor.giantSlayerStage > 0
   const borderClass = hasSupreme
-    ? 'border-violet-300/45 shadow-[0_12px_32px_rgba(0,0,0,0.58)]'
+    ? 'border-amber-300/45 shadow-[0_12px_32px_rgba(0,0,0,0.58)]'
     : hasReaper
       ? 'border-red-400/45 shadow-[0_12px_32px_rgba(0,0,0,0.62)]'
       : hasHonor
@@ -91,7 +91,7 @@ export function MatchCard({ match, showForm = true, waitingForFirstGame = false,
           : undefined
       }
     >
-      {hasHonor ? <MatchHonorBackdrop left={leftHonor} right={rightHonor} cardRef={cardRef} /> : null}
+      {hasHonor ? <MatchHonorBackdrop left={leftHonor} right={rightHonor} /> : null}
       {hasHonor ? <MatchCardTrim left={leftHonor} right={rightHonor} /> : null}
 
       <div className="relative z-20 mb-3.5 space-y-1">
@@ -115,6 +115,7 @@ export function MatchCard({ match, showForm = true, waitingForFirstGame = false,
           team={match.home_team}
           rankingsById={rankingsById}
           honors={honors}
+          showBetting={Boolean(leftHonor.primaryEntry?.betting)}
           isWinner={isFinished && match.winner_team_id === match.home_team_id}
         />
         <div className="shrink-0 self-center text-center">
@@ -146,6 +147,7 @@ export function MatchCard({ match, showForm = true, waitingForFirstGame = false,
           team={match.away_team}
           rankingsById={rankingsById}
           honors={honors}
+          showBetting={Boolean(rightHonor.primaryEntry?.betting)}
           isWinner={isFinished && match.winner_team_id === match.away_team_id}
           alignEnd
         />
@@ -264,6 +266,7 @@ function TeamPanel({
   team,
   rankingsById,
   honors,
+  showBetting,
   isWinner,
   alignEnd = false,
 }: {
@@ -274,6 +277,7 @@ function TeamPanel({
   }
   rankingsById: Map<string, PlayerRankingRow>
   honors: RankingHonors
+  showBetting: boolean
   isWinner: boolean
   alignEnd?: boolean
 }) {
@@ -318,6 +322,7 @@ function TeamPanel({
               ranking={player.pool_player_id ? rankingsById.get(player.pool_player_id) : undefined}
               honor={player.pool_player_id ? honors.byPlayerId[player.pool_player_id] : undefined}
               alignEnd={alignEnd}
+              showBetting={showBetting}
             />
           ))}
         </div>

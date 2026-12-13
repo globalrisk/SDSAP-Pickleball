@@ -8,8 +8,8 @@ export type HonorStage = 1 | 2 | 3 | 4 | 5
 
 export type PodiumHonor =
   | { kind: 'top1'; count: number; stage: HonorStage }
-  | { kind: 'top2' }
-  | { kind: 'top3' }
+  | { kind: 'top2'; stage?: HonorStage; count?: number }
+  | { kind: 'top3'; stage?: HonorStage; count?: number }
 
 export interface StreakHonor {
   count: number
@@ -42,6 +42,11 @@ export interface PlayerHonorEntry {
   giantSlayer?: GiantSlayerHonor | null
 }
 
+export function visibleBettingHonor(entry?: PlayerHonorEntry): BettingHonor | null {
+  if (!entry || entry.podium || entry.giantSlayer) return null
+  return entry.betting ?? null
+}
+
 export interface RankingHonors {
   byPlayerId: Record<string, PlayerHonorEntry>
   top1: { playerId: string; count: number; stage: HonorStage } | null
@@ -63,7 +68,7 @@ export const EMPTY_RANKING_HONORS: RankingHonors = {
 }
 
 export const MIN_WIN_STREAK = 3
-export const MIN_CONSECUTIVE_TOP1 = 1
+export const MIN_PODIUM_FINISHES = 1
 export const MIN_CONSECUTIVE_BET_WINS = 1
 export const MIN_GIANT_SLAYER_KILLS = 2
 
@@ -124,10 +129,10 @@ export function getExclusiveHonorTheme(entry: PlayerHonorEntry): ExclusiveHonorT
     const s = podium.stage
     return {
       frameLevel: 'supreme',
-      trimColor: s >= 4 ? '#a78bfa' : '#8465d4',
-      trimAccent: s >= 4 ? '#f5f0ff' : '#dfd2ff',
+      trimColor: s >= 4 ? '#edae62' : '#ad763b',
+      trimAccent: s >= 4 ? '#fff2d5' : '#f6dbaa',
       rankTint: '#ffffff',
-      deltaTint: '#dfd2ff',
+      deltaTint: '#f6dbaa',
       gleamDur: s >= 4 ? '2.6s' : '3.6s',
       padYClass: 'py-3.5',
       crestSizeClass: 'w-12 min-[420px]:w-15',
@@ -136,17 +141,17 @@ export function getExclusiveHonorTheme(entry: PlayerHonorEntry): ExclusiveHonorT
       crestClass: 'honor-crest-storm',
       crestStyle: STORM_CREST_VARS[s],
       fallbackBg: streak
-        ? 'radial-gradient(ellipse at 18% 40%, rgba(139, 92, 246, 0.38), transparent 58%), radial-gradient(ellipse at 24% 92%, rgba(234, 88, 12, 0.36), transparent 55%), linear-gradient(112deg, #160c28, #090814 78%)'
-        : 'radial-gradient(ellipse at 18% 50%, rgba(139, 92, 246, 0.36), transparent 60%), linear-gradient(112deg, #160c28, #090814 78%)',
+        ? 'radial-gradient(ellipse at 18% 40%, rgba(222, 155, 58, 0.38), transparent 58%), radial-gradient(ellipse at 24% 92%, rgba(234, 88, 12, 0.36), transparent 55%), linear-gradient(112deg, #201409, #090814 78%)'
+        : 'radial-gradient(ellipse at 18% 50%, rgba(222, 155, 58, 0.36), transparent 60%), linear-gradient(112deg, #201409, #090814 78%)',
     }
   }
 
   if (podium?.kind === 'top2') {
     return {
       frameLevel: 'royal',
-      trimColor: '#c8aa6e',
-      trimAccent: '#ecd7a8',
-      rankTint: '#e6cfa0',
+      trimColor: '#cb6857',
+      trimAccent: '#f5baaa',
+      rankTint: '#f3bcad',
       deltaTint: '#d4b678',
       gleamDur: '4.8s',
       padYClass: 'py-2.5',
@@ -156,8 +161,8 @@ export function getExclusiveHonorTheme(entry: PlayerHonorEntry): ExclusiveHonorT
       crestClass: streak ? 'honor-crest-fire' : 'honor-crest-gold',
       crestStyle: streak ? STREAK_CREST_VARS[streak.stage] : {},
       fallbackBg: streak
-        ? 'radial-gradient(ellipse at 18% 45%, rgba(200, 170, 110, 0.28), transparent 55%), radial-gradient(ellipse at 22% 92%, rgba(220, 72, 18, 0.34), transparent 56%), linear-gradient(112deg, #141219, #090b10 78%)'
-        : 'radial-gradient(ellipse at 18% 50%, rgba(200, 170, 110, 0.24), transparent 56%), linear-gradient(112deg, #121218, #0a0b10 78%)',
+        ? 'radial-gradient(ellipse at 18% 45%, rgba(189, 65, 46, 0.28), transparent 55%), radial-gradient(ellipse at 22% 92%, rgba(220, 72, 18, 0.34), transparent 56%), linear-gradient(112deg, #141219, #090b10 78%)'
+        : 'radial-gradient(ellipse at 18% 50%, rgba(189, 65, 46, 0.24), transparent 56%), linear-gradient(112deg, #121218, #0a0b10 78%)',
     }
   }
 
@@ -225,8 +230,8 @@ export function getExclusiveHonorTheme(entry: PlayerHonorEntry): ExclusiveHonorT
     }
   }
 
-  // Standalone Betting King (Emerald-Jade & Liquid-Gold Alchemy)
-  if (!streak && betting) {
+  // Bet King supplies the portrait and trim. On Fire is a separate layer.
+  if (betting) {
     const s = betting.stage
     return {
       frameLevel: s >= 4 ? 'supreme' : 'royal',
@@ -270,8 +275,8 @@ export function getExclusiveHonorTheme(entry: PlayerHonorEntry): ExclusiveHonorT
   }
 }
 
-export function top1StageForCount(count: number): HonorStage | null {
-  if (count < MIN_CONSECUTIVE_TOP1) return null
+export function podiumStageForCount(count: number): HonorStage | null {
+  if (count < MIN_PODIUM_FINISHES) return null
   return Math.min(5, Math.floor(count)) as HonorStage
 }
 
@@ -294,21 +299,16 @@ export function giantSlayerStageForCount(kills: number): HonorStage | null {
   return Math.min(5, Math.floor(kills / 2)) as HonorStage
 }
 
-/**
- * Counts consecutive #1 tournament finishes starting from the most recent completed tournament.
- */
-export function computeConsecutiveTop1(
-  completedSeasonTop1IdsNewestFirst: readonly (string | null)[],
-): { playerId: string; count: number } | null {
-  if (completedSeasonTop1IdsNewestFirst.length === 0) return null
-  const reigning = completedSeasonTop1IdsNewestFirst[0]
-  if (!reigning) return null
-  let count = 1
-  for (let i = 1; i < completedSeasonTop1IdsNewestFirst.length; i++) {
-    if (completedSeasonTop1IdsNewestFirst[i] !== reigning) break
-    count += 1
-  }
-  return { playerId: reigning, count }
+/** Counts tournaments when the player finished at the given rank or higher. */
+export function countPodiumFinishes(
+  tournaments: readonly (readonly string[])[],
+  playerId: string,
+  position: 0 | 1 | 2,
+): number {
+  return tournaments.reduce((count, podium) => {
+    const place = podium.indexOf(playerId)
+    return place >= 0 && place <= position ? count + 1 : count
+  }, 0)
 }
 
 export interface TournamentHistoryRow {
@@ -329,22 +329,22 @@ export interface CompletedSeasonMatches {
 }
 
 /**
- * Computes consecutive #1 finishes strictly by RP across completed tournaments
+ * Computes podium positions by RP at the end of completed tournaments
  * inside Ranked seasons, counting only players who completed placements (>= 5 games).
  */
-export function computeRankedConsecutiveTop1({
+export function computeRankedTournamentPodiums({
   rows,
   completedSeasonMatchesOldestFirst,
+  rankedSeason,
 }: {
   rows: readonly PlayerRankingRow[]
   completedSeasonMatchesOldestFirst: readonly CompletedSeasonMatches[]
-}): { playerId: string; count: number } | null {
-  if (completedSeasonMatchesOldestFirst.length === 0) return null
-
+  rankedSeason: number
+}): string[][] {
   const countsByQuarter = new Map<number, Map<string, number>>()
   const rpByQuarter = new Map<number, Map<string, number>>()
   const nameById = new Map(rows.map((row) => [row.id, row.name]))
-  const top1OldestFirst: (string | null)[] = []
+  const podiums: string[][] = []
 
   for (const season of completedSeasonMatchesOldestFirst) {
     let seasonQuarter: number | null = null
@@ -368,7 +368,7 @@ export function computeRankedConsecutiveTop1({
       }
     }
 
-    if (seasonQuarter === null) continue
+    if (seasonQuarter !== rankedSeason) continue
     const qCounts = countsByQuarter.get(seasonQuarter)!
     const qRp = rpByQuarter.get(seasonQuarter)!
     const placed = [...qCounts.entries()]
@@ -376,7 +376,7 @@ export function computeRankedConsecutiveTop1({
       .map(([id]) => id)
 
     if (placed.length === 0) {
-      top1OldestFirst.push(null)
+      podiums.push([])
       continue
     }
 
@@ -385,16 +385,13 @@ export function computeRankedConsecutiveTop1({
       if (diff !== 0) return diff
       return (nameById.get(a) ?? a).localeCompare(nameById.get(b) ?? b)
     })
-    top1OldestFirst.push(placed[0] ?? null)
+    podiums.push(placed.slice(0, 3))
   }
 
-  return computeConsecutiveTop1([...top1OldestFirst].reverse())
+  return podiums
 }
 
-/**
- * Computes end-of-tournament #1 player IDs by TrueSkill rating for standard/non-ranked leagues
- * in a single chronological pass over rating_history. Only counts players with >= 5 rated matches.
- */
+/** Computes end-of-tournament podiums by TrueSkill rating for standard leagues. */
 export function computeTournamentPodiumSnapshots({
   completedSeasonIdsOldestFirst,
   matchSeasonById,
@@ -685,13 +682,13 @@ function compareRowRankOrder(
  */
 export function resolveRankingHonors({
   rows,
-  consecutiveTop1,
+  tournamentPodiums = [],
   activeStreaks,
   bettingChampion = null,
   giantSlayerStats,
 }: {
   rows: readonly PlayerRankingRow[]
-  consecutiveTop1: { playerId: string; count: number } | null
+  tournamentPodiums?: readonly (readonly string[])[]
   activeStreaks: ReadonlyMap<string, number>
   bettingChampion?: {
     playerId: string
@@ -714,11 +711,8 @@ export function resolveRankingHonors({
 
   let top1: RankingHonors['top1'] = null
   if (top1Id) {
-    const count =
-      consecutiveTop1 && consecutiveTop1.playerId === top1Id
-        ? Math.max(1, consecutiveTop1.count)
-        : 1
-    const stage = top1StageForCount(count)!
+    const count = countPodiumFinishes(tournamentPodiums, top1Id, 0)
+    const stage = podiumStageForCount(count) ?? 1
     top1 = { playerId: top1Id, count, stage }
   }
   const top2 = top2Id && top2Id !== top1Id ? { playerId: top2Id } : null
@@ -822,8 +816,13 @@ export function resolveRankingHonors({
   }
 
   if (top1) ensure(top1.playerId).podium = { kind: 'top1', count: top1.count, stage: top1.stage }
-  if (top2) ensure(top2.playerId).podium = { kind: 'top2' }
-  if (top3) ensure(top3.playerId).podium = { kind: 'top3' }
+  for (const position of [1, 2] as const) {
+    const current = position === 1 ? top2 : top3
+    if (!current) continue
+    const count = countPodiumFinishes(tournamentPodiums, current.playerId, position)
+    const stage = podiumStageForCount(count) ?? 1
+    ensure(current.playerId).podium = { kind: position === 1 ? 'top2' : 'top3', count, stage }
+  }
   if (streak) ensure(streak.playerId).streak = { count: streak.count, stage: streak.stage }
   if (betting) {
     ensure(betting.playerId).betting = {

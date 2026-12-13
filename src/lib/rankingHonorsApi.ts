@@ -2,7 +2,6 @@ import { fetchSeasons } from './api'
 import { fetchAllPages } from './pagination'
 import {
   computeActiveWinStreaks,
-  computeConsecutiveTop1,
   computeTournamentPodiumSnapshots,
   type CompletedSeasonMatches,
   type TournamentHistoryRow,
@@ -13,7 +12,6 @@ import type { FinishedMatchForRatings } from './ratingReplay'
 import { supabase } from './supabase'
 
 export interface LeagueHonorData {
-  ratingConsecutiveTop1: { playerId: string; count: number } | null
   tournamentPodiumSnapshots: TournamentPodiumSnapshot[]
   completedSeasonMatchesOldestFirst: CompletedSeasonMatches[]
   activeStreaks: Map<string, number>
@@ -70,7 +68,6 @@ export async function fetchLeagueHonorData(leagueId: string): Promise<LeagueHono
 
   if (completedSeasonsOldestFirst.length === 0) {
     return {
-      ratingConsecutiveTop1: null,
       tournamentPodiumSnapshots: [],
       completedSeasonMatchesOldestFirst: [],
       activeStreaks,
@@ -114,10 +111,7 @@ export async function fetchLeagueHonorData(leagueId: string): Promise<LeagueHono
     playerNamesById,
   })
 
-  const top1NewestFirst = [...snapshots].reverse().map((s) => s.topIds[0] ?? null)
-
   return {
-    ratingConsecutiveTop1: computeConsecutiveTop1(top1NewestFirst),
     tournamentPodiumSnapshots: snapshots,
     completedSeasonMatchesOldestFirst,
     activeStreaks,

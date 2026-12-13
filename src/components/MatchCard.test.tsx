@@ -254,8 +254,37 @@ it('splits the side diagonally with distinct top and bottom trims when Top 2 and
   )
 
   expect(html).toContain('data-match-honor="true"')
-  expect(html).toContain('#c8aa6e')
+  expect(html).toContain('data-honor-divider="home"')
+  expect(html).not.toContain('data-honor-divider="away"')
+  expect(html).toContain('#d86e58')
   expect(html).toContain('#7ca5c4')
   expect(html).toContain('#2')
   expect(html).toContain('#3')
+})
+
+it('layers a streak under Bet King and hides Bet King beside a podium or Giant Slayer', () => {
+  const honors: RankingHonors = {
+    top1: null,
+    top2: null,
+    top3: null,
+    streak: null,
+    byPlayerId: {
+      bettor: {
+        podium: null,
+        streak: { stage: 3, count: 5 },
+        betting: { stage: 3, count: 3, latestNetProfit: '20000', latestSeasonName: 'Tournament 12' },
+      },
+      general: { podium: { kind: 'top2', stage: 4 }, streak: { stage: 2, count: 4 } },
+      slayer: { podium: null, streak: null, giantSlayer: { stage: 3, kills: 6, top1Kills: 1 } },
+    },
+  }
+  const standalone = resolveSideHonor(['bettor'], honors)
+  expect(standalone.portraits).toEqual([{ kind: 'betting', stage: 3 }])
+  expect(standalone.hasHonor).toBe(true)
+  expect(standalone.fireStage).toBe(3)
+  const shared = resolveSideHonor(['bettor', 'general'], honors)
+  expect(shared.portraits).toEqual([{ kind: 'top2', stage: 4 }])
+  expect(shared.primaryEntry?.betting).toBeUndefined()
+  expect(shared.fireStage).toBe(3)
+  expect(resolveSideHonor(['bettor', 'slayer'], honors).portraits).toEqual([{ kind: 'giantSlayer', stage: 3 }])
 })

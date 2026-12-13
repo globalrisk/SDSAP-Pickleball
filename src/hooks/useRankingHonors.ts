@@ -6,7 +6,7 @@ import { useBettingHonor } from './usePicklePoints'
 import {
   buildRatingPreTournamentTop3,
   computeGiantSlayerStats,
-  computeRankedConsecutiveTop1,
+  computeRankedTournamentPodiums,
   computeRankedPreTournamentTop3,
   EMPTY_RANKING_HONORS,
   resolveRankingHonors,
@@ -25,42 +25,34 @@ export function useRankingHonors(rows: readonly PlayerRankingRow[] | undefined):
   return useMemo(() => {
     if (!rows || rows.length === 0) return EMPTY_RANKING_HONORS
     if (!data && !bettingChampion) return EMPTY_RANKING_HONORS
-    const isRankedBoard = Boolean(rows[0]?.ranked)
-    const consecutiveTop1 = data
-      ? isRankedBoard
-        ? computeRankedConsecutiveTop1({
-            rows,
-            completedSeasonMatchesOldestFirst: data.completedSeasonMatchesOldestFirst,
-          })
-        : data.ratingConsecutiveTop1
-      : null
-
+    const currentQuarter = rows[0]?.ranked?.q
+    const tournamentPodiums = data && currentQuarter !== undefined
+      ? computeRankedTournamentPodiums({
+          rows,
+          rankedSeason: currentQuarter,
+          completedSeasonMatchesOldestFirst: data.completedSeasonMatchesOldestFirst,
+        })
+      : (data?.tournamentPodiumSnapshots ?? []).map((snapshot) => snapshot.topIds)
     let giantSlayerStats
     if (data) {
-      if (isRankedBoard) {
-        const currentQuarter = rows[0]?.ranked?.q
+      if (currentQuarter !== undefined) {
         const completedSeasonIds = new Set(
           data.completedSeasonMatchesOldestFirst.map((season) => season.seasonId),
         )
         const allowedMatchIds = new Set<string>()
-        if (currentQuarter !== undefined) {
-          for (const row of rows) {
-            const pts = row.ranked?.points
-            if (!pts) continue
-            for (const [matchId, point] of Object.entries(pts)) {
-              if (point.q === currentQuarter) allowedMatchIds.add(matchId)
-            }
+        for (const row of rows) {
+          const points = row.ranked?.points
+          if (!points) continue
+          for (const [matchId, point] of Object.entries(points)) {
+            if (point.q === currentQuarter) allowedMatchIds.add(matchId)
           }
         }
-        const giantsBySeasonId =
-          currentQuarter !== undefined
-            ? computeRankedPreTournamentTop3({
-                rows,
-                completedMatchesChronological: data.completedMatchesChronological,
-                completedSeasonIds,
-                currentQuarter,
-              })
-            : new Map<string, string[]>()
+        const giantsBySeasonId = computeRankedPreTournamentTop3({
+          rows,
+          completedMatchesChronological: data.completedMatchesChronological,
+          completedSeasonIds,
+          currentQuarter,
+        })
 
         giantSlayerStats = computeGiantSlayerStats({
           completedMatchesChronological: data.completedMatchesChronological,
@@ -81,7 +73,7 @@ export function useRankingHonors(rows: readonly PlayerRankingRow[] | undefined):
 
     return resolveRankingHonors({
       rows,
-      consecutiveTop1,
+      tournamentPodiums,
       activeStreaks: data?.activeStreaks ?? new Map<string, number>(),
       bettingChampion: bettingChampion ?? null,
       giantSlayerStats,

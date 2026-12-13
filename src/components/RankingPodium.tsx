@@ -5,6 +5,7 @@ import { division } from '../lib/ranked'
 import { roundRating } from '../lib/ratings'
 import {
   getExclusiveHonorTheme,
+  visibleBettingHonor,
   type PlayerHonorEntry,
   type RankingHonors,
 } from '../lib/rankingHonors'
@@ -43,7 +44,6 @@ function PodiumCard({
 }) {
   const { t } = useTranslation()
   const cardRef = useRef<HTMLAnchorElement>(null)
-  const anchorRef = useRef<HTMLDivElement>(null)
 
   const rank = row.rank ?? 3
   const isFirst = rank === 1
@@ -65,15 +65,15 @@ function PodiumCard({
       : ''
 
   const cardChromeClass = isFirst
-    ? 'border-violet-300/75 px-4 pt-5 pb-4 shadow-[0_14px_38px_rgba(88,28,135,0.42)] sm:pt-6 sm:pb-5'
+    ? 'border-amber-300/75 px-4 pt-5 pb-4 shadow-[0_14px_38px_rgba(113,63,18,0.42)] sm:pt-6 sm:pb-5'
     : isSecond
-      ? 'border-[#c8aa6e]/65 px-3 pt-4 pb-3.5 shadow-[0_10px_28px_rgba(0,0,0,0.45)] sm:px-3.5 sm:pt-4 sm:pb-4'
+      ? 'border-[#d86e58]/65 px-3 pt-4 pb-3.5 shadow-[0_10px_28px_rgba(0,0,0,0.45)] sm:px-3.5 sm:pt-4 sm:pb-4'
       : 'border-[#84aecc]/45 px-3 pt-3.5 pb-3 shadow-[0_8px_22px_rgba(0,0,0,0.38)] sm:px-3.5'
 
   const avatarRingClass = isFirst
-    ? 'ring-2 ring-violet-200/85 shadow-[0_0_16px_rgba(167,139,250,0.55)]'
+    ? 'ring-2 ring-amber-200/85 shadow-[0_0_16px_rgba(245,180,72,0.55)]'
     : isSecond
-      ? 'ring-2 ring-[#c8aa6e]/80 shadow-[0_0_10px_rgba(200,170,110,0.35)]'
+      ? 'ring-2 ring-[#d86e58]/80 shadow-[0_0_10px_rgba(180,63,50,0.35)]'
       : 'ring-1 ring-[#84aecc]/65'
 
   return (
@@ -82,7 +82,7 @@ function PodiumCard({
       to={to}
       data-podium-honor={honor?.podium?.kind}
       data-streak-honor={honor?.streak?.stage}
-      data-betting-honor={honor?.betting?.stage}
+      data-betting-honor={visibleBettingHonor(honor)?.stage}
       aria-label={t('rankings.viewProfile', { name: row.name })}
       className={`group relative isolate flex flex-col items-center overflow-hidden rounded-2xl border bg-[#090b10] text-center transition-transform duration-150 hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 ${gridOrderClass} ${cardChromeClass} ${
         isMe ? 'ring-2 ring-emerald-400/80 ring-offset-2 ring-offset-[#090e1a]' : ''
@@ -96,7 +96,7 @@ function PodiumCard({
       }
     >
       {honor ? (
-        <ExclusiveShaderBackdrop entry={honor} rowRef={cardRef} anchorRef={anchorRef} />
+        <ExclusiveShaderBackdrop entry={honor} />
       ) : null}
 
       {/* Sculpted top metallic hairline + gleam */}
@@ -144,7 +144,6 @@ function PodiumCard({
 
       {/* Centered crest + circular avatar lockup */}
       <div
-        ref={anchorRef}
         className={`relative z-20 flex items-center justify-center gap-2 ${
           isFirst ? 'mt-2.5 mb-2.5' : 'mt-2 mb-2'
         }`}

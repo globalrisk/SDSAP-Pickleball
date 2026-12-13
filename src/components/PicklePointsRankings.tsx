@@ -53,7 +53,6 @@ function BettingKingPickleRow({
 }) {
   const { t } = useTranslation()
   const rowRef = useRef<HTMLLIElement>(null)
-  const anchorRef = useRef<HTMLSpanElement>(null)
   const entry: PlayerHonorEntry = { podium: null, streak: null, betting }
   const theme = getExclusiveHonorTheme(entry)
   const s = betting.stage
@@ -79,7 +78,7 @@ function BettingKingPickleRow({
         } as CSSProperties
       }
     >
-      <ExclusiveShaderBackdrop entry={entry} rowRef={rowRef} anchorRef={anchorRef} />
+      <ExclusiveShaderBackdrop entry={entry} />
       <ExclusiveHairlineFrame theme={theme} />
 
       <button
@@ -96,7 +95,6 @@ function BettingKingPickleRow({
           #{player.rank}
         </span>
         <span
-          ref={anchorRef}
           className={`inline-flex shrink-0 items-center justify-center ${theme.crestClass}`}
           style={theme.crestStyle}
         >
