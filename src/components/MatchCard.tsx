@@ -3,7 +3,8 @@ import { useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { RecordResultForm } from './RecordResultForm'
 import { DuelMatchPlayerReplacement } from './DuelMatchPlayerReplacement'
-import { MatchCardTrim, MatchHonorBackdrop, MatchPlayerRow } from './MatchHonorFx'
+import { MatchCardTrim, MatchHonorBackdrop } from './MatchHonorFx'
+import { MatchTeams } from './MatchTeams'
 import {
   matchCardFallbackBg,
   resolveSideHonor,
@@ -16,8 +17,7 @@ import { formatMatchDate } from '../lib/formatDate'
 import { calculateMatchProbability } from '../lib/matchProbability'
 import { canReplaceDuelMatchPlayer } from '../lib/duelMatchReplacement'
 import { duelFixtureGameLabel } from '../lib/duelFixtureGames'
-import type { MatchWithTeams, PlayerRankingRow } from '../types'
-import type { RankingHonors } from '../lib/rankingHonors'
+import type { MatchWithTeams } from '../types'
 
 interface MatchCardProps {
   match: MatchWithTeams
@@ -80,7 +80,7 @@ export function MatchCard({ match, showForm = true, waitingForFirstGame = false,
     <div
       ref={cardRef}
       data-match-honor={hasHonor ? 'true' : undefined}
-      className={`relative isolate overflow-hidden rounded-xl border bg-[#0b111e] p-4 text-slate-100 sm:p-5 ${borderClass}`}
+      className={`relative isolate overflow-hidden rounded-xl border bg-[#0b111e] p-3 text-slate-100 sm:p-5 ${borderClass}`}
       style={
         hasHonor
           ? ({
@@ -94,7 +94,7 @@ export function MatchCard({ match, showForm = true, waitingForFirstGame = false,
       {hasHonor ? <MatchHonorBackdrop left={leftHonor} right={rightHonor} /> : null}
       {hasHonor ? <MatchCardTrim left={leftHonor} right={rightHonor} /> : null}
 
-      <div className="relative z-20 mb-3.5 space-y-1">
+      <div className="relative z-20 mb-2.5 space-y-1 sm:mb-3.5">
         <div className="flex items-start justify-between gap-3">
           {gameLabel ? (
             <span className="min-w-0 text-xs font-bold text-emerald-300 [overflow-wrap:anywhere] drop-shadow-[0_1px_4px_rgba(0,0,0,0.95)]">
@@ -110,48 +110,7 @@ export function MatchCard({ match, showForm = true, waitingForFirstGame = false,
         )}
       </div>
 
-      <div className="relative z-20 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-stretch gap-2 sm:items-center sm:gap-3">
-        <TeamPanel
-          team={match.home_team}
-          rankingsById={rankingsById}
-          honors={honors}
-          showBetting={Boolean(leftHonor.primaryEntry?.betting)}
-          isWinner={isFinished && match.winner_team_id === match.home_team_id}
-        />
-        <div className="shrink-0 self-center text-center">
-          {isFinished ? (
-            <div
-              className={`rounded-xl border px-2.5 py-1.5 shadow-lg ${
-                hasHonor
-                  ? 'border-[#d4b678]/50 bg-[#070a12]/90'
-                  : 'border-slate-700 bg-[#070a12]/90'
-              }`}
-            >
-              <p className="text-xl font-black tracking-tight text-white tabular-nums sm:text-xl">
-                {match.home_score ?? '-'} : {match.away_score ?? '-'}
-              </p>
-            </div>
-          ) : (
-            <span
-              className={`font-serif-crest grid size-9 place-items-center rounded-full border text-[11px] font-black tracking-wider shadow-lg ${
-                hasHonor
-                  ? 'border-[#d4b678]/70 bg-[#090d18]/95 text-[#f4e4bc]'
-                  : 'border-slate-700 bg-[#070a12]/95 text-slate-300'
-              }`}
-            >
-              {t('common.vs')}
-            </span>
-          )}
-        </div>
-        <TeamPanel
-          team={match.away_team}
-          rankingsById={rankingsById}
-          honors={honors}
-          showBetting={Boolean(rightHonor.primaryEntry?.betting)}
-          isWinner={isFinished && match.winner_team_id === match.away_team_id}
-          alignEnd
-        />
-      </div>
+      <MatchTeams match={match} rankingsById={rankingsById} honors={honors} left={leftHonor} right={rightHonor} showScore={isFinished} />
 
       {isFinished && match.winner && (
         <p className="relative z-20 mt-2.5 text-center text-xs font-semibold text-emerald-300 [overflow-wrap:anywhere] drop-shadow-[0_1px_4px_rgba(0,0,0,0.95)]">
@@ -225,13 +184,13 @@ function WinProbability({
   const awayPercent = 100 - homePercent
 
   return (
-    <div className="mt-4 border-t border-white/10 pt-3">
-      <div className="mb-1.5 grid grid-cols-2 items-center gap-x-2 gap-y-1 text-xs sm:grid-cols-[1fr_auto_1fr] sm:gap-x-3">
+    <div className="mt-3 border-t border-white/10 pt-2.5 sm:mt-4 sm:pt-3">
+      <div className="mb-1.5 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-x-2 text-xs sm:gap-x-3">
         <span className="inline-flex min-w-0 items-center gap-1.5 font-semibold text-slate-100">
           <span aria-hidden="true" className="size-2 shrink-0 rounded-full ring-1 ring-white/25" style={{ backgroundColor: homeTeamColor }} />
           {homePercent}% {!hidden && <span className="font-normal text-slate-400">({Math.round(homeRating)})</span>}
         </span>
-        <span className="col-span-2 row-start-1 text-center text-[11px] font-medium uppercase tracking-wide text-slate-400 sm:col-span-1 sm:col-start-2">
+        <span className="text-center text-[10px] font-medium uppercase tracking-wide text-slate-400 sm:text-[11px]">
           {t('matches.winProbability')}
         </span>
         <span className="inline-flex min-w-0 items-center justify-end gap-1.5 text-right font-semibold text-slate-100">
@@ -258,75 +217,6 @@ function WinProbability({
       <p className="mt-1 text-center text-[10px] text-slate-400">
         {t('matches.averageRating')}
       </p>
-    </div>
-  )
-}
-
-function TeamPanel({
-  team,
-  rankingsById,
-  honors,
-  showBetting,
-  isWinner,
-  alignEnd = false,
-}: {
-  team: {
-    name: string
-    color: string
-    players?: { name: string; pool_player_id?: string; rating?: number }[]
-  }
-  rankingsById: Map<string, PlayerRankingRow>
-  honors: RankingHonors
-  showBetting: boolean
-  isWinner: boolean
-  alignEnd?: boolean
-}) {
-  const players = team.players ?? []
-  return (
-    <div
-      className={`min-w-0 rounded-lg bg-slate-950/50 px-2.5 py-2 sm:flex-1 sm:bg-transparent sm:px-0 sm:py-0 ${
-        alignEnd ? 'border-r-2 pr-2.5 text-right' : 'border-l-2 pl-2.5'
-      }`}
-      style={{ borderColor: team.color || '#10b981' }}
-    >
-      <div className={`mb-1.5 flex items-center gap-1.5 ${alignEnd ? 'justify-end' : ''}`}>
-        {!alignEnd ? (
-          <span
-            aria-hidden="true"
-            className="size-2 shrink-0 rounded-full ring-1 ring-white/25"
-            style={{ backgroundColor: team.color }}
-          />
-        ) : null}
-        <span
-          className={`min-w-0 truncate text-[11px] font-extrabold tracking-wide uppercase drop-shadow-[0_1px_4px_rgba(0,0,0,0.95)] ${
-            isWinner ? 'text-emerald-300' : 'text-slate-300'
-          }`}
-        >
-          {team.name}
-        </span>
-        {alignEnd ? (
-          <span
-            aria-hidden="true"
-            className="size-2 shrink-0 rounded-full ring-1 ring-white/25"
-            style={{ backgroundColor: team.color }}
-          />
-        ) : null}
-      </div>
-      {players.length > 0 ? (
-        <div className="space-y-1.5">
-          {players.map((player, index) => (
-            <MatchPlayerRow
-              key={`${player.pool_player_id ?? player.name}-${index}`}
-              name={player.name}
-              poolPlayerId={player.pool_player_id}
-              ranking={player.pool_player_id ? rankingsById.get(player.pool_player_id) : undefined}
-              honor={player.pool_player_id ? honors.byPlayerId[player.pool_player_id] : undefined}
-              alignEnd={alignEnd}
-              showBetting={showBetting}
-            />
-          ))}
-        </div>
-      ) : null}
     </div>
   )
 }

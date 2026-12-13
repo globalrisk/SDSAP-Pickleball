@@ -2,7 +2,8 @@ import { useRef, type CSSProperties, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { RecordResultForm, type SavedMatchResult } from './RecordResultForm'
 import { DuelMatchPlayerReplacement } from './DuelMatchPlayerReplacement'
-import { MatchCardTrim, MatchHonorBackdrop, MatchPlayerRow } from './MatchHonorFx'
+import { MatchCardTrim, MatchHonorBackdrop } from './MatchHonorFx'
+import { MatchTeams } from './MatchTeams'
 import {
   matchCardFallbackBg,
   resolveSideHonor,
@@ -83,55 +84,8 @@ export function LiveMatchCard({
         </span>
       </div>
 
-      <div className="relative z-20 p-4">
-        <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2.5 sm:gap-3">
-          <div className="min-w-0 border-l-2 pl-2.5" style={{ borderColor: match.home_team.color || '#10b981' }}>
-            <div className="mb-1.5 truncate text-[11px] font-extrabold tracking-wide text-slate-300 uppercase">
-              {match.home_team.name}
-            </div>
-            <div className="space-y-1.5">
-              {homePlayers.map((player, index) => (
-                <MatchPlayerRow
-                  key={`${player.pool_player_id ?? player.name}-${index}`}
-                  name={player.name}
-                  poolPlayerId={player.pool_player_id}
-                  ranking={player.pool_player_id ? rankingsById.get(player.pool_player_id) : undefined}
-                  showBetting={Boolean(leftHonor.primaryEntry?.betting)}
-                  honor={player.pool_player_id ? honors.byPlayerId[player.pool_player_id] : undefined}
-                />
-              ))}
-            </div>
-          </div>
-
-          <span
-            className={`font-serif-crest grid size-9 shrink-0 place-items-center rounded-full border text-[11px] font-black tracking-wider uppercase shadow-lg ${
-              hasHonor
-                ? 'border-[#d4b678]/70 bg-[#090d18]/95 text-[#f4e4bc]'
-                : 'border-slate-700 bg-[#070a12]/95 text-slate-300'
-            }`}
-          >
-            {t('common.vs')}
-          </span>
-
-          <div className="min-w-0 border-r-2 pr-2.5 text-right" style={{ borderColor: match.away_team.color || '#38bdf8' }}>
-            <div className="mb-1.5 truncate text-[11px] font-extrabold tracking-wide text-slate-300 uppercase">
-              {match.away_team.name}
-            </div>
-            <div className="space-y-1.5">
-              {awayPlayers.map((player, index) => (
-                <MatchPlayerRow
-                  key={`${player.pool_player_id ?? player.name}-${index}`}
-                  name={player.name}
-                  poolPlayerId={player.pool_player_id}
-                  ranking={player.pool_player_id ? rankingsById.get(player.pool_player_id) : undefined}
-                  showBetting={Boolean(rightHonor.primaryEntry?.betting)}
-                  honor={player.pool_player_id ? honors.byPlayerId[player.pool_player_id] : undefined}
-                  alignEnd
-                />
-              ))}
-            </div>
-          </div>
-        </div>
+      <div className="relative z-20 p-3 sm:p-4">
+        <MatchTeams match={match} rankingsById={rankingsById} honors={honors} left={leftHonor} right={rightHonor} />
 
         {actions ? <div className="mt-4 flex flex-wrap gap-2">{actions}</div> : null}
         {allowPlayerReplacement && canReplaceDuelMatchPlayer(match) && <DuelMatchPlayerReplacement match={match} />}
