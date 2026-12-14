@@ -5,6 +5,7 @@ import { fetchLeagueHonorData } from '../lib/rankingHonorsApi'
 import { useBettingHonor } from './usePicklePoints'
 import {
   buildRatingPreTournamentTop3,
+  countExecutionerWins,
   computeGiantSlayerStats,
   computeRankedTournamentPodiums,
   computeRankedPreTournamentTop3,
@@ -77,6 +78,7 @@ export function useRankingHonors(rows: readonly PlayerRankingRow[] | undefined):
       activeStreaks: data?.activeStreaks ?? new Map<string, number>(),
       bettingChampion: bettingChampion ?? null,
       giantSlayerStats,
+      executionerWins: data && countExecutionerWins(data.completedMatchesChronological),
     })
   }, [data, bettingChampion, rows])
 }

@@ -3,6 +3,7 @@ import {
   bettingStageForCount,
   buildRatingPreTournamentTop3,
   computeActiveWinStreaks,
+  countExecutionerWins,
   countPodiumFinishes,
   computeGiantSlayerStats,
   computeRankedTournamentPodiums,
@@ -484,5 +485,50 @@ describe('resolveRankingHonors', () => {
     })
     // d beat both b & c in 2 matches in s2 -> 4 permanent Giant Kills (0 from s1!)
     expect(stats.get('d')).toEqual({ kills: 4, top1Kills: 0, lastKillIndex: 6 })
+  })
+})
+
+it('counts exact 11–0 wins for both teammates', () => {
+  const homeWin = { ...makeMatch('home-win', ['a', 'b'], ['c', 'd']), away_score: 0 }
+  const awayWin = {
+    ...makeMatch('away-win', ['a', 'e'], ['c', 'd']),
+    winner_team_id: 'away',
+    home_score: 0,
+    away_score: 11,
+  }
+  const correctedScore = { ...homeWin, id: 'corrected', away_score: 1 }
+  const differentScore = { ...awayWin, id: 'longer-match', away_score: 15 }
+  const tooFewPlayers = { ...awayWin, id: 'invalid', away_pool_player_ids: null, away_players: [] }
+  const history = [...Array.from({ length: 6 }, (_, index) => ({ ...homeWin, id: `win-${index}` })),
+    awayWin, correctedScore, differentScore, tooFewPlayers]
+  expect(countExecutionerWins(history)).toEqual(new Map([['a', 6], ['b', 6], ['c', 1], ['d', 1]]))
+})
+
+describe('Executioner selection', () => {
+  const rows = [
+    makeRow({ id: 'king', rank: 1 }),
+    makeRow({ id: 'fourth', rank: 4 }),
+    makeRow({ id: 'fifth', rank: 5 }),
+    makeRow({ id: 'inactive', rank: null, status: 'inactive' }),
+    makeRow({ id: 'unranked', rank: null, provisional: true }),
+  ]
+  const activeStreaks = new Map<string, number>()
+
+  it('prefers players without an animation, then the higher-ranked eligible player on tied win counts', () => {
+    const executionerWins = new Map([['king', 2], ['fourth', 2], ['fifth', 2], ['inactive', 8], ['unranked', 2]])
+    expect(resolveRankingHonors({ rows, activeStreaks, executionerWins }).executioner)
+      .toEqual({ playerId: 'fourth', count: 2, stage: 2 })
+  })
+
+  it('uses the higher rank when the tied players both have an animation', () => {
+    const executionerWins = new Map([['king', 3], ['fourth', 3]])
+    const honors = resolveRankingHonors({ rows, activeStreaks: new Map([['fourth', 4]]), executionerWins })
+    expect(honors.executioner).toEqual({ playerId: 'king', count: 3, stage: 3 })
+  })
+
+  it('compares actual wins before animation or rank and caps the displayed level', () => {
+    const executionerWins = new Map([['king', 7], ['fourth', 6]])
+    expect(resolveRankingHonors({ rows, activeStreaks, executionerWins }).executioner)
+      .toEqual({ playerId: 'king', count: 7, stage: 5 })
   })
 })

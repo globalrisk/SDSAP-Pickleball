@@ -49,6 +49,7 @@ export function visibleBettingHonor(entry?: PlayerHonorEntry): BettingHonor | nu
 
 export interface RankingHonors {
   byPlayerId: Record<string, PlayerHonorEntry>
+  executioner?: { playerId: string; count: number; stage: HonorStage }
   top1: { playerId: string; count: number; stage: HonorStage } | null
   top2: { playerId: string } | null
   top3: { playerId: string } | null
@@ -459,6 +460,23 @@ export function computeTournamentPodiumSnapshots({
   return snapshots
 }
 
+/** Each completed 11–0 doubles win counts for both winning players. */
+export function countExecutionerWins(
+  completedMatches: readonly FinishedMatchForRatings[],
+): Map<string, number> {
+  const counts = new Map<string, number>()
+  for (const match of completedMatches) {
+    const homeWon = match.winner_team_id === match.home_team_id
+    const winningScore = homeWon ? match.home_score : match.away_score
+    const losingScore = homeWon ? match.away_score : match.home_score
+    if (winningScore !== 11 || losingScore !== 0) continue
+    const pair = toDoublesMatchPlayers(match)
+    if (!pair) continue
+    for (const id of new Set(pair.winnerPoolIds)) counts.set(id, (counts.get(id) ?? 0) + 1)
+  }
+  return counts
+}
+
 /**
  * Computes each player's current active consecutive win streak from completed matches
  * ordered chronologically (oldest -> newest). Any loss resets the streak to 0.
@@ -686,6 +704,7 @@ export function resolveRankingHonors({
   activeStreaks,
   bettingChampion = null,
   giantSlayerStats,
+  executionerWins,
 }: {
   rows: readonly PlayerRankingRow[]
   tournamentPodiums?: readonly (readonly string[])[]
@@ -697,6 +716,7 @@ export function resolveRankingHonors({
     latestSeasonName: string
   } | null
   giantSlayerStats?: ReadonlyMap<string, GiantSlayerStat>
+  executionerWins?: ReadonlyMap<string, number>
 }): RankingHonors {
   const activeRows = rows.filter((row) => row.status === 'active')
   if (activeRows.length === 0) return EMPTY_RANKING_HONORS
@@ -840,5 +860,25 @@ export function resolveRankingHonors({
     }
   }
 
-  return { byPlayerId, top1, top2, top3, streak, betting, giantSlayer }
+  const executionerCandidate = executionerWins?.size
+    ? activeRows
+        .map(row => ({
+          playerId: row.id,
+          count: executionerWins.get(row.id) ?? 0,
+          hasAnimation: Boolean(byPlayerId[row.id]),
+          rank: row.rank ?? Infinity,
+        }))
+        .filter(candidate => candidate.count > 0)
+        .sort((a, b) => b.count - a.count
+          || Number(a.hasAnimation) - Number(b.hasAnimation)
+          || a.rank - b.rank
+          || a.playerId.localeCompare(b.playerId))[0]
+    : undefined
+  const executioner = executionerCandidate && {
+    playerId: executionerCandidate.playerId,
+    count: executionerCandidate.count,
+    stage: podiumStageForCount(executionerCandidate.count)!,
+  }
+
+  return { byPlayerId, top1, top2, top3, streak, betting, giantSlayer, executioner }
 }

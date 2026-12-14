@@ -1,20 +1,21 @@
-import { useRef, type CSSProperties, type ReactNode } from 'react'
+import { useState, type CSSProperties, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { division, PLACEMENTS, type Ranked } from '../lib/ranked'
 import {
   getExclusiveHonorTheme,
   visibleBettingHonor,
+  type HonorStage,
   type PlayerHonorEntry,
 } from '../lib/rankingHonors'
 import { usePlayerRankings } from '../hooks/usePlayerRankings'
 import { useRankingHonors } from '../hooks/useRankingHonors'
 import type { PlayerTitle } from '../types'
+import { ExecutionerBackdrop } from './ExecutionerBackdrop'
 import { PlayerAvatar } from './PlayerAvatar'
 import { PlayerTitleBadge } from './PlayerTitleBadge'
 import { finishes, RankedBadge } from './RankCrest'
 import { RankedFinish } from './Ranked'
 import {
-  BettingKingEmblem,
   ExclusiveHairlineFrame,
   ExclusiveHonorTags,
   ExclusiveShaderBackdrop,
@@ -27,22 +28,12 @@ interface PlayerProfileHeroProps {
   subtitle: string
   title?: PlayerTitle | null
   ranked?: Ranked
+  rank?: number | null
+  executionerStage?: HonorStage
   personalId?: string
   showRankedProgress?: boolean
   extraActions?: ReactNode
   honorOverride?: PlayerHonorEntry
-}
-
-function UnrankedShield({ className = 'w-14 sm:w-16' }: { className?: string }) {
-  return (
-    <svg className={`shrink-0 drop-shadow-[0_4px_12px_rgba(0,0,0,0.85)] ${className}`} viewBox="0 0 64 70" aria-hidden="true">
-      <path d="M32 3 60 15 55 48 32 67 9 48 4 15Z" fill="#29345b" stroke="#a5b4fc" strokeWidth="3" />
-      <path d="M32 9 54 19 50 45 32 60 14 45 10 19Z" fill="#121831" stroke="#697ab4" />
-      <text x="32" y="46" textAnchor="middle" fill="#e0e7ff" fontSize="35" fontWeight="900">
-        ?
-      </text>
-    </svg>
-  )
 }
 
 function avatarRingClass(honor?: PlayerHonorEntry): string {
@@ -99,160 +90,99 @@ function heroBorderClass(honor?: PlayerHonorEntry): string {
   return 'border-slate-700/80 shadow-lg shadow-black/40'
 }
 
-function HeroRankedFooter({
-  s,
-  personalId,
-  accentColor,
-}: {
-  s: Ranked
-  personalId?: string
-  accentColor?: string
-}) {
+function useCopy() {
   const { i18n } = useTranslation()
-  const copy = (en: string, vi: string) => (i18n.language.startsWith('vi') ? vi : en)
+  return (en: string, vi: string) => i18n.language.startsWith('vi') ? vi : en
+}
 
-  if (!s.finish) {
-    const played = s.placements?.length ?? 0
-    const ended = s.periods?.at(-1)?.ended_at
-    const wins = s.placements?.filter((r) => r === 'W').length ?? 0
-    return (
-      <div className="relative z-20 mt-4 border-t border-white/15 pt-4">
-        <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-slate-100 drop-shadow-[0_1px_4px_rgba(0,0,0,0.95)] sm:text-sm">
-          <span>
-            {copy('Placement matches', 'Trận phân hạng')} · {played}/{PLACEMENTS}
-            {s.previousRank != null ? (
-              <span className="ml-2 text-xs font-medium text-slate-300">
-                ({copy('Last season', 'Mùa trước')} · {division(s.previousRank).label})
-              </span>
-            ) : null}
-          </span>
-          <span className="text-indigo-200">
-            {wins} {copy('W', 'thắng')} · {played - wins} {copy('L', 'thua')}
-          </span>
-        </div>
-        <ol className="my-2.5 grid grid-cols-5 gap-2">
-          {Array.from({ length: PLACEMENTS }, (_, i) => {
-            const result = s.placements?.[i]
-            return (
-              <li
-                key={i}
-                className={
-                  'rounded-lg border py-1.5 text-center text-xs font-bold backdrop-blur-[2px] sm:py-2 sm:text-sm ' +
-                  (result === 'W'
-                    ? 'border-emerald-300/80 bg-emerald-500/20 text-emerald-100'
-                    : result === 'L'
-                      ? 'border-rose-300/80 bg-rose-500/20 text-rose-100'
-                      : 'border-dashed border-slate-500/75 bg-[#070a12]/55 text-slate-300')
-                }
-              >
-                {result === 'W' ? copy('Win', 'Thắng') : result === 'L' ? copy('Loss', 'Thua') : i + 1}
-              </li>
-            )
-          })}
-        </ol>
-        <p className="text-xs leading-relaxed text-slate-200/90 drop-shadow-[0_1px_4px_rgba(0,0,0,0.95)]">
-          {ended
-            ? copy('Season ended before placement.', 'Mùa giải đã kết thúc trước khi phân hạng.')
-            : played === PLACEMENTS
-              ? copy(
-                  'All five played. Your rank will be revealed when this tournament ends.',
-                  'Đã chơi đủ 5 trận. Hạng sẽ được công bố khi giải đấu kết thúc.',
-                )
-              : copy(
-                  'Play five rated matches. Your rank unlocks at tournament finish. Wins count toward recovery.',
-                  'Chơi 5 trận tính điểm. Hạng được công bố khi giải đấu kết thúc. Trận thắng được tính vào hồi phục.',
-                )}
-        </p>
-        {s.best != null ? (
-          <p className="mt-2.5 border-t border-white/15 pt-2.5 text-xs text-slate-200">
-            {copy('Personal best', 'Kỷ lục cá nhân')} · {division(s.best).label} · {s.best} RP
-          </p>
-        ) : null}
-      </div>
-    )
-  }
-
-  const official = division(s.official)
-  const live = division(s.rp)
-  const target = division(live.next)
-  const next = target.label === live.label ? `${live.next} RP` : target.label
-  const peak = (n?: number) => (n == null ? '—' : `${division(n).label} · ${n} RP`)
-  const [rim, , stone] = finishes[official.index]!
-  const ended = s.periods?.at(-1)?.ended_at
-  const progress = 50 + live.rp - live.next
-
+function ProgressInfo({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="relative z-20 mt-4 border-t border-white/15 pt-4">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <div className="flex flex-wrap items-baseline gap-2">
-          <span
-            className="text-base font-black tracking-tight drop-shadow-[0_1px_5px_rgba(0,0,0,0.95)] sm:text-lg"
-            style={{ color: rim }}
-          >
-            {official.label}
-          </span>
-          {!ended && official.label !== live.label ? (
-            <span className="text-xs font-bold" style={{ color: rim }}>
-              ({copy('Projected', 'Dự kiến')} · {live.label})
-            </span>
-          ) : null}
+    <details className="inline-block">
+      <summary aria-label={label} className="flex size-8 cursor-pointer list-none items-center justify-center rounded-full focus-visible:ring-2 focus-visible:ring-white [&::-webkit-details-marker]:hidden">
+        <span aria-hidden="true" className="rounded-full border border-white/70 px-1.5 text-xs">i</span>
+      </summary>
+      <div className="absolute inset-x-0 bottom-full z-30 mb-2 rounded-lg border border-slate-600 bg-slate-950 p-3 text-sm text-slate-100 shadow-lg">{children}</div>
+    </details>
+  )
+}
+
+function PlacementProgress({ ranked }: { ranked: Ranked }) {
+  const copy = useCopy()
+  const placements = ranked.placements ?? []
+  const played = placements.length
+  const wins = placements.filter((result) => result === 'W').length
+  const ended = ranked.periods?.at(-1)?.ended_at
+  return (
+    <div className="relative">
+      <div className="flex items-center justify-between gap-2 text-sm font-semibold">
+        <div className="flex items-center">
+          <span>{copy('Placement', 'Phân hạng')} {played}/{PLACEMENTS}</span>
+          <ProgressInfo label={copy('About placements', 'Thông tin phân hạng')}>
+            {ended
+              ? copy('Season ended before placement.', 'Mùa giải đã kết thúc trước khi phân hạng.')
+              : played >= PLACEMENTS
+                ? copy('Your rank will be revealed when the tournament ends.', 'Hạng sẽ được công bố khi giải đấu kết thúc.')
+                : copy('Play five rated matches to unlock your rank at tournament finish. Wins count toward recovery.', 'Chơi 5 trận tính điểm để nhận hạng khi giải đấu kết thúc. Trận thắng được tính vào hồi phục.')}
+            {ranked.previousRank != null && <p className="mt-1">{copy('Last season', 'Mùa trước')} · {division(ranked.previousRank).label}</p>}
+          </ProgressInfo>
         </div>
-        <strong className="text-lg font-black tracking-tight text-white tabular-nums drop-shadow-[0_1px_5px_rgba(0,0,0,0.98)] sm:text-xl">
-          {live.rp}{' '}
-          <span className="text-xs font-bold tracking-wider" style={{ color: rim }}>
-            RP
-          </span>
-        </strong>
+        <span className="tabular-nums">{wins} {copy('W', 'thắng')} · {played - wins} {copy('L', 'thua')}</span>
       </div>
-
-      {!ended ? (
-        <>
-          <div className="mt-2.5 flex items-center justify-between gap-2 text-xs font-semibold text-slate-100 sm:text-sm">
-            <span>
-              {live.next - live.rp} RP → {next}
-            </span>
-            <span className="text-xs text-slate-300 tabular-nums">{progress} / 50</span>
-          </div>
-          <div
-            role="progressbar"
-            aria-label={next}
-            aria-valuemin={0}
-            aria-valuemax={50}
-            aria-valuenow={progress}
-            className="mt-1.5 h-2 overflow-hidden rounded-full bg-white/15"
-          >
-            <div
-              className="h-full rounded-full"
-              style={{
-                width: `${progress * 2}%`,
-                background: `linear-gradient(90deg, ${accentColor ?? stone}, ${rim})`,
-                boxShadow: `0 0 12px ${stone}`,
-              }}
-            />
-          </div>
-          <p className="mt-2 text-xs text-slate-200/90">
-            {s.wins < 10
-              ? `${copy('Recovery wins', 'Trận thắng hồi phục')} ${s.wins}/10 · +10 RP ${copy('per win', 'mỗi trận thắng')}`
-              : '1.5× RP'}
-          </p>
-        </>
-      ) : null}
-
-      <dl className="mt-3.5 grid grid-cols-2 gap-3 border-t border-white/15 pt-3 text-xs sm:text-sm">
-        {[
-          [copy('Season peak', 'Đỉnh mùa'), peak(s.peak)],
-          [copy('Personal best', 'Kỷ lục cá nhân'), peak(s.best)],
-        ].map(([label, value]) => (
-          <div key={label}>
-            <dt className="text-xs text-slate-300">{label}</dt>
-            <dd className="mt-0.5 font-semibold text-slate-100">{value}</dd>
-          </div>
-        ))}
-      </dl>
-
-      {personalId && !ended ? <RankedFinish Badge={RankedBadge} s={s} player={personalId} /> : null}
+      <ol aria-hidden="true" className="mt-1 grid grid-cols-5 gap-1.5">
+        {Array.from({ length: PLACEMENTS }, (_, i) => {
+          const result = placements[i]
+          return <li key={i} className={'h-1.5 rounded-full ' + (result === 'W' ? 'bg-emerald-300' : result === 'L' ? 'bg-rose-300' : 'bg-white/25')} />
+        })}
+      </ol>
     </div>
   )
+}
+
+function RatedProgress({ ranked, accentColor }: { ranked: Ranked; accentColor?: string }) {
+  const copy = useCopy()
+  const live = division(ranked.rp)
+  const official = division(ranked.official)
+  const ended = ranked.periods?.at(-1)?.ended_at
+  const next = division(live.next)
+  const target = next.label === live.label ? live.next + ' RP' : next.label
+  const progress = 50 + live.rp - live.next
+  const [rim, , stone] = finishes[official.index]!
+  return (
+    <div className={ranked.finish?.reveal ? 'rank-rise' : undefined}>
+      <div className="flex flex-wrap items-center justify-between gap-x-2 text-sm font-semibold">
+        <strong className="text-lg tabular-nums" style={{ color: rim }}>{live.rp} RP</strong>
+        {!ended && <div className="flex items-center">
+          <span>{live.next - live.rp} RP → {target}</span>
+          <ProgressInfo label={copy('About rank points', 'Thông tin điểm xếp hạng')}>
+            {copy('Your tier is confirmed when the tournament ends.', 'Bậc hạng được xác nhận khi giải đấu kết thúc.')}
+            {official.label !== live.label && <p className="mt-1">{copy('Projected', 'Dự kiến')} · {live.label}</p>}
+          </ProgressInfo>
+        </div>}
+      </div>
+      {!ended && <div role="progressbar" aria-label={target} aria-valuemin={0} aria-valuemax={50} aria-valuenow={progress}
+        className="mt-1 h-1.5 overflow-hidden rounded-full bg-white/20">
+        <div className={'h-full origin-left rounded-full ' + (ranked.finish?.reveal ? 'profile-rp-fill' : '')}
+          style={{ width: `${progress * 2}%`, background: `linear-gradient(90deg, ${accentColor ?? stone}, ${rim})` }} />
+      </div>}
+    </div>
+  )
+}
+
+function ProfileRankStats({ ranked, personalId }: { ranked: Ranked; personalId?: string }) {
+  const copy = useCopy()
+  const ended = ranked.periods?.at(-1)?.ended_at
+  const score = (value?: number) => value == null ? '—' : division(value).label + ' · ' + value + ' RP'
+  return <div className="mb-5">
+    <dl className="flex flex-wrap gap-x-5 gap-y-2 rounded-xl border border-slate-700/70 bg-[#0b111e] px-4 py-3 text-xs sm:text-sm">
+      {ranked.finish && <div><dt className="text-slate-400">{copy('Season peak', 'Đỉnh mùa')}</dt><dd className="font-semibold">{score(ranked.peak)}</dd></div>}
+      <div><dt className="text-slate-400">{copy('Personal best', 'Kỷ lục cá nhân')}</dt><dd className="font-semibold">{score(ranked.best)}</dd></div>
+      {ranked.finish && !ended && <div>
+        <dt className="text-slate-400">{copy('RP bonus', 'Thưởng RP')}</dt>
+        <dd className="font-semibold">{ranked.wins < 10 ? `${ranked.wins}/10 · +10 RP ${copy('per win', 'mỗi trận thắng')}` : '1.5× RP'}</dd>
+      </div>}
+    </dl>
+    {ranked.finish && personalId && !ended && <RankedFinish Badge={RankedBadge} s={ranked} player={personalId} />}
+  </div>
 }
 
 function PlayerProfileHeroContent({
@@ -261,115 +191,85 @@ function PlayerProfileHeroContent({
   subtitle,
   title,
   ranked,
+  rank,
   personalId,
+  executionerStage,
   showRankedProgress = true,
   extraActions,
   honor,
 }: Omit<PlayerProfileHeroProps, 'playerId' | 'honorOverride'> & { honor?: PlayerHonorEntry }) {
-  const heroRef = useRef<HTMLElement>(null)
+  const copy = useCopy()
+  const [executionerSelected, setExecutionerSelected] = useState(false)
+  const showExecutioner = executionerStage && (executionerSelected || !honor)
   const betting = visibleBettingHonor(honor)
   const theme = honor ? getExclusiveHonorTheme(honor) : null
+  const official = ranked?.finish ? division(ranked.official) : null
+  const tierColor = official ? finishes[official.index]![0] : undefined
+  const progress = showRankedProgress ? ranked : undefined
+  const stageLabel = executionerStage ? ['I', 'II', 'III', 'IV', 'V'][executionerStage - 1] : null
+  const executionerLabel = stageLabel + ' · ' + copy('Executioner', 'Đao phủ')
 
-  const rankedOfficialDiv = ranked?.finish ? division(ranked.official) : null
-  const tierColor = rankedOfficialDiv ? finishes[rankedOfficialDiv.index]![0] : undefined
-  const showCrest = Boolean(ranked)
-
-  return (
+  return <>
     <section
-      ref={heroRef}
       data-profile-hero="true"
       data-podium-honor={honor?.podium?.kind}
       data-giant-slayer-honor={honor?.giantSlayer?.stage}
       data-streak-honor={honor?.streak?.stage}
       data-betting-honor={betting?.stage}
-      className={`relative isolate mb-5 overflow-hidden rounded-2xl border bg-[#0b111e] p-4 text-slate-100 sm:mb-6 sm:p-6 ${heroBorderClass(honor)}`}
-      style={
-        honor && theme
-          ? ({
-              backgroundColor: '#090b10',
-              backgroundImage: theme.fallbackBg,
-              '--gleam-dur': theme.gleamDur,
-            } as CSSProperties)
-          : {
-              backgroundImage:
-                'radial-gradient(ellipse at 14% 28%, rgba(16, 185, 129, 0.14), transparent 56%), linear-gradient(120deg, #0d1424 0%, #090e1a 82%)',
-            }
-      }
+      data-executioner-honor={executionerStage}
+      className={`relative isolate mb-3 flex flex-col justify-between gap-6 overflow-hidden rounded-2xl border bg-[#0b111e] p-4 text-slate-100 sm:p-6 ${progress && (honor || executionerStage) ? 'min-h-[min(346px,calc(100vw-32px))]' : ''} ${showExecutioner ? 'border-violet-400/55' : heroBorderClass(honor)}`}
+      style={theme ? ({
+        backgroundImage: theme.fallbackBg,
+        '--gleam-dur': theme.gleamDur,
+      } as CSSProperties) : undefined}
     >
-      {honor ? (
-        <ExclusiveShaderBackdrop
-          entry={honor}
-          variant="hero"
-        />
-      ) : null}
-      {honor && theme ? <ExclusiveHairlineFrame theme={theme} /> : null}
+      {showExecutioner && executionerStage
+        ? <ExecutionerBackdrop stage={executionerStage} />
+        : honor && <ExclusiveShaderBackdrop entry={honor} variant="hero" />}
+      {(honor || executionerStage) && <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(90deg,#02091099,transparent_68%),linear-gradient(transparent_59%,#040911b5_90%)]" />}
+      {honor && theme && !showExecutioner && <ExclusiveHairlineFrame theme={theme} />}
 
-      <div className="relative z-20 flex flex-wrap items-center gap-4">
-        <div className="relative shrink-0">
-          <PlayerAvatar
-            name={name}
-            avatarUrl={avatarUrl}
-            size="xl"
-            tone="dark"
-            className={avatarRingClass(honor)}
-          />
-        </div>
-
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <h1
-              tabIndex={-1}
-              className="break-words text-xl font-black tracking-tight text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.98)] sm:text-2xl"
-            >
-              {name}
-            </h1>
-            {title ? <PlayerTitleBadge title={title} size="md" tone="dark" /> : null}
+      <div className="relative z-20">
+        <div className="flex items-center gap-3">
+          <PlayerAvatar name={name} avatarUrl={avatarUrl} size="lg" tone="dark" className={avatarRingClass(honor)} />
+          <div className="min-w-0">
+            <h1 tabIndex={-1} className="break-words text-xl font-black tracking-tight text-white drop-shadow-lg sm:text-2xl">{name}</h1>
+            {title && <PlayerTitleBadge title={title} tone="dark" />}
           </div>
-
-          <p
-            className="mt-1 text-sm font-semibold drop-shadow-[0_1px_5px_rgba(0,0,0,0.95)]"
-            style={{ color: tierColor ?? theme?.deltaTint ?? '#6ee7b7' }}
-          >
-            {subtitle}
-          </p>
-
-          {honor ? (
-            <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
-              <ExclusiveHonorTags entry={honor} />
+        </div>
+        {ranked && official ? (
+          <div className={'mt-4 flex w-fit items-center gap-2 ' + (ranked.finish?.reveal ? 'rank-rise' : '')}>
+            <RankedBadge className="w-12 shrink-0 drop-shadow-xl sm:w-14" score={ranked.official} />
+            <div className="font-bold drop-shadow-lg">
+              <p style={{ color: tierColor }}>{official.label}</p>
+              {rank != null && <p className="text-xs">{copy('Rank', 'Hạng')} #{rank}</p>}
             </div>
-          ) : null}
-
-          {extraActions ? <div className="mt-2">{extraActions}</div> : null}
-        </div>
-
-        {showCrest || betting ? (
-          <div className="flex shrink-0 items-center gap-2.5">
-            {ranked ? (
-              ranked.finish ? (
-                <span
-                  className={`inline-flex items-center justify-center ${theme?.crestClass ?? ''}`}
-                  style={theme?.crestStyle}
-                >
-                  <RankedBadge className="w-16 drop-shadow-xl sm:w-20" score={ranked.official} />
-                </span>
-              ) : (
-                <UnrankedShield className="w-12 sm:w-14" />
-              )
-            ) : null}
-            {betting ? (
-              <span className="honor-crest-jade inline-flex items-center justify-center">
-                <BettingKingEmblem stage={betting.stage} className="h-12 w-12 sm:h-14 sm:w-14" />
-              </span>
-            ) : null}
           </div>
-        ) : null}
+        ) : (
+          <p className="mt-3 text-sm font-semibold text-emerald-200 drop-shadow-lg">{ranked ? copy('Unranked', 'Chưa xếp hạng') : subtitle}</p>
+        )}
+        {extraActions && <div className="mt-2">{extraActions}</div>}
       </div>
 
-      {ranked && showRankedProgress ? (
-        <HeroRankedFooter s={ranked} personalId={personalId} accentColor={theme?.trimColor} />
-      ) : null}
+      {(honor || executionerStage || progress) && <div className="relative z-20">
+        {(honor || executionerStage) && <div className="flex flex-wrap items-center gap-1.5">
+          {honor && <ExclusiveHonorTags entry={honor} />}
+          {executionerStage && (honor ? (
+            <button type="button" aria-pressed={Boolean(showExecutioner)} title={copy('Switch honor animation', 'Đổi hiệu ứng danh hiệu')} onClick={() => setExecutionerSelected((selected) => !selected)}
+              className="rounded border border-violet-400/70 bg-violet-950/90 px-2 py-1 text-xs font-semibold text-violet-100 focus-visible:ring-2 focus-visible:ring-white aria-pressed:bg-violet-800">
+              {executionerLabel}
+            </button>
+          ) : <span className="rounded border border-violet-400/70 bg-violet-950/90 px-2 py-1 text-xs font-semibold text-violet-100">{executionerLabel}</span>)}
+        </div>}
+        {progress && <div className="mt-3">
+          {progress.finish
+            ? <RatedProgress ranked={progress} accentColor={showExecutioner ? '#b374ea' : theme?.trimColor} />
+            : <PlacementProgress ranked={progress} />}
+        </div>}
+      </div>}
     </section>
-  )
+    {progress && (progress.finish || progress.best != null) && <ProfileRankStats ranked={progress} personalId={personalId} />}
+  </>
 }
 
 function PlayerProfileHeroWithHonors({
@@ -379,7 +279,8 @@ function PlayerProfileHeroWithHonors({
   const { data: rankings } = usePlayerRankings()
   const honors = useRankingHonors(rankings)
   const honor = honors.byPlayerId[playerId]
-  return <PlayerProfileHeroContent {...rest} honor={honor} />
+  const executionerStage = honors.executioner?.playerId === playerId ? honors.executioner.stage : undefined
+  return <PlayerProfileHeroContent {...rest} honor={honor} executionerStage={executionerStage} />
 }
 
 export function PlayerProfileHero({

@@ -1,6 +1,6 @@
 import { usesRanked } from '../lib/ranked'
-import { Progress, RankChart } from '../components/Ranked'
-import { useMemo, type ReactNode } from 'react'
+import { RankChart } from '../components/Ranked'
+import { useMemo, type ComponentProps, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '../context/AuthContext'
@@ -40,6 +40,7 @@ export function MyProfilePage() {
   const [params, setParams] = useSearchParams()
   const tab = profileTab(params.get('tab'))
   const member = pool.data?.find(player => player.id === account.data?.playerId)
+  const showRankedProgress = Boolean(member) && (tab === 'overview' || tab === 'stats')
   const selectTab = (next: ProfileTab) => setParams(previous => { const nextParams = new URLSearchParams(previous); nextParams.set('tab', next); return nextParams })
   let content: ReactNode
   if (tab === 'settings') {
@@ -54,14 +55,15 @@ export function MyProfilePage() {
   else if (pool.isError) content = <Retry message={t('me.membershipError')} onRetry={() => void pool.refetch()} />
   else if (!member) content = <IdentityNotice message={t('me.nonMember', { league: league.name })} />
   else content = <MemberProfile key={`${league.id}:${user?.id}:${member.id}`} member={member} players={pool.data ?? []} tab={tab} />
+  const ProfileHero = showRankedProgress ? MyRankedProfileHero : PlayerProfileHero
   return <div>
     {account.data ? (
-      <PlayerProfileHero
+      <ProfileHero
         playerId={member?.id}
         name={account.data.name}
         avatarUrl={account.data.avatarUrl}
         subtitle={league.name}
-        showRankedProgress={false}
+        showRankedProgress={showRankedProgress}
         extraActions={
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <p className="text-xs font-semibold text-slate-300">{t('me.linked')}</p>
@@ -85,6 +87,11 @@ export function MyProfilePage() {
     </nav>
     {content}
   </div>
+}
+
+function MyRankedProfileHero(props: ComponentProps<typeof PlayerProfileHero>) {
+  const { data } = usePlayerProfile(props.playerId)
+  return <PlayerProfileHero {...props} ranked={data?.ranked} rank={data?.rank} title={data?.title} personalId={props.playerId} />
 }
 
 function IdentityNotice({ message }: { message: string }) {
@@ -115,7 +122,7 @@ function MemberProfile({ member, players, tab }: { member: PoolPlayer; players: 
   const stats = seasonal ? seasonStats : data
   return <div className="space-y-5">
     {member.status === 'inactive' ? <IdentityNotice message={t('me.inactive')} /> : null}
-    {pending ? <p className="text-slate-400">RP —</p> : data.ranked ? <Progress s={data.ranked} name={data.name} avatarUrl={data.avatarUrl ?? member.avatar_url} personal={data.id}/> : <section className="rounded-xl border border-slate-700/80 bg-[#0b111e] p-5 shadow-md">
+    {pending ? <p className="text-slate-400">RP —</p> : data.ranked ? null : <section className="rounded-xl border border-slate-700/80 bg-[#0b111e] p-5 shadow-md">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3"><h2 className="font-bold text-white">{t('me.currentStanding')}</h2>{data.title ? <PlayerTitleBadge title={data.title} size="md" /> : null}</div>
       <div className="grid grid-cols-2 gap-3"><ProfileStatCard label={t('me.currentRating')} value={String(roundRating(data.rating))} /><ProfileStatCard label={t('me.currentRank')} value={data.rank == null ? t(data.provisional ? 'me.provisional' : 'me.unranked') : `#${data.rank}`} /></div>
     </section>}

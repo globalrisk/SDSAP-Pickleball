@@ -67,8 +67,8 @@ it('shows the Bet King portrait and fire layer together above the placement trac
   expect(html).toContain('data-on-fire-stage="2"')
   expect(html).toContain('data-honor-kind="streak"')
   expect(html).toContain('data-honor-kind="betting"')
-  expect(html).toContain('honor-crest-jade')
-  expect(html).toContain('Placement matches')
+  expect(html).not.toContain('honor-crest-jade')
+  expect(html).toContain('About placements')
   expect(html).toContain('0/5')
 })
 
@@ -115,7 +115,7 @@ it('renders a clean obsidian hero banner without honor attributes for a regular 
   expect(html).toContain('Minh Tuan')
 })
 
-it('renders Giant Slayer Grim Reaper hero banner with progressive stage tag and reaper crest', () => {
+it('renders Giant Slayer Grim Reaper hero banner with progressive stage tag with a compact profile crest', () => {
   const html = renderToStaticMarkup(
     <PlayerProfileHero
       name="Duc Anh"
@@ -133,10 +133,10 @@ it('renders Giant Slayer Grim Reaper hero banner with progressive stage tag and 
   expect(html).toContain('data-giant-slayer-honor="5"')
   expect(html).toContain('data-honor-kind="giant-slayer"')
   expect(html).toContain('honorGiantSlayer5:10')
-  expect(html).toContain('honor-crest-reaper')
+  expect(html).toContain('data-honor-portrait="giantSlayer"')
 })
 
-it('renders the standalone Bet King portrait and emblem', () => {
+it('renders the standalone Bet King portrait without the separate emblem', () => {
   const html = renderToStaticMarkup(
     <PlayerProfileHero
       name="Bettor"
@@ -150,5 +150,11 @@ it('renders the standalone Bet King portrait and emblem', () => {
   )
   expect(html).toContain('data-honor-portrait="betting"')
   expect(html).toContain('data-portrait-stage="4"')
-  expect(html).toContain('honor-crest-jade')
+  expect(html).not.toContain('honor-crest-jade')
+})
+
+it('shows the level V Executioner animation when it is the player’s only honor', () => {
+  const html = renderToStaticMarkup(<PlayerProfileHero name="Player" subtitle="Player profile" executionerStage={5} />)
+  expect(html).toContain('data-executioner-animation="5"')
+  expect(html).toContain('V · Executioner')
 })

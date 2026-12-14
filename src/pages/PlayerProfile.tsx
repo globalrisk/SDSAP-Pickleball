@@ -1,4 +1,4 @@
-import { division, PLACEMENTS, usesRanked } from '../lib/ranked'
+import { usesRanked } from '../lib/ranked'
 import { useTournamentRealtime } from '../hooks/useTournamentRealtime'
 import { useSeason } from '../context/SeasonContext'
 import { RankChart } from '../components/Ranked'
@@ -86,22 +86,19 @@ export function PlayerProfilePage() {
         avatarUrl={profile.avatarUrl}
         title={profile.title}
         ranked={profile.ranked}
+        rank={profile.rank}
         subtitle={
           pending
             ? 'RP —'
-            : profile.ranked
-              ? profile.ranked.finish
-                ? `${profile.rank ? `#${profile.rank} · ` : ''}${division(profile.ranked.official).label}`
-                : `${i18n.language.startsWith('vi') ? 'Chưa xếp hạng · Phân hạng' : 'Unranked · Placement'} ${profile.ranked.placements?.length ?? 0}/${PLACEMENTS}`
-              : profile.rank == null
-                ? t(profile.provisional ? 'profile.provisionalSubtitle' : 'profile.unrankedSubtitle')
-                : t('profile.subtitle', { rank: profile.rank })
+            : profile.rank == null
+              ? t(profile.provisional ? 'profile.provisionalSubtitle' : 'profile.unrankedSubtitle')
+              : t('profile.subtitle', { rank: profile.rank })
         }
       />
       <PlayerBadgeEditor key={`${league.id}:${profile.id}`} playerId={profile.id} badge={profile.title?.label ?? ''} />
 
       <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {!pending && !(profile.ranked && profile.provisional) && <><StatCard label={profile.ranked ? 'RP' : t('profile.rating')} value={String(roundRating(profile.rating))} />
+        {!pending && !(profile.ranked && profile.provisional) && <>{!profile.ranked && <StatCard label={t('profile.rating')} value={String(roundRating(profile.rating))} />}
         <StatCard
           label={profile.ranked ? 'Δ RP' : t('profile.change')}
           value={deltaLabel}

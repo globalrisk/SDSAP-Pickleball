@@ -195,3 +195,10 @@ html:has([data-roster-actions]) {
   .honor-crest-reaper { animation: honor-reaper-rim var(--dur, 2.4s) ease-in-out infinite; }
   .honor-edge-gleam { animation: honor-edge-gleam var(--gleam-dur, 4.0s) ease-in-out infinite; }
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes profile-rp-fill {
+    from { transform: scaleX(0); }
+  }
+  .profile-rp-fill { animation: profile-rp-fill .8s ease-out; }
+}
