@@ -9,10 +9,11 @@ export interface RankedSeason {
   number: number
   started_at: string
   ended_at: string | null
+  scoring_version?: 'legacy' | 'convergence'
   openings: Record<string, number>
   final_rows: PlayerRankingRow[] | null
 }
-export type Period = Pick<RankedSeason,'number'|'started_at'|'ended_at'>
+export type Period = Pick<RankedSeason,'number'|'started_at'|'ended_at'|'scoring_version'>
 
 export function periodAt(periods: Period[], date: string) {
   const time = Date.parse(date)
@@ -64,6 +65,22 @@ export interface Ranked {
   finish?: { reveal: boolean; id: string; previous: number; score: number; promotion: boolean; record: boolean; change: number }
 }
 
+export const CONVERGENCE_SCORING = 'convergence'
+
+export function rankedPeriods(seasons: RankedSeason[]): Period[] {
+  return seasons.map(({ number, started_at, ended_at, scoring_version }) => ({
+    number, started_at, ended_at, scoring_version,
+  }))
+}
+
+function convergenceChange(skillBefore: number, rpBefore: number, base: number): number {
+  const gap = skillBefore - rpBefore
+  const distance = Math.abs(gap)
+  const rate = Math.min(0.5, distance / 150)
+  const correction = Math.sign(gap) * Math.min(10, distance, Math.abs(base) * rate)
+  return base + correction
+}
+
 export function hasRank(ranked?: Ranked): boolean {
   // Older season snapshots recorded placement as part of the tournament finish.
   return ranked?.placementRp != null || ranked?.finish != null
@@ -72,13 +89,23 @@ export function hasRank(ranked?: Ranked): boolean {
 export function ladder(pool: PoolPlayer[], history: Entry[], games: Game[], current: number, seasons: RankedSeason[] = []): PlayerRankingRow[] {
   if (!Number.isInteger(current) || current < 1) throw new Error('Invalid ranked season')
   const active = seasons.at(-1)
-  const streakDuringRecovery = active != null
-    && Date.parse(active.started_at) >= STREAK_DURING_RECOVERY_SEASON_START
-  const periods = seasons.map(({number,started_at,ended_at}) => ({number,started_at,ended_at}))
+  const convergence = active?.scoring_version === CONVERGENCE_SCORING
+  const streakDuringRecovery = convergence || (active != null
+    && Date.parse(active.started_at) >= STREAK_DURING_RECOVERY_SEASON_START)
+  const periods = rankedPeriods(seasons)
   const counts = new Map<string, number>()
   const skills = new Map(pool.map(p => [p.id, p.initial_rating]))
   const byMatch = new Map<string, Entry[]>()
+  const previousSkill = new Map(skills)
+  const skillBeforeEntry = new Map<Entry, number>()
   for (const row of history) {
+    // History is ordered by the TrueSkill replay sequence and includes
+    // matches outside the ranked season. Their RP is simply skipped.
+    if (convergence) {
+      const previous = previousSkill.get(row.pool_player_id)
+      if (previous !== undefined) skillBeforeEntry.set(row, previous)
+      previousSkill.set(row.pool_player_id, row.rating)
+    }
     const entries = byMatch.get(row.match_id) ?? []
     entries.push(row)
     byMatch.set(row.match_id, entries)
@@ -101,7 +128,8 @@ export function ladder(pool: PoolPlayer[], history: Entry[], games: Game[], curr
     winStreaks.clear()
     for (const p of pool) {
       const old = states.get(p.id)
-      const rp = active?.openings[p.id] ?? (skills.get(p.id)! - 100)
+      const openingSkill = convergence ? p.initial_rating : skills.get(p.id)!
+      const rp = active?.openings[p.id] ?? (openingSkill - 100)
       states.set(p.id, { q, periods, rp, official: rp, placements: [], previousRank: old?.q === q-1 && hasRank(old) ? Math.round(old.rp) : undefined, wins: 0, peak: undefined, best: old?.best,
         openings: { ...old?.openings, [q]: rp }, points: old?.points ?? {}, delta: 0, movement: 0 })
     }
@@ -134,20 +162,24 @@ export function ladder(pool: PoolPlayer[], history: Entry[], games: Game[], curr
       before = standings()
       participants = new Set()
     }
-    const bonusEnabled = Date.parse(game.resultRecordedAt ?? '') >= STREAK_BONUS_START
+    const bonusEnabled = convergence || Date.parse(game.resultRecordedAt ?? '') >= STREAK_BONUS_START
     for (const row of byMatch.get(game.id) ?? []) {
       const id = row.pool_player_id
       const state = states.get(id)
       if (!state) continue
       participants.add(id)
-      const change = row.rating - skills.get(id)!
+      const skillBefore = convergence ? skillBeforeEntry.get(row)! : skills.get(id)!
+      const change = row.rating - skillBefore
       const recovery = state.wins < RECOVERY_WINS
       const win = game.winners.includes(id)
       const streak = win ? (winStreaks.get(id) ?? 0) + 1 : 0
       winStreaks.set(id, streak)
       const streakBonus = bonusEnabled && (streakDuringRecovery || !recovery) && streak >= 3 ? Math.min(6, streak - 1) : 0
       const previous = state.rp
-      state.rp += change * (recovery ? 1 : 1.5) + (win && recovery ? 10 : 0) + streakBonus
+      const matchRp = convergence
+        ? convergenceChange(skillBefore, previous, change)
+        : change * (recovery ? 1 : 1.5) + (win && recovery ? 10 : 0)
+      state.rp += matchRp + streakBonus
       if (state.placements.length < PLACEMENTS) {
         state.placements.push(win ? 'W' : 'L')
         if (state.placements.length === PLACEMENTS) state.placementRp = Math.round(state.rp)
@@ -164,7 +196,7 @@ export function ladder(pool: PoolPlayer[], history: Entry[], games: Game[], curr
         const previous = s.official
         const score = Math.round(s.rp)
         const base = before.find(p => p.id === id)!
-        s.finish = { reveal: !s.finish, id: game.event, previous, score, change: Math.round(s.rp-base.rating),
+        s.finish = { reveal: !s.finish, id: game.event, previous, score, change: convergence ? score - Math.round(base.rating) : Math.round(s.rp-base.rating),
           promotion: s.finish != null && !base.provisional && score > Math.round(previous) && division(score).label !== division(previous).label,
           record: s.best !== undefined && score > s.best }
         s.official = score
@@ -181,7 +213,11 @@ export function ladder(pool: PoolPlayer[], history: Entry[], games: Game[], curr
     }
     const base = before.find(p => p.id === row.id)
     ranked.movement = base?.rank && row.rank ? base.rank - row.rank : 0
-    ranked.delta = base && !row.provisional ? Math.round(row.rating - base.rating) : 0
+    if (base && !row.provisional) {
+      ranked.delta = convergence
+        ? Math.round(row.rating) - Math.round(base.rating)
+        : Math.round(row.rating - base.rating)
+    }
     return { ...row, matchesPlayed: counts.get(row.id) ?? 0, ranked }
   })
 }

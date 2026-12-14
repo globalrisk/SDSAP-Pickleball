@@ -1,6 +1,6 @@
 import { supabase } from './supabase'
 import { fetchAllPages } from './pagination'
-import { hasRank, usesRanked, type RankedSeason } from './ranked'
+import { CONVERGENCE_SCORING, hasRank, rankedPeriods, usesRanked, type RankedSeason } from './ranked'
 import type { PlayerRankingRow } from '../types'
 
 const key = (id:string) => 'sdsap-ranked-preview-v1:' + id
@@ -10,15 +10,16 @@ export const preview = import.meta.env.DEV && !import.meta.env.TEST && import.me
 export async function readSeasons(id:string): Promise<RankedSeason[]> {
   if (!usesRanked(id)) return []
   if (preview) return JSON.parse(localStorage.getItem(key(id)) ?? '[]')
-  const {data} = await fetchAllPages((from,to) => supabase.from('ranked_seasons')
-    .select('number, started_at, ended_at, openings, final_rows')
+  const {data, error} = await fetchAllPages((from,to) => supabase.from('ranked_seasons')
+    .select('number, started_at, ended_at, openings, final_rows, scoring_version')
     .eq('league_id',id).order('number').range(from,to))
+  if (error) throw error
   return data as RankedSeason[]
 }
 
 export function archivedRows(seasons: RankedSeason[]) {
   const latest = seasons.at(-1)
-  const periods = seasons.map(({number,started_at,ended_at})=>({number,started_at,ended_at}))
+  const periods = rankedPeriods(seasons)
   return (latest?.final_rows ?? []).map(row => {
     const ranked = row.ranked!
     const openings = {...ranked.openings}
@@ -62,7 +63,7 @@ export async function confirmSeason(id:string, decision:Decision) {
       last.ended_at=now
       last.final_rows=final
     } else if (!final && (!last || last.ended_at) && number===(last?.number ?? 0)+1) {
-      seasons.push({number,started_at:now,ended_at:null,openings,final_rows:null})
+      seasons.push({number,started_at:now,ended_at:null,openings,final_rows:null,scoring_version:CONVERGENCE_SCORING})
     } else throw new Error('Season changed. Refresh the page.')
     localStorage.setItem(key(id),JSON.stringify(seasons))
     return

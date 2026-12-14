@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { division, ladder, periodAt, type Game, type Entry } from './ranked'
+import { division, ladder, periodAt, type Game, type Entry, type RankedSeason } from './ranked'
 
 import { archivedRows, snapshot } from './rankedSeasons'
 vi.mock('./supabase',()=>({supabase:{}}))
@@ -9,6 +9,66 @@ const entry = (id:string,rating:number):Entry=>({pool_player_id:'a',match_id:id,
 const five=Array.from({length:5},(_,i)=>'placement'+i)
 const game = (id:string, q=1, finished=true):Game=>({id,quarter:q,event:id,finished,winners:['a']})
 const play = (entries:Entry[],games:Game[],q=1)=>ladder(pool,[...prior,...entries],games,q).find(p=>p.id==='a')!.ranked!
+
+describe('capped RP convergence', () => {
+  const season: RankedSeason = {
+    number: 1, started_at: '2027-01-01', ended_at: null,
+    openings: { a: 1400 }, final_rows: null, scoring_version: 'convergence',
+  }
+
+  it.each([
+    [100, 20, 30], [100, -20, -10], [0, 20, 20], [0, -20, -20],
+    [-100, 20, 10], [-100, -20, -30], [100, 120, 130], [50, 20, 26 + 2 / 3],
+    [2, 300, 302], [100, 0, 0],
+  ])('adjusts an RP gap of %s and skill change of %s to %s RP', (gap, change, delta) => {
+    const opening = { ...season, openings: { a: 1500 - gap } }
+    const rows = ladder(pool, [entry('first', 1500 + change)], [
+      { ...game('first'), winners: change < 0 ? [] : ['a'] },
+    ], 1, [opening])
+    expect(rows.find(p => p.id === 'a')?.ranked?.points.first?.delta).toBeCloseTo(delta)
+  })
+
+  it('uses the preceding recorded skill even when a non-ranked match interrupts the streak', () => {
+    const history = [entry('one', 1520), entry('two', 1540), entry('unrated', 1570),
+      entry('three', 1590), entry('four', 1600), entry('five', 1610),
+      entry('six', 1620), entry('seven', 1630), entry('eight', 1640), entry('loss', 1630)]
+    const games = history.filter(row => row.match_id !== 'unrated').map(row => ({
+      ...game(row.match_id), winners: row.match_id === 'loss' ? [] : ['a'],
+    }))
+    const replay = (count: number) => ladder(pool, history, games.slice(0, count), 1, [season])
+      .find(p => p.id === 'a')!
+    const three = replay(3).ranked!
+    expect(three.points.three?.delta).toBeCloseTo(32)
+    expect(three.points.unrated).toBeUndefined()
+    expect(three.streakArrows).toBe(1)
+    expect(replay(4).provisional).toBe(true)
+    expect(replay(5).provisional).toBe(false)
+    expect(replay(7).ranked?.streakArrows).toBe(5)
+    const eight = replay(8).ranked!
+    expect(eight.streakArrows).toBe(5)
+    const before = eight.points.seven!.rp
+    const correction = Math.sign(1630 - before) * Math.min(5, Math.abs(1630 - before) / 15)
+    expect(eight.points.eight?.delta).toBeCloseTo(10 + correction + 6)
+    expect(replay(9).ranked?.streakArrows).toBe(0)
+    expect(replay(9)).toEqual(replay(9))
+    expect(replay(8).ranked?.points.loss).toBeUndefined()
+
+    const closed = { ...season, ended_at: '2027-01-10', final_rows: snapshot(ladder(pool, history, games, 1, [season])) }
+    const next = { ...season, number: 2, started_at: '2027-01-11' }
+    const reopened = ladder(pool, history, [], 2, [closed, next]).find(p => p.id === 'a')!.ranked!
+    expect(reopened).toMatchObject({ q: 2, rp: 1400, placements: [], streakArrows: 0 })
+    expect(reopened.points.eight).toEqual(eight.points.eight)
+  })
+
+  it('uses initial skill minus 100 for a player added after the season opens', () => {
+    const rows = ladder(pool, [entry('not-ranked', 1540), entry('first', 1560)], [
+      game('first'),
+    ], 1, [{ ...season, openings: {} }])
+    expect(rows.find(p => p.id === 'a')?.ranked).toMatchObject({
+      openings: { 1: 1400 }, rp: 1430,
+    })
+  })
+})
 
 describe('SDSAP ranked seasons',()=>{
   it('starts from established skill without historical RP or records',()=>{

@@ -30,6 +30,8 @@ BEGIN
   END;
   PERFORM public.manage_ranked_season(league,1,rev,finals);
   PERFORM public.manage_ranked_season(league,2,rev,null);
+  IF (SELECT scoring_version FROM public.ranked_seasons WHERE league_id=league AND number=2) IS DISTINCT FROM 'convergence'
+    THEN RAISE EXCEPTION 'New season did not receive the new scoring version'; END IF;
   IF NOT EXISTS(SELECT 1 FROM public.ranked_seasons WHERE league_id=league AND number=1 AND ended_at IS NOT NULL AND final_rows=finals)
     THEN RAISE EXCEPTION 'Final standings lost'; END IF;
   BEGIN

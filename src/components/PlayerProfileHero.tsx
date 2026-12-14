@@ -1,7 +1,7 @@
 import { RankedStreak } from './RankedStreak'
 import { useState, type CSSProperties, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { division, hasRank, PLACEMENTS, type Ranked } from '../lib/ranked'
+import { CONVERGENCE_SCORING, division, hasRank, PLACEMENTS, type Ranked } from '../lib/ranked'
 import {
   getExclusiveHonorTheme,
   visibleBettingHonor,
@@ -121,7 +121,7 @@ function PlacementProgress({ ranked }: { ranked: Ranked }) {
           <ProgressInfo label={copy('About placements', 'Thông tin phân hạng')}>
             {ended
               ? copy('Season ended before placement.', 'Mùa giải đã kết thúc trước khi phân hạng.')
-              : copy('Your rank unlocks after five rated matches. Wins count toward recovery.', 'Hạng được công bố sau 5 trận tính điểm. Trận thắng được tính vào hồi phục.')}
+              : copy('Your rank unlocks after five rated matches.', 'Hạng được công bố sau 5 trận tính điểm.')}
             {ranked.previousRank != null && <p className="mt-1">{copy('Last season', 'Mùa trước')} · {division(ranked.previousRank).label}</p>}
           </ProgressInfo>
         </div>
@@ -167,13 +167,14 @@ function RatedProgress({ ranked, accentColor }: { ranked: Ranked; accentColor?: 
 
 function ProfileRankStats({ ranked, personalId }: { ranked: Ranked; personalId?: string }) {
   const copy = useCopy()
-  const ended = ranked.periods?.at(-1)?.ended_at
+  const season = ranked.periods?.at(-1)
+  const ended = season?.ended_at
   const score = (value?: number) => value == null ? '—' : division(value).label + ' · ' + value + ' RP'
   return <div className="mb-5">
     <dl className="flex flex-wrap gap-x-5 gap-y-2 rounded-xl border border-slate-700/70 bg-[#0b111e] px-4 py-3 text-xs sm:text-sm">
       {hasRank(ranked) && <div><dt className="text-slate-400">{copy('Season peak', 'Đỉnh mùa')}</dt><dd className="font-semibold">{score(ranked.peak)}</dd></div>}
       <div><dt className="text-slate-400">{copy('Personal best', 'Kỷ lục cá nhân')}</dt><dd className="font-semibold">{score(ranked.best)}</dd></div>
-      {hasRank(ranked) && !ended && <div>
+      {hasRank(ranked) && !ended && season?.scoring_version !== CONVERGENCE_SCORING && <div>
         <dt className="text-slate-400">{copy('RP bonus', 'Thưởng RP')}</dt>
         <dd className="font-semibold">{ranked.wins < 10 ? `${ranked.wins}/10 · +10 RP ${copy('per win', 'mỗi trận thắng')}` : '1.5× RP'}</dd>
       </div>}

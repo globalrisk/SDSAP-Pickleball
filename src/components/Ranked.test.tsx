@@ -57,6 +57,23 @@ it('preserves historical results and excludes their ratings from the chart',()=>
   expect(chart).not.toContain('1643')
 })
 
+it('shows convergence guidance and uses rounded RP totals for match history', () => {
+  account.playerId = 'p'
+  const row = rows[0]!
+  const period = { number: 1, started_at: '2027-01-01', ended_at: null, scoring_version: 'convergence' as const }
+  const ranked = {
+    ...row.ranked!, periods: [period], rp: 1553.6, openings: { 1: 1496.4 },
+    points: { ...row.ranked!.points, live: { q: 1, rp: 1553.6, delta: 57.2 } },
+  }
+  const html = renderToStaticMarkup(<MemoryRouter><LiveBoard rows={[{ ...row, ranked }]}/></MemoryRouter>)
+  expect(html).toContain('RP gains and losses adjust')
+  expect(html).toContain('1554 RP')
+  expect(html).not.toContain('Recovery wins')
+  expect(html).not.toContain('1.5× RP')
+  const raw = [{ id: 'live', matchId: 'live', result: 'W', sequence: 1 }] as RatingHistoryPoint[]
+  expect(rankedHistory(ranked, raw).map(point => point.rating)).toEqual([1496, 1554])
+})
+
 it('renders the eight tier assets and shows the current division on the live row', () => {
   account.playerId = ''
   const html = render()

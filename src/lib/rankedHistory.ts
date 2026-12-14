@@ -3,7 +3,7 @@ import { supabase } from './supabase'
 import { fetchAllPages } from './pagination'
 import { fetchCompletedMatchesForRatings } from './ratingRepository'
 import { toDoublesMatchPlayers } from './ratingReplay'
-import { hasRank, periodAt, type Game, type Ranked, type RankedSeason } from './ranked'
+import { CONVERGENCE_SCORING, hasRank, periodAt, type Game, type Ranked, type RankedSeason } from './ranked'
 import type { RatingHistoryPoint } from '../types'
 
 export async function rankedGames(leagueId: string, active: RankedSeason): Promise<Game[]> {
@@ -30,17 +30,21 @@ export async function rankedGames(leagueId: string, active: RankedSeason): Promi
 
 export function rankedHistory(ranked: Ranked, raw: RatingHistoryPoint[]) {
   const placed = hasRank(ranked)
+  const convergenceSeasons = new Set(ranked.periods
+    ?.filter(period => period.scoring_version === CONVERGENCE_SCORING)
+    .map(period => period.number))
+  const displayRp = (rp: number, season: number) => convergenceSeasons.has(season) ? Math.round(rp) : rp
   const games = raw.filter(p => p.matchId).map(p => {
     const point = ranked.points[p.matchId!]
     if (point?.q === ranked.q && !placed) return {...p, rating:0, rankedQuarter:undefined, legacy:true, ratingDeviation:0}
-    return {...p, rating: point?.rp ?? 0, rankedQuarter: point?.q, legacy: !point, ratingDeviation: 0}
+    return {...p, rating: point ? displayRp(point.rp, point.q) : 0, rankedQuarter: point?.q, legacy: !point, ratingDeviation: 0}
   })
   const history: RatingHistoryPoint[] = games.filter(p => p.legacy)
   for (const [key, rating] of Object.entries(ranked.openings)) {
     const q = Number(key)
     if (q === ranked.q && !placed) continue
     const points = games.filter(p => p.rankedQuarter === q)
-    history.push({ id: 'opening-' + q, matchId: null, rating, rankedQuarter: q, ratingDeviation: 0,
+    history.push({ id: 'opening-' + q, matchId: null, rating: displayRp(rating, q), rankedQuarter: q, ratingDeviation: 0,
       recordedAt: ranked.periods?.find(p=>p.number===q)?.started_at ?? '', sequence: (points[0]?.sequence ?? ((history.at(-1)?.sequence ?? 0)+1)) - 0.5,
       roundNumber:null, seasonId:null, seasonName:null, seasonStartsAt:null, resultRecordedAt:null,
       result:null, partnerName:null, opponentNames:[], scoreLabel:null }, ...points)
