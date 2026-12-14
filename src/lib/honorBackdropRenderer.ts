@@ -4,11 +4,12 @@ import knight from '../assets/honors/knight.webp'
 import oracle from '../assets/honors/oracle.jpg'
 import reaper from '../assets/reaper-giant-slayer.jpg'
 import frostbite from '../assets/honors/frostbite.jpg'
+import executioner from '../assets/honors/executioner.jpg'
 import { HONOR_FRAGMENT_SHADER, HONOR_VERTEX_SHADER } from './honorBackdropShader'
 import { HONOR_FIRE_FRAGMENT_SHADER, HONOR_FIRE_VERTEX_SHADER } from './honorFireShader'
 import { visibleBettingHonor, type HonorStage, type PlayerHonorEntry } from './rankingHonors'
 
-export const portraitArt = { top1: king, top2: general, top3: knight, betting: oracle, giantSlayer: reaper, frostbite }
+export const portraitArt = { top1: king, top2: general, top3: knight, betting: oracle, giantSlayer: reaper, frostbite, executioner }
 export type HonorPortrait = { kind: keyof typeof portraitArt; stage: HonorStage }
 export type BackdropVariant = 'row' | 'hero' | 'home' | 'away'
 
@@ -21,7 +22,7 @@ export function getHonorPortrait(entry: PlayerHonorEntry): HonorPortrait | null 
   return null
 }
 
-const portraitMode = { giantSlayer: 0, top1: 1, top2: 2, top3: 3, betting: 4, frostbite: 5 }
+const portraitMode = { giantSlayer: 0, top1: 1, top2: 2, top3: 3, betting: 4, frostbite: 5, executioner: 6 }
 
 type Draw = (time: number, reduced: boolean) => void
 const visibleBackdrops = new Map<Draw, boolean>()

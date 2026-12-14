@@ -25,7 +25,7 @@ function sideTopTrimHex(side: SideHonorSummary): string | null {
   if (!side.hasHonor) return null
   if (side.giantSlayerStage > 0 && side.podiumMode === 0) return '#dc2626'
   if (side.frostbiteStage > 0 && side.podiumMode === 0) return '#38bdf8'
-  if (side.executionerStage > 0 && side.podiumMode === 0 && side.portraits.length === 0) return '#a855f7'
+  if (side.executionerStage > 0 && side.podiumMode === 0 && !side.primaryEntry?.betting) return '#a855f7'
   return podiumHex(side.topPodiumMode) ?? podiumHex(side.podiumMode) ?? (side.primaryEntry?.betting ? '#52d89d' : '#ea762a')
 }
 
@@ -33,7 +33,7 @@ function sideBottomTrimHex(side: SideHonorSummary): string | null {
   if (!side.hasHonor) return null
   if (side.giantSlayerStage > 0 && side.podiumMode === 0) return '#dc2626'
   if (side.frostbiteStage > 0 && side.podiumMode === 0) return '#38bdf8'
-  if (side.executionerStage > 0 && side.podiumMode === 0 && side.portraits.length === 0) return '#a855f7'
+  if (side.executionerStage > 0 && side.podiumMode === 0 && !side.primaryEntry?.betting) return '#a855f7'
   if (side.hasSplit) return podiumHex(side.bottomPodiumMode) ?? podiumHex(side.podiumMode) ?? '#ea762a'
   return podiumHex(side.podiumMode) ?? (side.primaryEntry?.betting ? '#52d89d' : '#ea762a')
 }

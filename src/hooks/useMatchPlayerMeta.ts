@@ -70,15 +70,18 @@ export function resolveSideHonor(
 
   for (const id of playerIds) {
     if (!id) continue
-    if (honors.executioner?.playerId === id && honors.executioner.stage > executionerStage) {
-      executionerStage = honors.executioner.stage
+    const isExec = honors.executioner?.playerId === id
+    if (isExec && honors.executioner!.stage > executionerStage) {
+      executionerStage = honors.executioner!.stage
     }
     const entry = honors.byPlayerId[id]
-    if (!entry) continue
-    const portrait = getHonorPortrait(entry)
-    if (portrait && !portraits.some((item) => item.kind === portrait.kind)) {
-      portraits.push(portrait)
+    const portrait = entry ? getHonorPortrait(entry) : null
+    const resolvedPortrait =
+      portrait ?? (isExec ? { kind: 'executioner' as const, stage: honors.executioner!.stage } : null)
+    if (resolvedPortrait && !portraits.some((item) => item.kind === resolvedPortrait.kind)) {
+      portraits.push(resolvedPortrait)
     }
+    if (!entry) continue
     const betting = visibleBettingHonor(entry)
     if (betting && (!bestBetting || betting.stage > bestBetting.stage)) bestBetting = betting
     if (entry.podium) {

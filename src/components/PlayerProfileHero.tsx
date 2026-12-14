@@ -233,7 +233,7 @@ function PlayerProfileHeroContent({
       } as CSSProperties) : undefined}
     >
       {showExecutioner && executionerStage
-        ? <ExecutionerBackdrop stage={executionerStage} />
+        ? <ExecutionerBackdrop stage={executionerStage} fire={honor?.streak?.stage} variant="hero" />
         : honor && <ExclusiveShaderBackdrop entry={honor} variant="hero" />}
       {(honor || executionerStage) && <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(90deg,#02091099,transparent_68%),linear-gradient(transparent_59%,#040911b5_90%)]" />}
       {honor && theme && !showExecutioner && <ExclusiveHairlineFrame theme={theme} />}

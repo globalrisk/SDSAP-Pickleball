@@ -288,7 +288,7 @@ uniform vec2  uRes;
 uniform float uTime;
 uniform float uStage;
 uniform float uHeroMode;
-uniform float uRole; // 0 Reaper, 1 King, 2 General, 3 Knight, 4 Oracle, 5 Frostbite (Lich King)
+uniform float uRole; // 0 Reaper, 1 King, 2 General, 3 Knight, 4 Oracle, 5 Frostbite, 6 Executioner
 uniform float uPortraitFocus; // 0 uses default framing
 uniform float uMatchSide; // 0 ranking/profile, -1 home, 1 away
 
@@ -641,6 +641,186 @@ vec3 renderOracleScene(vec2 uv, float aspect) {
   return col * (0.42 + 0.58 * smoothstep(0.22, 0.56, uv.x));
 }
 
+// Restrained razor-thin electric-violet void lightning filament with brief staccato flickers.
+vec3 executionerVoidArc(vec2 p, vec2 a, vec2 b, float t, float seed, float rate, float duty, float amp) {
+  float cycle = t * rate + seed * 4.13;
+  float id = floor(cycle);
+  float phase = fract(cycle);
+  float f1 = smoothstep(0.0, 0.025, phase) * smoothstep(duty * 0.52, 0.04, phase);
+  float f2 = smoothstep(duty * 0.48, duty * 0.55, phase) * smoothstep(duty, duty * 0.60, phase) * 0.68;
+  float strike = max(f1, f2);
+  if (strike <= 0.002) return vec3(0.0);
+
+  float r1 = hash(vec2(id, seed * 17.3)) - 0.5;
+  float r2 = hash(vec2(id + 5.1, seed * 29.7)) - 0.5;
+  vec2 endB = b + vec2(r1 * 0.18, r2 * 0.14);
+
+  vec2 ab = endB - a;
+  float len = max(length(ab), 0.001);
+  vec2 dir = ab / len;
+  vec2 nrm = vec2(-dir.y, dir.x);
+  vec2 rel = p - a;
+  float along = dot(rel, dir) / len;
+  float perp = dot(rel, nrm);
+
+  float snap = floor(t * 11.0 + seed * 11.0) + id * 7.0;
+  float env = sin(clamp(along, 0.0, 1.0) * 3.14159);
+  float kink = (fbm(vec2(along * 7.2, snap * 0.71 + seed * 5.0)) - 0.5) * amp
+             + (noise(vec2(along * 24.0, snap * 1.87 + seed * 13.0)) - 0.5) * amp * 0.36;
+
+  float inSeg = smoothstep(-0.01, 0.03, along) * smoothstep(1.01, 0.94, along);
+  float dMain = abs(perp - kink * env);
+  float core = exp(-dMain * 340.0) * inSeg;
+  float glow = exp(-dMain * 62.0) * inSeg;
+
+  float branchStart = 0.28 + 0.34 * hash(vec2(id * 2.3, seed * 9.1));
+  float branchDir = hash(vec2(id * 4.1, seed * 3.7)) > 0.5 ? 1.0 : -1.0;
+  float bAlong = (along - branchStart) / max(0.36, 1.0 - branchStart);
+  float inBranch = smoothstep(0.0, 0.04, bAlong) * smoothstep(1.0, 0.80, bAlong);
+  float mainOffsetAtStart = (fbm(vec2(branchStart * 7.2, snap * 0.71 + seed * 5.0)) - 0.5) * amp * sin(branchStart * 3.14159);
+  float bKink = mainOffsetAtStart + branchDir * bAlong * (0.11 + 0.07 * abs(r1))
+              + (noise(vec2(bAlong * 20.0, snap * 2.3 + seed * 19.0)) - 0.5) * amp * 0.42 * sin(clamp(bAlong, 0.0, 1.0) * 3.14159);
+  float dBranch = abs(perp - bKink);
+  float bCore = exp(-dBranch * 390.0) * inBranch * 0.65;
+  float bGlow = exp(-dBranch * 78.0) * inBranch * 0.52;
+
+  vec3 arcDeep = vec3(0.46, 0.10, 0.96);
+  vec3 arcCore = vec3(0.76, 0.46, 1.15);
+  return (arcCore * (core + bCore) + arcDeep * (glow + bGlow) * 0.65) * strike;
+}
+
+vec3 renderExecutionerScene(vec2 uv, float aspect) {
+  float lv = clamp((uStage - 1.0) * 0.25, 0.0, 1.0);
+  float t = uTime;
+  bool match = abs(uMatchSide) > 0.5;
+  float x = uMatchSide > 0.5 ? 1.0 - uv.x : uv.x;
+  float y = 1.0 - uv.y;
+  const float artAspect = 16.0 / 9.0;
+  vec2 eyes = vec2(0.772, 0.258);
+  vec2 eclipseCenter = vec2(0.774, 0.232);
+  vec2 axeBlade = vec2(0.512, 0.345);
+
+  float heroAnchor = mix(0.56, 0.745, smoothstep(0.75, 1.45, aspect));
+  float anchor = match ? 0.74 : mix(0.745, heroAnchor, uHeroMode);
+  float span = match ? 0.78 : mix(0.66, 0.96, uHeroMode);
+  float artY = 0.015 + y * span;
+  if (uPortraitFocus > 0.0) {
+    span = 1.35;
+    artY = eyes.y + (y - uPortraitFocus) * span;
+  }
+  vec2 art = vec2(eyes.x + (x - anchor) * aspect * span / artAspect, artY);
+  vec2 distFace = (art - eyes) * vec2(artAspect, 1.0);
+
+  // Slow oppressive breathing + heavy tattered void-cloak drift
+  float flutter = smoothstep(0.12, 0.54, length(distFace))
+    * smoothstep(0.74, 0.32, art.x) * smoothstep(0.28, 0.88, art.y);
+  art.y -= sin(t * 1.05) * (0.0035 + 0.0045 * lv) * smoothstep(0.0, 0.38, art.y);
+  art.x += sin(art.y * 19.0 - t * (1.85 + 0.65 * lv)) * (0.0022 + 0.0040 * lv) * flutter;
+  float bounds = smoothstep(0.0, 0.20, art.x) * smoothstep(1.0, 0.96, art.x)
+    * smoothstep(-0.01, 0.02, art.y) * smoothstep(1.005, 0.97, art.y);
+
+  // Heavy rolling abyssal void nebula & dark shadow smoke
+  vec2 sp = vec2(x * aspect * 0.78, y * 1.75);
+  float drift = 0.065 + 0.095 * lv;
+  float warp = fbm(sp * 1.35 + vec2(-t * drift, t * 0.022));
+  float mist = fbm(sp + vec2(warp * 1.35 - t * drift, -warp * 0.45));
+  float clouds = fbm(sp * 2.35 - vec2(warp * 1.1, 0.0) + vec2(-t * drift * 1.35, t * 0.018));
+  float nebulaVeins = ridgedFbm(sp * 1.9 + vec2(warp * 0.85 - t * drift * 0.9, t * 0.03));
+
+  vec3 voidDeep = vec3(0.32, 0.06, 0.68);
+  vec3 voidElectric = vec3(0.58, 0.16, 1.05);
+  vec3 voidRim = vec3(0.84, 0.56, 1.22);
+
+  vec3 background = vec3(0.008, 0.004, 0.016)
+    + vec3(0.14, 0.03, 0.28) * pow(mist, 2.3) * (0.35 + 0.55 * lv)
+    + vec3(0.24, 0.05, 0.46) * pow(nebulaVeins, 3.0) * pow(mist, 1.4) * (0.20 + 0.45 * lv);
+
+  vec3 color = texture2D(uTex, clamp(art, 0.001, 0.999)).rgb;
+  {
+    vec2 dx = vec2(1.15 / 1344.0, 0.0);
+    vec2 dy = vec2(0.0, 1.15 / 756.0);
+    vec3 avg = (texture2D(uTex, art + dx).rgb + texture2D(uTex, art - dx).rgb
+              + texture2D(uTex, art + dy).rgb + texture2D(uTex, art - dy).rgb) * 0.25;
+    color = clamp(color + mix(0.36, 0.68, uHeroMode) * (color - avg), 0.0, 1.0);
+  }
+
+  // Isolate the painted violet armor & greataxe runes directly from the portrait
+  float lum = dot(color, vec3(0.299, 0.587, 0.114));
+  float purpleChroma = max(0.0, color.b - color.g * 1.10) * smoothstep(0.04, 0.26, color.r - color.g * 0.85);
+  float runeMask = smoothstep(0.018, 0.12, purpleChroma);
+  float beat = 0.5 + 0.5 * sin(t * 1.85);
+
+  // Calibrated for HonorAnimation's brightness(1.75) wrapper so armor & void stay pitch-obsidian
+  vec3 moodyArt = pow(max(color, 0.0), vec3(1.28)) * (0.50 + 0.14 * lv + 0.04 * beat);
+
+  float scan = art.x * 1.25 + art.y * 0.72 - 0.55;
+  float glint = exp(-abs(scan - fract(t * 0.16)) * 22.0)
+    * smoothstep(0.20, 0.58, lum) * smoothstep(0.20, 0.95, lv);
+
+  vec3 col = mix(background, moodyArt + vec3(0.62, 0.42, 0.88) * glint * 0.55, bounds);
+
+  // 1. Abyssal Void-Eclipse Singularity: pitch-black event horizon + swirling ultraviolet rim
+  vec2 relEc = (art - eclipseCenter) * vec2(artAspect, 1.0);
+  float rEc = length(relEc);
+  float angEc = atan(relEc.y, relEc.x);
+  float outsideHood = smoothstep(0.065, 0.145, length(distFace));
+  float blackHoleCore = smoothstep(0.172, 0.138, rEc) * outsideHood;
+  col *= (1.0 - blackHoleCore * 0.55);
+
+  float coronaRim = exp(-abs(rEc - 0.181) * 44.0);
+  float coronaTendrilBand = exp(-abs(rEc - 0.208) * 11.5) * smoothstep(0.168, 0.192, rEc);
+  float swirl = ridgedFbm(vec2(angEc * 2.8 + t * 0.36, rEc * 14.0 - t * (0.75 + lv * 0.55)));
+  float flareArc = 0.48 + 0.52 * sin(angEc * 2.0 - t * (1.05 + lv * 0.55) + swirl * 2.4);
+  col += mix(voidElectric, voidRim, 0.28) * coronaRim * flareArc * outsideHood * (0.16 + 0.28 * lv);
+  col += voidDeep * coronaTendrilBand * pow(swirl, 1.6) * outsideHood * (0.28 + 0.52 * lv);
+
+  // 2. Pulsing armor & greataxe runes
+  float runeWave = 0.45 + 0.55 * sin(t * 2.2 - art.y * 9.0 + art.x * 5.0);
+  float axeDist = length((art - axeBlade) * vec2(artAspect, 1.0));
+  float runeZone = smoothstep(0.11, 0.22, rEc);
+  col += voidElectric * runeMask * runeZone * bounds * (0.26 + 0.62 * runeWave) * (0.22 + 0.58 * lv);
+  col += voidDeep * exp(-axeDist * 8.5) * (0.55 + 0.45 * sin(t * 2.4 - axeDist * 14.0)) * (0.12 + 0.24 * lv);
+
+  // 3. Cold piercing violet eyes inside pitch-black hood shadow
+  vec2 eyeOff = (art - eyes) * vec2(artAspect, 1.0);
+  eyeOff.x = abs(eyeOff.x) - 0.020;
+  float eyeCore = exp(-length(eyeOff * vec2(21.0, 29.0)) * 6.8);
+  float eyeHalo = exp(-length(eyeOff * vec2(11.5, 16.5)) * 5.2) * 0.34;
+  col += mix(voidElectric, voidRim, 0.35) * (eyeCore + eyeHalo) * (0.36 + beat * 0.56) * (0.30 + 0.65 * lv);
+  col += voidRim * exp(-abs(eyeOff.y) * 320.0 - abs(eyeOff.x) * 18.0)
+    * pow(beat, 6.0) * smoothstep(0.55, 1.0, lv) * 0.62;
+
+  // 4. Restrained, eerie razor-thin purple void arcs
+  vec2 lp = art * vec2(artAspect, 1.0);
+  vec2 ecTopL = vec2(0.688, 0.145) * vec2(artAspect, 1.0);
+  vec2 ecTopR = vec2(0.845, 0.135) * vec2(artAspect, 1.0);
+  vec2 axeP = vec2(0.495, 0.335) * vec2(artAspect, 1.0);
+  vec2 cloakP = vec2(0.56, 0.54) * vec2(artAspect, 1.0);
+
+  float dutyBase = mix(0.11, 0.30, lv);
+  float rateBase = mix(0.38, 0.72, lv);
+
+  vec3 bolts = executionerVoidArc(lp, ecTopL, vec2(0.44, 0.10) * vec2(artAspect, 1.0), t, 1.3, rateBase * 0.92, dutyBase, 0.09);
+  bolts += executionerVoidArc(lp, vec2(0.680, 0.228) * vec2(artAspect, 1.0), axeP, t, 3.1, rateBase * 0.85, dutyBase * 0.88, 0.08) * smoothstep(0.10, 0.65, lv);
+  bolts += executionerVoidArc(lp, ecTopR, vec2(0.98, 0.22) * vec2(artAspect, 1.0), t, 5.7, rateBase * 1.05, dutyBase * 0.80, 0.08) * smoothstep(0.35, 0.90, lv);
+  bolts += executionerVoidArc(lp, cloakP, vec2(0.24, 0.66) * vec2(artAspect, 1.0), t, 7.9, rateBase * 0.78, dutyBase * 0.76, 0.11) * smoothstep(0.62, 1.0, lv);
+  col += bolts * (0.42 + 0.34 * lv);
+
+  // Subtle deep-violet void storm breath + coiling shadow mist
+  float voidStorm = pow(max(0.0, sin(t * rateBase * 4.5 + 1.1)), 12.0) * (0.08 + 0.16 * lv);
+  col += vec3(0.32, 0.08, 0.68) * pow(clouds, 1.8) * voidStorm * smoothstep(0.05, 0.72, x);
+
+  float lowMist = smoothstep(0.38, 1.0, y) * smoothstep(0.34, 0.82, clouds) * (0.14 + 0.26 * lv);
+  col = mix(col, col + vec3(0.20, 0.05, 0.42) * lowMist, 0.85);
+  float voidShroud = smoothstep(0.55, 0.05, x) * smoothstep(0.38, 0.80, mist) * (0.16 + 0.20 * lv);
+  col += vec3(0.14, 0.03, 0.30) * voidShroud;
+
+  col *= match ? (0.44 + 0.56 * smoothstep(0.14, 0.60, x)) : (0.48 + 0.52 * smoothstep(0.18, 0.54, uv.x));
+  // Pre-compress slightly so main()'s shared tone-map (0.18) + gamma (0.97) matches the obsidian void curve
+  col = col / (1.0 + col * 0.24);
+  return pow(max(col, 0.0), vec3(1.05));
+}
+
 void main() {
   vec2 uv = gl_FragCoord.xy / uRes;
   float asp = uRes.x / max(uRes.y, 1.0);
@@ -658,6 +838,8 @@ void main() {
     float flankX = uMatchSide > 0.5 ? 1.0 - uv.x : uv.x;
     float outerRead = smoothstep(0.54, 0.0, flankX);
     col *= abs(uMatchSide) > 0.5 ? (1.0 - outerRead * 0.42) : (1.0 - outerRead * 0.28);
+  } else if (uRole > 5.5) {
+    col = renderExecutionerScene(uv, asp);
   } else if (uRole > 4.5) {
     col = renderFrostbiteScene(uv, asp);
   } else if (uRole > 3.5) {

@@ -105,7 +105,7 @@ export function HonorAnimation({
   const backdrop: CSSProperties | undefined = portrait ? {
     backgroundImage: `linear-gradient(90deg, rgba(8,12,21,${match ? '.86' : '.95'}), rgba(8,12,21,${match ? '.24' : '.16'}) 56%, rgba(8,12,21,.08) 100%), url("${portraitArt[portrait.kind]}")`,
     backgroundSize: 'auto, cover',
-    backgroundPosition: `center, ${match ? '76%' : '74%'} ${portrait.kind === 'giantSlayer' ? '26%' : portrait.kind === 'frostbite' ? '22%' : '18%'}`,
+    backgroundPosition: `center, ${match ? '76%' : '74%'} ${portrait.kind === 'giantSlayer' ? '26%' : portrait.kind === 'executioner' ? '24%' : portrait.kind === 'frostbite' ? '22%' : '18%'}`,
     transform: variant === 'away' ? 'scaleX(-1)' : undefined,
   } : undefined
   const heroFireLayer = variant === 'hero' ? 'z-10' : ''
