@@ -45,7 +45,7 @@ export function MatchSideBackdrop({
   if (!honor.hasHonor) return null
 
   const variant = compact ? 'row' : side
-  const portraitClassName = compact ? 'absolute inset-0 brightness-125' : undefined
+  const portraitClassName = compact ? 'absolute inset-0 brightness-200 saturate-115' : undefined
   const [first, second] = honor.portraits
   // Mirror the teammate podium split cleanly across the center VS arena on wide screens.
   const [start, end] = side === 'home' && !compact ? [42, 58] : [58, 42]
@@ -81,7 +81,7 @@ export function MatchSideBackdrop({
       <HonorAnimation
         fire={honor.fireStage || null}
         variant={variant}
-        className={compact ? 'absolute inset-0 brightness-150' : undefined}
+        className={compact ? 'absolute inset-0 brightness-250 saturate-120' : undefined}
       />
       {second && (
         <div
@@ -94,7 +94,7 @@ export function MatchSideBackdrop({
         />
       )}
       {compact && (
-        <div className="absolute inset-0 bg-[linear-gradient(90deg,#080c15f5_0%,#080c15d6_44%,#080c1547_64%,#080c1514_78%,transparent_100%)]" />
+        <div className="absolute inset-0 bg-[linear-gradient(90deg,#080c15f5_0%,#080c15d6_40%,#080c1552_55%,transparent_72%)]" />
       )}
     </div>
   )
