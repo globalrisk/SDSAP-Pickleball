@@ -42,7 +42,9 @@ export function HonorAnimation({
     }
     const resize = () => {
       const { width, height } = canvas.getBoundingClientRect()
-      const scale = Math.min(window.devicePixelRatio || 1, 860 / (width || 1), 340 / (height || 1), 1.25)
+      const scale = variant === 'hero'
+        ? Math.min(2, 1920 / (width || 1), 1080 / (height || 1))
+        : Math.min(window.devicePixelRatio || 1, 860 / (width || 1), 340 / (height || 1), 1.25)
       canvas.width = Math.max(2, Math.round(width * scale))
       canvas.height = Math.max(2, Math.round(height * scale))
       draw(2.4, true)

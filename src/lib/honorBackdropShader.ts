@@ -340,6 +340,14 @@ vec3 renderPortrait(vec2 uv, float aspect) {
   vec3 background = vec3(0.025, 0.029, 0.039)
     + vec3(0.29, 0.31, 0.36) * pow(ash, 2.3) * (0.32 + 0.44 * level);
   vec3 color = texture2D(uTex, clamp(art, 0.001, 0.999)).rgb;
+  if (uHeroMode > 0.5) {
+    // Sharpen the profile portrait before adding lighting and particles.
+    vec2 dx = vec2(1.2 / 836.0, 0.0);
+    vec2 dy = vec2(0.0, 1.2 / 470.0);
+    vec3 average = (texture2D(uTex, art + dx).rgb + texture2D(uTex, art - dx).rgb
+                  + texture2D(uTex, art + dy).rgb + texture2D(uTex, art - dy).rgb) * 0.25;
+    color = clamp(color + 0.65 * (color - average), 0.0, 1.0);
+  }
   float luminance = dot(color, vec3(0.299, 0.587, 0.114));
   float beat = 0.5 + 0.5 * sin(t * 2.4 - uRole * 3.0);
   float scan = general ? art.y + distanceToFace.x * 0.22
