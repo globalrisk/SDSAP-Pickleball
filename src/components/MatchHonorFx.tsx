@@ -45,14 +45,17 @@ export function MatchSideBackdrop({
 
   const variant = compact ? 'row' : side
   const [first, second] = honor.portraits
-  // Mirror the teammate podium split across the card on wide screens.
-  const [start, end] = side === 'home' && !compact ? [40, 67] : [67, 40]
+  // Mirror the teammate podium split cleanly across the center VS arena on wide screens.
+  const [start, end] = side === 'home' && !compact ? [42, 58] : [58, 42]
   return (
     <div
       aria-hidden="true"
-      className={compact ? 'pointer-events-none absolute inset-0 opacity-85 sm:hidden' : 'relative overflow-hidden'}
+      className={compact ? 'pointer-events-none absolute inset-0 sm:hidden' : 'relative overflow-hidden'}
       style={compact ? undefined : {
-        maskImage: `linear-gradient(${side === 'home' ? '90deg' : '270deg'}, black 88%, transparent)`,
+        maskImage:
+          side === 'home'
+            ? 'linear-gradient(90deg, transparent 2%, rgba(0,0,0,0.45) 28%, black 62%, rgba(0,0,0,0.88) 92%, transparent 100%)'
+            : 'linear-gradient(270deg, transparent 2%, rgba(0,0,0,0.45) 28%, black 62%, rgba(0,0,0,0.88) 92%, transparent 100%)',
       }}
     >
       {second ? (
@@ -78,20 +81,32 @@ export function MatchSideBackdrop({
           className="absolute inset-0"
           style={{
             clipPath: `polygon(0 ${start - 0.9}%, 100% ${end - 0.9}%, 100% ${end + 0.9}%, 0 ${start + 0.9}%)`,
-            background: 'linear-gradient(90deg, #171b24, #b4bdcd 42%, #8c97ab 70%, #171b24)',
+            background: 'linear-gradient(90deg, transparent 6%, #cbd5e1 48%, #94a3b8 72%, transparent 96%)',
           }}
         />
       )}
-      {compact && <div className="absolute inset-0 bg-linear-to-r from-[#080e19]/95 via-[#080e19]/55 to-[#080e19]/25" />}
+      {compact && (
+        <div className="absolute inset-0 bg-linear-to-r from-[#080c15]/96 via-[#080c15]/84 via-48% to-[#080c15]/16" />
+      )}
     </div>
   )
 }
 
 export function MatchHonorBackdrop({ left, right }: { left: SideHonorSummary; right: SideHonorSummary }) {
   return (
-    <div aria-hidden="true" className="pointer-events-none absolute inset-0 hidden grid-cols-2 sm:grid">
-      {left.hasHonor ? <MatchSideBackdrop honor={left} side="home" /> : <div />}
-      {right.hasHonor ? <MatchSideBackdrop honor={right} side="away" /> : <div />}
+    <div aria-hidden="true" className="pointer-events-none absolute inset-0 hidden sm:block">
+      <div className="grid h-full w-full grid-cols-2">
+        {left.hasHonor ? <MatchSideBackdrop honor={left} side="home" /> : <div />}
+        {right.hasHonor ? <MatchSideBackdrop honor={right} side="away" /> : <div />}
+      </div>
+      {/* Soft outer-flank readability scrim so player names & 3D crests stay razor crisp while center portraits pop */}
+      <div
+        className="absolute inset-0"
+        style={{
+          background:
+            'linear-gradient(90deg, rgba(7,10,18,0.86) 0%, rgba(7,10,18,0.46) 24%, rgba(7,10,18,0.06) 44%, rgba(7,10,18,0.06) 56%, rgba(7,10,18,0.46) 76%, rgba(7,10,18,0.86) 100%)',
+        }}
+      />
     </div>
   )
 }
@@ -236,14 +251,14 @@ export function MatchPlayerRow({
             className={`inline-flex shrink-0 items-center justify-center ${theme?.crestClass ?? ''}`}
             style={theme?.crestStyle as CSSProperties | undefined}
           >
-            <RankedBadge className="w-5 drop-shadow-[0_1px_2px_#000] sm:w-8" score={ranking.ranked.official} />
+            <RankedBadge className="w-5.5 drop-shadow-[0_2px_4px_rgba(0,0,0,0.95)] sm:w-7" score={ranking.ranked.official} />
           </span>
         )
       }
       return (
         <span
           aria-hidden="true"
-          className="hidden size-6 shrink-0 place-items-center rounded-full border border-dashed border-slate-500/80 bg-slate-900/90 text-[10px] font-bold text-slate-400 sm:grid"
+          className="grid size-5 shrink-0 place-items-center rounded-full border border-dashed border-slate-500/80 bg-slate-900/90 text-[10px] font-bold text-slate-400 sm:size-6"
         >
           ?
         </span>
@@ -262,7 +277,7 @@ export function MatchPlayerRow({
       return (
         <span
           aria-hidden="true"
-          className={`font-serif-crest grid size-4 shrink-0 place-items-center rounded-full border text-[9px] font-bold sm:size-6 sm:text-[10px] ${rankPillClass}`}
+          className={`font-serif-crest grid size-5 shrink-0 place-items-center rounded-full border text-[10px] font-bold sm:size-6 ${rankPillClass}`}
         >
           {ranking.rank}
         </span>
@@ -272,11 +287,11 @@ export function MatchPlayerRow({
     return null
   })()
 
-  const layout = `flex min-h-9 min-w-0 items-center gap-2 rounded-md sm:min-h-0 sm:gap-1.5 ${alignEnd ? 'sm:flex-row-reverse sm:text-right' : ''}`
+  const layout = `flex min-h-7 min-w-0 items-center gap-1.5 rounded-md ${alignEnd ? 'sm:flex-row-reverse sm:text-right' : ''}`
   const content = (
     <>
-      <span className={`relative inline-flex shrink-0 items-center gap-1.5 ${alignEnd ? 'sm:flex-row-reverse' : ''}`}>
-        {crestNode && <span className="absolute -right-1 -bottom-1 z-10 sm:static">{crestNode}</span>}
+      <span className={`inline-flex shrink-0 items-center gap-1.5 ${alignEnd ? 'sm:flex-row-reverse' : ''}`}>
+        {crestNode}
         <PlayerAvatar
           name={name}
           avatarUrl={ranking?.avatarUrl}
@@ -286,7 +301,7 @@ export function MatchPlayerRow({
         />
       </span>
       <span className={`flex min-w-0 flex-1 flex-wrap items-center gap-x-1.5 gap-y-0.5 ${alignEnd ? 'sm:justify-end' : ''}`}>
-        <span data-match-player-name className="min-w-0 text-sm leading-tight font-bold text-slate-100 [overflow-wrap:anywhere] drop-shadow-[0_1px_4px_rgba(0,0,0,.95)] sm:truncate sm:text-[13px]">
+        <span data-match-player-name className="min-w-0 text-[13px] leading-snug font-bold text-slate-100 [overflow-wrap:anywhere] drop-shadow-[0_1px_5px_rgba(0,0,0,.98)] sm:truncate">
           {name}
         </span>
         {honor ? <PlayerHonorMiniTags entry={honor} showBetting={showBetting} /> : null}

@@ -3,10 +3,9 @@ import { useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { RecordResultForm } from './RecordResultForm'
 import { DuelMatchPlayerReplacement } from './DuelMatchPlayerReplacement'
-import { MatchCardTrim, MatchHonorBackdrop } from './MatchHonorFx'
+import { MatchCardTrim } from './MatchHonorFx'
 import { MatchTeams } from './MatchTeams'
 import {
-  matchCardFallbackBg,
   resolveSideHonor,
   useMatchPlayerMeta,
 } from '../hooks/useMatchPlayerMeta'
@@ -76,87 +75,97 @@ export function MatchCard({ match, showForm = true, waitingForFirstGame = false,
         ? 'border-[#c8aa6e]/40 shadow-[0_10px_26px_rgba(0,0,0,0.52)]'
         : 'border-slate-700/80 shadow-md shadow-black/35'
 
+  const hasFooterControls = Boolean(
+    probability ||
+      betting ||
+      (waitingForFirstGame && match.status === 'scheduled') ||
+      match.status === 'cancelled' ||
+      (canEdit && canReplaceDuelMatchPlayer(match)) ||
+      (canEdit && match.status === 'scheduled') ||
+      (canEdit && isFinished),
+  )
+
   return (
     <div
       ref={cardRef}
       data-match-honor={hasHonor ? 'true' : undefined}
-      className={`relative isolate overflow-hidden rounded-xl border bg-[#0b111e] p-3 text-slate-100 sm:p-5 ${borderClass}`}
+      className={`relative isolate overflow-hidden rounded-xl border bg-[#0b111e] text-slate-100 ${borderClass}`}
       style={
         hasHonor
           ? ({
-              backgroundColor: '#090b10',
-              backgroundImage: matchCardFallbackBg(leftHonor, rightHonor),
               '--gleam-dur': hasSupreme ? '3.2s' : '4.6s',
             } as CSSProperties)
           : undefined
       }
     >
-      {hasHonor ? <MatchHonorBackdrop left={leftHonor} right={rightHonor} /> : null}
       {hasHonor ? <MatchCardTrim left={leftHonor} right={rightHonor} /> : null}
 
-      <div className="relative z-20 mb-2.5 space-y-1 sm:mb-3.5">
-        <div className="flex items-start justify-between gap-3">
+      <div className="relative z-20 flex items-center justify-between gap-2.5 border-b border-slate-800/80 bg-[#080c15] px-3.5 py-2 sm:px-4">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
           {gameLabel ? (
-            <span className="min-w-0 text-xs font-bold text-emerald-300 [overflow-wrap:anywhere] drop-shadow-[0_1px_4px_rgba(0,0,0,0.95)]">
+            <span className="min-w-0 text-xs font-bold text-emerald-300 [overflow-wrap:anywhere]">
               {gameLabel}
             </span>
           ) : null}
-          <div className="ml-auto shrink-0">
-            <StatusBadge status={match.status} />
-          </div>
+          {recordedLabel ? (
+            <span className="text-[11px] font-medium text-slate-400">
+              {gameLabel ? '· ' : ''}
+              {recordedLabel}
+            </span>
+          ) : null}
         </div>
-        {recordedLabel && (
-          <p className="text-xs font-medium text-slate-400">{recordedLabel}</p>
-        )}
+        <div className="ml-auto shrink-0">
+          <StatusBadge status={match.status} />
+        </div>
       </div>
 
       <MatchTeams match={match} rankingsById={rankingsById} honors={honors} left={leftHonor} right={rightHonor} showScore={isFinished} />
 
-      {isFinished && match.winner && (
-        <p className="relative z-20 mt-2.5 text-center text-xs font-semibold text-emerald-300 [overflow-wrap:anywhere] drop-shadow-[0_1px_4px_rgba(0,0,0,0.95)]">
+      {isFinished && match.winner ? (
+        <p className="relative z-20 border-t border-emerald-500/20 bg-emerald-950/20 px-4 py-1.5 text-center text-xs font-semibold text-emerald-300 [overflow-wrap:anywhere]">
           {t('matches.teamWins', { name: match.winner.name })}
         </p>
-      )}
+      ) : null}
 
-      {probability && (
-        <div className="relative z-20">
-          <WinProbability
-            homeTeamName={match.home_team.name}
-            awayTeamName={match.away_team.name}
-            homeTeamColor={match.home_team.color}
-            awayTeamColor={match.away_team.color}
-            homeProbability={probability.home}
-            homeRating={probability.homeRating}
-            awayRating={probability.awayRating}
-          />
+      {hasFooterControls ? (
+        <div className="relative z-20 border-t border-slate-800/80 bg-[#080c15] px-3.5 py-3 sm:px-4">
+          {probability ? (
+            <WinProbability
+              homeTeamName={match.home_team.name}
+              awayTeamName={match.away_team.name}
+              homeTeamColor={match.home_team.color}
+              awayTeamColor={match.away_team.color}
+              homeProbability={probability.home}
+              homeRating={probability.homeRating}
+              awayRating={probability.awayRating}
+            />
+          ) : null}
+
+          {betting}
+          {waitingForFirstGame && match.status === 'scheduled' ? <p className="mt-3 text-sm text-slate-300">{t('leagueDuel.waitingForFirstGame')}</p> : null}
+          {match.status === 'cancelled' ? <p className="text-sm text-slate-400">{t('record.cancelledMatchNote')}</p> : null}
+          {canEdit && canReplaceDuelMatchPlayer(match) && <DuelMatchPlayerReplacement match={match} />}
+          {canEdit && match.status === 'scheduled' && <RecordResultForm match={match} />}
+
+          {canEdit && isFinished && !editing && (
+            <button
+              type="button"
+              onClick={() => setEditing(true)}
+              className="min-h-11 w-full rounded-lg border border-slate-700 bg-slate-900/90 px-4 py-3 text-sm font-semibold text-emerald-300 hover:border-emerald-500/50 hover:bg-slate-800 sm:py-2"
+            >
+              {t('matches.editResult')}
+            </button>
+          )}
+
+          {canEdit && isFinished && editing && (
+            <RecordResultForm
+              match={match}
+              editing
+              onDone={() => setEditing(false)}
+            />
+          )}
         </div>
-      )}
-
-      <div className="relative z-20">
-        {betting}
-        {waitingForFirstGame && match.status === 'scheduled' ? <p className="mt-3 text-sm text-slate-300">{t('leagueDuel.waitingForFirstGame')}</p> : null}
-        {match.status === 'cancelled' ? <p className="mt-4 text-sm text-slate-400">{t('record.cancelledMatchNote')}</p> : null}
-        {canEdit && canReplaceDuelMatchPlayer(match) && <DuelMatchPlayerReplacement match={match} />}
-        {canEdit && match.status === 'scheduled' && <RecordResultForm match={match} />}
-
-        {canEdit && isFinished && !editing && (
-          <button
-            type="button"
-            onClick={() => setEditing(true)}
-            className="mt-4 min-h-11 w-full rounded-lg border border-slate-700 bg-slate-900/90 px-4 py-3 text-sm font-semibold text-emerald-300 hover:border-emerald-500/50 hover:bg-slate-800 sm:py-2"
-          >
-            {t('matches.editResult')}
-          </button>
-        )}
-
-        {canEdit && isFinished && editing && (
-          <RecordResultForm
-            match={match}
-            editing
-            onDone={() => setEditing(false)}
-          />
-        )}
-      </div>
+      ) : null}
     </div>
   )
 }
@@ -184,7 +193,7 @@ function WinProbability({
   const awayPercent = 100 - homePercent
 
   return (
-    <div className="mt-3 border-t border-white/10 pt-2.5 sm:mt-4 sm:pt-3">
+    <div>
       <div className="mb-1.5 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-x-2 text-xs sm:gap-x-3">
         <span className="inline-flex min-w-0 items-center gap-1.5 font-semibold text-slate-100">
           <span aria-hidden="true" className="size-2 shrink-0 rounded-full ring-1 ring-white/25" style={{ backgroundColor: homeTeamColor }} />

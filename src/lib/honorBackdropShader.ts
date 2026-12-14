@@ -302,7 +302,9 @@ vec3 renderPortrait(vec2 uv, float aspect) {
   bool knight = uRole == 3.0;
   bool betting = uRole == 4.0;
   bool match = abs(uMatchSide) > 0.5;
-  float x = uMatchSide < -0.5 ? 1.0 - uv.x : uv.x;
+  // Home (left half, uMatchSide = -1) stays unflipped so the character sits toward the center VS
+  // and dark smoke sits behind Home player names on the left; Away (right half, +1) mirrors to face left.
+  float x = uMatchSide > 0.5 ? 1.0 - uv.x : uv.x;
   float y = 1.0 - uv.y;
   vec3 tint = king ? vec3(1.0, 0.53, 0.09)
     : general ? vec3(1.0, 0.08, 0.03)
@@ -313,8 +315,8 @@ vec3 renderPortrait(vec2 uv, float aspect) {
     : knight ? vec2(0.768, 0.116)
     : vec2(0.735, 0.167);
   const float artAspect = 16.0 / 9.0;
-  float anchor = match ? 0.54 : 0.738;
-  float span = match ? 0.96 : mix(0.63, 0.94, uHeroMode);
+  float anchor = match ? 0.74 : 0.738;
+  float span = match ? 0.78 : mix(0.63, 0.94, uHeroMode);
   float artY = -0.026 + y * span;
   if (uPortraitFocus > 0.0) {
     // Show the upper body of both figures within the two halves of the diagonal split.
@@ -368,7 +370,7 @@ vec3 renderPortrait(vec2 uv, float aspect) {
   vec2 ashSpecks = ashParticles(vec2(x, uv.y), aspect, t, level, vec2(anchor, 0.64));
   col += (betting ? metal : mix(tint, vec3(0.8, 0.82, 0.86), 0.44)) * ashSpecks.x * (0.19 + 0.76 * level);
   col += tint * ashSpecks.y * level;
-  if (match) return col * (0.66 + 0.17 * smoothstep(0.18, 0.82, x));
+  if (match) return col * (0.42 + 0.58 * smoothstep(0.16, 0.62, x));
   return col * (0.42 + 0.58 * smoothstep(0.24, 0.56, uv.x));
 }
 
@@ -378,16 +380,17 @@ void main() {
   vec3 col;
   if (uRole < 0.5) {
     float vMin = mix(0.015, 0.0, uHeroMode);
-    float vMax = abs(uMatchSide) > 0.5 ? 0.88 : mix(0.615, 0.94, uHeroMode);
+    float vMax = abs(uMatchSide) > 0.5 ? 0.74 : mix(0.615, 0.94, uHeroMode);
     if (uPortraitFocus > 0.0) {
       vMin = 0.285 - uPortraitFocus * 0.88;
       vMax = vMin + 0.88;
     }
-    float anchorX = abs(uMatchSide) > 0.5 ? 0.56 : mix(0.748, 0.742, uHeroMode);
-    col = renderReaperScene(uTex, uv, asp, uTime, uStage, uMatchSide < -0.5 ? 1.0 : 0.0,
+    float anchorX = abs(uMatchSide) > 0.5 ? 0.72 : mix(0.748, 0.742, uHeroMode);
+    col = renderReaperScene(uTex, uv, asp, uTime, uStage, uMatchSide > 0.5 ? 1.0 : 0.0,
       vMin, vMax, anchorX, abs(uMatchSide));
-    float leftRead = smoothstep(0.52, 0.0, uv.x);
-    col *= abs(uMatchSide) > 0.5 ? 0.74 : (1.0 - leftRead * 0.28);
+    float flankX = uMatchSide > 0.5 ? 1.0 - uv.x : uv.x;
+    float outerRead = smoothstep(0.54, 0.0, flankX);
+    col *= abs(uMatchSide) > 0.5 ? (1.0 - outerRead * 0.42) : (1.0 - outerRead * 0.28);
   } else {
     col = renderPortrait(uv, asp);
   }

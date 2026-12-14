@@ -255,7 +255,7 @@ export function paintOnFire(target: CanvasRenderingContext2D, level: HonorStage,
   const primaryLeft = (width - primaryWidth) * (variant === 'row' || profile ? 0.86 : 0.5)
 
   target.save()
-  if (variant === 'home') {
+  if (variant === 'away') {
     target.translate(width, 0)
     target.scale(-1, 1)
   }

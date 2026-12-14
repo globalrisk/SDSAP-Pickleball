@@ -2,10 +2,9 @@ import { useRef, type CSSProperties, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { RecordResultForm, type SavedMatchResult } from './RecordResultForm'
 import { DuelMatchPlayerReplacement } from './DuelMatchPlayerReplacement'
-import { MatchCardTrim, MatchHonorBackdrop } from './MatchHonorFx'
+import { MatchCardTrim } from './MatchHonorFx'
 import { MatchTeams } from './MatchTeams'
 import {
-  matchCardFallbackBg,
   resolveSideHonor,
   useMatchPlayerMeta,
 } from '../hooks/useMatchPlayerMeta'
@@ -59,6 +58,12 @@ export function LiveMatchCard({
   const rightHonor = resolveSideHonor(awayPlayers.map((p) => p.pool_player_id), honors)
   const hasHonor = leftHonor.hasHonor || rightHonor.hasHonor
 
+  const hasFooter = Boolean(
+    actions ||
+      (allowPlayerReplacement && canReplaceDuelMatchPlayer(match)) ||
+      showResultForm,
+  )
+
   return (
     <article
       ref={cardRef}
@@ -66,14 +71,11 @@ export function LiveMatchCard({
       style={
         hasHonor
           ? ({
-              backgroundColor: '#090b10',
-              backgroundImage: matchCardFallbackBg(leftHonor, rightHonor),
               '--gleam-dur': '3.4s',
             } as CSSProperties)
           : undefined
       }
     >
-      {hasHonor ? <MatchHonorBackdrop left={leftHonor} right={rightHonor} /> : null}
       {hasHonor ? <MatchCardTrim left={leftHonor} right={rightHonor} /> : null}
 
       <div className={`relative z-20 flex items-center border-b px-4 py-2.5 ${headerToneClasses[tone]}`}>
@@ -84,19 +86,21 @@ export function LiveMatchCard({
         </span>
       </div>
 
-      <div className="relative z-20 p-3 sm:p-4">
-        <MatchTeams match={match} rankingsById={rankingsById} honors={honors} left={leftHonor} right={rightHonor} />
+      <MatchTeams match={match} rankingsById={rankingsById} honors={honors} left={leftHonor} right={rightHonor} />
 
-        {actions ? <div className="mt-4 flex flex-wrap gap-2">{actions}</div> : null}
-        {allowPlayerReplacement && canReplaceDuelMatchPlayer(match) && <DuelMatchPlayerReplacement match={match} />}
+      {hasFooter ? (
+        <div className="relative z-20 border-t border-slate-800/80 bg-[#080c15] p-3 sm:p-4">
+          {actions ? <div className="flex flex-wrap gap-2">{actions}</div> : null}
+          {allowPlayerReplacement && canReplaceDuelMatchPlayer(match) && <DuelMatchPlayerReplacement match={match} />}
 
-        {showResultForm ? (
-          <>
-            <p className="mt-4 text-center text-xs text-slate-400">{t('live.quickEntryHint')}</p>
-            <RecordResultForm match={match} compact onSaved={onSaved} />
-          </>
-        ) : null}
-      </div>
+          {showResultForm ? (
+            <>
+              <p className={`text-center text-xs text-slate-400 ${actions ? 'mt-3' : ''}`}>{t('live.quickEntryHint')}</p>
+              <RecordResultForm match={match} compact onSaved={onSaved} />
+            </>
+          ) : null}
+        </div>
+      ) : null}
     </article>
   )
 }

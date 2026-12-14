@@ -80,10 +80,10 @@ export function HonorAnimation({
   if (!portrait && !fire) return null
   const match = variant === 'home' || variant === 'away'
   const backdrop: CSSProperties | undefined = portrait ? {
-    backgroundImage: `linear-gradient(90deg, rgba(8,9,14,${match ? '.34' : '.95'}), rgba(8,9,14,.16) 66%), url("${portraitArt[portrait.kind]}")`,
+    backgroundImage: `linear-gradient(90deg, rgba(8,12,21,${match ? '.86' : '.95'}), rgba(8,12,21,${match ? '.24' : '.16'}) 56%, rgba(8,12,21,.08) 100%), url("${portraitArt[portrait.kind]}")`,
     backgroundSize: 'auto, cover',
-    backgroundPosition: `center, ${match ? '73%' : '74%'} ${portrait.kind === 'giantSlayer' ? '40%' : '15%'}`,
-    transform: variant === 'home' ? 'scaleX(-1)' : undefined,
+    backgroundPosition: `center, ${match ? '76%' : '74%'} ${portrait.kind === 'giantSlayer' ? '26%' : '18%'}`,
+    transform: variant === 'away' ? 'scaleX(-1)' : undefined,
   } : undefined
   return (
     <div aria-hidden="true" className={`pointer-events-none ${className} ${!portrait && fire ? 'mix-blend-screen' : ''}`} style={clipPath ? { clipPath } : undefined} data-honor-portrait={portrait?.kind} data-portrait-stage={portrait?.stage} data-on-fire-stage={fire ?? undefined}>
