@@ -45,6 +45,7 @@ export function MatchSideBackdrop({
   if (!honor.hasHonor) return null
 
   const variant = compact ? 'row' : side
+  const portraitClassName = compact ? 'absolute inset-0 brightness-125' : undefined
   const [first, second] = honor.portraits
   // Mirror the teammate podium split cleanly across the center VS arena on wide screens.
   const [start, end] = side === 'home' && !compact ? [42, 58] : [58, 42]
@@ -64,18 +65,24 @@ export function MatchSideBackdrop({
           <HonorAnimation
             portrait={first}
             variant={variant}
+            className={portraitClassName}
             portraitFocus={0.29}
             clipPath={`polygon(0 0, 100% 0, 100% ${end}%, 0 ${start}%)`}
           />
           <HonorAnimation
             portrait={second}
             variant={variant}
+            className={portraitClassName}
             portraitFocus={0.71}
             clipPath={`polygon(0 ${start}%, 100% ${end}%, 100% 100%, 0 100%)`}
           />
         </>
-      ) : <HonorAnimation portrait={first} variant={variant} />}
-      <HonorAnimation fire={honor.fireStage || null} variant={variant} />
+      ) : <HonorAnimation portrait={first} variant={variant} className={portraitClassName} />}
+      <HonorAnimation
+        fire={honor.fireStage || null}
+        variant={variant}
+        className={compact ? 'absolute inset-0 brightness-150' : undefined}
+      />
       {second && (
         <div
           data-honor-divider={compact ? undefined : side}
@@ -87,7 +94,7 @@ export function MatchSideBackdrop({
         />
       )}
       {compact && (
-        <div className="absolute inset-0 bg-linear-to-r from-[#080c15]/96 via-[#080c15]/84 via-48% to-[#080c15]/16" />
+        <div className="absolute inset-0 bg-[linear-gradient(90deg,#080c15f5_0%,#080c15d6_44%,#080c1547_64%,#080c1514_78%,transparent_100%)]" />
       )}
     </div>
   )
