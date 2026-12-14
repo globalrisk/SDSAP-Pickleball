@@ -266,7 +266,7 @@ it('splits the side diagonally with distinct top and bottom trims when Top 2 and
   expect(html).toContain('#3')
 })
 
-it('layers a streak under Bet King and hides Bet King beside a podium or Giant Slayer', () => {
+it('layers a streak under Oracle and splits Oracle cleanly beside podium, Giant Slayer, or Frostbite teammates', () => {
   const honors: RankingHonors = {
     top1: null,
     top2: null,
@@ -288,11 +288,20 @@ it('layers a streak under Bet King and hides Bet King beside a podium or Giant S
   expect(standalone.hasHonor).toBe(true)
   expect(standalone.fireStage).toBe(3)
   const shared = resolveSideHonor(['bettor', 'general'], honors)
-  expect(shared.portraits).toEqual([{ kind: 'top2', stage: 4 }])
-  expect(shared.primaryEntry?.betting).toBeUndefined()
+  expect(shared.portraits).toEqual([
+    { kind: 'betting', stage: 3 },
+    { kind: 'top2', stage: 4 },
+  ])
+  expect(shared.primaryEntry?.betting?.stage).toBe(3)
   expect(shared.fireStage).toBe(3)
-  expect(resolveSideHonor(['bettor', 'slayer'], honors).portraits).toEqual([{ kind: 'giantSlayer', stage: 3 }])
-  expect(resolveSideHonor(['bettor', 'frost'], honors).portraits).toEqual([{ kind: 'frostbite', stage: 4 }])
+  expect(resolveSideHonor(['bettor', 'slayer'], honors).portraits).toEqual([
+    { kind: 'betting', stage: 3 },
+    { kind: 'giantSlayer', stage: 3 },
+  ])
+  expect(resolveSideHonor(['bettor', 'frost'], honors).portraits).toEqual([
+    { kind: 'betting', stage: 3 },
+    { kind: 'frostbite', stage: 4 },
+  ])
   expect(resolveSideHonor(['bettor', 'frost'], honors).frostbiteStage).toBe(4)
 
   const execHonors: RankingHonors = {

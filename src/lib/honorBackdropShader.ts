@@ -315,8 +315,9 @@ vec3 renderPortrait(vec2 uv, float aspect) {
     : knight ? vec2(0.768, 0.116)
     : vec2(0.735, 0.167);
   const float artAspect = 16.0 / 9.0;
-  float anchor = match ? 0.74 : 0.738;
-  float span = match ? 0.78 : mix(0.63, 0.94, uHeroMode);
+  float heroAnchor = mix(0.55, 0.738, smoothstep(0.75, 1.45, aspect));
+  float anchor = match ? 0.74 : mix(0.738, heroAnchor, uHeroMode);
+  float span = match ? 0.78 : mix(0.63, 0.96, uHeroMode);
   float artY = -0.026 + y * span;
   if (uPortraitFocus > 0.0) {
     // Show the upper body of both figures within the two halves of the diagonal split.
@@ -341,12 +342,12 @@ vec3 renderPortrait(vec2 uv, float aspect) {
     + vec3(0.29, 0.31, 0.36) * pow(ash, 2.3) * (0.32 + 0.44 * level);
   vec3 color = texture2D(uTex, clamp(art, 0.001, 0.999)).rgb;
   {
-    // Sharpen portraits cleanly on both Retina hero banners and compact rows/match cards.
-    vec2 dx = vec2(1.15 / 836.0, 0.0);
-    vec2 dy = vec2(0.0, 1.15 / 470.0);
+    // Sharpen portraits cleanly on both Retina hero/podium banners and compact rows/match cards.
+    vec2 dx = vec2(1.10 / 836.0, 0.0);
+    vec2 dy = vec2(0.0, 1.10 / 470.0);
     vec3 average = (texture2D(uTex, art + dx).rgb + texture2D(uTex, art - dx).rgb
                   + texture2D(uTex, art + dy).rgb + texture2D(uTex, art - dy).rgb) * 0.25;
-    color = clamp(color + mix(0.42, 0.72, uHeroMode) * (color - average), 0.0, 1.0);
+    color = clamp(color + mix(0.42, 0.86, uHeroMode) * (color - average), 0.0, 1.0);
   }
   float luminance = dot(color, vec3(0.299, 0.587, 0.114));
   float beat = 0.5 + 0.5 * sin(t * 2.4 - uRole * 3.0);
@@ -427,8 +428,9 @@ vec3 renderFrostbiteScene(vec2 uv, float aspect) {
   float y = 1.0 - uv.y;
   const float artAspect = 16.0 / 9.0;
   vec2 eyes = vec2(0.759, 0.231);
-  float anchor = match ? 0.74 : 0.745;
-  float span = match ? 0.78 : mix(0.68, 0.94, uHeroMode);
+  float heroAnchor = mix(0.56, 0.745, smoothstep(0.75, 1.45, aspect));
+  float anchor = match ? 0.74 : mix(0.745, heroAnchor, uHeroMode);
+  float span = match ? 0.78 : mix(0.68, 0.96, uHeroMode);
   float artY = 0.02 + y * span;
   if (uPortraitFocus > 0.0) {
     span = 1.35;
@@ -548,8 +550,9 @@ vec3 renderOracleScene(vec2 uv, float aspect) {
   const float artAspect = 16.0 / 9.0;
   vec2 brow = vec2(0.747, 0.184);
   vec2 astrolabe = vec2(0.727, 0.453);
-  float anchor = match ? 0.74 : 0.742;
-  float span = match ? 0.78 : mix(0.66, 0.94, uHeroMode);
+  float heroAnchor = mix(0.56, 0.742, smoothstep(0.75, 1.45, aspect));
+  float anchor = match ? 0.74 : mix(0.742, heroAnchor, uHeroMode);
+  float span = match ? 0.78 : mix(0.66, 0.96, uHeroMode);
   float artY = 0.015 + y * span;
   if (uPortraitFocus > 0.0) {
     span = 1.35;

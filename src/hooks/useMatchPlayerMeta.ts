@@ -107,7 +107,6 @@ export function resolveSideHonor(
     }
   }
 
-  if (podiumMode !== 0 || giantSlayerStage !== 0 || frostbiteStage !== 0) bestBetting = null
   if (podiumMode === 0 && fireStage === 0 && giantSlayerStage === 0 && frostbiteStage === 0 && executionerStage === 0 && !bestBetting) return EMPTY_SIDE_HONOR
   const hasSplit = orderedPodiums.length >= 2
   const topPodiumMode: 0 | 1 | 2 | 3 = hasSplit ? orderedPodiums[0]! : podiumMode
@@ -123,7 +122,7 @@ export function resolveSideHonor(
     giantSlayerStage,
     frostbiteStage,
     executionerStage,
-    portraits: portraits.filter((item) => item.kind !== 'betting' || bestBetting),
+    portraits,
     hasHonor: true,
     primaryEntry: {
       podium: bestPodium,
@@ -185,6 +184,9 @@ export function matchCardFallbackBg(left: SideHonorSummary, right: SideHonorSumm
   if (left.executionerStage > 0) {
     layers.push('radial-gradient(ellipse at 24% 48%, rgba(168, 85, 247, 0.28), transparent 54%)')
   }
+  if (left.primaryEntry?.betting) {
+    layers.push('radial-gradient(ellipse at 24% 48%, rgba(16, 185, 129, 0.30), transparent 54%)')
+  }
   if (left.fireStage > 0) layers.push('radial-gradient(ellipse at 22% 94%, rgba(234, 88, 12, 0.34), transparent 56%)')
 
   if (right.hasSplit) {
@@ -208,6 +210,9 @@ export function matchCardFallbackBg(left: SideHonorSummary, right: SideHonorSumm
   }
   if (right.executionerStage > 0) {
     layers.push('radial-gradient(ellipse at 76% 48%, rgba(168, 85, 247, 0.28), transparent 54%)')
+  }
+  if (right.primaryEntry?.betting) {
+    layers.push('radial-gradient(ellipse at 76% 48%, rgba(16, 185, 129, 0.30), transparent 54%)')
   }
   if (right.fireStage > 0) layers.push('radial-gradient(ellipse at 78% 94%, rgba(234, 88, 12, 0.34), transparent 56%)')
 

@@ -112,6 +112,7 @@ function PodiumCard({
         <ExclusiveShaderBackdrop
           entry={honor ?? { podium: null, streak: null }}
           executionerStage={executionerStage}
+          variant="hero"
         />
       ) : null}
 

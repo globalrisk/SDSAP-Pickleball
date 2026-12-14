@@ -69,6 +69,7 @@ export function MatchCard({ match, showForm = true, waitingForFirstGame = false,
   const hasReaper = leftHonor.giantSlayerStage > 0 || rightHonor.giantSlayerStage > 0
   const hasFrostbite = leftHonor.frostbiteStage > 0 || rightHonor.frostbiteStage > 0
   const hasExecutioner = leftHonor.executionerStage > 0 || rightHonor.executionerStage > 0
+  const hasOracle = Boolean(leftHonor.primaryEntry?.betting || rightHonor.primaryEntry?.betting)
   const borderClass = hasSupreme
     ? 'border-amber-300/45 shadow-[0_12px_32px_rgba(0,0,0,0.58)]'
     : hasReaper
@@ -77,9 +78,11 @@ export function MatchCard({ match, showForm = true, waitingForFirstGame = false,
         ? 'border-sky-400/50 shadow-[0_12px_32px_rgba(2,132,199,0.28)]'
         : hasExecutioner
           ? 'border-violet-400/50 shadow-[0_12px_32px_rgba(126,34,206,0.30)]'
-          : hasHonor
-            ? 'border-[#c8aa6e]/40 shadow-[0_10px_26px_rgba(0,0,0,0.52)]'
-            : 'border-slate-700/80 shadow-md shadow-black/35'
+          : hasOracle
+            ? 'border-emerald-400/50 shadow-[0_12px_32px_rgba(6,78,59,0.34)]'
+            : hasHonor
+              ? 'border-[#c8aa6e]/40 shadow-[0_10px_26px_rgba(0,0,0,0.52)]'
+              : 'border-slate-700/80 shadow-md shadow-black/35'
 
   const hasFooterControls = Boolean(
     probability ||
