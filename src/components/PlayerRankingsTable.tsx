@@ -12,8 +12,11 @@ import {
 } from './ExclusiveHonorFx'
 import { roundRating } from '../lib/ratings'
 import {
+  getExecutionerTheme,
   getExclusiveHonorTheme,
+  selectPodiumRows,
   visibleBettingHonor,
+  type HonorStage,
   type PlayerHonorEntry,
   type RankingHonors,
 } from '../lib/rankingHonors'
@@ -29,14 +32,22 @@ function ExclusiveTableRow({
   row,
   to,
   entry,
+  executionerStage,
 }: {
   row: PlayerRankingRow
   to: string
   entry: PlayerHonorEntry
+  executionerStage?: HonorStage
 }) {
   const { t } = useTranslation()
   const rowRef = useRef<HTMLAnchorElement>(null)
-  const theme = getExclusiveHonorTheme(entry)
+  const hasEntryVisual = Boolean(
+    entry.podium || entry.giantSlayer || entry.frostbite || visibleBettingHonor(entry) || entry.streak,
+  )
+  const theme =
+    !hasEntryVisual && executionerStage
+      ? getExecutionerTheme(executionerStage)
+      : getExclusiveHonorTheme(entry)
   const isSupreme = theme.frameLevel === 'supreme'
   const isQuiet = theme.frameLevel === 'quiet'
 
@@ -49,6 +60,7 @@ function ExclusiveTableRow({
           data-podium-honor={entry.podium?.kind}
           data-giant-slayer-honor={entry.giantSlayer?.stage}
           data-frostbite-honor={entry.frostbite?.stage}
+          data-executioner-honor={executionerStage}
           data-streak-honor={entry.streak?.stage}
           data-betting-honor={visibleBettingHonor(entry)?.stage}
           className={`relative isolate flex items-center gap-0 overflow-hidden bg-[#090b10] ${
@@ -63,11 +75,11 @@ function ExclusiveTableRow({
           }
           aria-label={t('rankings.viewProfile', { name: row.name })}
         >
-          <ExclusiveShaderBackdrop entry={entry} />
+          <ExclusiveShaderBackdrop entry={entry} executionerStage={executionerStage} />
           <ExclusiveHairlineFrame theme={theme} />
 
           <span className={`relative z-20 px-3.5 ${theme.padYClass}`}>
-            <ExclusiveRankMedallion rank={row.rank} entry={entry} />
+            <ExclusiveRankMedallion rank={row.rank} entry={entry} executionerStage={executionerStage} />
           </span>
 
           <PlayerAvatar name={row.name} avatarUrl={row.avatarUrl} size="md" tone="dark" className="relative z-20" />
@@ -77,7 +89,7 @@ function ExclusiveTableRow({
               <span className={`drop-shadow-[0_1px_5px_rgba(0,0,0,0.98)] ${theme.nameTextClass}`}>
                 {row.name}
               </span>
-              <ExclusiveHonorTags entry={entry} />
+              <ExclusiveHonorTags entry={entry} executionerStage={executionerStage} />
             </span>
             {row.provisional ? (
               <span
@@ -125,9 +137,7 @@ export function PlayerRankingsTable({ rows, honors }: PlayerRankingsTableProps) 
     return <p className="text-sm text-slate-400">{t('rankings.empty')}</p>
   }
 
-  const podiumRows = rows.filter(
-    (row) => row.status === 'active' && !row.provisional && row.rank !== null && row.rank <= 3,
-  )
+  const podiumRows = selectPodiumRows(rows, honors)
   const podiumIds = new Set(podiumRows.map((row) => row.id))
   const listRows = rows.filter((row) => !podiumIds.has(row.id))
 
@@ -170,6 +180,7 @@ export function PlayerRankingsTable({ rows, honors }: PlayerRankingsTableProps) 
                   ? 'bg-slate-900 text-slate-500 ring-1 ring-slate-700'
                   : 'bg-slate-800 text-slate-200 ring-1 ring-slate-700'
                 const honor = isInactive ? undefined : honors?.byPlayerId[row.id]
+                const executionerStage = !isInactive && honors?.executioner?.playerId === row.id ? honors.executioner.stage : undefined
                 return (
                   <Fragment key={row.id}>
                     {sectionLabel ? (
@@ -182,11 +193,12 @@ export function PlayerRankingsTable({ rows, honors }: PlayerRankingsTableProps) 
                         </td>
                       </tr>
                     ) : null}
-                    {honor ? (
+                    {honor || executionerStage ? (
                       <ExclusiveTableRow
                         row={row}
                         to={leaguePath(`/players/${row.id}`)}
-                        entry={honor}
+                        entry={honor ?? { podium: null, streak: null }}
+                        executionerStage={executionerStage}
                       />
                     ) : (
                       <tr

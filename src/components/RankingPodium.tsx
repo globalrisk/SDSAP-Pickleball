@@ -2,11 +2,12 @@ import { RankedStreak } from './RankedStreak'
 import { useRef, type CSSProperties } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { division } from '../lib/ranked'
+import { division, PLACEMENTS } from '../lib/ranked'
 import { roundRating } from '../lib/ratings'
 import {
   getExclusiveHonorTheme,
   visibleBettingHonor,
+  type HonorStage,
   type PlayerHonorEntry,
   type RankingHonors,
 } from '../lib/rankingHonors'
@@ -34,6 +35,7 @@ function PodiumCard({
   mode,
   isMe,
   honor,
+  executionerStage,
   totalPodium,
 }: {
   row: PlayerRankingRow
@@ -41,18 +43,26 @@ function PodiumCard({
   mode: 'ranked' | 'rating'
   isMe: boolean
   honor?: PlayerHonorEntry
+  executionerStage?: HonorStage
   totalPodium: number
 }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const cardRef = useRef<HTMLAnchorElement>(null)
 
-  const rank = row.rank ?? 3
+  const rank =
+    honor?.podium?.kind === 'top1'
+      ? 1
+      : honor?.podium?.kind === 'top2'
+        ? 2
+        : honor?.podium?.kind === 'top3'
+          ? 3
+          : (row.rank ?? 3)
   const isFirst = rank === 1
   const isSecond = rank === 2
   const visualEntry = honor ?? fallbackPodiumEntry(rank)
   const theme = getExclusiveHonorTheme(visualEntry)
 
-  const rankedState = mode === 'ranked' ? row.ranked : undefined
+  const rankedState = mode === 'ranked' && !row.provisional ? row.ranked : undefined
   const div = rankedState ? division(rankedState.rp) : null
   const rimColor = div ? finishes[div.index]![0] : theme.trimAccent
 
@@ -98,8 +108,11 @@ function PodiumCard({
         } as CSSProperties
       }
     >
-      {honor ? (
-        <ExclusiveShaderBackdrop entry={honor} />
+      {honor || executionerStage ? (
+        <ExclusiveShaderBackdrop
+          entry={honor ?? { podium: null, streak: null }}
+          executionerStage={executionerStage}
+        />
       ) : null}
 
       {/* Sculpted top metallic hairline + gleam */}
@@ -159,7 +172,11 @@ function PodiumCard({
             />
           </span>
         ) : (
-          <ExclusiveRankMedallion rank={row.rank} entry={visualEntry} />
+          <ExclusiveRankMedallion
+            rank={row.provisional ? null : row.rank}
+            label={row.provisional ? '?' : undefined}
+            entry={visualEntry}
+          />
         )}
         <PlayerAvatar
           name={row.name}
@@ -218,6 +235,13 @@ function PodiumCard({
               {t('rankings.ratedMatches', { count: row.matchesPlayed })}
             </span>
           </>
+        ) : mode === 'ranked' && row.provisional ? (
+          <span
+            className="text-xs font-semibold drop-shadow-[0_1px_4px_rgba(0,0,0,0.98)]"
+            style={{ color: theme.deltaTint }}
+          >
+            {i18n.language.startsWith('vi') ? 'Phân hạng' : 'Placement'} {row.ranked?.placements?.length ?? 0}/{PLACEMENTS}
+          </span>
         ) : (
           <>
             <span
@@ -235,9 +259,13 @@ function PodiumCard({
       </div>
 
       {/* Honor tags */}
-      {honor ? (
+      {honor || executionerStage ? (
         <div className="relative z-20 mt-2.5 flex flex-wrap items-center justify-center gap-1">
-          <ExclusiveHonorTags entry={honor} showStreak={mode !== 'ranked'} />
+          <ExclusiveHonorTags
+            entry={honor ?? { podium: null, streak: null }}
+            executionerStage={executionerStage}
+            showStreak={mode !== 'ranked'}
+          />
         </div>
       ) : null}
     </Link>
@@ -276,6 +304,7 @@ export function RankingPodium({
           mode={mode}
           isMe={Boolean(meId && row.id === meId)}
           honor={honors?.byPlayerId[row.id]}
+          executionerStage={honors?.executioner?.playerId === row.id ? honors.executioner.stage : undefined}
           totalPodium={rows.length}
         />
       ))}

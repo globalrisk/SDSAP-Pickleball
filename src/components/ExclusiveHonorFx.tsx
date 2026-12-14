@@ -1,6 +1,7 @@
 import { useId } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
+  getExecutionerTheme,
   getExclusiveHonorTheme,
   visibleBettingHonor,
   type BettingHonor,
@@ -12,17 +13,31 @@ import {
   type PodiumHonor,
   type StreakHonor,
 } from '../lib/rankingHonors'
+import { ExecutionerBackdrop } from './ExecutionerBackdrop'
 import { HonorAnimation } from './HonorAnimation'
 import { getHonorPortrait } from '../lib/honorBackdropRenderer'
 
 export function ExclusiveShaderBackdrop({
   entry,
+  executionerStage,
   variant = 'row',
 }: {
   entry: PlayerHonorEntry
+  executionerStage?: HonorStage
   variant?: 'row' | 'hero'
 }) {
-  return <HonorAnimation portrait={getHonorPortrait(entry)} fire={entry.streak?.stage} variant={variant} />
+  const portrait = getHonorPortrait(entry)
+  if (!portrait && executionerStage) {
+    return (
+      <>
+        <ExecutionerBackdrop stage={executionerStage} variant={variant} />
+        {entry.streak?.stage ? (
+          <HonorAnimation fire={entry.streak.stage} overPortrait variant={variant} />
+        ) : null}
+      </>
+    )
+  }
+  return <HonorAnimation portrait={portrait} fire={entry.streak?.stage} variant={variant} />
 }
 
 export function ExclusiveHairlineFrame({ theme }: { theme: ExclusiveHonorTheme }) {
@@ -473,13 +488,45 @@ function FrostbiteTag({ frostbite }: { frostbite: FrostbiteHonor }) {
   )
 }
 
-export function ExclusiveHonorTags({ entry, showStreak = true }: { entry: PlayerHonorEntry; showStreak?: boolean }) {
+function ExecutionerTag({ stage }: { stage: HonorStage }) {
+  const { i18n } = useTranslation()
+  const label = `${ROMANS[stage]} · ${i18n.language.startsWith('vi') ? 'Đao phủ' : 'Executioner'}`
+  return (
+    <span
+      data-honor-kind="executioner"
+      data-honor-stage={stage}
+      className="font-serif-crest inline-flex max-w-full items-center gap-1.5 rounded-[3px] px-2 py-0.5 text-[11px] font-bold leading-tight tracking-[0.09em] whitespace-nowrap uppercase"
+      style={{
+        background: 'linear-gradient(90deg, rgba(46, 16, 101, 0.96), rgba(15, 10, 28, 0.95))',
+        border: '1px solid rgba(192, 132, 252, 0.85)',
+        color: '#f5f3ff',
+        boxShadow: '0 0 12px rgba(168, 85, 247, 0.38), inset 0 1px 0 rgba(233, 213, 255, 0.25)',
+      }}
+    >
+      <svg className="h-2.5 w-2.5 shrink-0" viewBox="0 0 12 12" aria-hidden="true">
+        <polygon points="6,0.5 11,6 6,11.5 1,6" fill="#c084fc" stroke="#f5f3ff" strokeWidth="0.8" />
+      </svg>
+      <span className="truncate">{label}</span>
+    </span>
+  )
+}
+
+export function ExclusiveHonorTags({
+  entry,
+  executionerStage,
+  showStreak = true,
+}: {
+  entry: PlayerHonorEntry
+  executionerStage?: HonorStage
+  showStreak?: boolean
+}) {
   const betting = visibleBettingHonor(entry)
   return (
     <>
       {entry.podium ? <PodiumTag podium={entry.podium} /> : null}
       {entry.giantSlayer ? <GiantSlayerTag giantSlayer={entry.giantSlayer} /> : null}
       {entry.frostbite ? <FrostbiteTag frostbite={entry.frostbite} /> : null}
+      {executionerStage ? <ExecutionerTag stage={executionerStage} /> : null}
       {showStreak && entry.streak ? <StreakTag streak={entry.streak} /> : null}
       {betting ? <BettingTag betting={betting} /> : null}
     </>
@@ -494,12 +541,20 @@ export function ExclusiveRankMedallion({
   rank,
   label,
   entry,
+  executionerStage,
 }: {
   rank: number | null
   label?: string
   entry: PlayerHonorEntry
+  executionerStage?: HonorStage
 }) {
-  const theme = getExclusiveHonorTheme(entry)
+  const hasEntryVisual = Boolean(
+    entry.podium || entry.giantSlayer || entry.frostbite || entry.betting || entry.streak,
+  )
+  const theme =
+    !hasEntryVisual && executionerStage
+      ? getExecutionerTheme(executionerStage)
+      : getExclusiveHonorTheme(entry)
   const isSupreme = theme.frameLevel === 'supreme'
   const isQuiet = theme.frameLevel === 'quiet'
   const sizeClass = isSupreme ? 'h-10 w-10' : isQuiet ? 'h-8 w-8' : 'h-9 w-9'

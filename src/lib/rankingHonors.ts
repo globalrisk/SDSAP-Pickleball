@@ -1059,6 +1059,49 @@ export function resolveRankingHonors({
 export const HONOR_SHOWCASE_START_MS = Date.parse('2026-12-14T14:55:00Z')
 export const HONOR_SHOWCASE_END_MS = HONOR_SHOWCASE_START_MS + 48 * 60 * 60 * 1000
 
+export function isHonorShowcaseActive(now = Date.now()): boolean {
+  return now >= HONOR_SHOWCASE_START_MS && now < HONOR_SHOWCASE_END_MS
+}
+
+export function selectPodiumRows(
+  rows: readonly PlayerRankingRow[],
+  honors?: RankingHonors,
+  now = Date.now(),
+): PlayerRankingRow[] {
+  if (isHonorShowcaseActive(now) && honors) {
+    const byId = new Map(rows.filter((row) => row.status === 'active').map((row) => [row.id, row]))
+    const showcaseIds = [honors.top1?.playerId, honors.top2?.playerId, honors.top3?.playerId].filter(
+      (id): id is string => Boolean(id && byId.has(id)),
+    )
+    if (showcaseIds.length > 0) {
+      return showcaseIds.map((id) => byId.get(id)!)
+    }
+  }
+  return rows.filter((row) => row.status === 'active' && !row.provisional && row.rank !== null && row.rank <= 3)
+}
+
+export function getExecutionerTheme(stage: HonorStage): ExclusiveHonorTheme {
+  return {
+    frameLevel: stage >= 4 ? 'supreme' : 'royal',
+    trimColor: stage >= 4 ? '#a855f7' : '#9333ea',
+    trimAccent: stage >= 5 ? '#f5f3ff' : '#e9d5ff',
+    rankTint: stage >= 5 ? '#ffffff' : '#e9d5ff',
+    deltaTint: '#d8b4fe',
+    gleamDur: stage >= 4 ? '2.8s' : '3.8s',
+    padYClass: stage >= 4 ? 'py-3.5' : 'py-2.5',
+    crestSizeClass: stage >= 4 ? 'w-12 min-[420px]:w-15' : 'w-11 min-[420px]:w-14',
+    rankTextClass: stage >= 4 ? 'text-base font-black' : 'text-sm font-bold',
+    nameTextClass:
+      stage >= 4
+        ? 'text-[15px] font-extrabold tracking-tight text-white'
+        : 'font-bold tracking-tight text-[#f3e8ff]',
+    crestClass: 'honor-crest-storm',
+    crestStyle: STORM_CREST_VARS[stage],
+    fallbackBg:
+      'radial-gradient(ellipse at 74% 48%, rgba(168, 85, 247, 0.34), transparent 54%), radial-gradient(ellipse at 22% 55%, rgba(126, 34, 206, 0.24), transparent 58%), linear-gradient(112deg, #12071e, #090814 76%)',
+  }
+}
+
 function hashSeed(input: string): number {
   let h = 2166136261
   for (let i = 0; i < input.length; i++) {

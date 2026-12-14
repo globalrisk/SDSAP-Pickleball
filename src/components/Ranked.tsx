@@ -6,8 +6,11 @@ import { useMyPlayerAccount } from '../hooks/useBets'
 import { useLeague } from '../context/LeagueContext'
 import { CONVERGENCE_SCORING, division, hasRank, PLACEMENTS, type Ranked } from '../lib/ranked'
 import {
+  getExecutionerTheme,
   getExclusiveHonorTheme,
+  selectPodiumRows,
   visibleBettingHonor,
+  type HonorStage,
   type PlayerHonorEntry,
   type RankingHonors,
 } from '../lib/rankingHonors'
@@ -162,17 +165,25 @@ function ExclusiveRankedRow({
   to,
   isMe,
   entry,
+  executionerStage,
 }: {
   p: PlayerRankingRow
   to: string
   isMe: boolean
   entry: PlayerHonorEntry
+  executionerStage?: HonorStage
 }) {
   const { t } = useTranslation()
   const rowRef = useRef<HTMLAnchorElement>(null)
   const s = p.ranked!
   const div = division(s.rp)
-  const theme = getExclusiveHonorTheme(entry)
+  const hasEntryVisual = Boolean(
+    entry.podium || entry.giantSlayer || entry.frostbite || visibleBettingHonor(entry) || entry.streak,
+  )
+  const theme =
+    !hasEntryVisual && executionerStage
+      ? getExecutionerTheme(executionerStage)
+      : getExclusiveHonorTheme(entry)
   const rimColor = finishes[div.index]![0]
 
   return (
@@ -182,6 +193,7 @@ function ExclusiveRankedRow({
       data-podium-honor={entry.podium?.kind}
       data-giant-slayer-honor={entry.giantSlayer?.stage}
       data-frostbite-honor={entry.frostbite?.stage}
+      data-executioner-honor={executionerStage}
       data-streak-honor={entry.streak?.stage}
       data-betting-honor={visibleBettingHonor(entry)?.stage}
       className={`relative isolate flex items-center gap-1.5 overflow-hidden border-b border-black/80 bg-[#090b10] px-2.5 text-sm tabular-nums last:border-0 min-[420px]:gap-3 min-[420px]:px-3.5 ${theme.padYClass}`}
@@ -194,7 +206,7 @@ function ExclusiveRankedRow({
         } as CSSProperties
       }
     >
-      <ExclusiveShaderBackdrop entry={entry} />
+      <ExclusiveShaderBackdrop entry={entry} executionerStage={executionerStage} />
       <ExclusiveHairlineFrame theme={theme} />
 
       <div
@@ -230,7 +242,7 @@ function ExclusiveRankedRow({
             {p.name}
           </span>
           <RankedStreak ranked={p.ranked} />
-          <ExclusiveHonorTags entry={entry} showStreak={false} />
+          <ExclusiveHonorTags entry={entry} executionerStage={executionerStage} showStreak={false} />
         </div>
         {p.title && <PlayerTitleBadge title={p.title} tone="dark" />}
         <span
@@ -267,15 +279,23 @@ function ExclusivePlacementRow({
   to,
   isMe,
   entry,
+  executionerStage,
 }: {
   p: PlayerRankingRow
   to: string
   isMe: boolean
   entry: PlayerHonorEntry
+  executionerStage?: HonorStage
 }) {
   const copy = useCopy()
   const rowRef = useRef<HTMLAnchorElement>(null)
-  const theme = getExclusiveHonorTheme(entry)
+  const hasEntryVisual = Boolean(
+    entry.podium || entry.giantSlayer || entry.frostbite || visibleBettingHonor(entry) || entry.streak,
+  )
+  const theme =
+    !hasEntryVisual && executionerStage
+      ? getExecutionerTheme(executionerStage)
+      : getExclusiveHonorTheme(entry)
 
   return (
     <Link
@@ -284,6 +304,7 @@ function ExclusivePlacementRow({
       data-podium-honor={entry.podium?.kind}
       data-giant-slayer-honor={entry.giantSlayer?.stage}
       data-frostbite-honor={entry.frostbite?.stage}
+      data-executioner-honor={executionerStage}
       data-streak-honor={entry.streak?.stage}
       data-betting-honor={visibleBettingHonor(entry)?.stage}
       className={`relative isolate flex items-center gap-3 overflow-hidden border-b border-black/80 bg-[#090b10] px-4 text-sm last:border-0 ${theme.padYClass}`}
@@ -296,11 +317,11 @@ function ExclusivePlacementRow({
         } as CSSProperties
       }
     >
-      <ExclusiveShaderBackdrop entry={entry} />
+      <ExclusiveShaderBackdrop entry={entry} executionerStage={executionerStage} />
       <ExclusiveHairlineFrame theme={theme} />
 
       <span className="relative z-20 shrink-0">
-        <ExclusiveRankMedallion rank={null} label="?" entry={entry} />
+        <ExclusiveRankMedallion rank={null} label="?" entry={entry} executionerStage={executionerStage} />
       </span>
 
       <PlayerAvatar name={p.name} avatarUrl={p.avatarUrl} size="sm" tone="dark" className="relative z-20" />
@@ -313,7 +334,7 @@ function ExclusivePlacementRow({
             {p.name}
           </span>
           <RankedStreak ranked={p.ranked} />
-          <ExclusiveHonorTags entry={entry} showStreak={false} />
+          <ExclusiveHonorTags entry={entry} executionerStage={executionerStage} showStreak={false} />
         </span>
       </span>
 
@@ -334,7 +355,7 @@ export function LiveBoard({rows, honors}:{rows:PlayerRankingRow[]; honors?:Ranki
   const {t} = useTranslation()
   const season = rows[0]?.ranked?.periods?.at(-1)
   const me = rows.find(p=>p.id===account.data?.playerId && p.status==='active')
-  const podiumRows = rows.filter(p => p.status === 'active' && !p.provisional && p.rank !== null && p.rank <= 3)
+  const podiumRows = selectPodiumRows(rows, honors)
   const podiumIds = new Set(podiumRows.map(p => p.id))
   const listRows = rows.filter(p => !podiumIds.has(p.id))
   return <>
@@ -363,10 +384,17 @@ export function LiveBoard({rows, honors}:{rows:PlayerRankingRow[]; honors?:Ranki
             const last=listRows[i-1]
             const first=!last || last.status!==p.status || (!inactive && !last.provisional)
             const placementHonor = !inactive ? honors?.byPlayerId[p.id] : undefined
+            const placementExec = !inactive && honors?.executioner?.playerId === p.id ? honors.executioner.stage : undefined
             return <div key={p.id}>
               {first && <h3 className="border-y border-slate-800 bg-slate-900/90 px-4 py-2 text-xs font-bold tracking-wider text-slate-400 uppercase first:border-t-0">{heading}</h3>}
-              {placementHonor ? (
-                <ExclusivePlacementRow p={p} to={leaguePath('/players/'+p.id)} isMe={me===p} entry={placementHonor}/>
+              {placementHonor || placementExec ? (
+                <ExclusivePlacementRow
+                  p={p}
+                  to={leaguePath('/players/'+p.id)}
+                  isMe={me===p}
+                  entry={placementHonor ?? { podium: null, streak: null }}
+                  executionerStage={placementExec}
+                />
               ) : (
                 <Link to={leaguePath('/players/'+p.id)} className={'flex items-center gap-3 border-b border-slate-800/80 px-4 py-3 text-sm transition-colors hover:bg-slate-800/50 '+(me===p?'bg-emerald-500/12 shadow-[inset_3px_0_0_#10b981]':'')}>
                   <span className="grid size-8 shrink-0 place-items-center rounded-full border border-dashed border-slate-600 bg-slate-900/80 font-bold text-slate-400">{inactive?'–':'?'}</span>
@@ -378,8 +406,18 @@ export function LiveBoard({rows, honors}:{rows:PlayerRankingRow[]; honors?:Ranki
             </div>
           }
           const honor = honors?.byPlayerId[p.id]
-          if (honor) {
-            return <ExclusiveRankedRow key={p.id} p={p} to={leaguePath('/players/'+p.id)} isMe={me===p} entry={honor}/>
+          const executionerStage = honors?.executioner?.playerId === p.id ? honors.executioner.stage : undefined
+          if (honor || executionerStage) {
+            return (
+              <ExclusiveRankedRow
+                key={p.id}
+                p={p}
+                to={leaguePath('/players/'+p.id)}
+                isMe={me===p}
+                entry={honor ?? { podium: null, streak: null }}
+                executionerStage={executionerStage}
+              />
+            )
           }
           const s=p.ranked!
           return <Link key={p.id} to={leaguePath('/players/'+p.id)} className={'flex items-center gap-1.5 min-[420px]:gap-3 border-b border-slate-800/80 px-2 min-[420px]:px-3 py-3 text-sm tabular-nums transition-colors last:border-0 hover:bg-slate-800/55 '+(me===p?'bg-emerald-500/12 shadow-[inset_3px_0_0_#10b981]':'')}>
