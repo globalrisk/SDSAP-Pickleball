@@ -4,6 +4,8 @@ A shared pickleball platform for multiple independent leagues. Players have one 
 
 **Stack:** Vite + React + TypeScript + Tailwind CSS + Supabase
 
+For code navigation and focused checks, see the [repository map](docs/repository-map.md). Use the [development audit and benchmark](docs/ai-development-audit.md) to evaluate agent workflow changes.
+
 ## Features
 
 - Stable league links at `/leagues/{slug}` and a league switcher
@@ -21,7 +23,8 @@ A shared pickleball platform for multiple independent leagues. Players have one 
 
 ## Prerequisites
 
-- Node.js 18+
+- Node.js 24.15.0 or newer on the 24.x line (the Node 22 devcontainer needs 22.22.2 or newer)
+- Python 3.12 and the [solver environment](docs/league-team-duel.md#flexible-drafts) for Fast Team Duel development
 - A Supabase project
 - Supabase CLI for managed migrations, or access to the Supabase SQL Editor
 
@@ -30,7 +33,7 @@ A shared pickleball platform for multiple independent leagues. Players have one 
 1. Install dependencies:
 
    ```bash
-   npm install
+   npm ci
    ```
 
 2. Copy `.env.example` to `.env.local`, then add the project URL and anon key from **Supabase Dashboard → Settings → API**:
@@ -67,7 +70,7 @@ A shared pickleball platform for multiple independent leagues. Players have one 
 
 ## Create an administrator
 
-There is no public signup. Administrators can link a username to their own existing account from **Manage → Account** after signing in.
+Create administrator accounts manually. Player signup follows the project's Auth settings, as described under [Trust Me Bro](#trust-me-bro-with-pickle-points). Administrators can link a username to their own existing account from **Manage → Account** after signing in.
 
 1. In **Supabase Dashboard → Authentication → Users**, create the user manually.
 2. In the SQL Editor, assign the protected app-metadata role:
@@ -79,7 +82,7 @@ There is no public signup. Administrators can link a username to their own exist
    where email = 'admin@example.com';
    ```
 
-3. In Authentication settings, keep public user signup disabled.
+3. In Authentication settings, leave signup disabled for an invite-only project. If the league uses player self-signup, follow the player account setup below.
 4. Sign in from the app's **Admin** link. Every administrator can manage every league.
 5. Open **Manage → Account** to set a unique username. Future sign-ins can use the username or email with the same password. Email stays in Supabase Auth for recovery.
 
@@ -377,7 +380,7 @@ npm run lint
 npm run build
 ```
 
-Database integration checks live in `supabase/tests/database`. `test:database` applies all migrations to disposable PostgreSQL through PGlite and runs the SQL assertions. Application API tests also exercise the real SQL through a local test transport; Supabase auth/storage plumbing and Realtime are not emulated fully.
+For a focused check, use `npm test -- <path-or-filter>`, `npm run test:ratings`, or `npm run typecheck`. Database integration checks live in `supabase/tests/database`. Use `npm run test:database -- ranked_seasons.sql` to select a fixture by filename. Both SQL test modes apply all migrations to disposable PostgreSQL through PGlite. Use `npm run inspect:database -- public.ranked_seasons` for a local schema summary. Application API tests also exercise real SQL through a local test transport. Verify hosted Auth, Storage and Realtime against a test project.
 
 ## Standings rules
 

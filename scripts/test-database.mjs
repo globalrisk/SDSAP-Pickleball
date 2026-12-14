@@ -1,5 +1,6 @@
 import { PGlite } from '@electric-sql/pglite'
 import { readdir, readFile } from 'node:fs/promises'
+import { pathToFileURL } from 'node:url'
 
 // Disposable PostgreSQL, never connected to the production Supabase project.
 // Only Supabase-owned auth/storage plumbing is stubbed; application SQL is real.
@@ -29,14 +30,28 @@ export async function createTestDatabase({ beforeMigration } = {}) {
   return db
 }
 
-if (process.argv[1]?.endsWith('test-database.mjs')) {
+async function runDatabaseTests(requested) {
+  const directory = 'supabase/tests/database'
+  const files = (await readdir(directory)).filter(file => file.endsWith('.sql')).sort()
+  const unknown = [...new Set(requested.filter(file => !files.includes(file)))]
+  if (unknown.length) {
+    console.error(`Unknown SQL fixture: ${unknown.join(', ')}. Use filenames from ${directory}.`)
+    process.exitCode = 1
+    return
+  }
+  const selected = requested.length ? files.filter(file => requested.includes(file)) : files
+
   const db = await createTestDatabase()
   try {
-    for (const file of (await readdir('supabase/tests/database')).filter((f) => f.endsWith('.sql')).sort()) {
-      try { await db.exec(await readFile(`supabase/tests/database/${file}`, 'utf8')) }
+    for (const file of selected) {
+      try { await db.exec(await readFile(`${directory}/${file}`, 'utf8')) }
       catch (error) { throw new Error(`Database test ${file}: ${error.message}\n${error.where ?? ''}`) }
-      console.log(`PASS ${file}`)
     }
-    console.log('All database integration checks passed.')
+    const detail = requested.length ? ` (${selected.join(', ')})` : ''
+    console.log(`Passed ${selected.length}/${files.length} SQL fixtures${detail}.`)
   } finally { await db.close() }
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  await runDatabaseTests(process.argv.slice(2))
 }
