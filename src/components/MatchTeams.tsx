@@ -84,6 +84,11 @@ export function MatchTeams({ match, rankingsById, honors, left, right, showScore
                       poolPlayerId={player.pool_player_id}
                       ranking={player.pool_player_id ? rankingsById.get(player.pool_player_id) : undefined}
                       honor={player.pool_player_id ? honors.byPlayerId[player.pool_player_id] : undefined}
+                      executionerStage={
+                        player.pool_player_id && honors.executioner?.playerId === player.pool_player_id
+                          ? honors.executioner.stage
+                          : undefined
+                      }
                       alignEnd={!home}
                       showBetting={Boolean(honor.primaryEntry?.betting)}
                     />

@@ -11,6 +11,7 @@ import type { SideHonorSummary } from '../hooks/useMatchPlayerMeta'
 import type { PlayerRankingRow } from '../types'
 import { PlayerAvatar } from './PlayerAvatar'
 import { RankedBadge } from './RankCrest'
+import { ExecutionerBackdrop } from './ExecutionerBackdrop'
 import { HonorAnimation } from './HonorAnimation'
 
 function podiumHex(mode: 0 | 1 | 2 | 3): string | null {
@@ -24,6 +25,7 @@ function sideTopTrimHex(side: SideHonorSummary): string | null {
   if (!side.hasHonor) return null
   if (side.giantSlayerStage > 0 && side.podiumMode === 0) return '#dc2626'
   if (side.frostbiteStage > 0 && side.podiumMode === 0) return '#38bdf8'
+  if (side.executionerStage > 0 && side.podiumMode === 0 && side.portraits.length === 0) return '#a855f7'
   return podiumHex(side.topPodiumMode) ?? podiumHex(side.podiumMode) ?? (side.primaryEntry?.betting ? '#52d89d' : '#ea762a')
 }
 
@@ -31,6 +33,7 @@ function sideBottomTrimHex(side: SideHonorSummary): string | null {
   if (!side.hasHonor) return null
   if (side.giantSlayerStage > 0 && side.podiumMode === 0) return '#dc2626'
   if (side.frostbiteStage > 0 && side.podiumMode === 0) return '#38bdf8'
+  if (side.executionerStage > 0 && side.podiumMode === 0 && side.portraits.length === 0) return '#a855f7'
   if (side.hasSplit) return podiumHex(side.bottomPodiumMode) ?? podiumHex(side.podiumMode) ?? '#ea762a'
   return podiumHex(side.podiumMode) ?? (side.primaryEntry?.betting ? '#52d89d' : '#ea762a')
 }
@@ -76,7 +79,11 @@ export function MatchSideBackdrop({
             clipPath={`polygon(0 ${start}%, 100% ${end}%, 100% 100%, 0 100%)`}
           />
         </>
-      ) : <HonorAnimation portrait={first} variant={variant} />}
+      ) : first ? (
+        <HonorAnimation portrait={first} variant={variant} />
+      ) : honor.executionerStage !== 0 ? (
+        <ExecutionerBackdrop stage={honor.executionerStage} variant={variant} />
+      ) : null}
       {second && (
         <div
           data-honor-divider={compact ? undefined : side}
@@ -90,7 +97,11 @@ export function MatchSideBackdrop({
       {compact && (
         <div className="absolute inset-0 bg-[linear-gradient(90deg,#080c15f5_0%,#080c15d6_40%,#080c1552_55%,transparent_72%)]" />
       )}
-      <HonorAnimation fire={honor.fireStage || null} overPortrait={honor.portraits.length > 0} variant={variant} />
+      <HonorAnimation
+        fire={honor.fireStage || null}
+        overPortrait={honor.portraits.length > 0 || honor.executionerStage > 0}
+        variant={variant}
+      />
     </div>
   )
 }
@@ -161,23 +172,33 @@ export function MatchCardTrim({
   )
 }
 
-function PlayerHonorMiniTags({ entry, showBetting, showStreak }: { entry: PlayerHonorEntry; showBetting: boolean; showStreak: boolean }) {
+function PlayerHonorMiniTags({
+  entry,
+  executionerStage,
+  showBetting,
+  showStreak,
+}: {
+  entry?: PlayerHonorEntry
+  executionerStage?: number
+  showBetting: boolean
+  showStreak: boolean
+}) {
   return (
     <>
-      {entry.podium?.kind === 'top1' ? (
+      {entry?.podium?.kind === 'top1' ? (
         <span className="font-serif-crest inline-flex items-center rounded border border-amber-300/80 bg-[#140a24]/90 px-1 py-px text-[9px] font-bold tracking-wider text-white uppercase">
           {entry.podium.count > 1 ? `#1·${entry.podium.count}×` : '#1'}
         </span>
-      ) : entry.podium?.kind === 'top2' ? (
+      ) : entry?.podium?.kind === 'top2' ? (
         <span className="font-serif-crest inline-flex items-center rounded border border-[#d86e58]/75 bg-[#0d0d14]/90 px-1 py-px text-[9px] font-bold tracking-wider text-[#ffc6b6] uppercase">
           #2
         </span>
-      ) : entry.podium?.kind === 'top3' ? (
+      ) : entry?.podium?.kind === 'top3' ? (
         <span className="font-serif-crest inline-flex items-center rounded border border-[#84aecc]/55 bg-[#0c111a]/85 px-1 py-px text-[9px] font-bold tracking-wider text-[#bdd4e6] uppercase">
           #3
         </span>
       ) : null}
-      {entry.giantSlayer ? (
+      {entry?.giantSlayer ? (
         <span
           data-honor-kind="giant-slayer"
           className="font-serif-crest inline-flex items-center gap-0.5 rounded border border-red-500/80 bg-[#140a0c]/92 px-1 py-px text-[9px] font-bold tracking-wider text-red-100 uppercase"
@@ -198,7 +219,7 @@ function PlayerHonorMiniTags({ entry, showBetting, showStreak }: { entry: Player
           {entry.giantSlayer.kills}
         </span>
       ) : null}
-      {entry.frostbite ? (
+      {entry?.frostbite ? (
         <span
           data-honor-kind="frostbite"
           className="font-serif-crest inline-flex items-center gap-0.5 rounded border border-sky-400/80 bg-[#071828]/92 px-1 py-px text-[9px] font-bold tracking-wider text-sky-100 uppercase"
@@ -218,12 +239,20 @@ function PlayerHonorMiniTags({ entry, showBetting, showStreak }: { entry: Player
           {entry.frostbite.shutdowns}
         </span>
       ) : null}
-      {showBetting && entry.betting ? (
+      {executionerStage ? (
+        <span
+          data-honor-kind="executioner"
+          className="font-serif-crest inline-flex items-center rounded border border-violet-400/80 bg-[#180a2e]/92 px-1 py-px text-[9px] font-bold tracking-wider text-violet-100 uppercase"
+        >
+          {['I', 'II', 'III', 'IV', 'V'][executionerStage - 1]}
+        </span>
+      ) : null}
+      {showBetting && entry?.betting ? (
         <span data-honor-kind="betting" className="font-serif-crest inline-flex rounded border border-emerald-400/70 bg-[#071711]/90 px-1 py-px text-[9px] font-bold text-emerald-100">
           ✦ {entry.betting.count}×
         </span>
       ) : null}
-      {showStreak && entry.streak ? (
+      {showStreak && entry?.streak ? (
         <span className="font-serif-crest inline-flex items-center rounded border border-orange-400/80 bg-[#140808]/90 px-1 py-px text-[9px] font-bold tracking-wider text-orange-100 uppercase">
           {entry.streak.count}W
         </span>
@@ -237,6 +266,7 @@ export function MatchPlayerRow({
   poolPlayerId,
   ranking,
   honor,
+  executionerStage,
   alignEnd = false,
   showBetting = false,
 }: {
@@ -244,6 +274,7 @@ export function MatchPlayerRow({
   poolPlayerId?: string
   ranking?: PlayerRankingRow
   honor?: PlayerHonorEntry
+  executionerStage?: number
   alignEnd?: boolean
   showBetting?: boolean
 }) {
@@ -266,9 +297,11 @@ export function MatchPlayerRow({
               ? honor.frostbite.stage >= 4
                 ? 'ring-1 ring-sky-200/95'
                 : 'ring-1 ring-sky-400/85'
-              : honor?.streak
-                ? 'ring-1 ring-orange-400/80'
-                : ''
+              : executionerStage
+                ? 'ring-1 ring-violet-400/90'
+                : honor?.streak
+                  ? 'ring-1 ring-orange-400/80'
+                  : ''
 
   const crestNode = (() => {
     if (ranking?.ranked) {
@@ -334,7 +367,14 @@ export function MatchPlayerRow({
           </span>
           <RankedStreak ranked={ranking?.ranked} />
         </span>
-        {honor ? <PlayerHonorMiniTags entry={honor} showBetting={showBetting} showStreak={!isRankedLeague && !ranking?.ranked} /> : null}
+        {honor || executionerStage ? (
+          <PlayerHonorMiniTags
+            entry={honor}
+            executionerStage={executionerStage}
+            showBetting={showBetting}
+            showStreak={!isRankedLeague && !ranking?.ranked}
+          />
+        ) : null}
       </span>
     </>
   )

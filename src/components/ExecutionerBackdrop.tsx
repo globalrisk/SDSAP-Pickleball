@@ -14,22 +14,34 @@ export function ExecutionerBackdrop({
   variant = 'hero',
 }: {
   stage: HonorStage
-  variant?: 'hero' | 'row'
+  variant?: 'hero' | 'row' | 'home' | 'away'
 }) {
   const ref = useRef<HTMLVideoElement>(null)
+  const clipUrl = clips[stage - 1]!
 
   useEffect(() => {
     const video = ref.current
     if (!video) return
-    const motion = window.matchMedia('(prefers-reduced-motion: reduce)')
+    const motion = window.matchMedia?.('(prefers-reduced-motion: reduce)')
     let visible = typeof IntersectionObserver === 'undefined'
 
+    // Ensure muted/playsInline attributes exist on the real DOM element so mobile/desktop autoplay succeeds.
+    video.defaultMuted = true
+    video.muted = true
+    video.setAttribute('muted', '')
+    video.setAttribute('playsinline', '')
+    video.setAttribute('webkit-playsinline', '')
+
     const sync = () => {
-      if (motion.matches || document.hidden || !visible) {
+      if (motion?.matches || document.hidden || !visible) {
         video.pause()
         return
       }
-      if (!video.getAttribute('src')) video.src = clips[stage - 1]!
+      video.muted = true
+      if (video.getAttribute('src') !== clipUrl) {
+        video.src = clipUrl
+        video.load()
+      }
       void video.play().catch(() => {})
     }
     const observer = visible ? null : new IntersectionObserver(([entry]) => {
@@ -37,18 +49,22 @@ export function ExecutionerBackdrop({
       sync()
     })
     observer?.observe(video)
-    motion.addEventListener('change', sync)
+    motion?.addEventListener?.('change', sync)
     document.addEventListener('visibilitychange', sync)
+    window.addEventListener('pageshow', sync)
+    video.addEventListener('loadeddata', sync)
     sync()
     return () => {
       observer?.disconnect()
-      motion.removeEventListener('change', sync)
+      motion?.removeEventListener?.('change', sync)
       document.removeEventListener('visibilitychange', sync)
+      window.removeEventListener('pageshow', sync)
+      video.removeEventListener('loadeddata', sync)
       video.pause()
       video.removeAttribute('src')
       video.load()
     }
-  }, [stage])
+  }, [clipUrl])
 
   if (variant === 'row') {
     return (
@@ -62,7 +78,28 @@ export function ExecutionerBackdrop({
             maskImage: 'linear-gradient(90deg, transparent 0%, rgba(0,0,0,0.45) 26%, black 56%, black 100%)',
           }}
           poster={poster}
-          preload="none"
+          preload="auto"
+          autoPlay
+          playsInline
+          muted
+          loop
+        />
+      </div>
+    )
+  }
+
+  if (variant === 'home' || variant === 'away') {
+    return (
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+        <video
+          ref={ref}
+          aria-hidden="true"
+          data-executioner-animation={stage}
+          className="pointer-events-none absolute inset-0 h-full w-full object-cover object-[center_24%] brightness-125 saturate-115"
+          style={variant === 'away' ? { transform: 'scaleX(-1)' } : undefined}
+          poster={poster}
+          preload="auto"
+          autoPlay
           playsInline
           muted
           loop
@@ -78,7 +115,8 @@ export function ExecutionerBackdrop({
       data-executioner-animation={stage}
       className="pointer-events-none absolute inset-0 h-full w-full object-cover object-[center_28%]"
       poster={poster}
-      preload="none"
+      preload="auto"
+      autoPlay
       playsInline
       muted
       loop

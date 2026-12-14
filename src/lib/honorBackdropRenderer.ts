@@ -210,6 +210,8 @@ function makeBackdropRenderer(canvas: HTMLCanvasElement) {
       ctx.uniform1f(portraitUniforms.hero, variant === 'hero' ? 1 : 0)
       ctx.uniform1f(portraitUniforms.side, variant === 'home' ? -1 : variant === 'away' ? 1 : 0)
       ctx.drawArrays(ctx.TRIANGLE_STRIP, 0, 4)
+      target.imageSmoothingEnabled = true
+      target.imageSmoothingQuality = 'high'
       target.drawImage(canvas, 0, 0)
     },
 
@@ -236,6 +238,8 @@ function makeBackdropRenderer(canvas: HTMLCanvasElement) {
       ctx.uniform1f(fireUniforms.side, variant === 'home' ? -1 : variant === 'away' ? 1 : 0)
       ctx.uniform1f(fireUniforms.hasPortrait, hasPortrait ? 1 : 0)
       ctx.drawArrays(ctx.TRIANGLE_STRIP, 0, 4)
+      target.imageSmoothingEnabled = true
+      target.imageSmoothingQuality = 'high'
       target.drawImage(canvas, 0, 0)
       return true
     },

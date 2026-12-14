@@ -340,13 +340,13 @@ vec3 renderPortrait(vec2 uv, float aspect) {
   vec3 background = vec3(0.025, 0.029, 0.039)
     + vec3(0.29, 0.31, 0.36) * pow(ash, 2.3) * (0.32 + 0.44 * level);
   vec3 color = texture2D(uTex, clamp(art, 0.001, 0.999)).rgb;
-  if (uHeroMode > 0.5) {
-    // Sharpen the profile portrait before adding lighting and particles.
-    vec2 dx = vec2(1.2 / 836.0, 0.0);
-    vec2 dy = vec2(0.0, 1.2 / 470.0);
+  {
+    // Sharpen portraits cleanly on both Retina hero banners and compact rows/match cards.
+    vec2 dx = vec2(1.15 / 836.0, 0.0);
+    vec2 dy = vec2(0.0, 1.15 / 470.0);
     vec3 average = (texture2D(uTex, art + dx).rgb + texture2D(uTex, art - dx).rgb
                   + texture2D(uTex, art + dy).rgb + texture2D(uTex, art - dy).rgb) * 0.25;
-    color = clamp(color + 0.65 * (color - average), 0.0, 1.0);
+    color = clamp(color + mix(0.42, 0.72, uHeroMode) * (color - average), 0.0, 1.0);
   }
   float luminance = dot(color, vec3(0.299, 0.587, 0.114));
   float beat = 0.5 + 0.5 * sin(t * 2.4 - uRole * 3.0);
@@ -456,12 +456,12 @@ vec3 renderFrostbiteScene(vec2 uv, float aspect) {
     + vec3(0.08, 0.30, 0.52) * pow(mist, 2.2) * (0.32 + 0.50 * level);
 
   vec3 color = texture2D(uTex, clamp(art, 0.001, 0.999)).rgb;
-  if (uHeroMode > 0.5) {
-    vec2 dx = vec2(1.2 / 960.0, 0.0);
-    vec2 dy = vec2(0.0, 1.2 / 540.0);
+  {
+    vec2 dx = vec2(1.15 / 1344.0, 0.0);
+    vec2 dy = vec2(0.0, 1.15 / 756.0);
     vec3 avg = (texture2D(uTex, art + dx).rgb + texture2D(uTex, art - dx).rgb
               + texture2D(uTex, art + dy).rgb + texture2D(uTex, art - dy).rgb) * 0.25;
-    color = clamp(color + 0.65 * (color - avg), 0.0, 1.0);
+    color = clamp(color + mix(0.38, 0.68, uHeroMode) * (color - avg), 0.0, 1.0);
   }
 
   float lum = dot(color, vec3(0.299, 0.587, 0.114));
@@ -579,12 +579,12 @@ vec3 renderOracleScene(vec2 uv, float aspect) {
     + vec3(0.06, 0.34, 0.24) * pow(nebula, 2.2) * (0.34 + 0.54 * level);
 
   vec3 color = texture2D(uTex, clamp(art, 0.001, 0.999)).rgb;
-  if (uHeroMode > 0.5) {
-    vec2 dx = vec2(1.2 / 960.0, 0.0);
-    vec2 dy = vec2(0.0, 1.2 / 540.0);
+  {
+    vec2 dx = vec2(1.15 / 1344.0, 0.0);
+    vec2 dy = vec2(0.0, 1.15 / 756.0);
     vec3 avg = (texture2D(uTex, art + dx).rgb + texture2D(uTex, art - dx).rgb
               + texture2D(uTex, art + dy).rgb + texture2D(uTex, art - dy).rgb) * 0.25;
-    color = clamp(color + 0.65 * (color - avg), 0.0, 1.0);
+    color = clamp(color + mix(0.38, 0.68, uHeroMode) * (color - avg), 0.0, 1.0);
   }
 
   float lum = dot(color, vec3(0.299, 0.587, 0.114));

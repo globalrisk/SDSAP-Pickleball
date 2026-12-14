@@ -52,12 +52,13 @@ export function HonorAnimation({
     }
     const resize = () => {
       const { width, height } = canvas.getBoundingClientRect()
+      const dpr = Math.max(window.devicePixelRatio || 1, 2)
       const portraitScale = variant === 'hero'
-        ? Math.min(2, 1920 / (width || 1), 1080 / (height || 1))
-        : Math.min(window.devicePixelRatio || 1, 860 / (width || 1), 340 / (height || 1), 1.25)
+        ? Math.min(dpr, 2560 / (width || 1), 1440 / (height || 1), 3)
+        : Math.min(dpr, 1600 / (width || 1), 720 / (height || 1), 2.5)
       const fireScale = variant === 'hero'
-        ? Math.min(window.devicePixelRatio || 1, 1280 / (width || 1), 720 / (height || 1), 1.25)
-        : Math.min(window.devicePixelRatio || 1, 760 / (width || 1), 300 / (height || 1), 1)
+        ? Math.min(dpr, 1920 / (width || 1), 1080 / (height || 1), 2.25)
+        : Math.min(Math.max(window.devicePixelRatio || 1, 1.75), 1400 / (width || 1), 560 / (height || 1), 2)
       if (portraitTarget) {
         portraitTarget.canvas.width = Math.max(2, Math.round(width * portraitScale))
         portraitTarget.canvas.height = Math.max(2, Math.round(height * portraitScale))

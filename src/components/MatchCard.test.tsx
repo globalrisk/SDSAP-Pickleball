@@ -294,6 +294,14 @@ it('layers a streak under Bet King and hides Bet King beside a podium or Giant S
   expect(resolveSideHonor(['bettor', 'slayer'], honors).portraits).toEqual([{ kind: 'giantSlayer', stage: 3 }])
   expect(resolveSideHonor(['bettor', 'frost'], honors).portraits).toEqual([{ kind: 'frostbite', stage: 4 }])
   expect(resolveSideHonor(['bettor', 'frost'], honors).frostbiteStage).toBe(4)
+
+  const execHonors: RankingHonors = {
+    ...honors,
+    executioner: { playerId: 'exec', count: 5, stage: 5 },
+  }
+  const execSide = resolveSideHonor(['exec'], execHonors)
+  expect(execSide.hasHonor).toBe(true)
+  expect(execSide.executionerStage).toBe(5)
 })
 
 it('renders an individual mobile score and a linked, unabridged name for each team', () => {
