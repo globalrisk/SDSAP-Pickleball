@@ -124,17 +124,19 @@ export function Dashboard() {
 
       <DashboardHighlights highlights={highlights} />
 
-      <section className="mb-8">
-        <div className="mb-3 flex items-center justify-between">
-          <h2 className="text-lg font-semibold text-white">
-            {t('dashboard.standings')}
-          </h2>
-          <Link to={leaguePath('/standings')} className="text-sm font-medium text-emerald-300 hover:text-emerald-200 hover:underline">
-            {t('common.viewAll')}
-          </Link>
-        </div>
-        <StandingsTable rows={standings} compact />
-      </section>
+      {selectedSeason?.format !== 'team_duel' ? (
+        <section className="mb-8">
+          <div className="mb-3 flex items-center justify-between">
+            <h2 className="text-lg font-semibold text-white">
+              {t('dashboard.standings')}
+            </h2>
+            <Link to={leaguePath('/standings')} className="text-sm font-medium text-emerald-300 hover:text-emerald-200 hover:underline">
+              {t('common.viewAll')}
+            </Link>
+          </div>
+          <StandingsTable rows={standings} compact />
+        </section>
+      ) : null}
 
       <div className="grid gap-8 md:grid-cols-2">
         <section>

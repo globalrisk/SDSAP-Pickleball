@@ -10,18 +10,8 @@ import { useAuth } from './context/AuthContext'
 import { useLeague } from './context/LeagueContext'
 import { useSeason } from './context/SeasonContext'
 import { resolveSetupSection, visibleSetupSections } from './lib/setupWorkspace'
+import { visiblePrimaryNavItems } from './lib/navigation'
 import { SetupSectionIcon } from './components/SetupWorkspace'
-
-const navItems = [
-  { to: '/', labelKey: 'nav.home', desktopKey: 'nav.dashboard', end: true },
-  { to: '/live', labelKey: 'nav.live', desktopKey: 'nav.live' },
-  { to: '/standings', labelKey: 'nav.standings', desktopKey: 'nav.standings' },
-  { to: '/matches', labelKey: 'nav.matches', desktopKey: 'nav.matches' },
-  { to: '/rankings', labelKey: 'nav.rankings', desktopKey: 'nav.rankings' },
-  { to: '/bets', labelKey: 'bets.title', desktopKey: 'bets.title' },
-  { to: '/match-planner', labelKey: 'nav.matchPlanner', desktopKey: 'nav.matchPlanner' },
-  { to: '/team-duel', labelKey: 'nav.teamDuel', desktopKey: 'nav.teamDuel', global: true },
-] as const
 
 const globalManageItems = [
   { to: '/players', labelKey: 'nav.players' },
@@ -57,10 +47,10 @@ export function AppLayout() {
   const bottomNav = useRef<HTMLElement>(null)
   const main = useRef<HTMLElement>(null)
   const currentPath = useRef(location.pathname)
+  const navItems = visiblePrimaryNavItems(selectedSeason?.format === 'team_duel')
   const mobilePrimaryItems = navItems.slice(0, 4)
   const mobileMoreItems = navItems.slice(4)
-  const itemPath = (item: (typeof navItems)[number]) =>
-    'global' in item && item.global ? item.to : leaguePath(item.to)
+  const itemPath = (item: (typeof navItems)[number]) => leaguePath(item.to)
   const globalManagement = globalManageItems.some(item => location.pathname === leaguePath(item.to))
   const manageActive = globalManagement || location.pathname === leaguePath('/setup')
   const showLogoWarning = isAdmin && params.get('logoWarning') === '1' && !league.logo_url
@@ -444,23 +434,6 @@ function NavIcon({ to }: { to: string }) {
           <path strokeLinecap="round" strokeLinejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
           <path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
         </svg>
-      )
-    case '/match-planner':
-      return (
-        <svg aria-hidden="true" className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-          <rect x="8" y="2.5" width="8" height="4" rx="1.5" />
-          <path strokeLinecap="round" strokeLinejoin="round" d="M8 4.5H6a2 2 0 00-2 2v13a2 2 0 002 2h12a2 2 0 002-2v-13a2 2 0 00-2-2h-2M11 11h5M11 16h5" />
-          <path strokeLinecap="round" strokeLinejoin="round" d="M7.5 11h.01M7.5 16h.01" strokeWidth={3} />
-        </svg>
-      )
-    case '/team-duel':
-      return (
-        <span
-          aria-hidden="true"
-          className={`${className} inline-flex items-center justify-center rounded-md border-2 border-current text-[8px] font-black leading-none tracking-tighter`}
-        >
-          VS
-        </span>
       )
     case '/players':
       return (

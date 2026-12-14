@@ -284,7 +284,7 @@ export function LiveTournamentPage() {
       ) : null}
 
       {tournament.totalCount > 0 && !tournament.isComplete ? (
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_19rem]">
+        <div className={`grid gap-6 ${selectedSeason?.format === 'team_duel' ? '' : 'lg:grid-cols-[minmax(0,1fr)_19rem]'}`}>
           <div className="min-w-0 space-y-7">
             <section>
               <h2 className="mb-3 text-xl font-black text-white">{t('live.playingNow')}</h2>
@@ -426,28 +426,30 @@ export function LiveTournamentPage() {
 
           </div>
 
-          <aside className="self-start rounded-2xl border border-slate-700/80 bg-[#0b111e] p-4 shadow-md lg:sticky lg:top-24">
-            <div className="mb-3 flex items-center justify-between">
-              <div>
-                <p className="text-xs font-bold uppercase tracking-wider text-emerald-300/90">{t('live.liveStandings')}</p>
-                <h2 className="text-lg font-black text-white">{t('standings.title')}</h2>
+          {selectedSeason?.format !== 'team_duel' ? (
+            <aside className="self-start rounded-2xl border border-slate-700/80 bg-[#0b111e] p-4 shadow-md lg:sticky lg:top-24">
+              <div className="mb-3 flex items-center justify-between">
+                <div>
+                  <p className="text-xs font-bold uppercase tracking-wider text-emerald-300/90">{t('live.liveStandings')}</p>
+                  <h2 className="text-lg font-black text-white">{t('standings.title')}</h2>
+                </div>
+                <ConnectionBadge
+                  status={connection.status}
+                  lastSyncedAt={connection.lastSyncedAt}
+                />
               </div>
-              <ConnectionBadge
-                status={connection.status}
-                lastSyncedAt={connection.lastSyncedAt}
-              />
-            </div>
-            <ol className="divide-y divide-slate-800/80">
-              {standingsQuery.standings.map((standing) => (
-                <li key={standing.team.id} className="flex items-center gap-3 py-3">
-                  <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-black ${standing.rank <= 3 ? 'border border-emerald-400/35 bg-emerald-950/50 text-emerald-300' : 'bg-slate-800 text-slate-300'}`}>{standing.rank}</span>
-                  <div className="min-w-0 flex-1"><p className="truncate text-sm font-bold text-slate-100">{standing.team.name}</p><p className="text-xs text-slate-400">{t('standings.record', { wins: standing.wins, losses: standing.losses })}</p></div>
-                  <span className="text-sm font-black text-emerald-300">{standing.points}</span>
-                </li>
-              ))}
-            </ol>
-            <Link to={leaguePath('/standings')} className="mt-3 flex min-h-11 items-center justify-center rounded-xl border border-slate-700 bg-slate-900 text-sm font-bold text-emerald-300 transition-colors hover:bg-slate-800 hover:text-emerald-200">{t('common.viewAll')}</Link>
-          </aside>
+              <ol className="divide-y divide-slate-800/80">
+                {standingsQuery.standings.map((standing) => (
+                  <li key={standing.team.id} className="flex items-center gap-3 py-3">
+                    <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-black ${standing.rank <= 3 ? 'border border-emerald-400/35 bg-emerald-950/50 text-emerald-300' : 'bg-slate-800 text-slate-300'}`}>{standing.rank}</span>
+                    <div className="min-w-0 flex-1"><p className="truncate text-sm font-bold text-slate-100">{standing.team.name}</p><p className="text-xs text-slate-400">{t('standings.record', { wins: standing.wins, losses: standing.losses })}</p></div>
+                    <span className="text-sm font-black text-emerald-300">{standing.points}</span>
+                  </li>
+                ))}
+              </ol>
+              <Link to={leaguePath('/standings')} className="mt-3 flex min-h-11 items-center justify-center rounded-xl border border-slate-700 bg-slate-900 text-sm font-bold text-emerald-300 transition-colors hover:bg-slate-800 hover:text-emerald-200">{t('common.viewAll')}</Link>
+            </aside>
+          ) : null}
         </div>
       ) : null}
     </div>
