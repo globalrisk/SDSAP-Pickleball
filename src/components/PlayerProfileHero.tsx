@@ -53,6 +53,11 @@ function avatarRingClass(honor?: PlayerHonorEntry): string {
       ? 'ring-2 ring-red-300/90 shadow-[0_0_20px_rgba(220,38,38,0.65)]'
       : 'ring-2 ring-slate-300/80 shadow-[0_0_16px_rgba(185,28,28,0.45)]'
   }
+  if (honor.frostbite) {
+    return honor.frostbite.stage >= 4
+      ? 'ring-2 ring-sky-200/95 shadow-[0_0_22px_rgba(56,189,248,0.72)]'
+      : 'ring-2 ring-sky-300/85 shadow-[0_0_16px_rgba(14,165,233,0.52)]'
+  }
   if (honor.betting) {
     return honor.betting.stage >= 3
       ? 'ring-2 ring-yellow-300 shadow-[0_0_20px_rgba(16,185,129,0.72)]'
@@ -79,6 +84,11 @@ function heroBorderClass(honor?: PlayerHonorEntry): string {
     return honor.giantSlayer.stage >= 4
       ? 'border-red-400/55 shadow-[0_16px_42px_rgba(127,29,29,0.42)]'
       : 'border-slate-400/45 shadow-[0_14px_34px_rgba(0,0,0,0.62)]'
+  }
+  if (honor.frostbite) {
+    return honor.frostbite.stage >= 4
+      ? 'border-sky-300/60 shadow-[0_16px_42px_rgba(2,132,199,0.38)]'
+      : 'border-sky-400/50 shadow-[0_14px_34px_rgba(2,132,199,0.24)]'
   }
   if (honor.betting) {
     return honor.betting.stage >= 3
@@ -212,6 +222,7 @@ function PlayerProfileHeroContent({
       data-profile-hero="true"
       data-podium-honor={honor?.podium?.kind}
       data-giant-slayer-honor={honor?.giantSlayer?.stage}
+      data-frostbite-honor={honor?.frostbite?.stage}
       data-streak-honor={honor?.streak?.stage}
       data-betting-honor={betting?.stage}
       data-executioner-honor={executionerStage}

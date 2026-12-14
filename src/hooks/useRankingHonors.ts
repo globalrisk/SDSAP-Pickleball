@@ -6,6 +6,7 @@ import { useBettingHonor } from './usePicklePoints'
 import {
   buildRatingPreTournamentTop3,
   countExecutionerWins,
+  computeFrostbiteStats,
   computeGiantSlayerStats,
   computeRankedTournamentPodiums,
   computeRankedPreTournamentTop3,
@@ -35,6 +36,7 @@ export function useRankingHonors(rows: readonly PlayerRankingRow[] | undefined):
         })
       : (data?.tournamentPodiumSnapshots ?? []).map((snapshot) => snapshot.topIds)
     let giantSlayerStats
+    let frostbiteStats
     if (data) {
       if (currentQuarter !== undefined) {
         const completedSeasonIds = new Set(
@@ -60,6 +62,10 @@ export function useRankingHonors(rows: readonly PlayerRankingRow[] | undefined):
           giantsBySeasonId,
           allowedMatchIds,
         })
+        frostbiteStats = computeFrostbiteStats({
+          completedMatchesChronological: data.completedMatchesChronological,
+          allowedMatchIds,
+        })
       } else {
         const giantsBySeasonId = buildRatingPreTournamentTop3({
           completedMatchesChronological: data.completedMatchesChronological,
@@ -68,6 +74,17 @@ export function useRankingHonors(rows: readonly PlayerRankingRow[] | undefined):
         giantSlayerStats = computeGiantSlayerStats({
           completedMatchesChronological: data.completedMatchesChronological,
           giantsBySeasonId,
+        })
+        const seasonMatchIds = new Set(
+          data.currentSeasonId
+            ? data.completedMatchesChronological
+                .filter((match) => match.season_id === data.currentSeasonId)
+                .map((match) => match.id)
+            : [],
+        )
+        frostbiteStats = computeFrostbiteStats({
+          completedMatchesChronological: data.completedMatchesChronological,
+          allowedMatchIds: seasonMatchIds,
         })
       }
     }
@@ -78,6 +95,7 @@ export function useRankingHonors(rows: readonly PlayerRankingRow[] | undefined):
       activeStreaks: data?.activeStreaks ?? new Map<string, number>(),
       bettingChampion: bettingChampion ?? null,
       giantSlayerStats,
+      frostbiteStats,
       executionerWins: data && countExecutionerWins(data.completedMatchesChronological),
     })
   }, [data, bettingChampion, rows])

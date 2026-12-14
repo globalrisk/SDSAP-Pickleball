@@ -164,3 +164,23 @@ it('shows the level V Executioner animation when it is the player’s only honor
   expect(html).toContain('data-executioner-animation="5"')
   expect(html).toContain('V · Executioner')
 })
+
+it('renders Frostbite Lich King hero banner with stage tag and portrait', () => {
+  const html = renderToStaticMarkup(
+    <PlayerProfileHero
+      name="Duc Anh"
+      subtitle="#4 · Diamond I"
+      ranked={placedRanked}
+      honorOverride={{
+        podium: null,
+        streak: null,
+        frostbite: { shutdowns: 5, maxStreakSnapped: 6, stage: 5 },
+      }}
+    />,
+  )
+
+  expect(html).toContain('data-frostbite-honor="5"')
+  expect(html).toContain('data-honor-kind="frostbite"')
+  expect(html).toContain('data-honor-portrait="frostbite"')
+  expect(html).toContain('rankings.honorFrostbite:5')
+})

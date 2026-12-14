@@ -734,13 +734,14 @@
     "honorStreak": "Chuỗi {{count}} thắng",
     "honorStreakUnstoppable": "Chuỗi {{count}} · Bất khả chiến bại",
     "honorStreakGodlike": "Chuỗi {{count}} · Huyền thoại",
-    "honorBetKingSingle": "Vua Kèo",
-    "honorBetKingConsecutive": "Vua Kèo · {{count}}×",
+    "honorBetKingSingle": "Tiên Tri",
+    "honorBetKingConsecutive": "Tiên Tri · {{count}}×",
     "honorGiantSlayer1": "Sát Thần · {{count}}",
     "honorGiantSlayer2": "Gặt Hồn · {{count}}",
     "honorGiantSlayer3": "Lưỡi Hái Đao Phủ · {{count}}",
     "honorGiantSlayer4": "Tử Thần Dẫn Lối · {{count}}",
-    "honorGiantSlayer5": "Tử Thần Tái Thế · {{count}}"
+    "honorGiantSlayer5": "Tử Thần Tái Thế · {{count}}",
+    "honorFrostbite": "Frostbite {{roman}} · {{count}}"
   },
   "profile": {
     "title": "Hồ sơ người chơi",

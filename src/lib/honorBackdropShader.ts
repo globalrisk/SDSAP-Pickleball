@@ -288,7 +288,7 @@ uniform vec2  uRes;
 uniform float uTime;
 uniform float uStage;
 uniform float uHeroMode;
-uniform float uRole; // 0 Reaper, 1 King, 2 General, 3 Knight, 4 Bet King
+uniform float uRole; // 0 Reaper, 1 King, 2 General, 3 Knight, 4 Oracle, 5 Frostbite (Lich King)
 uniform float uPortraitFocus; // 0 uses default framing
 uniform float uMatchSide; // 0 ranking/profile, -1 home, 1 away
 
@@ -382,6 +382,262 @@ vec3 renderPortrait(vec2 uv, float aspect) {
   return col * (0.42 + 0.58 * smoothstep(0.24, 0.56, uv.x));
 }
 
+vec2 frostBladeSegment(vec2 p, vec2 a, vec2 b) {
+  vec2 pa = p - a;
+  vec2 ba = b - a;
+  float h = clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0);
+  return vec2(length(pa - ba * h), h);
+}
+
+vec3 northrendSnow(vec2 uv, float asp, float t, float lv) {
+  vec3 col = vec3(0.0);
+  float cAsp = clamp(asp, 1.4, 9.0);
+  for (float layer = 0.0; layer < 2.0; layer++) {
+    float cy = mix(5.8, 11.2, layer);
+    float cx = cy * cAsp * 0.64;
+    float wx = mix(0.42, 0.82, layer) * (0.85 + 0.60 * lv);
+    float wy = mix(-0.18, -0.36, layer) * (0.85 + 0.45 * lv);
+    vec2 g = vec2(uv.x * cx + t * wx, uv.y * cy - t * wy + sin(uv.x * 5.5 + t * 1.4) * 0.14);
+    vec2 id = floor(g);
+    vec2 f = fract(g) - 0.5;
+    float h1 = hash(id + layer * 41.3);
+    float h2 = hash(id + layer * 89.7);
+    float h3 = hash(id + layer * 13.9);
+    if (h1 > mix(0.83, 0.54, lv)) {
+      vec2 d = f - (vec2(h2, h3) - 0.5) * 0.46;
+      float ang = t * (0.9 + h1 * 1.1) + h3 * 6.28;
+      vec2 rd = mat2(cos(ang), -sin(ang), sin(ang), cos(ang)) * d;
+      float sz = mix(0.048, 0.034, layer) * (0.68 + 0.55 * h2);
+      float core = smoothstep(sz, sz * 0.15, length(d));
+      float star = (exp(-abs(rd.x) * 32.0) * exp(-abs(rd.y) * 9.0)
+                  + exp(-abs(rd.y) * 32.0) * exp(-abs(rd.x) * 9.0))
+                  * smoothstep(sz * 3.4, 0.0, length(d)) * 0.65;
+      float tw = 0.48 + 0.52 * sin(t * (5.5 + h1 * 8.0) + h2 * 6.28);
+      col += mix(vec3(0.28, 0.78, 1.18), vec3(1.05, 1.32, 1.50), core) * (core + star) * tw * (0.32 + 0.68 * lv);
+    }
+  }
+  return col;
+}
+
+vec3 renderFrostbiteScene(vec2 uv, float aspect) {
+  float level = (uStage - 1.0) * 0.25;
+  float t = uTime;
+  bool match = abs(uMatchSide) > 0.5;
+  float x = uMatchSide > 0.5 ? 1.0 - uv.x : uv.x;
+  float y = 1.0 - uv.y;
+  const float artAspect = 16.0 / 9.0;
+  vec2 eyes = vec2(0.759, 0.231);
+  float anchor = match ? 0.74 : 0.745;
+  float span = match ? 0.78 : mix(0.68, 0.94, uHeroMode);
+  float artY = 0.02 + y * span;
+  if (uPortraitFocus > 0.0) {
+    span = 1.35;
+    artY = eyes.y + (y - uPortraitFocus) * span;
+  }
+  vec2 art = vec2(eyes.x + (x - anchor) * aspect * span / artAspect, artY);
+  vec2 distanceToFace = (art - eyes) * vec2(artAspect, 1.0);
+
+  float flutter = smoothstep(0.10, 0.52, length(distanceToFace))
+    * smoothstep(0.74, 0.34, art.x) * smoothstep(0.24, 0.88, art.y);
+  art.y -= sin(t * 1.18) * (0.0045 + 0.005 * level) * smoothstep(0.0, 0.38, art.y);
+  art.x += sin(art.y * 21.0 - t * (2.4 + 0.9 * level)) * (0.0025 + 0.0045 * level) * flutter;
+  float bounds = smoothstep(0.0, 0.20, art.x) * smoothstep(1.0, 0.96, art.x)
+    * smoothstep(-0.01, 0.02, art.y) * smoothstep(1.005, 0.97, art.y);
+
+  vec2 sp = vec2(x * aspect * 0.84, y * 1.9);
+  float drift = 0.14 + 0.22 * level;
+  float warp = fbm(sp * 1.45 + vec2(t * drift, t * 0.04));
+  float mist = fbm(sp + vec2(warp * 1.25 + t * drift, -warp * 0.45));
+  float clouds = fbm(sp * 2.6 - vec2(warp, 0.0) + vec2(t * drift * 1.5, t * 0.03));
+  float frostRibbons = ridgedFbm(sp * 2.4 + vec2(warp * 0.7 + t * drift * 0.8, -t * 0.14));
+
+  vec3 iceCyan = vec3(0.20, 0.78, 1.10);
+  vec3 background = vec3(0.018, 0.026, 0.042)
+    + vec3(0.08, 0.30, 0.52) * pow(mist, 2.2) * (0.32 + 0.50 * level);
+
+  vec3 color = texture2D(uTex, clamp(art, 0.001, 0.999)).rgb;
+  if (uHeroMode > 0.5) {
+    vec2 dx = vec2(1.2 / 960.0, 0.0);
+    vec2 dy = vec2(0.0, 1.2 / 540.0);
+    vec3 avg = (texture2D(uTex, art + dx).rgb + texture2D(uTex, art - dx).rgb
+              + texture2D(uTex, art + dy).rgb + texture2D(uTex, art - dy).rgb) * 0.25;
+    color = clamp(color + 0.65 * (color - avg), 0.0, 1.0);
+  }
+
+  float lum = dot(color, vec3(0.299, 0.587, 0.114));
+  float beat = 0.5 + 0.5 * sin(t * 2.3);
+  float scan = art.x * 1.35 + art.y * 0.78 - 0.65;
+  float glint = exp(-abs(scan - fract(t * 0.22)) * 20.0)
+    * smoothstep(0.20, 0.58, lum) * smoothstep(0.18, 0.95, level);
+
+  vec3 col = mix(background, color * (0.76 + 0.22 * level + 0.08 * beat) + iceCyan * glint * 1.35, bounds);
+
+  // Tight, piercing Helm of Domination frost-blue eyes + Stage IV-V razor flare.
+  vec2 eyeOff = (art - eyes) * vec2(artAspect, 1.0);
+  eyeOff.x = abs(eyeOff.x) - 0.022;
+  float eyeCore = exp(-length(eyeOff * vec2(19.0, 28.0)) * 6.5);
+  float eyeHalo = exp(-length(eyeOff * vec2(11.0, 16.0)) * 5.0) * 0.42;
+  vec3 eyeCol = vec3(0.24, 0.86, 1.35);
+  col += eyeCol * (eyeCore + eyeHalo) * (0.42 + beat * 0.70) * (0.32 + 0.65 * level);
+  col += vec3(0.48, 0.94, 1.38) * exp(-abs(eyeOff.y) * 290.0 - abs(eyeOff.x) * 18.0)
+    * pow(beat, 5.0) * smoothstep(0.48, 1.0, level) * 1.05;
+
+  // Frostmourne runeblade pulse & curling soul-frost mist.
+  vec2 hilt = vec2(0.798, 0.665);
+  vec2 tip = vec2(0.458, 0.382);
+  vec2 bSeg = frostBladeSegment(art * vec2(artAspect, 1.0), hilt * vec2(artAspect, 1.0), tip * vec2(artAspect, 1.0));
+  float onBlade = exp(-bSeg.x * 26.0);
+  float bladeAura = exp(-bSeg.x * 7.5);
+  float runeWave = 0.55 + 0.45 * sin(bSeg.y * 8.5 - t * (3.2 + level * 1.8));
+  float bladeMist = fbm(vec2(art.x * 7.5 + t * 0.65, art.y * 7.5 + t * 1.1));
+  col += vec3(0.16, 0.82, 1.28) * onBlade * runeWave * (0.24 + 0.56 * level);
+  col += vec3(0.12, 0.66, 1.10) * bladeAura * smoothstep(0.32, 0.82, bladeMist) * (0.20 + 0.50 * level);
+
+  // Stage-scaled Northrend blizzard veil & glacial mantle shimmer.
+  float mantle = smoothstep(0.35, 1.0, level) * smoothstep(0.16, 0.54, length(distanceToFace));
+  col += iceCyan * mantle * pow(frostRibbons, 2.3) * (0.16 + 0.44 * level) * smoothstep(1.5, 0.30, length(distanceToFace));
+  float lowBlizzard = smoothstep(0.45, 1.0, y) * smoothstep(0.38, 0.85, clouds) * (0.10 + 0.26 * level);
+  col += vec3(0.12, 0.58, 0.92) * lowBlizzard;
+
+  // Driving Northrend snow & sparkling diamond-dust crystals.
+  col += northrendSnow(vec2(x, uv.y), aspect, t, level);
+
+  if (match) return col * (0.42 + 0.58 * smoothstep(0.16, 0.62, x));
+  return col * (0.42 + 0.58 * smoothstep(0.22, 0.56, uv.x));
+}
+
+vec3 oracleStarfield(vec2 uv, float asp, float t, float lv) {
+  vec3 col = vec3(0.0);
+  float cAsp = clamp(asp, 1.4, 9.0);
+  for (float layer = 0.0; layer < 2.0; layer++) {
+    float cy = mix(5.2, 10.2, layer);
+    float cx = cy * cAsp * 0.65;
+    float rise = mix(0.10, 0.24, layer) * (0.75 + 0.55 * lv);
+    float drift = mix(0.06, 0.14, layer);
+    vec2 g = vec2(uv.x * cx - t * drift, uv.y * cy - t * rise);
+    vec2 id = floor(g);
+    vec2 f = fract(g) - 0.5;
+    float h1 = hash(id + layer * 53.7);
+    float h2 = hash(id + layer * 97.3);
+    float h3 = hash(id + layer * 23.1);
+    if (h1 > mix(0.84, 0.56, lv)) {
+      vec2 d = f - (vec2(h2, h3) - 0.5) * 0.48;
+      float sz = mix(0.046, 0.032, layer) * (0.68 + 0.55 * h2);
+      float core = smoothstep(sz, sz * 0.12, length(d));
+      // Crisp upright 4-point celestial star cross
+      float crossStar = (exp(-abs(d.x) * 38.0) * exp(-abs(d.y) * 9.5)
+                       + exp(-abs(d.y) * 38.0) * exp(-abs(d.x) * 9.5))
+                       * smoothstep(sz * 4.2, 0.0, length(d)) * 0.72;
+      float twinkle = 0.38 + 0.62 * pow(0.5 + 0.5 * sin(t * (3.6 + h1 * 6.5) + h2 * 6.2831), 2.0);
+      // Mix bioluminescent emerald fate-motes with warm starlight gold sparkles
+      vec3 starCol = h3 > 0.46
+        ? mix(vec3(0.14, 0.95, 0.62), vec3(0.88, 1.25, 1.05), core)
+        : mix(vec3(1.10, 0.86, 0.34), vec3(1.40, 1.28, 0.92), core);
+      col += starCol * (core + crossStar) * twinkle * (0.34 + 0.74 * lv);
+    }
+  }
+  return col;
+}
+
+vec3 renderOracleScene(vec2 uv, float aspect) {
+  float level = (uStage - 1.0) * 0.25;
+  float t = uTime;
+  bool match = abs(uMatchSide) > 0.5;
+  float x = uMatchSide > 0.5 ? 1.0 - uv.x : uv.x;
+  float y = 1.0 - uv.y;
+  const float artAspect = 16.0 / 9.0;
+  vec2 brow = vec2(0.747, 0.184);
+  vec2 astrolabe = vec2(0.727, 0.453);
+  float anchor = match ? 0.74 : 0.742;
+  float span = match ? 0.78 : mix(0.66, 0.94, uHeroMode);
+  float artY = 0.015 + y * span;
+  if (uPortraitFocus > 0.0) {
+    span = 1.35;
+    artY = brow.y + (y - uPortraitFocus) * span;
+  }
+  vec2 art = vec2(brow.x + (x - anchor) * aspect * span / artAspect, artY);
+  vec2 distBrow = (art - brow) * vec2(artAspect, 1.0);
+
+  // Living breathing stance + flowing star-embroidered cloak wind
+  float cloakFlutter = smoothstep(0.12, 0.55, length(distBrow))
+    * smoothstep(0.72, 0.34, art.x) * smoothstep(0.26, 0.88, art.y);
+  art.y -= sin(t * 1.15) * (0.004 + 0.005 * level) * smoothstep(0.0, 0.38, art.y);
+  art.x += sin(art.y * 20.0 - t * (2.1 + 0.75 * level)) * (0.0022 + 0.0042 * level) * cloakFlutter;
+  float bounds = smoothstep(0.0, 0.20, art.x) * smoothstep(1.0, 0.96, art.x)
+    * smoothstep(-0.01, 0.02, art.y) * smoothstep(1.005, 0.97, art.y);
+
+  // Deep obsidian & emerald-jade astral nebula
+  vec2 sp = vec2(x * aspect * 0.82, y * 1.85);
+  float drift = 0.07 + 0.12 * level;
+  float warp = fbm(sp * 1.35 + vec2(-t * drift, t * 0.035));
+  float nebula = fbm(sp + vec2(warp * 1.2 - t * drift, -warp * 0.4));
+  float clouds = fbm(sp * 2.5 - vec2(warp, 0.0) + vec2(-t * drift * 1.4, t * 0.02));
+
+  vec3 jade = vec3(0.08, 0.92, 0.56);
+  vec3 gold = vec3(1.12, 0.84, 0.26);
+  vec3 background = vec3(0.016, 0.028, 0.028)
+    + vec3(0.06, 0.34, 0.24) * pow(nebula, 2.2) * (0.34 + 0.54 * level);
+
+  vec3 color = texture2D(uTex, clamp(art, 0.001, 0.999)).rgb;
+  if (uHeroMode > 0.5) {
+    vec2 dx = vec2(1.2 / 960.0, 0.0);
+    vec2 dy = vec2(0.0, 1.2 / 540.0);
+    vec3 avg = (texture2D(uTex, art + dx).rgb + texture2D(uTex, art - dx).rgb
+              + texture2D(uTex, art + dy).rgb + texture2D(uTex, art - dy).rgb) * 0.25;
+    color = clamp(color + 0.65 * (color - avg), 0.0, 1.0);
+  }
+
+  float lum = dot(color, vec3(0.299, 0.587, 0.114));
+  float beat = 0.5 + 0.5 * sin(t * 2.1);
+
+  // Sweeping starlight gold sheen across embroidered robe & brass astrolabe
+  float scan = art.x * 1.25 - art.y * 0.65 - 0.15;
+  float glint = exp(-abs(scan - fract(t * 0.20)) * 20.0)
+    * smoothstep(0.18, 0.55, lum) * smoothstep(0.16, 0.95, level);
+
+  vec3 col = mix(background, color * (0.78 + 0.22 * level + 0.08 * beat) + gold * glint * 1.35, bounds);
+
+  // 1. Third-eye brow sigil glow + horizontal astral flare at Stage IV-V (tight so blindfold stays crisp)
+  float browDist = length(distBrow * vec2(18.0, 22.0));
+  float browCore = exp(-browDist * 7.5);
+  float browHalo = exp(-browDist * 2.6) * 0.24;
+  col += mix(jade, vec3(0.78, 1.18, 0.98), 0.35) * (browCore + browHalo) * (0.30 + 0.50 * beat) * (0.28 + 0.58 * level);
+  col += mix(jade, gold, 0.35) * exp(-abs(distBrow.y) * 300.0 - abs(distBrow.x) * 18.0)
+    * pow(beat, 5.0) * smoothstep(0.50, 1.0, level) * 0.85;
+
+  // 2. Levitating Celestial Astrolabe: crisp gem-like emerald star heart, subtle expanding prophecy ripples
+  //    & rotating golden ring glint (calibrated for brightness-175 so the golden armillary rings stay sharp!).
+  vec2 relAstro = (art - astrolabe) * vec2(artAspect, 1.0);
+  float dAstro = length(relAstro);
+  float angleAstro = atan(relAstro.y, relAstro.x);
+  float corePulse = 0.72 + 0.28 * sin(t * 2.8);
+  float starCore = exp(-dAstro * 34.0);
+  float starAura = exp(-dAstro * 6.5);
+  col += mix(jade, vec3(0.85, 1.20, 1.02), starCore) * starCore * corePulse * (0.24 + 0.36 * level);
+  col += jade * starAura * (0.08 + 0.16 * level) * (0.85 + 0.15 * corePulse);
+
+  // Expanding concentric prophecy ripples radiating smoothly outward from the astrolabe
+  float rippleBand = smoothstep(0.06, 0.11, dAstro) * smoothstep(0.32, 0.11, dAstro);
+  float ripples = pow(0.5 + 0.5 * sin(dAstro * 44.0 - t * (3.0 + level * 1.6)), 4.5) * rippleBand;
+  col += mix(jade, gold, 0.38) * ripples * (0.14 + 0.34 * level);
+
+  // Rotating golden starlight catch along the concentric armillary ring band
+  float ringZone = smoothstep(0.060, 0.095, dAstro) * smoothstep(0.160, 0.115, dAstro);
+  float rotBeam = pow(0.5 + 0.5 * sin(angleAstro * 2.0 - t * (1.5 + level * 0.9)), 6.0);
+  col += gold * ringZone * rotBeam * (0.20 + 0.38 * level);
+
+  // 3. Stage-scaled emerald-jade nebula aura & twinkling celestial starfield
+  float mantle = smoothstep(0.32, 1.0, level) * smoothstep(0.18, 0.58, length(distBrow));
+  col += jade * mantle * pow(nebula, 2.4) * (0.16 + 0.42 * level) * smoothstep(1.5, 0.32, length(distBrow));
+  float lowMist = smoothstep(0.45, 1.0, y) * smoothstep(0.38, 0.85, clouds) * (0.10 + 0.24 * level);
+  col += vec3(0.06, 0.52, 0.36) * lowMist;
+
+  col += oracleStarfield(vec2(x, uv.y), aspect, t, level);
+
+  if (match) return col * (0.42 + 0.58 * smoothstep(0.16, 0.62, x));
+  return col * (0.42 + 0.58 * smoothstep(0.22, 0.56, uv.x));
+}
+
 void main() {
   vec2 uv = gl_FragCoord.xy / uRes;
   float asp = uRes.x / max(uRes.y, 1.0);
@@ -399,6 +655,10 @@ void main() {
     float flankX = uMatchSide > 0.5 ? 1.0 - uv.x : uv.x;
     float outerRead = smoothstep(0.54, 0.0, flankX);
     col *= abs(uMatchSide) > 0.5 ? (1.0 - outerRead * 0.42) : (1.0 - outerRead * 0.28);
+  } else if (uRole > 4.5) {
+    col = renderFrostbiteScene(uv, asp);
+  } else if (uRole > 3.5) {
+    col = renderOracleScene(uv, asp);
   } else {
     col = renderPortrait(uv, asp);
   }

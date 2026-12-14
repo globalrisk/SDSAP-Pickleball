@@ -25,6 +25,8 @@ export interface SideHonorSummary {
   fireStage: 0 | HonorStage
   /** 0 = none, 1..5 = Giant Slayer Grim Reaper (2/4/6/8/10+ Top-3 kills) */
   giantSlayerStage: number
+  /** 0 = none, 1..5 = Frostbite Lich King (1..5+ >=3W streak shutdowns) */
+  frostbiteStage: number
   portraits: HonorPortrait[]
   hasHonor: boolean
   /** Highest-prestige honor entry on this side for rim & glow styling */
@@ -39,6 +41,7 @@ const EMPTY_SIDE_HONOR: SideHonorSummary = {
   podiumStage: 1,
   fireStage: 0,
   giantSlayerStage: 0,
+  frostbiteStage: 0,
   portraits: [],
   hasHonor: false,
   primaryEntry: null,
@@ -52,11 +55,13 @@ export function resolveSideHonor(
   let podiumStage = 1
   let fireStage: 0 | HonorStage = 0
   let giantSlayerStage = 0
+  let frostbiteStage = 0
   let bestPodium: PlayerHonorEntry['podium'] = null
   let bestBetting: PlayerHonorEntry['betting'] = null
   const portraits: HonorPortrait[] = []
   let bestStreak: PlayerHonorEntry['streak'] = null
   let bestGiantSlayer: PlayerHonorEntry['giantSlayer'] = null
+  let bestFrostbite: PlayerHonorEntry['frostbite'] = null
   const orderedPodiums: Array<1 | 2 | 3> = []
 
   for (const id of playerIds) {
@@ -89,10 +94,14 @@ export function resolveSideHonor(
       giantSlayerStage = entry.giantSlayer.stage
       bestGiantSlayer = entry.giantSlayer
     }
+    if (entry.frostbite && entry.frostbite.stage > frostbiteStage) {
+      frostbiteStage = entry.frostbite.stage
+      bestFrostbite = entry.frostbite
+    }
   }
 
-  if (podiumMode !== 0 || giantSlayerStage !== 0) bestBetting = null
-  if (podiumMode === 0 && fireStage === 0 && giantSlayerStage === 0 && !bestBetting) return EMPTY_SIDE_HONOR
+  if (podiumMode !== 0 || giantSlayerStage !== 0 || frostbiteStage !== 0) bestBetting = null
+  if (podiumMode === 0 && fireStage === 0 && giantSlayerStage === 0 && frostbiteStage === 0 && !bestBetting) return EMPTY_SIDE_HONOR
   const hasSplit = orderedPodiums.length >= 2
   const topPodiumMode: 0 | 1 | 2 | 3 = hasSplit ? orderedPodiums[0]! : podiumMode
   const bottomPodiumMode: 0 | 1 | 2 | 3 = hasSplit ? orderedPodiums[1]! : 0
@@ -105,6 +114,7 @@ export function resolveSideHonor(
     podiumStage,
     fireStage,
     giantSlayerStage,
+    frostbiteStage,
     portraits: portraits.filter((item) => item.kind !== 'betting' || bestBetting),
     hasHonor: true,
     primaryEntry: {
@@ -112,6 +122,7 @@ export function resolveSideHonor(
       streak: bestStreak,
       ...(bestBetting ? { betting: bestBetting } : {}),
       ...(bestGiantSlayer ? { giantSlayer: bestGiantSlayer } : {}),
+      ...(bestFrostbite ? { frostbite: bestFrostbite } : {}),
     },
   }
 }
@@ -158,6 +169,11 @@ export function matchCardFallbackBg(left: SideHonorSummary, right: SideHonorSumm
       'radial-gradient(ellipse at 24% 48%, rgba(148, 163, 184, 0.24), transparent 52%), radial-gradient(ellipse at 28% 26%, rgba(220, 38, 38, 0.22), transparent 44%)',
     )
   }
+  if (left.frostbiteStage > 0) {
+    layers.push(
+      'radial-gradient(ellipse at 24% 48%, rgba(56, 189, 248, 0.26), transparent 54%), radial-gradient(ellipse at 28% 26%, rgba(14, 165, 233, 0.20), transparent 46%)',
+    )
+  }
   if (left.fireStage > 0) layers.push('radial-gradient(ellipse at 22% 94%, rgba(234, 88, 12, 0.34), transparent 56%)')
 
   if (right.hasSplit) {
@@ -172,6 +188,11 @@ export function matchCardFallbackBg(left: SideHonorSummary, right: SideHonorSumm
   if (right.giantSlayerStage > 0) {
     layers.push(
       'radial-gradient(ellipse at 76% 48%, rgba(148, 163, 184, 0.24), transparent 52%), radial-gradient(ellipse at 72% 26%, rgba(220, 38, 38, 0.22), transparent 44%)',
+    )
+  }
+  if (right.frostbiteStage > 0) {
+    layers.push(
+      'radial-gradient(ellipse at 76% 48%, rgba(56, 189, 248, 0.26), transparent 54%), radial-gradient(ellipse at 72% 26%, rgba(14, 165, 233, 0.20), transparent 46%)',
     )
   }
   if (right.fireStage > 0) layers.push('radial-gradient(ellipse at 78% 94%, rgba(234, 88, 12, 0.34), transparent 56%)')

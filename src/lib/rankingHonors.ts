@@ -35,15 +35,28 @@ export interface GiantSlayerStat {
   lastKillIndex: number
 }
 
+export interface FrostbiteHonor {
+  shutdowns: number
+  maxStreakSnapped: number
+  stage: HonorStage
+}
+
+export interface FrostbiteStat {
+  shutdowns: number
+  maxStreakSnapped: number
+  lastShutdownIndex: number
+}
+
 export interface PlayerHonorEntry {
   podium: PodiumHonor | null
   streak: StreakHonor | null
   betting?: BettingHonor | null
   giantSlayer?: GiantSlayerHonor | null
+  frostbite?: FrostbiteHonor | null
 }
 
 export function visibleBettingHonor(entry?: PlayerHonorEntry): BettingHonor | null {
-  if (!entry || entry.podium || entry.giantSlayer) return null
+  if (!entry || entry.podium || entry.giantSlayer || entry.frostbite) return null
   return entry.betting ?? null
 }
 
@@ -56,6 +69,7 @@ export interface RankingHonors {
   streak: { playerId: string; count: number; stage: HonorStage } | null
   betting?: ({ playerId: string } & BettingHonor) | null
   giantSlayer?: ({ playerId: string } & GiantSlayerHonor) | null
+  frostbite?: ({ playerId: string } & FrostbiteHonor) | null
 }
 
 export const EMPTY_RANKING_HONORS: RankingHonors = {
@@ -66,12 +80,14 @@ export const EMPTY_RANKING_HONORS: RankingHonors = {
   streak: null,
   betting: null,
   giantSlayer: null,
+  frostbite: null,
 }
 
 export const MIN_WIN_STREAK = 3
 export const MIN_PODIUM_FINISHES = 1
 export const MIN_CONSECUTIVE_BET_WINS = 1
 export const MIN_GIANT_SLAYER_KILLS = 2
+export const MIN_FROSTBITE_SHUTDOWNS = 1
 
 export type HonorFrameLevel = 'supreme' | 'royal' | 'quiet'
 
@@ -123,8 +139,16 @@ const REAPER_CREST_VARS: Record<HonorStage, CSSProperties> = {
   5: { '--r1': '13px', '--r2': '23px', '--a1': '0.82', '--a2': '1.0', '--dur': '1.5s' } as CSSProperties,
 }
 
+const FROST_CREST_VARS: Record<HonorStage, CSSProperties> = {
+  1: { '--r1': '5px', '--r2': '10px', '--a1': '0.35', '--a2': '0.55', '--dur': '3.0s' } as CSSProperties,
+  2: { '--r1': '7px', '--r2': '13px', '--a1': '0.48', '--a2': '0.70', '--dur': '2.5s' } as CSSProperties,
+  3: { '--r1': '9px', '--r2': '16px', '--a1': '0.60', '--a2': '0.82', '--dur': '2.1s' } as CSSProperties,
+  4: { '--r1': '11px', '--r2': '20px', '--a1': '0.74', '--a2': '0.94', '--dur': '1.7s' } as CSSProperties,
+  5: { '--r1': '13px', '--r2': '24px', '--a1': '0.86', '--a2': '1.0', '--dur': '1.35s' } as CSSProperties,
+}
+
 export function getExclusiveHonorTheme(entry: PlayerHonorEntry): ExclusiveHonorTheme {
-  const { podium, streak, betting, giantSlayer } = entry
+  const { podium, streak, betting, giantSlayer, frostbite } = entry
 
   if (podium?.kind === 'top1') {
     const s = podium.stage
@@ -231,6 +255,32 @@ export function getExclusiveHonorTheme(entry: PlayerHonorEntry): ExclusiveHonorT
     }
   }
 
+  // Frostbite (Lich King — Deep Northrend Navy, Electric Glacial Cyan & Frosted Ice-White)
+  if (frostbite) {
+    const s = frostbite.stage
+    return {
+      frameLevel: s >= 4 ? 'supreme' : 'royal',
+      trimColor: s >= 4 ? '#38bdf8' : s >= 2 ? '#0ea5e9' : '#0284c7',
+      trimAccent: s >= 5 ? '#ffffff' : s >= 4 ? '#e0f2fe' : s >= 3 ? '#bae6fd' : '#7dd3fc',
+      rankTint: s >= 5 ? '#ffffff' : s >= 3 ? '#e0f2fe' : '#bae6fd',
+      deltaTint: s >= 4 ? '#e0f2fe' : '#7dd3fc',
+      gleamDur: s >= 5 ? '2.6s' : s >= 4 ? '3.2s' : s >= 3 ? '3.8s' : s >= 2 ? '4.5s' : '5.2s',
+      padYClass: s >= 4 ? 'py-3.5' : 'py-2.5',
+      crestSizeClass: s >= 4 ? 'w-12 min-[420px]:w-15' : 'w-11 min-[420px]:w-14',
+      rankTextClass: s >= 4 ? 'text-base font-black' : 'text-sm font-bold',
+      nameTextClass:
+        s >= 4
+          ? 'text-[15px] font-extrabold tracking-tight text-white'
+          : 'font-bold tracking-tight text-[#e0f2fe]',
+      crestClass: 'honor-crest-frost',
+      crestStyle: FROST_CREST_VARS[s],
+      fallbackBg:
+        s >= 3
+          ? 'radial-gradient(ellipse at 74% 48%, rgba(56, 189, 248, 0.30), transparent 54%), radial-gradient(ellipse at 22% 55%, rgba(14, 165, 233, 0.24), transparent 58%), linear-gradient(112deg, #061322, #090e1a 74%)'
+          : 'radial-gradient(ellipse at 72% 50%, rgba(14, 165, 233, 0.22), transparent 54%), linear-gradient(112deg, #06101c, #090d16 74%)',
+    }
+  }
+
   // Bet King supplies the portrait and trim. On Fire is a separate layer.
   if (betting) {
     const s = betting.stage
@@ -298,6 +348,12 @@ export function bettingStageForCount(count: number): HonorStage | null {
 export function giantSlayerStageForCount(kills: number): HonorStage | null {
   if (kills < MIN_GIANT_SLAYER_KILLS) return null
   return Math.min(5, Math.floor(kills / 2)) as HonorStage
+}
+
+/** Maps Frostbite >=3W streak shutdowns to progressive tiers: 1..5+ -> I..V. */
+export function frostbiteStageForCount(shutdowns: number): HonorStage | null {
+  if (shutdowns < MIN_FROSTBITE_SHUTDOWNS) return null
+  return Math.min(5, Math.floor(shutdowns)) as HonorStage
 }
 
 /** Counts tournaments when the player finished at the given rank or higher. */
@@ -667,6 +723,59 @@ export function computeGiantSlayerStats({
   return stats
 }
 
+/**
+ * Counts shutdowns of opponents entering a match on an active win streak >= MIN_WIN_STREAK (3W).
+ * Tracks streaks chronologically across all completed matches and credits +1 shutdown to each
+ * winner per >=3W losing opponent when the match falls within `allowedMatchIds` (season-scoped).
+ */
+export function computeFrostbiteStats({
+  completedMatchesChronological,
+  allowedMatchIds,
+}: {
+  completedMatchesChronological: readonly FinishedMatchForRatings[]
+  allowedMatchIds?: ReadonlySet<string>
+}): Map<string, FrostbiteStat> {
+  const stats = new Map<string, FrostbiteStat>()
+  if (allowedMatchIds && allowedMatchIds.size === 0) return stats
+
+  const streaks = new Map<string, number>()
+  for (let i = 0; i < completedMatchesChronological.length; i++) {
+    const match = completedMatchesChronological[i]!
+    const pair = toDoublesMatchPlayers(match)
+    if (!pair) continue
+
+    if (!allowedMatchIds || allowedMatchIds.has(match.id)) {
+      let snappedCount = 0
+      let maxSnapped = 0
+      for (const loserId of new Set(pair.loserPoolIds)) {
+        const prior = streaks.get(loserId) ?? 0
+        if (prior >= MIN_WIN_STREAK) {
+          snappedCount += 1
+          if (prior > maxSnapped) maxSnapped = prior
+        }
+      }
+      if (snappedCount > 0) {
+        for (const winnerId of new Set(pair.winnerPoolIds)) {
+          const prev = stats.get(winnerId)
+          stats.set(winnerId, {
+            shutdowns: (prev?.shutdowns ?? 0) + snappedCount,
+            maxStreakSnapped: Math.max(prev?.maxStreakSnapped ?? 0, maxSnapped),
+            lastShutdownIndex: i,
+          })
+        }
+      }
+    }
+
+    for (const id of pair.winnerPoolIds) {
+      streaks.set(id, (streaks.get(id) ?? 0) + 1)
+    }
+    for (const id of pair.loserPoolIds) {
+      streaks.set(id, 0)
+    }
+  }
+  return stats
+}
+
 function compareGiantSlayerUnderdog(
   a: PlayerRankingRow,
   b: PlayerRankingRow,
@@ -704,6 +813,7 @@ export function resolveRankingHonors({
   activeStreaks,
   bettingChampion = null,
   giantSlayerStats,
+  frostbiteStats,
   executionerWins,
 }: {
   rows: readonly PlayerRankingRow[]
@@ -716,6 +826,7 @@ export function resolveRankingHonors({
     latestSeasonName: string
   } | null
   giantSlayerStats?: ReadonlyMap<string, GiantSlayerStat>
+  frostbiteStats?: ReadonlyMap<string, FrostbiteStat>
   executionerWins?: ReadonlyMap<string, number>
 }): RankingHonors {
   const activeRows = rows.filter((row) => row.status === 'active')
@@ -829,6 +940,60 @@ export function resolveRankingHonors({
     }
   }
 
+  let frostbite: RankingHonors['frostbite'] = null
+  if (frostbiteStats && frostbiteStats.size > 0) {
+    const podiumIds = new Set<string>(
+      [top1?.playerId, top2?.playerId, top3?.playerId].filter((id): id is string => Boolean(id)),
+    )
+    let bestRow: PlayerRankingRow | null = null
+    let bestStat: FrostbiteStat | null = null
+
+    for (const row of activeRows) {
+      if (podiumIds.has(row.id)) continue
+      const stat = frostbiteStats.get(row.id)
+      if (!stat || stat.shutdowns < MIN_FROSTBITE_SHUTDOWNS) continue
+      if (!bestRow || !bestStat) {
+        bestRow = row
+        bestStat = stat
+        continue
+      }
+      const rowHasOther = row.id === giantSlayer?.playerId
+      const bestHasOther = bestRow.id === giantSlayer?.playerId
+      const isBetter =
+        stat.shutdowns > bestStat.shutdowns ||
+        (stat.shutdowns === bestStat.shutdowns && stat.maxStreakSnapped > bestStat.maxStreakSnapped) ||
+        (stat.shutdowns === bestStat.shutdowns &&
+          stat.maxStreakSnapped === bestStat.maxStreakSnapped &&
+          stat.lastShutdownIndex > bestStat.lastShutdownIndex) ||
+        (stat.shutdowns === bestStat.shutdowns &&
+          stat.maxStreakSnapped === bestStat.maxStreakSnapped &&
+          stat.lastShutdownIndex === bestStat.lastShutdownIndex &&
+          Number(rowHasOther) < Number(bestHasOther)) ||
+        (stat.shutdowns === bestStat.shutdowns &&
+          stat.maxStreakSnapped === bestStat.maxStreakSnapped &&
+          stat.lastShutdownIndex === bestStat.lastShutdownIndex &&
+          rowHasOther === bestHasOther &&
+          compareRowRankOrder(row, bestRow, indexById) < 0)
+
+      if (isBetter) {
+        bestRow = row
+        bestStat = stat
+      }
+    }
+
+    if (bestRow && bestStat) {
+      const stage = frostbiteStageForCount(bestStat.shutdowns)
+      if (stage) {
+        frostbite = {
+          playerId: bestRow.id,
+          shutdowns: bestStat.shutdowns,
+          maxStreakSnapped: bestStat.maxStreakSnapped,
+          stage,
+        }
+      }
+    }
+  }
+
   const byPlayerId: Record<string, PlayerHonorEntry> = {}
   const ensure = (id: string): PlayerHonorEntry => {
     if (!byPlayerId[id]) byPlayerId[id] = { podium: null, streak: null }
@@ -859,6 +1024,13 @@ export function resolveRankingHonors({
       stage: giantSlayer.stage,
     }
   }
+  if (frostbite) {
+    ensure(frostbite.playerId).frostbite = {
+      shutdowns: frostbite.shutdowns,
+      maxStreakSnapped: frostbite.maxStreakSnapped,
+      stage: frostbite.stage,
+    }
+  }
 
   const executionerCandidate = executionerWins?.size
     ? activeRows
@@ -880,5 +1052,5 @@ export function resolveRankingHonors({
     stage: podiumStageForCount(executionerCandidate.count)!,
   }
 
-  return { byPlayerId, top1, top2, top3, streak, betting, giantSlayer, executioner }
+  return { byPlayerId, top1, top2, top3, streak, betting, giantSlayer, frostbite, executioner }
 }

@@ -16,6 +16,7 @@ export interface LeagueHonorData {
   completedSeasonMatchesOldestFirst: CompletedSeasonMatches[]
   activeStreaks: Map<string, number>
   completedMatchesChronological: FinishedMatchForRatings[]
+  currentSeasonId: string | null
 }
 
 export async function fetchLeagueHonorData(leagueId: string): Promise<LeagueHonorData> {
@@ -44,12 +45,7 @@ export async function fetchLeagueHonorData(leagueId: string): Promise<LeagueHono
   }
   const openSeasonIds = new Set((scheduledResult.data ?? []).map((row) => row.season_id))
 
-  const completedSeasonsOldestFirst = seasons
-    .filter(
-      (season) =>
-        matchIdsBySeason.has(season.id) &&
-        (season.status === 'archived' || !openSeasonIds.has(season.id)),
-    )
+  const orderedSeasons = seasons
     .slice()
     .sort((a, b) => {
       const startDiff = a.starts_at.localeCompare(b.starts_at)
@@ -58,6 +54,17 @@ export async function fetchLeagueHonorData(leagueId: string): Promise<LeagueHono
       if (createdDiff !== 0) return createdDiff
       return a.id.localeCompare(b.id)
     })
+  const activeSeasons = orderedSeasons.filter((season) => season.status === 'active')
+  const currentSeasonId =
+    activeSeasons.at(-1)?.id ??
+    orderedSeasons.filter((season) => matchIdsBySeason.has(season.id)).at(-1)?.id ??
+    null
+
+  const completedSeasonsOldestFirst = orderedSeasons.filter(
+    (season) =>
+      matchIdsBySeason.has(season.id) &&
+      (season.status === 'archived' || !openSeasonIds.has(season.id)),
+  )
 
   const completedSeasonMatchesOldestFirst: CompletedSeasonMatches[] = completedSeasonsOldestFirst.map(
     (season) => ({
@@ -72,6 +79,7 @@ export async function fetchLeagueHonorData(leagueId: string): Promise<LeagueHono
       completedSeasonMatchesOldestFirst: [],
       activeStreaks,
       completedMatchesChronological: completedMatches,
+      currentSeasonId,
     }
   }
 
@@ -116,5 +124,6 @@ export async function fetchLeagueHonorData(leagueId: string): Promise<LeagueHono
     completedSeasonMatchesOldestFirst,
     activeStreaks,
     completedMatchesChronological: completedMatches,
+    currentSeasonId,
   }
 }

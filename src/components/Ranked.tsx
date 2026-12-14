@@ -181,6 +181,7 @@ function ExclusiveRankedRow({
       to={to}
       data-podium-honor={entry.podium?.kind}
       data-giant-slayer-honor={entry.giantSlayer?.stage}
+      data-frostbite-honor={entry.frostbite?.stage}
       data-streak-honor={entry.streak?.stage}
       data-betting-honor={visibleBettingHonor(entry)?.stage}
       className={`relative isolate flex items-center gap-1.5 overflow-hidden border-b border-black/80 bg-[#090b10] px-2.5 text-sm tabular-nums last:border-0 min-[420px]:gap-3 min-[420px]:px-3.5 ${theme.padYClass}`}
@@ -282,6 +283,7 @@ function ExclusivePlacementRow({
       to={to}
       data-podium-honor={entry.podium?.kind}
       data-giant-slayer-honor={entry.giantSlayer?.stage}
+      data-frostbite-honor={entry.frostbite?.stage}
       data-streak-honor={entry.streak?.stage}
       data-betting-honor={visibleBettingHonor(entry)?.stage}
       className={`relative isolate flex items-center gap-3 overflow-hidden border-b border-black/80 bg-[#090b10] px-4 text-sm last:border-0 ${theme.padYClass}`}

@@ -12,12 +12,14 @@ import type { HonorStage } from '../lib/rankingHonors'
 export function HonorAnimation({
   portrait,
   fire,
+  overPortrait,
   variant = 'row',
   portraitFocus,
   clipPath,
 }: {
   portrait?: HonorPortrait | null
   fire?: HonorStage | null
+  overPortrait?: boolean
   variant?: BackdropVariant
   portraitFocus?: number
   clipPath?: string
@@ -27,6 +29,7 @@ export function HonorAnimation({
   const kind = portrait?.kind
   const stage = portrait?.stage
   const scene = useMemo(() => kind && stage ? { kind, stage } : null, [kind, stage])
+  const hasPortraitBehindFire = overPortrait ?? Boolean(scene)
 
   useEffect(() => {
     const portraitTarget = portraitCanvasRef.current?.getContext('2d')
@@ -44,18 +47,24 @@ export function HonorAnimation({
       }
       if (fireTarget && fire) {
         clear(fireTarget)
-        paintOnFire(fireTarget, fire, variant, reduced, time)
+        paintOnFire(fireTarget, fire, variant, reduced, time, hasPortraitBehindFire)
       }
     }
     const resize = () => {
       const { width, height } = canvas.getBoundingClientRect()
-      const scale = variant === 'hero'
+      const portraitScale = variant === 'hero'
         ? Math.min(2, 1920 / (width || 1), 1080 / (height || 1))
         : Math.min(window.devicePixelRatio || 1, 860 / (width || 1), 340 / (height || 1), 1.25)
-      for (const target of [portraitTarget, fireTarget]) {
-        if (!target) continue
-        target.canvas.width = Math.max(2, Math.round(width * scale))
-        target.canvas.height = Math.max(2, Math.round(height * scale))
+      const fireScale = variant === 'hero'
+        ? Math.min(window.devicePixelRatio || 1, 1280 / (width || 1), 720 / (height || 1), 1.25)
+        : Math.min(window.devicePixelRatio || 1, 760 / (width || 1), 300 / (height || 1), 1)
+      if (portraitTarget) {
+        portraitTarget.canvas.width = Math.max(2, Math.round(width * portraitScale))
+        portraitTarget.canvas.height = Math.max(2, Math.round(height * portraitScale))
+      }
+      if (fireTarget) {
+        fireTarget.canvas.width = Math.max(2, Math.round(width * fireScale))
+        fireTarget.canvas.height = Math.max(2, Math.round(height * fireScale))
       }
       draw(2.4, true)
     }
@@ -88,18 +97,19 @@ export function HonorAnimation({
       if (portraitTarget) clear(portraitTarget)
       if (fireTarget) clear(fireTarget)
     }
-  }, [scene, fire, variant, portraitFocus])
+  }, [scene, fire, hasPortraitBehindFire, variant, portraitFocus])
 
   if (!portrait && !fire) return null
   const match = variant === 'home' || variant === 'away'
   const backdrop: CSSProperties | undefined = portrait ? {
     backgroundImage: `linear-gradient(90deg, rgba(8,12,21,${match ? '.86' : '.95'}), rgba(8,12,21,${match ? '.24' : '.16'}) 56%, rgba(8,12,21,.08) 100%), url("${portraitArt[portrait.kind]}")`,
     backgroundSize: 'auto, cover',
-    backgroundPosition: `center, ${match ? '76%' : '74%'} ${portrait.kind === 'giantSlayer' ? '26%' : '18%'}`,
+    backgroundPosition: `center, ${match ? '76%' : '74%'} ${portrait.kind === 'giantSlayer' ? '26%' : portrait.kind === 'frostbite' ? '22%' : '18%'}`,
     transform: variant === 'away' ? 'scaleX(-1)' : undefined,
   } : undefined
+  const heroFireLayer = variant === 'hero' ? 'z-10' : ''
   return (
-    <div aria-hidden="true" className={`pointer-events-none absolute inset-0 ${!portrait && fire ? 'mix-blend-screen' : ''}`} style={clipPath ? { clipPath } : undefined} data-honor-portrait={portrait?.kind} data-portrait-stage={portrait?.stage} data-on-fire-stage={fire ?? undefined}>
+    <div aria-hidden="true" className={`pointer-events-none absolute inset-0 ${!portrait && fire ? `${heroFireLayer} mix-blend-screen` : ''}`} style={clipPath ? { clipPath } : undefined} data-honor-portrait={portrait?.kind} data-portrait-stage={portrait?.stage} data-on-fire-stage={fire ?? undefined}>
       {portrait && (
         <div className="absolute inset-0 brightness-175 saturate-105">
           <div className="absolute inset-0" style={backdrop} />
@@ -107,12 +117,10 @@ export function HonorAnimation({
         </div>
       )}
       {fire && (
-        // Blend the fire layer with the portrait at display time. A stale video frame
-        // can contain an opaque black background when the browser resumes.
         <canvas
           ref={fireCanvasRef}
           data-honor-fire-layer
-          className={`absolute inset-0 block h-full w-full brightness-210 saturate-105 ${portrait ? 'mix-blend-screen' : ''}`}
+          className={`absolute inset-0 block h-full w-full ${portrait ? `${heroFireLayer} mix-blend-screen` : ''}`}
         />
       )}
     </div>

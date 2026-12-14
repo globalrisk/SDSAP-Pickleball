@@ -738,13 +738,14 @@
     "honorStreak": "{{count}} Win Streak",
     "honorStreakUnstoppable": "{{count}} Streak · Unstoppable",
     "honorStreakGodlike": "{{count}} Streak · Godlike",
-    "honorBetKingSingle": "Bet King",
-    "honorBetKingConsecutive": "Bet King · {{count}}×",
+    "honorBetKingSingle": "Oracle",
+    "honorBetKingConsecutive": "Oracle · {{count}}×",
     "honorGiantSlayer1": "Pale Stalker · {{count}}",
     "honorGiantSlayer2": "Ash Harvester · {{count}}",
     "honorGiantSlayer3": "Scythe Executioner · {{count}}",
     "honorGiantSlayer4": "Death's Chosen · {{count}}",
-    "honorGiantSlayer5": "Pale Reaper · {{count}}"
+    "honorGiantSlayer5": "Pale Reaper · {{count}}",
+    "honorFrostbite": "Frostbite {{roman}} · {{count}}"
   },
   "profile": {
     "title": "Player Profile",

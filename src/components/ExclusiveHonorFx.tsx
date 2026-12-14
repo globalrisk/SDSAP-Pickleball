@@ -5,6 +5,7 @@ import {
   visibleBettingHonor,
   type BettingHonor,
   type ExclusiveHonorTheme,
+  type FrostbiteHonor,
   type GiantSlayerHonor,
   type HonorStage,
   type PlayerHonorEntry,
@@ -417,12 +418,68 @@ function GiantSlayerTag({ giantSlayer }: { giantSlayer: GiantSlayerHonor }) {
   )
 }
 
+function FrostbiteTag({ frostbite }: { frostbite: FrostbiteHonor }) {
+  const { t } = useTranslation()
+  const s = frostbite.stage
+  const label = t('rankings.honorFrostbite', { roman: ROMANS[s], count: frostbite.shutdowns })
+  const border =
+    s >= 5
+      ? 'rgba(224, 242, 254, 0.90)'
+      : s >= 4
+        ? 'rgba(125, 211, 252, 0.85)'
+        : s >= 3
+          ? 'rgba(56, 189, 248, 0.78)'
+          : s >= 2
+            ? 'rgba(14, 165, 233, 0.68)'
+            : 'rgba(56, 189, 248, 0.52)'
+  const background =
+    s >= 4
+      ? 'linear-gradient(90deg, rgba(6, 36, 62, 0.96), rgba(9, 17, 32, 0.95))'
+      : s >= 2
+        ? 'linear-gradient(90deg, rgba(6, 28, 48, 0.94), rgba(9, 15, 28, 0.94))'
+        : 'rgba(6, 20, 36, 0.92)'
+  const color = s >= 5 ? '#ffffff' : s >= 4 ? '#e0f2fe' : s >= 3 ? '#bae6fd' : '#7dd3fc'
+
+  return (
+    <span
+      data-honor-kind="frostbite"
+      data-honor-stage={s}
+      className="font-serif-crest inline-flex max-w-full items-center gap-1.5 rounded-[3px] px-2 py-0.5 text-[11px] font-bold leading-tight tracking-[0.09em] whitespace-nowrap uppercase"
+      style={{
+        background,
+        border: `1px solid ${border}`,
+        color,
+        boxShadow:
+          s >= 4
+            ? '0 0 14px rgba(56, 189, 248, 0.42), inset 0 1px 0 rgba(224, 242, 254, 0.28)'
+            : 'inset 0 1px 0 rgba(186, 230, 253, 0.16)',
+      }}
+    >
+      <svg
+        className="h-3 w-3 shrink-0"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2.1"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M12 2v20M4.93 7l14.14 10M19.07 7L4.93 17" />
+        <path d="M9.5 4.5L12 7l2.5-2.5M9.5 19.5L12 17l2.5 2.5" />
+      </svg>
+      <span className="truncate">{label}</span>
+    </span>
+  )
+}
+
 export function ExclusiveHonorTags({ entry, showStreak = true }: { entry: PlayerHonorEntry; showStreak?: boolean }) {
   const betting = visibleBettingHonor(entry)
   return (
     <>
       {entry.podium ? <PodiumTag podium={entry.podium} /> : null}
       {entry.giantSlayer ? <GiantSlayerTag giantSlayer={entry.giantSlayer} /> : null}
+      {entry.frostbite ? <FrostbiteTag frostbite={entry.frostbite} /> : null}
       {showStreak && entry.streak ? <StreakTag streak={entry.streak} /> : null}
       {betting ? <BettingTag betting={betting} /> : null}
     </>

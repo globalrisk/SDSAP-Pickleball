@@ -280,6 +280,7 @@ it('layers a streak under Bet King and hides Bet King beside a podium or Giant S
       },
       general: { podium: { kind: 'top2', stage: 4 }, streak: { stage: 2, count: 4 } },
       slayer: { podium: null, streak: null, giantSlayer: { stage: 3, kills: 6, top1Kills: 1 } },
+      frost: { podium: null, streak: null, frostbite: { stage: 4, shutdowns: 4, maxStreakSnapped: 5 } },
     },
   }
   const standalone = resolveSideHonor(['bettor'], honors)
@@ -291,6 +292,8 @@ it('layers a streak under Bet King and hides Bet King beside a podium or Giant S
   expect(shared.primaryEntry?.betting).toBeUndefined()
   expect(shared.fireStage).toBe(3)
   expect(resolveSideHonor(['bettor', 'slayer'], honors).portraits).toEqual([{ kind: 'giantSlayer', stage: 3 }])
+  expect(resolveSideHonor(['bettor', 'frost'], honors).portraits).toEqual([{ kind: 'frostbite', stage: 4 }])
+  expect(resolveSideHonor(['bettor', 'frost'], honors).frostbiteStage).toBe(4)
 })
 
 it('renders an individual mobile score and a linked, unabridged name for each team', () => {

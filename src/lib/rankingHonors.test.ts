@@ -3,17 +3,20 @@ import {
   bettingStageForCount,
   buildRatingPreTournamentTop3,
   computeActiveWinStreaks,
+  computeFrostbiteStats,
   countExecutionerWins,
   countPodiumFinishes,
   computeGiantSlayerStats,
   computeRankedTournamentPodiums,
   computeRankedPreTournamentTop3,
   computeTournamentPodiumSnapshots,
+  frostbiteStageForCount,
   getExclusiveHonorTheme,
   giantSlayerStageForCount,
   resolveRankingHonors,
   streakStageForCount,
   podiumStageForCount,
+  visibleBettingHonor,
 } from './rankingHonors'
 import { ladder } from './ranked'
 import type { FinishedMatchForRatings } from './ratingReplay'
@@ -530,5 +533,99 @@ describe('Executioner selection', () => {
     const executionerWins = new Map([['king', 7], ['fourth', 6]])
     expect(resolveRankingHonors({ rows, activeStreaks, executionerWins }).executioner)
       .toEqual({ playerId: 'king', count: 7, stage: 5 })
+  })
+})
+
+describe('Frostbite honor (shutting down >= 3W streaks)', () => {
+  it('maps shutdown counts 1..5+ to Stages I..V', () => {
+    expect(frostbiteStageForCount(0)).toBeNull()
+    expect(frostbiteStageForCount(1)).toBe(1)
+    expect(frostbiteStageForCount(2)).toBe(2)
+    expect(frostbiteStageForCount(3)).toBe(3)
+    expect(frostbiteStageForCount(4)).toBe(4)
+    expect(frostbiteStageForCount(5)).toBe(5)
+    expect(frostbiteStageForCount(9)).toBe(5)
+  })
+
+  it('tracks live >=3W streaks chronologically and scopes shutdown credits to allowedMatchIds', () => {
+    // p1 & p2 build a 3W streak in s1, then carry it into s2 where p4 & p5 snap BOTH of them (+2 each).
+    const matches = [
+      makeMatch('m1', ['p1', 'p2'], ['p6', 'p7'], 's1'),
+      makeMatch('m2', ['p1', 'p2'], ['p6', 'p7'], 's1'),
+      makeMatch('m3', ['p1', 'p2'], ['p6', 'p7'], 's1'),
+      // p4 & p5 snap p1 (3W) and p2 (3W) in s2
+      makeMatch('m4', ['p4', 'p5'], ['p1', 'p2'], 's2'),
+      // p4 & p5 beat p1 (0W) again — should NOT credit another shutdown
+      makeMatch('m5', ['p4', 'p5'], ['p1', 'p6'], 's2'),
+    ]
+
+    const s2Only = computeFrostbiteStats({
+      completedMatchesChronological: matches,
+      allowedMatchIds: new Set(['m4', 'm5']),
+    })
+    expect(s2Only.get('p4')).toEqual({ shutdowns: 2, maxStreakSnapped: 3, lastShutdownIndex: 3 })
+    expect(s2Only.get('p5')).toEqual({ shutdowns: 2, maxStreakSnapped: 3, lastShutdownIndex: 3 })
+    expect(s2Only.get('p1')).toBeUndefined()
+
+    // Excluding m4 from allowedMatchIds yields zero shutdowns
+    const s1Only = computeFrostbiteStats({
+      completedMatchesChronological: matches,
+      allowedMatchIds: new Set(['m1', 'm2', 'm3']),
+    })
+    expect(s1Only.size).toBe(0)
+  })
+
+  it('excludes Top 3, breaks doubles ties by biggest streak, recency, non-Giant-Slayer, then higher rank', () => {
+    const rows = [
+      makeRow({ id: 'p1', rank: 1, rating: 1900 }),
+      makeRow({ id: 'p2', rank: 2, rating: 1850 }),
+      makeRow({ id: 'p3', rank: 3, rating: 1800 }),
+      makeRow({ id: 'p4', rank: 4, rating: 1740 }),
+      makeRow({ id: 'p5', rank: 5, rating: 1700 }),
+      makeRow({ id: 'p6', rank: 6, rating: 1660 }),
+    ]
+
+    // Top 1 has 9 shutdowns but is excluded; p4 & p5 tie on same match, higher rank p4 wins!
+    const tiedPartnerStats = new Map([
+      ['p1', { shutdowns: 9, maxStreakSnapped: 7, lastShutdownIndex: 10 }],
+      ['p4', { shutdowns: 2, maxStreakSnapped: 4, lastShutdownIndex: 5 }],
+      ['p5', { shutdowns: 2, maxStreakSnapped: 4, lastShutdownIndex: 5 }],
+    ])
+    const higherRankWins = resolveRankingHonors({
+      rows,
+      activeStreaks: new Map(),
+      frostbiteStats: tiedPartnerStats,
+      bettingChampion: { playerId: 'p4', consecutiveCount: 3, latestNetProfit: '20000', latestSeasonName: 'S2' },
+    })
+    expect(higherRankWins.frostbite).toEqual({
+      playerId: 'p4',
+      shutdowns: 2,
+      maxStreakSnapped: 4,
+      stage: 2,
+    })
+    expect(higherRankWins.byPlayerId.p1?.frostbite).toBeUndefined()
+    expect(getExclusiveHonorTheme(higherRankWins.byPlayerId.p4!).crestClass).toBe('honor-crest-frost')
+    expect(visibleBettingHonor(higherRankWins.byPlayerId.p4!)).toBeNull()
+
+    // If p4 already holds Giant Slayer and ties with partner p5 on the exact same shutdown, p5 gets Frostbite!
+    const spreadToPartner = resolveRankingHonors({
+      rows,
+      activeStreaks: new Map(),
+      giantSlayerStats: new Map([['p4', { kills: 6, top1Kills: 2, lastKillIndex: 5 }]]),
+      frostbiteStats: tiedPartnerStats,
+    })
+    expect(spreadToPartner.giantSlayer?.playerId).toBe('p4')
+    expect(spreadToPartner.frostbite?.playerId).toBe('p5')
+
+    // Bigger streak snapped beats same shutdown count
+    const biggerStreakWins = resolveRankingHonors({
+      rows,
+      activeStreaks: new Map(),
+      frostbiteStats: new Map([
+        ['p4', { shutdowns: 2, maxStreakSnapped: 3, lastShutdownIndex: 8 }],
+        ['p6', { shutdowns: 2, maxStreakSnapped: 6, lastShutdownIndex: 4 }],
+      ]),
+    })
+    expect(biggerStreakWins.frostbite?.playerId).toBe('p6')
   })
 })
