@@ -65,7 +65,8 @@ it('shows the Bet King portrait and fire layer together above the placement trac
   expect(html).toContain('data-betting-honor="1"')
   expect(html).toContain('data-honor-portrait="betting"')
   expect(html).toContain('data-on-fire-stage="2"')
-  expect(html).toContain('data-honor-kind="streak"')
+  expect(html).not.toContain('data-honor-kind="streak"')
+  expect(html).not.toContain('aria-label="Win streak active"')
   expect(html).toContain('data-honor-kind="betting"')
   expect(html).not.toContain('honor-crest-jade')
   expect(html).toContain('About placements')
@@ -77,7 +78,7 @@ it('shows King and the RP details while hiding the overlapping Bet King', () => 
     <PlayerProfileHero
       name="Hoang Nam"
       subtitle="#1 · Grandmaster"
-      ranked={placedRanked}
+      ranked={{ ...placedRanked, streakArrows: 2 }}
       honorOverride={{
         podium: { kind: 'top1', count: 3, stage: 3 },
         streak: null,
@@ -92,6 +93,7 @@ it('shows King and the RP details while hiding the overlapping Bet King', () => 
   expect(html).toContain('data-honor-portrait="top1"')
   expect(html).toContain('grandmaster.webp')
   expect(html).toContain('role="progressbar"')
+  expect(html).toContain('aria-label="Win streak active"')
   expect(html).toContain('2150')
   expect(html).toContain('Season peak')
   expect(html).toContain('Personal best')

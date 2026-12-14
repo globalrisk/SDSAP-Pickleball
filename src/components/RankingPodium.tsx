@@ -1,3 +1,4 @@
+import { RankedStreak } from './RankedStreak'
 import { useRef, type CSSProperties } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
@@ -170,7 +171,7 @@ function PodiumCard({
       {/* Player name & custom badge */}
       <div className="relative z-20 w-full min-w-0">
         <div
-          className={`truncate drop-shadow-[0_1px_6px_rgba(0,0,0,0.98)] ${
+          className={`flex items-center justify-center gap-1 drop-shadow-[0_1px_6px_rgba(0,0,0,0.98)] ${
             isFirst
               ? 'text-base font-extrabold tracking-tight text-white sm:text-[17px]'
               : isSecond
@@ -178,7 +179,8 @@ function PodiumCard({
                 : 'text-sm font-semibold tracking-tight text-[#e5eef6]'
           }`}
         >
-          {row.name}
+          <span className="truncate">{row.name}</span>
+          {mode === 'ranked' && <RankedStreak ranked={rankedState} />}
         </div>
         {row.title ? (
           <div className="flex justify-center">
@@ -233,7 +235,7 @@ function PodiumCard({
       {/* Honor tags */}
       {honor ? (
         <div className="relative z-20 mt-2.5 flex flex-wrap items-center justify-center gap-1">
-          <ExclusiveHonorTags entry={honor} />
+          <ExclusiveHonorTags entry={honor} showStreak={mode !== 'ranked'} />
         </div>
       ) : null}
     </Link>

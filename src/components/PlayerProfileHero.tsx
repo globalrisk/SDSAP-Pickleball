@@ -1,3 +1,4 @@
+import { RankedStreak } from './RankedStreak'
 import { useState, type CSSProperties, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { division, PLACEMENTS, type Ranked } from '../lib/ranked'
@@ -233,7 +234,7 @@ function PlayerProfileHeroContent({
         <div className="flex items-center gap-3">
           <PlayerAvatar name={name} avatarUrl={avatarUrl} size="lg" tone="dark" className={avatarRingClass(honor)} />
           <div className="min-w-0">
-            <h1 tabIndex={-1} className="break-words text-xl font-black tracking-tight text-white drop-shadow-lg sm:text-2xl">{name}</h1>
+            <h1 tabIndex={-1} className="flex items-center gap-2 text-xl font-black tracking-tight text-white drop-shadow-lg sm:text-2xl"><span className="min-w-0 break-words">{name}</span><RankedStreak ranked={ranked} /></h1>
             {title && <PlayerTitleBadge title={title} tone="dark" />}
           </div>
         </div>
@@ -253,7 +254,7 @@ function PlayerProfileHeroContent({
 
       {(honor || executionerStage || progress) && <div className="relative z-20">
         {(honor || executionerStage) && <div className="flex flex-wrap items-center gap-1.5">
-          {honor && <ExclusiveHonorTags entry={honor} />}
+          {honor && <ExclusiveHonorTags entry={honor} showStreak={!ranked} />}
           {executionerStage && (honor ? (
             <button type="button" aria-pressed={Boolean(showExecutioner)} title={copy('Switch honor animation', 'Đổi hiệu ứng danh hiệu')} onClick={() => setExecutionerSelected((selected) => !selected)}
               className="rounded border border-violet-400/70 bg-violet-950/90 px-2 py-1 text-xs font-semibold text-violet-100 focus-visible:ring-2 focus-visible:ring-white aria-pressed:bg-violet-800">

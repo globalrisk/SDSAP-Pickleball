@@ -24,7 +24,7 @@ export async function rankedGames(leagueId: string, active: RankedSeason): Promi
     const q = quarters.get(m.season_id) ?? (periodAt([active],date)?.number ?? 0)
     quarters.set(m.season_id,q)
     return q === active.number ? [{id:m.id, event:m.season_id, quarter:q,
-      finished:!open.has(m.season_id), winners:pair.winnerPoolIds}] : []
+      finished:!open.has(m.season_id), winners:pair.winnerPoolIds, resultRecordedAt:m.result_recorded_at}] : []
   })
 }
 

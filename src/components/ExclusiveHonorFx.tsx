@@ -417,13 +417,13 @@ function GiantSlayerTag({ giantSlayer }: { giantSlayer: GiantSlayerHonor }) {
   )
 }
 
-export function ExclusiveHonorTags({ entry }: { entry: PlayerHonorEntry }) {
+export function ExclusiveHonorTags({ entry, showStreak = true }: { entry: PlayerHonorEntry; showStreak?: boolean }) {
   const betting = visibleBettingHonor(entry)
   return (
     <>
       {entry.podium ? <PodiumTag podium={entry.podium} /> : null}
       {entry.giantSlayer ? <GiantSlayerTag giantSlayer={entry.giantSlayer} /> : null}
-      {entry.streak ? <StreakTag streak={entry.streak} /> : null}
+      {showStreak && entry.streak ? <StreakTag streak={entry.streak} /> : null}
       {betting ? <BettingTag betting={betting} /> : null}
     </>
   )

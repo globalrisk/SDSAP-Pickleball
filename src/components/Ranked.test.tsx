@@ -88,7 +88,7 @@ it('renders tiered Top 1/2/3 podium rows and overlapping Win Streak on LiveBoard
   account.playerId = ''
   const sample = rows[0]!
   const list = [
-    { ...sample, id: 'p1', name: 'Ares', rank: 1, ranked: { ...sample.ranked!, official: 2150 } },
+    { ...sample, id: 'p1', name: 'Ares', rank: 1, ranked: { ...sample.ranked!, official: 2150, streakArrows: 4 } },
     { ...sample, id: 'p2', name: 'Lina', rank: 2, ranked: { ...sample.ranked!, official: 1950 } },
     { ...sample, id: 'p3', name: 'Sven', rank: 3, ranked: { ...sample.ranked!, official: 1820 } },
     { ...sample, id: 'p4', name: 'Normal', rank: 4, ranked: { ...sample.ranked!, official: 1700 } },
@@ -118,8 +118,9 @@ it('renders tiered Top 1/2/3 podium rows and overlapping Win Streak on LiveBoard
   expect(html).toContain('data-streak-honor="4"')
   expect(html).toContain('data-podium-honor="top2"')
   expect(html).toContain('data-podium-honor="top3"')
-  expect(html).toContain('rankings.honorTop1Consecutive')
-  expect(html).toContain('rankings.honorStreakUnstoppable')
+  expect(html).toContain('rankings.honorTop1Finishes')
+  expect(html).toContain('aria-label="Win streak active"')
+  expect(html).not.toContain('rankings.honorStreakUnstoppable')
   expect(html).toContain('rankings.honorTop2')
   expect(html).toContain('rankings.honorTop3')
 })

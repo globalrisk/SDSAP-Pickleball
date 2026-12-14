@@ -35,9 +35,13 @@ export interface Game {
   quarter: number
   finished: boolean
   winners: string[]
+  resultRecordedAt?: string | null
 }
 export interface Entry { pool_player_id: string; match_id: string; rating: number }
 export const PLACEMENTS = 5
+const RECOVERY_WINS = 10
+// A fixed cutoff keeps previously recorded results on their original RP rules.
+const STREAK_BONUS_START = Date.parse('2026-12-14T07:11:31Z')
 
 export interface Ranked {
   placements: ('W' | 'L')[]
@@ -49,6 +53,7 @@ export interface Ranked {
   peak?: number
   best?: number
   wins: number
+  streakArrows?: number
   movement: number
   delta: number
   openings: Record<number, number>
@@ -69,6 +74,7 @@ export function ladder(pool: PoolPlayer[], history: Entry[], games: Game[], curr
     byMatch.set(row.match_id, entries)
   }
   const states = new Map<string, Ranked>()
+  const winStreaks = new Map<string, number>()
   // Only confirmed finishers enter the standings. Equal hidden scores keep
   // everyone in placements alphabetical, regardless of their underlying RP.
   function standings() {
@@ -81,6 +87,7 @@ export function ladder(pool: PoolPlayer[], history: Entry[], games: Game[], curr
     return buildRankingRows(players, eligible)
   }
   function reset(q: number) {
+    winStreaks.clear()
     for (const p of pool) {
       const old = states.get(p.id)
       const rp = active?.openings[p.id] ?? (skills.get(p.id)! - 100)
@@ -116,16 +123,20 @@ export function ladder(pool: PoolPlayer[], history: Entry[], games: Game[], curr
       before = standings()
       participants = new Set()
     }
+    const bonusEnabled = Date.parse(game.resultRecordedAt ?? '') >= STREAK_BONUS_START
     for (const row of byMatch.get(game.id) ?? []) {
       const id = row.pool_player_id
       const state = states.get(id)
       if (!state) continue
       participants.add(id)
       const change = row.rating - skills.get(id)!
-      const recovery = state.wins < 10
+      const recovery = state.wins < RECOVERY_WINS
       const win = game.winners.includes(id)
+      const streak = win ? (winStreaks.get(id) ?? 0) + 1 : 0
+      winStreaks.set(id, streak)
+      const streakBonus = bonusEnabled && !recovery && streak >= 3 ? Math.min(6, streak - 1) : 0
       const previous = state.rp
-      state.rp += change * (recovery ? 1 : 1.5) + (win && recovery ? 10 : 0)
+      state.rp += change * (recovery ? 1 : 1.5) + (win && recovery ? 10 : 0) + streakBonus
       if (state.placements.length < PLACEMENTS) state.placements.push(win ? 'W' : 'L')
       if (win) state.wins++
       skills.set(id, row.rating)
@@ -151,6 +162,9 @@ export function ladder(pool: PoolPlayer[], history: Entry[], games: Game[], curr
   while (q < current) { reset(++q); before = [] }
   return standings().map(row => {
     const ranked = states.get(row.id)!
+    if (row.status === 'active' && ranked.wins >= RECOVERY_WINS) {
+      ranked.streakArrows = Math.max(0, Math.min(5, (winStreaks.get(row.id) ?? 0) - 2))
+    }
     const base = before.find(p => p.id === row.id)
     ranked.movement = base?.rank && row.rank ? base.rank - row.rank : 0
     ranked.delta = base && !row.provisional ? Math.round(row.rating - base.rating) : 0

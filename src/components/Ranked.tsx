@@ -1,3 +1,4 @@
+import { RankedStreak } from './RankedStreak'
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
@@ -127,7 +128,7 @@ export function Progress({s,name,avatarUrl,personal,Badge=RankCrest}:{s:Ranked;n
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2">
           {avatarUrl ? <PlayerAvatar name={name} avatarUrl={avatarUrl} size="xs" tone="dark"/> : null}
-          <p className="truncate text-xs font-semibold text-slate-200">{name}</p>
+          <p className="flex min-w-0 items-center gap-1.5 text-xs font-semibold text-slate-200"><span className="truncate">{name}</span><RankedStreak ranked={s} /></p>
         </div>
         <h2 className="mt-0.5 text-[clamp(1.2rem,5.5vw,2rem)] leading-tight font-black tracking-tight" style={{color:rim}}>{official.label}</h2>
         <p className="mt-1 text-sm font-bold tabular-nums min-[430px]:hidden">{live.rp} RP</p>
@@ -224,7 +225,8 @@ function ExclusiveRankedRow({
           >
             {p.name}
           </span>
-          <ExclusiveHonorTags entry={entry} />
+          <RankedStreak ranked={p.ranked} />
+          <ExclusiveHonorTags entry={entry} showStreak={false} />
         </div>
         {p.title && <PlayerTitleBadge title={p.title} tone="dark" />}
         <span
@@ -305,7 +307,8 @@ function ExclusivePlacementRow({
           >
             {p.name}
           </span>
-          <ExclusiveHonorTags entry={entry} />
+          <RankedStreak ranked={p.ranked} />
+          <ExclusiveHonorTags entry={entry} showStreak={false} />
         </span>
       </span>
 
@@ -361,7 +364,7 @@ export function LiveBoard({rows, honors}:{rows:PlayerRankingRow[]; honors?:Ranki
                 <Link to={leaguePath('/players/'+p.id)} className={'flex items-center gap-3 border-b border-slate-800/80 px-4 py-3 text-sm transition-colors hover:bg-slate-800/50 '+(me===p?'bg-emerald-500/12 shadow-[inset_3px_0_0_#10b981]':'')}>
                   <span className="grid size-8 shrink-0 place-items-center rounded-full border border-dashed border-slate-600 bg-slate-900/80 font-bold text-slate-400">{inactive?'–':'?'}</span>
                   <PlayerAvatar name={p.name} avatarUrl={p.avatarUrl} size="sm" tone="dark" />
-                  <span className={'min-w-0 flex-1 truncate font-bold '+(inactive?'text-slate-400':'text-slate-100')}>{p.name}</span>
+                  <span className={'flex min-w-0 flex-1 items-center gap-1.5 font-bold '+(inactive?'text-slate-400':'text-slate-100')}><span className="truncate">{p.name}</span><RankedStreak ranked={p.ranked} /></span>
                   {!inactive && <span className="text-xs font-semibold text-slate-400">{copy('Placement','Phân hạng')} {p.ranked?.placements?.length ?? 0}/{PLACEMENTS}</span>}
                 </Link>
               )}
@@ -376,7 +379,7 @@ export function LiveBoard({rows, honors}:{rows:PlayerRankingRow[]; honors?:Ranki
             <div className="w-6 shrink-0 text-center font-bold text-slate-400">{p.rank ?? '—'}{s.movement!==0 && <div className={'text-xs '+(s.movement>0?'text-emerald-400':'text-rose-400')}>{s.movement>0?'↑':'↓'}{Math.abs(s.movement)}</div>}</div>
             {p.rank !== null && <RankedBadge className="w-11 min-[420px]:w-14" score={s.official}/>}
             <PlayerAvatar name={p.name} avatarUrl={p.avatarUrl} size="md" tone="dark" />
-            <div className="min-w-0 flex-1"><div className="truncate font-bold text-slate-100">{p.name}</div>
+            <div className="min-w-0 flex-1"><div className="flex items-center gap-1.5 font-bold text-slate-100"><span className="truncate">{p.name}</span><RankedStreak ranked={s} /></div>
               {p.title && <PlayerTitleBadge title={p.title} tone="dark" />}
               <span className="text-xs font-bold" style={{color:finishes[division(s.official).index]![0]}}>{division(s.official).label}</span>
               {!p.provisional && <span className="text-xs text-slate-400"> · {t('rankings.ratedMatches',{count:p.matchesPlayed})}</span>}</div>

@@ -1,3 +1,4 @@
+import { RankedStreak } from './RankedStreak'
 import { type CSSProperties } from 'react'
 import { Link } from 'react-router-dom'
 import { useLeague } from '../context/LeagueContext'
@@ -158,7 +159,7 @@ export function MatchCardTrim({
   )
 }
 
-function PlayerHonorMiniTags({ entry, showBetting }: { entry: PlayerHonorEntry; showBetting: boolean }) {
+function PlayerHonorMiniTags({ entry, showBetting, showStreak }: { entry: PlayerHonorEntry; showBetting: boolean; showStreak: boolean }) {
   return (
     <>
       {entry.podium?.kind === 'top1' ? (
@@ -200,7 +201,7 @@ function PlayerHonorMiniTags({ entry, showBetting }: { entry: PlayerHonorEntry; 
           ♠ {entry.betting.count}×
         </span>
       ) : null}
-      {entry.streak ? (
+      {showStreak && entry.streak ? (
         <span className="font-serif-crest inline-flex items-center rounded border border-orange-400/80 bg-[#140808]/90 px-1 py-px text-[9px] font-bold tracking-wider text-orange-100 uppercase">
           {entry.streak.count}W
         </span>
@@ -301,10 +302,13 @@ export function MatchPlayerRow({
         />
       </span>
       <span className={`flex min-w-0 flex-1 flex-wrap items-center gap-x-1.5 gap-y-0.5 ${alignEnd ? 'sm:justify-end' : ''}`}>
-        <span data-match-player-name className="min-w-0 text-[13px] leading-snug font-bold text-slate-100 [overflow-wrap:anywhere] drop-shadow-[0_1px_5px_rgba(0,0,0,.98)] sm:truncate">
-          {name}
+        <span className="flex min-w-0 items-center gap-1.5">
+          <span data-match-player-name className="min-w-0 text-[13px] leading-snug font-bold text-slate-100 [overflow-wrap:anywhere] drop-shadow-[0_1px_5px_rgba(0,0,0,.98)] sm:truncate">
+            {name}
+          </span>
+          <RankedStreak ranked={ranking?.ranked} />
         </span>
-        {honor ? <PlayerHonorMiniTags entry={honor} showBetting={showBetting} /> : null}
+        {honor ? <PlayerHonorMiniTags entry={honor} showBetting={showBetting} showStreak={!isRankedLeague && !ranking?.ranked} /> : null}
       </span>
     </>
   )

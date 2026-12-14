@@ -36,6 +36,32 @@ describe('SDSAP ranked seasons',()=>{
     expect(s.rp).toBe(1585)
     expect(s.best).toBe(1600)
   })
+  it('pays the capped streak bonus after recovery and only for new results', () => {
+    const wins = Array.from({ length: 10 }, (_, i) => ({
+      ...game('recovery-' + i),
+      resultRecordedAt: '2027-01-01',
+    }))
+    const loss = { ...wins[0]!, id: 'loss', event: 'loss', winners: [] }
+    const games = [
+      ...wins,
+      loss,
+      ...Array.from({ length: 8 }, (_, i) => ({
+        ...game('streak-' + (i + 1)),
+        resultRecordedAt: i < 3 ? '2026-12-13' : '2027-01-01',
+      })),
+    ]
+    const entries = games.map(g => entry(g.id, 1500))
+    const beforeLoss = play(entries.slice(0, 10), wins)
+    expect(beforeLoss.rp).toBe(1500)
+    expect(play(entries.slice(0, 11), games.slice(0, 11)).streakArrows).toBe(0)
+    expect(play(entries.slice(0, 14), games.slice(0, 14)).streakArrows).toBe(1)
+    const current = play(entries, games)
+    expect(current.streakArrows).toBe(5)
+    expect(games.slice(11).map(g => current.points[g.id]?.delta)).toEqual([0, 0, 0, 3, 4, 5, 6, 6])
+    const newGames = games.map(g => ({ ...g, resultRecordedAt: '2027-01-01' }))
+    expect(play(entries, newGames).points['streak-3']?.delta).toBe(2)
+    expect(play(entries, games, 2).streakArrows).toBeUndefined()
+  })
   it('keeps live crossings provisional and confirms only final score',()=>{
     const rows=[entry('a',1600),entry('b',1510)]
     const games=[game('a'),{...game('b'),event:'a',winners:[]}]

@@ -137,7 +137,8 @@ it('renders dark fantasy honor backdrop, 3D rank crests, and player avatars when
           official: 1620,
           delta: 22,
           movement: 1,
-          wins: 7,
+          wins: 12,
+          streakArrows: 2,
           points: {},
           placements: ['W', 'W', 'W', 'W', 'L'],
           openings: { 1: 1500 },
@@ -194,7 +195,8 @@ it('renders dark fantasy honor backdrop, 3D rank crests, and player avatars when
   expect(html).toContain('player-avatars/p1/avatar')
   expect(html).toContain('#1·2×')
   expect(html).toContain('#2')
-  expect(html).toContain('4W')
+  expect(html).toContain('aria-label="Win streak active"')
+  expect(html).not.toContain('4W')
   expect(html).toContain('grandmaster.webp')
   expect(html).toContain('?')
 })
