@@ -4,6 +4,7 @@ import { useLeague } from '../context/LeagueContext'
 import { fetchLeagueHonorData } from '../lib/rankingHonorsApi'
 import { useBettingHonor } from './usePicklePoints'
 import {
+  applyHonorShowcase,
   buildRatingPreTournamentTop3,
   countExecutionerWins,
   computeFrostbiteStats,
@@ -89,7 +90,7 @@ export function useRankingHonors(rows: readonly PlayerRankingRow[] | undefined):
       }
     }
 
-    return resolveRankingHonors({
+    const resolved = resolveRankingHonors({
       rows,
       tournamentPodiums,
       activeStreaks: data?.activeStreaks ?? new Map<string, number>(),
@@ -98,5 +99,6 @@ export function useRankingHonors(rows: readonly PlayerRankingRow[] | undefined):
       frostbiteStats,
       executionerWins: data && countExecutionerWins(data.completedMatchesChronological),
     })
-  }, [data, bettingChampion, rows])
+    return applyHonorShowcase({ honors: resolved, rows, leagueId: league.id })
+  }, [data, bettingChampion, rows, league.id])
 }

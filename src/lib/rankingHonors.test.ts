@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  applyHonorShowcase,
   bettingStageForCount,
   buildRatingPreTournamentTop3,
   computeActiveWinStreaks,
@@ -13,6 +14,8 @@ import {
   frostbiteStageForCount,
   getExclusiveHonorTheme,
   giantSlayerStageForCount,
+  HONOR_SHOWCASE_END_MS,
+  HONOR_SHOWCASE_START_MS,
   resolveRankingHonors,
   streakStageForCount,
   podiumStageForCount,
@@ -627,5 +630,84 @@ describe('Frostbite honor (shutting down >= 3W streaks)', () => {
       ]),
     })
     expect(biggerStreakWins.frostbite?.playerId).toBe('p6')
+  })
+})
+
+describe('48-hour honor showcase override', () => {
+  const rows = Array.from({ length: 10 }, (_, idx) =>
+    makeRow({ id: `p${idx + 1}`, rank: idx + 1, rating: 2000 - idx * 40 }),
+  )
+  const baseHonors = resolveRankingHonors({
+    rows,
+    activeStreaks: new Map([['p8', 5]]),
+  })
+
+  it('assigns all 7 portrait/video honors to distinct random active players while keeping On Fire strictly on its real holder', () => {
+    const active = applyHonorShowcase({
+      honors: baseHonors,
+      rows,
+      leagueId: 'league-prod',
+      now: HONOR_SHOWCASE_START_MS + 60_000,
+    })
+
+    const assignedIds = [
+      active.top1?.playerId,
+      active.top2?.playerId,
+      active.top3?.playerId,
+      active.giantSlayer?.playerId,
+      active.frostbite?.playerId,
+      active.betting?.playerId,
+      active.executioner?.playerId,
+    ]
+    expect(assignedIds.every(Boolean)).toBe(true)
+    expect(new Set(assignedIds).size).toBe(7)
+
+    // Strictly preserve On Fire ONLY on p8 — no one else gets a streak animation.
+    expect(active.streak).toEqual({ playerId: 'p8', count: 5, stage: 3 })
+    const streakHolders = Object.entries(active.byPlayerId)
+      .filter(([, entry]) => Boolean(entry.streak))
+      .map(([id]) => id)
+    expect(streakHolders).toEqual(['p8'])
+
+    // Deterministic across calls for the same league
+    const repeated = applyHonorShowcase({
+      honors: baseHonors,
+      rows,
+      leagueId: 'league-prod',
+      now: HONOR_SHOWCASE_START_MS + 120_000,
+    })
+    expect(repeated).toEqual(active)
+  })
+
+  it('grants zero On Fire animations when nobody genuinely holds an active streak', () => {
+    const noStreakBase = resolveRankingHonors({ rows, activeStreaks: new Map() })
+    const active = applyHonorShowcase({
+      honors: noStreakBase,
+      rows,
+      leagueId: 'league-prod',
+      now: HONOR_SHOWCASE_START_MS + 1_000,
+    })
+    expect(active.streak).toBeNull()
+    expect(Object.values(active.byPlayerId).some((entry) => Boolean(entry.streak))).toBe(false)
+  })
+
+  it('reverts automatically to real honors once the 48-hour window expires', () => {
+    expect(HONOR_SHOWCASE_END_MS - HONOR_SHOWCASE_START_MS).toBe(48 * 60 * 60 * 1000)
+    expect(
+      applyHonorShowcase({
+        honors: baseHonors,
+        rows,
+        leagueId: 'league-prod',
+        now: HONOR_SHOWCASE_END_MS,
+      }),
+    ).toBe(baseHonors)
+    expect(
+      applyHonorShowcase({
+        honors: baseHonors,
+        rows,
+        leagueId: 'league-prod',
+        now: HONOR_SHOWCASE_START_MS - 1,
+      }),
+    ).toBe(baseHonors)
   })
 })

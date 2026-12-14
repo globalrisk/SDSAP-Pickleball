@@ -1054,3 +1054,148 @@ export function resolveRankingHonors({
 
   return { byPlayerId, top1, top2, top3, streak, betting, giantSlayer, frostbite, executioner }
 }
+
+/** 48-hour live showcase window (2026-12-14T14:55:00Z -> 2026-12-16T14:55:00Z). */
+export const HONOR_SHOWCASE_START_MS = Date.parse('2026-12-14T14:55:00Z')
+export const HONOR_SHOWCASE_END_MS = HONOR_SHOWCASE_START_MS + 48 * 60 * 60 * 1000
+
+function hashSeed(input: string): number {
+  let h = 2166136261
+  for (let i = 0; i < input.length; i++) {
+    h ^= input.charCodeAt(i)
+    h = Math.imul(h, 16777619)
+  }
+  return h >>> 0
+}
+
+function deterministicShuffle<T>(items: readonly T[], seedKey: string): T[] {
+  const result = items.slice()
+  let state = hashSeed(seedKey) || 1
+  const next = () => {
+    state = (state + 0x6d2b79f5) >>> 0
+    let t = Math.imul(state ^ (state >>> 15), 1 | state)
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  }
+  for (let i = result.length - 1; i > 0; i--) {
+    const j = Math.floor(next() * (i + 1))
+    const tmp = result[i]!
+    result[i] = result[j]!
+    result[j] = tmp
+  }
+  return result
+}
+
+/**
+ * Temporarily assigns every portrait/video honor animation (Top 1/2/3, Giant Slayer, Frostbite,
+ * Oracle, Executioner) to distinct random active players for the 48-hour showcase window so
+ * everyone can see all animations live. Keeps real On Fire (`streak`) strictly on its genuine
+ * current holder and never grants On Fire to anyone else. Reverts automatically after 48 hours.
+ */
+export function applyHonorShowcase({
+  honors,
+  rows,
+  leagueId,
+  now = Date.now(),
+}: {
+  honors: RankingHonors
+  rows: readonly PlayerRankingRow[]
+  leagueId: string
+  now?: number
+}): RankingHonors {
+  if (now < HONOR_SHOWCASE_START_MS || now >= HONOR_SHOWCASE_END_MS) return honors
+  const activeIds = rows
+    .filter((row) => row.status === 'active')
+    .map((row) => row.id)
+    .sort()
+  if (activeIds.length === 0) return honors
+
+  const shuffled = deterministicShuffle(activeIds, `${leagueId}:honor-showcase-2026-12-14`)
+  const pick = (index: number): string | null => shuffled[index] ?? null
+
+  const byPlayerId: Record<string, PlayerHonorEntry> = {}
+  const ensure = (id: string): PlayerHonorEntry => {
+    if (!byPlayerId[id]) byPlayerId[id] = { podium: null, streak: null }
+    return byPlayerId[id]!
+  }
+
+  const top1Id = pick(0)
+  const top2Id = pick(1)
+  const top3Id = pick(2)
+  const giantSlayerId = pick(3)
+  const frostbiteId = pick(4)
+  const oracleId = pick(5)
+
+  const top1 = top1Id ? { playerId: top1Id, count: 5, stage: 5 as HonorStage } : null
+  const top2 = top2Id ? { playerId: top2Id } : null
+  const top3 = top3Id ? { playerId: top3Id } : null
+  const giantSlayer = giantSlayerId
+    ? { playerId: giantSlayerId, kills: 10, top1Kills: 3, stage: 5 as HonorStage }
+    : null
+  const frostbite = frostbiteId
+    ? { playerId: frostbiteId, shutdowns: 5, maxStreakSnapped: 7, stage: 5 as HonorStage }
+    : null
+  const betting = oracleId
+    ? {
+        playerId: oracleId,
+        count: 5,
+        stage: 5 as HonorStage,
+        latestNetProfit: '0',
+        latestSeasonName: '',
+      }
+    : null
+
+  if (top1) ensure(top1.playerId).podium = { kind: 'top1', count: top1.count, stage: top1.stage }
+  if (top2) ensure(top2.playerId).podium = { kind: 'top2', count: 5, stage: 5 }
+  if (top3) ensure(top3.playerId).podium = { kind: 'top3', count: 5, stage: 5 }
+  if (giantSlayer) {
+    ensure(giantSlayer.playerId).giantSlayer = {
+      kills: giantSlayer.kills,
+      top1Kills: giantSlayer.top1Kills,
+      stage: giantSlayer.stage,
+    }
+  }
+  if (frostbite) {
+    ensure(frostbite.playerId).frostbite = {
+      shutdowns: frostbite.shutdowns,
+      maxStreakSnapped: frostbite.maxStreakSnapped,
+      stage: frostbite.stage,
+    }
+  }
+  if (betting) {
+    ensure(betting.playerId).betting = {
+      count: betting.count,
+      stage: betting.stage,
+      latestNetProfit: betting.latestNetProfit,
+      latestSeasonName: betting.latestSeasonName,
+    }
+  }
+
+  // Strictly preserve On Fire ONLY on the player who genuinely currently holds it.
+  const streak = honors.streak
+  if (streak) {
+    ensure(streak.playerId).streak = { count: streak.count, stage: streak.stage }
+  }
+
+  // Pick a distinct player without another honor for Executioner so their profile plays it directly.
+  const executionerId =
+    shuffled.slice(6).find((id) => !byPlayerId[id]) ??
+    shuffled[6] ??
+    honors.executioner?.playerId ??
+    null
+  const executioner = executionerId
+    ? { playerId: executionerId, count: 5, stage: 5 as HonorStage }
+    : undefined
+
+  return {
+    byPlayerId,
+    top1,
+    top2,
+    top3,
+    streak,
+    betting,
+    giantSlayer,
+    frostbite,
+    executioner,
+  }
+}

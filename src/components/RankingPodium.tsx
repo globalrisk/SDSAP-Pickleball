@@ -82,6 +82,8 @@ function PodiumCard({
       ref={cardRef}
       to={to}
       data-podium-honor={honor?.podium?.kind}
+      data-giant-slayer-honor={honor?.giantSlayer?.stage}
+      data-frostbite-honor={honor?.frostbite?.stage}
       data-streak-honor={honor?.streak?.stage}
       data-betting-honor={visibleBettingHonor(honor)?.stage}
       aria-label={t('rankings.viewProfile', { name: row.name })}
