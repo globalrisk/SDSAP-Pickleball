@@ -62,6 +62,31 @@ describe('SDSAP ranked seasons',()=>{
     expect(play(entries, newGames).points['streak-3']?.delta).toBe(2)
     expect(play(entries, games, 2).streakArrows).toBeUndefined()
   })
+  it('starts streak rewards during recovery only in newly opened seasons', () => {
+    const season = { number: 1, started_at: '2027-01-01', ended_at: null, openings: { a: 1400 }, final_rows: null }
+    const games = Array.from({ length: 4 }, (_, i) => ({
+      ...game('opening-' + i),
+      resultRecordedAt: '2027-01-02',
+    }))
+    const entries = games.map(g => entry(g.id, 1500))
+    const olderSeason = { ...season, started_at: '2026-12-12' }
+    const existing = ladder(pool, entries, games, 1, [olderSeason])[0]!.ranked!
+    expect(existing.rp).toBe(1440)
+    expect(existing.streakArrows).toBeUndefined()
+
+    const firstTwo = ladder(pool, entries.slice(0, 2), games.slice(0, 2), 1, [season])[0]!.ranked!
+    expect(firstTwo).toMatchObject({ rp: 1420, streakArrows: 0 })
+
+    const third = ladder(pool, entries.slice(0, 3), games.slice(0, 3), 1, [season])[0]!.ranked!
+    expect(third).toMatchObject({ rp: 1432, streakArrows: 1 })
+
+    const fourth = ladder(pool, entries, games, 1, [season])[0]!.ranked!
+    expect(fourth).toMatchObject({ rp: 1445, streakArrows: 2 })
+
+    const loss = { ...game('loss'), resultRecordedAt: '2027-01-02', winners: [] }
+    const afterLoss = ladder(pool, [...entries, entry('loss', 1500)], [...games, loss], 1, [season])[0]!.ranked!
+    expect(afterLoss).toMatchObject({ rp: 1445, streakArrows: 0 })
+  })
   it('keeps live crossings provisional and confirms only final score',()=>{
     const rows=[entry('a',1600),entry('b',1510)]
     const games=[game('a'),{...game('b'),event:'a',winners:[]}]

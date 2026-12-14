@@ -42,6 +42,8 @@ export const PLACEMENTS = 5
 const RECOVERY_WINS = 10
 // A fixed cutoff keeps previously recorded results on their original RP rules.
 const STREAK_BONUS_START = Date.parse('2026-12-14T07:11:31Z')
+// Streak and recovery bonuses stack in seasons opened after this cutoff.
+const STREAK_DURING_RECOVERY_SEASON_START = Date.parse('2026-12-14T07:20:37Z')
 
 export interface Ranked {
   placements: ('W' | 'L')[]
@@ -64,6 +66,8 @@ export interface Ranked {
 export function ladder(pool: PoolPlayer[], history: Entry[], games: Game[], current: number, seasons: RankedSeason[] = []): PlayerRankingRow[] {
   if (!Number.isInteger(current) || current < 1) throw new Error('Invalid ranked season')
   const active = seasons.at(-1)
+  const streakDuringRecovery = active != null
+    && Date.parse(active.started_at) >= STREAK_DURING_RECOVERY_SEASON_START
   const periods = seasons.map(({number,started_at,ended_at}) => ({number,started_at,ended_at}))
   const counts = new Map<string, number>()
   const skills = new Map(pool.map(p => [p.id, p.initial_rating]))
@@ -134,7 +138,7 @@ export function ladder(pool: PoolPlayer[], history: Entry[], games: Game[], curr
       const win = game.winners.includes(id)
       const streak = win ? (winStreaks.get(id) ?? 0) + 1 : 0
       winStreaks.set(id, streak)
-      const streakBonus = bonusEnabled && !recovery && streak >= 3 ? Math.min(6, streak - 1) : 0
+      const streakBonus = bonusEnabled && (streakDuringRecovery || !recovery) && streak >= 3 ? Math.min(6, streak - 1) : 0
       const previous = state.rp
       state.rp += change * (recovery ? 1 : 1.5) + (win && recovery ? 10 : 0) + streakBonus
       if (state.placements.length < PLACEMENTS) state.placements.push(win ? 'W' : 'L')
@@ -162,7 +166,7 @@ export function ladder(pool: PoolPlayer[], history: Entry[], games: Game[], curr
   while (q < current) { reset(++q); before = [] }
   return standings().map(row => {
     const ranked = states.get(row.id)!
-    if (row.status === 'active' && ranked.wins >= RECOVERY_WINS) {
+    if (row.status === 'active' && (streakDuringRecovery || ranked.wins >= RECOVERY_WINS)) {
       ranked.streakArrows = Math.max(0, Math.min(5, (winStreaks.get(row.id) ?? 0) - 2))
     }
     const base = before.find(p => p.id === row.id)
