@@ -87,7 +87,7 @@ describe('SDSAP ranked seasons',()=>{
     const afterLoss = ladder(pool, [...entries, entry('loss', 1500)], [...games, loss], 1, [season])[0]!.ranked!
     expect(afterLoss).toMatchObject({ rp: 1445, streakArrows: 0 })
   })
-  it('keeps live crossings provisional and confirms only final score',()=>{
+  it('keeps the last finished tournament score separate from live RP',()=>{
     const rows=[entry('a',1600),entry('b',1510)]
     const games=[game('a'),{...game('b'),event:'a',winners:[]}]
     expect(play(rows.slice(0,1),[game('a',1,false)])).toMatchObject({official:1400,rp:1510})
@@ -120,14 +120,15 @@ describe('SDSAP ranked seasons',()=>{
     expect(finalRows[0]!.ranked?.points).toEqual({})
     expect(archivedRows([closed,{...second,final_rows:finalRows,ended_at:'2026-12-01'}])[0]!.ranked?.points.placement4?.rp).toBe(1460)
   })
-  it('ignores lifetime games, waits for tournament end and scores match six',()=>{
+  it('unlocks rank at match five and keeps tournament records at the finish',()=>{
     const games=[...five,'sixth'].map((id,i)=>({...game(id),event:i<2?'first':'second',winners:i===1?[]:['a']}))
     const history=[...prior,...games.map((g,i)=>entry(g.id,1500+i*10))]
     const live=ladder(pool,history.slice(0,-1),games.slice(0,-1).map(g=>({...g,finished:g.event==='first'})),1)[0]!
-    expect(live).toMatchObject({rank:null,provisional:true,ranked:{wins:4,placements:['W','L','W','W','W']}})
+    expect(live).toMatchObject({rank:1,provisional:false,ranked:{rp:1480,placementRp:1480,wins:4,placements:['W','L','W','W','W']}})
     expect(live.ranked?.best).toBeUndefined()
+    expect(live.ranked?.finish).toBeUndefined()
     const final=ladder(pool,history,games,1)[0]!
-    expect(final).toMatchObject({rank:1,provisional:false,ranked:{official:1500,best:1500,wins:5,finish:{promotion:false,reveal:true}}})
+    expect(final).toMatchObject({rank:1,provisional:false,ranked:{rp:1500,official:1500,placementRp:1480,best:1500,wins:5,finish:{promotion:false,reveal:true}}})
     expect(final.ranked?.placements).toHaveLength(5)
     expect(ladder(pool,history.slice(0,-2),games.slice(0,-2),1)[0]!.rank).toBeNull()
   })

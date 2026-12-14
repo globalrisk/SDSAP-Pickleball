@@ -1,3 +1,4 @@
+import { usesRanked } from '../lib/ranked'
 import { Select } from '../components/Select'
 import { useConfirm } from '../lib/confirmation'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
@@ -51,8 +52,9 @@ export function MatchesPage() {
   const pool = usePlayerPool()
   const playerId = account.data?.playerId
   const activeMember = pool.data?.some(player => player.id === playerId && player.status === 'active')
-  const { selectedSeason, isSelectedSeasonActive } = useSeason()
+  const { activeSeason, selectedSeason, isSelectedSeasonActive } = useSeason()
   useTournamentRealtime(selectedSeason?.id)
+  useTournamentRealtime(activeSeason?.id !== selectedSeason?.id && usesRanked(league.id) ? activeSeason?.id : undefined)
   const isDuel = selectedSeason?.format === 'team_duel'
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all')
   const [teamFilterId, setTeamFilterId] = useState<string>('all')

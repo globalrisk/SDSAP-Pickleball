@@ -1,4 +1,4 @@
-import { ladder, usesRanked, type Entry } from './ranked'
+import { hasRank, ladder, usesRanked, type Entry } from './ranked'
 import { readSeasons, archivedRows } from './rankedSeasons'
 import { rankedHistory, rankedGames } from './rankedHistory'
 import { supabase } from './supabase'
@@ -391,7 +391,7 @@ export async function fetchPlayerProfile(
   })
 
   const ranked = ranking?.ranked
-  const pending = usesRanked(leagueId) && !ranked?.finish
+  const pending = usesRanked(leagueId) && !hasRank(ranked)
   const history = ranked ? rankedHistory(ranked,raw) : pending
     ? raw.filter(p=>p.matchId).map(p=>({...p,legacy:true,rating:0,ratingDeviation:0})) : raw
   const played = wins + losses
@@ -966,7 +966,7 @@ export async function fetchSeasonRecap(
       const state = rows.find(r => r.id === award.playerId)?.ranked
       const rated = matches.flatMap(m => {
         const point = state?.points[m.id]
-        return point && (point.q !== state?.q || state.finish) ? [point] : []
+        return point && (point.q !== state?.q || hasRank(state)) ? [point] : []
       })
       const change = Math.round(rated.reduce((sum,p) => sum+p.delta,0))
       award.detailParams.delta = rated.length ? (change > 0 ? '+' : '') + change + ' RP' : '—'

@@ -53,7 +53,7 @@ function PodiumCard({
   const theme = getExclusiveHonorTheme(visualEntry)
 
   const rankedState = mode === 'ranked' ? row.ranked : undefined
-  const div = rankedState ? division(rankedState.official) : null
+  const div = rankedState ? division(rankedState.rp) : null
   const rimColor = div ? finishes[div.index]![0] : theme.trimAccent
 
   const gridOrderClass =
@@ -153,7 +153,7 @@ function PodiumCard({
           <span className={`inline-flex ${theme.crestClass}`} style={theme.crestStyle}>
             <RankedBadge
               className={isFirst ? 'w-14 sm:w-16' : isSecond ? 'w-12 sm:w-13' : 'w-11 sm:w-12'}
-              score={rankedState.official}
+              score={rankedState.rp}
             />
           </span>
         ) : (

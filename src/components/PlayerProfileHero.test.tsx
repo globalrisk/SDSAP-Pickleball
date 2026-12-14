@@ -103,8 +103,8 @@ it('renders a clean obsidian hero banner without honor attributes for a regular 
   const html = renderToStaticMarkup(
     <PlayerProfileHero
       name="Minh Tuan"
-      subtitle="#8 · Platinum III"
-      ranked={placedRanked}
+      subtitle="#8 · Master I"
+      ranked={{ ...placedRanked, rp: 2099 }}
       honorOverride={undefined}
     />,
   )
@@ -115,6 +115,10 @@ it('renders a clean obsidian hero banner without honor attributes for a regular 
   expect(html).not.toContain('data-streak-honor=')
   expect(html).not.toContain('data-betting-honor=')
   expect(html).toContain('Minh Tuan')
+  expect(html).toContain('Master I')
+  expect(html).toContain('2099 RP')
+  expect(html).toContain('master.webp')
+  expect(html).not.toContain('grandmaster.webp')
 })
 
 it('renders Giant Slayer Grim Reaper hero banner with progressive stage tag with a compact profile crest', () => {

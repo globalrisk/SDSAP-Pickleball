@@ -47,6 +47,7 @@ const STREAK_DURING_RECOVERY_SEASON_START = Date.parse('2026-12-14T07:20:37Z')
 
 export interface Ranked {
   placements: ('W' | 'L')[]
+  placementRp?: number
   previousRank?: number
   q: number
   periods?: Period[]
@@ -61,6 +62,11 @@ export interface Ranked {
   openings: Record<number, number>
   points: Record<string, { rp: number; q: number; delta: number }>
   finish?: { reveal: boolean; id: string; previous: number; score: number; promotion: boolean; record: boolean; change: number }
+}
+
+export function hasRank(ranked?: Ranked): boolean {
+  // Older season snapshots recorded placement as part of the tournament finish.
+  return ranked?.placementRp != null || ranked?.finish != null
 }
 
 export function ladder(pool: PoolPlayer[], history: Entry[], games: Game[], current: number, seasons: RankedSeason[] = []): PlayerRankingRow[] {
@@ -79,14 +85,15 @@ export function ladder(pool: PoolPlayer[], history: Entry[], games: Game[], curr
   }
   const states = new Map<string, Ranked>()
   const winStreaks = new Map<string, number>()
-  // Only confirmed finishers enter the standings. Equal hidden scores keep
-  // everyone in placements alphabetical, regardless of their underlying RP.
+  // Players enter the standings after their fifth placement match. Equal hidden
+  // scores keep everyone still in placements alphabetical.
   function standings() {
     const eligible = new Map<string,number>()
     const players = pool.map(p => {
       const s = states.get(p.id)!
-      if (s.finish) eligible.set(p.id, PROVISIONAL_MATCH_COUNT)
-      return { ...p, rating: s.finish ? s.rp : 0 }
+      const placed = hasRank(s)
+      if (placed) eligible.set(p.id, PROVISIONAL_MATCH_COUNT)
+      return { ...p, rating: placed ? s.rp : 0 }
     })
     return buildRankingRows(players, eligible)
   }
@@ -95,7 +102,7 @@ export function ladder(pool: PoolPlayer[], history: Entry[], games: Game[], curr
     for (const p of pool) {
       const old = states.get(p.id)
       const rp = active?.openings[p.id] ?? (skills.get(p.id)! - 100)
-      states.set(p.id, { q, periods, rp, official: rp, placements: [], previousRank: old?.q === q-1 ? old.finish?.score : undefined, wins: 0, peak: undefined, best: old?.best,
+      states.set(p.id, { q, periods, rp, official: rp, placements: [], previousRank: old?.q === q-1 && hasRank(old) ? Math.round(old.rp) : undefined, wins: 0, peak: undefined, best: old?.best,
         openings: { ...old?.openings, [q]: rp }, points: old?.points ?? {}, delta: 0, movement: 0 })
     }
   }
@@ -141,7 +148,10 @@ export function ladder(pool: PoolPlayer[], history: Entry[], games: Game[], curr
       const streakBonus = bonusEnabled && (streakDuringRecovery || !recovery) && streak >= 3 ? Math.min(6, streak - 1) : 0
       const previous = state.rp
       state.rp += change * (recovery ? 1 : 1.5) + (win && recovery ? 10 : 0) + streakBonus
-      if (state.placements.length < PLACEMENTS) state.placements.push(win ? 'W' : 'L')
+      if (state.placements.length < PLACEMENTS) {
+        state.placements.push(win ? 'W' : 'L')
+        if (state.placements.length === PLACEMENTS) state.placementRp = Math.round(state.rp)
+      }
       if (win) state.wins++
       skills.set(id, row.rating)
       counts.set(id, (counts.get(id) ?? 0) + 1)
@@ -155,7 +165,7 @@ export function ladder(pool: PoolPlayer[], history: Entry[], games: Game[], curr
         const score = Math.round(s.rp)
         const base = before.find(p => p.id === id)!
         s.finish = { reveal: !s.finish, id: game.event, previous, score, change: Math.round(s.rp-base.rating),
-          promotion: !base.provisional && score > Math.round(previous) && division(score).label !== division(previous).label,
+          promotion: s.finish != null && !base.provisional && score > Math.round(previous) && division(score).label !== division(previous).label,
           record: s.best !== undefined && score > s.best }
         s.official = score
         s.peak = Math.max(s.peak ?? score, score)

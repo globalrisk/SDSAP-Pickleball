@@ -1,7 +1,7 @@
 import { RankedStreak } from './RankedStreak'
 import { useState, type CSSProperties, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { division, PLACEMENTS, type Ranked } from '../lib/ranked'
+import { division, hasRank, PLACEMENTS, type Ranked } from '../lib/ranked'
 import {
   getExclusiveHonorTheme,
   visibleBettingHonor,
@@ -121,9 +121,7 @@ function PlacementProgress({ ranked }: { ranked: Ranked }) {
           <ProgressInfo label={copy('About placements', 'Thông tin phân hạng')}>
             {ended
               ? copy('Season ended before placement.', 'Mùa giải đã kết thúc trước khi phân hạng.')
-              : played >= PLACEMENTS
-                ? copy('Your rank will be revealed when the tournament ends.', 'Hạng sẽ được công bố khi giải đấu kết thúc.')
-                : copy('Play five rated matches to unlock your rank at tournament finish. Wins count toward recovery.', 'Chơi 5 trận tính điểm để nhận hạng khi giải đấu kết thúc. Trận thắng được tính vào hồi phục.')}
+              : copy('Your rank unlocks after five rated matches. Wins count toward recovery.', 'Hạng được công bố sau 5 trận tính điểm. Trận thắng được tính vào hồi phục.')}
             {ranked.previousRank != null && <p className="mt-1">{copy('Last season', 'Mùa trước')} · {division(ranked.previousRank).label}</p>}
           </ProgressInfo>
         </div>
@@ -142,12 +140,11 @@ function PlacementProgress({ ranked }: { ranked: Ranked }) {
 function RatedProgress({ ranked, accentColor }: { ranked: Ranked; accentColor?: string }) {
   const copy = useCopy()
   const live = division(ranked.rp)
-  const official = division(ranked.official)
   const ended = ranked.periods?.at(-1)?.ended_at
   const next = division(live.next)
   const target = next.label === live.label ? live.next + ' RP' : next.label
   const progress = 50 + live.rp - live.next
-  const [rim, , stone] = finishes[official.index]!
+  const [rim, , stone] = finishes[live.index]!
   return (
     <div className={ranked.finish?.reveal ? 'rank-rise' : undefined}>
       <div className="flex flex-wrap items-center justify-between gap-x-2 text-sm font-semibold">
@@ -155,8 +152,7 @@ function RatedProgress({ ranked, accentColor }: { ranked: Ranked; accentColor?: 
         {!ended && <div className="flex items-center">
           <span>{live.next - live.rp} RP → {target}</span>
           <ProgressInfo label={copy('About rank points', 'Thông tin điểm xếp hạng')}>
-            {copy('Your tier is confirmed when the tournament ends.', 'Bậc hạng được xác nhận khi giải đấu kết thúc.')}
-            {official.label !== live.label && <p className="mt-1">{copy('Projected', 'Dự kiến')} · {live.label}</p>}
+            {copy('RP and rank tier update after each rated match.', 'Điểm RP và bậc hạng cập nhật sau mỗi trận tính điểm.')}
           </ProgressInfo>
         </div>}
       </div>
@@ -175,14 +171,14 @@ function ProfileRankStats({ ranked, personalId }: { ranked: Ranked; personalId?:
   const score = (value?: number) => value == null ? '—' : division(value).label + ' · ' + value + ' RP'
   return <div className="mb-5">
     <dl className="flex flex-wrap gap-x-5 gap-y-2 rounded-xl border border-slate-700/70 bg-[#0b111e] px-4 py-3 text-xs sm:text-sm">
-      {ranked.finish && <div><dt className="text-slate-400">{copy('Season peak', 'Đỉnh mùa')}</dt><dd className="font-semibold">{score(ranked.peak)}</dd></div>}
+      {hasRank(ranked) && <div><dt className="text-slate-400">{copy('Season peak', 'Đỉnh mùa')}</dt><dd className="font-semibold">{score(ranked.peak)}</dd></div>}
       <div><dt className="text-slate-400">{copy('Personal best', 'Kỷ lục cá nhân')}</dt><dd className="font-semibold">{score(ranked.best)}</dd></div>
-      {ranked.finish && !ended && <div>
+      {hasRank(ranked) && !ended && <div>
         <dt className="text-slate-400">{copy('RP bonus', 'Thưởng RP')}</dt>
         <dd className="font-semibold">{ranked.wins < 10 ? `${ranked.wins}/10 · +10 RP ${copy('per win', 'mỗi trận thắng')}` : '1.5× RP'}</dd>
       </div>}
     </dl>
-    {ranked.finish && personalId && !ended && <RankedFinish Badge={RankedBadge} s={ranked} player={personalId} />}
+    {hasRank(ranked) && personalId && !ended && <RankedFinish Badge={RankedBadge} s={ranked} player={personalId} />}
   </div>
 }
 
@@ -204,8 +200,8 @@ function PlayerProfileHeroContent({
   const showExecutioner = executionerStage && (executionerSelected || !honor)
   const betting = visibleBettingHonor(honor)
   const theme = honor ? getExclusiveHonorTheme(honor) : null
-  const official = ranked?.finish ? division(ranked.official) : null
-  const tierColor = official ? finishes[official.index]![0] : undefined
+  const live = ranked && hasRank(ranked) ? division(ranked.rp) : null
+  const tierColor = live ? finishes[live.index]![0] : undefined
   const progress = showRankedProgress ? ranked : undefined
   const stageLabel = executionerStage ? ['I', 'II', 'III', 'IV', 'V'][executionerStage - 1] : null
   const executionerLabel = stageLabel + ' · ' + copy('Executioner', 'Đao phủ')
@@ -238,11 +234,11 @@ function PlayerProfileHeroContent({
             {title && <PlayerTitleBadge title={title} tone="dark" />}
           </div>
         </div>
-        {ranked && official ? (
+        {ranked && live ? (
           <div className={'mt-4 flex w-fit items-center gap-2 ' + (ranked.finish?.reveal ? 'rank-rise' : '')}>
-            <RankedBadge className="w-12 shrink-0 drop-shadow-xl sm:w-14" score={ranked.official} />
+            <RankedBadge className="w-12 shrink-0 drop-shadow-xl sm:w-14" score={ranked.rp} />
             <div className="font-bold drop-shadow-lg">
-              <p style={{ color: tierColor }}>{official.label}</p>
+              <p style={{ color: tierColor }}>{live.label}</p>
               {rank != null && <p className="text-xs">{copy('Rank', 'Hạng')} #{rank}</p>}
             </div>
           </div>
@@ -263,13 +259,13 @@ function PlayerProfileHeroContent({
           ) : <span className="rounded border border-violet-400/70 bg-violet-950/90 px-2 py-1 text-xs font-semibold text-violet-100">{executionerLabel}</span>)}
         </div>}
         {progress && <div className="mt-3">
-          {progress.finish
+          {hasRank(progress)
             ? <RatedProgress ranked={progress} accentColor={showExecutioner ? '#b374ea' : theme?.trimColor} />
             : <PlacementProgress ranked={progress} />}
         </div>}
       </div>}
     </section>
-    {progress && (progress.finish || progress.best != null) && <ProfileRankStats ranked={progress} personalId={personalId} />}
+    {progress && (hasRank(progress) || progress.best != null) && <ProfileRankStats ranked={progress} personalId={personalId} />}
   </>
 }
 

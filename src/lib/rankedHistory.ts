@@ -3,7 +3,7 @@ import { supabase } from './supabase'
 import { fetchAllPages } from './pagination'
 import { fetchCompletedMatchesForRatings } from './ratingRepository'
 import { toDoublesMatchPlayers } from './ratingReplay'
-import { periodAt, type Game, type Ranked, type RankedSeason } from './ranked'
+import { hasRank, periodAt, type Game, type Ranked, type RankedSeason } from './ranked'
 import type { RatingHistoryPoint } from '../types'
 
 export async function rankedGames(leagueId: string, active: RankedSeason): Promise<Game[]> {
@@ -29,15 +29,16 @@ export async function rankedGames(leagueId: string, active: RankedSeason): Promi
 }
 
 export function rankedHistory(ranked: Ranked, raw: RatingHistoryPoint[]) {
+  const placed = hasRank(ranked)
   const games = raw.filter(p => p.matchId).map(p => {
     const point = ranked.points[p.matchId!]
-    if (point?.q === ranked.q && !ranked.finish) return {...p, rating:0, rankedQuarter:undefined, legacy:true, ratingDeviation:0}
+    if (point?.q === ranked.q && !placed) return {...p, rating:0, rankedQuarter:undefined, legacy:true, ratingDeviation:0}
     return {...p, rating: point?.rp ?? 0, rankedQuarter: point?.q, legacy: !point, ratingDeviation: 0}
   })
   const history: RatingHistoryPoint[] = games.filter(p => p.legacy)
   for (const [key, rating] of Object.entries(ranked.openings)) {
     const q = Number(key)
-    if (q === ranked.q && !ranked.finish) continue
+    if (q === ranked.q && !placed) continue
     const points = games.filter(p => p.rankedQuarter === q)
     history.push({ id: 'opening-' + q, matchId: null, rating, rankedQuarter: q, ratingDeviation: 0,
       recordedAt: ranked.periods?.find(p=>p.number===q)?.started_at ?? '', sequence: (points[0]?.sequence ?? ((history.at(-1)?.sequence ?? 0)+1)) - 0.5,

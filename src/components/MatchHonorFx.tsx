@@ -252,7 +252,7 @@ export function MatchPlayerRow({
             className={`inline-flex shrink-0 items-center justify-center ${theme?.crestClass ?? ''}`}
             style={theme?.crestStyle as CSSProperties | undefined}
           >
-            <RankedBadge className="w-5.5 drop-shadow-[0_2px_4px_rgba(0,0,0,0.95)] sm:w-7" score={ranking.ranked.official} />
+            <RankedBadge className="w-5.5 drop-shadow-[0_2px_4px_rgba(0,0,0,0.95)] sm:w-7" score={ranking.ranked.rp} />
           </span>
         )
       }

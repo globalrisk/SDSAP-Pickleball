@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useMyPlayerAccount } from '../hooks/useBets'
 import { useLeague } from '../context/LeagueContext'
-import { division, PLACEMENTS, type Ranked } from '../lib/ranked'
+import { division, hasRank, PLACEMENTS, type Ranked } from '../lib/ranked'
 import {
   getExclusiveHonorTheme,
   visibleBettingHonor,
@@ -34,9 +34,11 @@ export function RankedFinish({s,player,Badge}: {s:Ranked;player:string;Badge:typ
   const f = s.finish
   const dialog = useRef<HTMLDialogElement>(null)
   const copy = useCopy()
-  const key = f?.reveal ? ['placement',player,s.periods?.at(-1)?.started_at ?? s.q].join(':') : ['rp',player,f?.id,f?.score].join(':')
-  const major = f?.reveal || (f?.promotion && division(f.score).index > division(f.previous).index)
-  const title = f?.reveal ? copy('Rank revealed','Công bố hạng') : copy('Promoted','Thăng hạng')
+  const placementScore = f?.reveal ? s.placementRp ?? f.score : f ? undefined : s.placementRp
+  const revealed = placementScore != null
+  const key = revealed ? ['placement',player,s.periods?.at(-1)?.started_at ?? s.q].join(':') : ['rp',player,f?.id,f?.score].join(':')
+  const major = revealed || (f?.promotion && division(f.score).index > division(f.previous).index)
+  const title = revealed ? copy('Rank revealed','Công bố hạng') : copy('Promoted','Thăng hạng')
   useEffect(() => {
     if (!major || !dialog.current?.showModal) return
     try {
@@ -46,19 +48,23 @@ export function RankedFinish({s,player,Badge}: {s:Ranked;player:string;Badge:typ
       }
     } catch { /* Inline recap remains available. */ }
   },[key,major])
-  if (!f) return null
+  const score = placementScore ?? f?.score
+  if (score == null) return null
+  const placementResult = revealed && <strong className="block">{copy('Placements complete','Đã hoàn tất phân hạng')}</strong>
   const result = <div className="space-y-1">
-    {f.reveal && <strong className="block">{copy('Placements complete','Đã hoàn tất phân hạng')}</strong>}
-    {f.promotion && <strong className="block">{copy('Promoted','Thăng hạng')} · {division(f.previous).label} → {division(f.score).label}</strong>}
-    <span>{copy('Last finish','Kết quả gần nhất')} · {division(f.score).label} · {f.score} RP ({signed(f.change)})</span>
-    {f.record && <strong className="block">{copy('New personal best','Kỷ lục cá nhân mới')}</strong>}
+    {f ? <>
+      {f.promotion && <strong className="block">{copy('Promoted','Thăng hạng')} · {division(f.previous).label} → {division(f.score).label}</strong>}
+      <span>{copy('Last tournament finish','Kết quả cuối giải gần nhất')} · {division(f.score).label} · {f.score} RP ({signed(f.change)})</span>
+      {f.record && <strong className="block">{copy('New personal best','Kỷ lục cá nhân mới')}</strong>}
+    </> : <>{placementResult}<span>{division(score).label} · {score} RP</span></>}
   </div>
   return <>
-    <div className={'mt-4 rounded-xl border border-emerald-400/35 bg-emerald-950/65 p-3 text-sm text-emerald-100 ' + (f.promotion || f.record ? 'rank-rise' : '')}>{result}</div>
+    <div className={'mt-4 rounded-xl border border-emerald-400/35 bg-emerald-950/65 p-3 text-sm text-emerald-100 ' + (f?.promotion || f?.record ? 'rank-rise' : '')}>{result}</div>
     {major && <dialog aria-label={title} ref={dialog} className="m-auto h-dvh max-h-none w-screen max-w-none bg-[#070a12] text-center text-white backdrop:bg-[#070a12]">
       <div className="rank-rise flex h-full flex-col items-center justify-center gap-6 p-5">
         <p className="text-sm font-bold tracking-[.2em] text-emerald-300 uppercase">{title}</p>
-        <Badge className="w-52 drop-shadow-xl" score={f.score}/><h2 className="text-4xl font-black">{division(f.score).label}</h2>{result}
+        <Badge className="w-52 drop-shadow-xl" score={score}/><h2 className="text-4xl font-black">{division(score).label}</h2>
+        {revealed ? <div>{placementResult}{score} RP</div> : result}
         <button className="rounded-full bg-emerald-500 px-8 py-3 font-bold text-slate-950 hover:bg-emerald-400" onClick={()=>dialog.current?.close()}>{copy('Continue','Tiếp tục')}</button>
       </div>
     </dialog>}
@@ -98,22 +104,19 @@ function Placements({s,name,avatarUrl}:{s:Ranked;name:string;avatarUrl?:string|n
         </li>
       })}
     </ol>
-    <p className="text-xs leading-relaxed text-slate-200">{ended ? copy('Season ended before placement.','Mùa giải đã kết thúc trước khi phân hạng.') : played===PLACEMENTS
-      ? copy('All five played. Your rank will be revealed when this tournament ends.','Đã chơi đủ 5 trận. Hạng sẽ được công bố khi giải đấu kết thúc.')
-      : copy('Play five rated matches. Your rank unlocks at tournament finish. Wins count toward recovery.','Chơi 5 trận tính điểm. Hạng được công bố khi giải đấu kết thúc. Trận thắng được tính vào hồi phục.')}</p>
+    <p className="text-xs leading-relaxed text-slate-200">{ended ? copy('Season ended before placement.','Mùa giải đã kết thúc trước khi phân hạng.') : copy('Your rank unlocks after five rated matches. Wins count toward recovery.','Hạng được công bố sau 5 trận tính điểm. Trận thắng được tính vào hồi phục.')}</p>
     {s.best!=null && <p className="mt-3 border-t border-white/15 pt-3 text-xs">{copy('Personal best','Kỷ lục cá nhân')} · {division(s.best).label} · {s.best} RP</p>}
   </section>
 }
 
 export function Progress({s,name,avatarUrl,personal,Badge=RankCrest}:{s:Ranked;name:string;avatarUrl?:string|null;personal?:string;Badge?:typeof RankCrest}) {
   const copy = useCopy()
-  if (!s.finish) return <Placements s={s} name={name} avatarUrl={avatarUrl}/>
-  const official = division(s.official)
+  if (!hasRank(s)) return <Placements s={s} name={name} avatarUrl={avatarUrl}/>
   const live = division(s.rp)
   const target = division(live.next)
   const next = target.label === live.label ? live.next + ' RP' : target.label
   const peak = (n?:number) => n == null ? '—' : division(n).label + ' · ' + n + ' RP'
-  const [rim,,stone,shadow] = finishes[official.index]!
+  const [rim,,stone,shadow] = finishes[live.index]!
   const ended = s.periods?.at(-1)?.ended_at
   const progress = 50 + live.rp - live.next
   return <section className="relative isolate mb-4 overflow-hidden rounded-2xl border border-slate-700/70 bg-slate-950 p-4 text-white shadow-lg sm:p-5"
@@ -123,20 +126,19 @@ export function Progress({s,name,avatarUrl,personal,Badge=RankCrest}:{s:Ranked;n
     <div className="flex items-center gap-2 sm:gap-4">
       <div className="relative -ml-2 w-[24%] max-w-32 shrink-0">
         <div className="absolute inset-3 -z-10 rounded-full blur-xl" style={{background:stone,opacity:.5}}/>
-        <Badge score={s.official} className="w-full drop-shadow-lg"/>
+        <Badge score={s.rp} className="w-full drop-shadow-lg"/>
       </div>
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2">
           {avatarUrl ? <PlayerAvatar name={name} avatarUrl={avatarUrl} size="xs" tone="dark"/> : null}
           <p className="flex min-w-0 items-center gap-1.5 text-xs font-semibold text-slate-200"><span className="truncate">{name}</span><RankedStreak ranked={s} /></p>
         </div>
-        <h2 className="mt-0.5 text-[clamp(1.2rem,5.5vw,2rem)] leading-tight font-black tracking-tight" style={{color:rim}}>{official.label}</h2>
+        <h2 className="mt-0.5 text-[clamp(1.2rem,5.5vw,2rem)] leading-tight font-black tracking-tight" style={{color:rim}}>{live.label}</h2>
         <p className="mt-1 text-sm font-bold tabular-nums min-[430px]:hidden">{live.rp} RP</p>
       </div>
       <strong className="hidden text-2xl font-black tracking-tight tabular-nums min-[430px]:block">{live.rp} <span className="text-xs font-bold tracking-wider" style={{color:rim}}>RP</span></strong>
     </div>
     {!ended && <>
-      {official.label !== live.label && <p className="my-1 text-sm font-bold" style={{color:rim}}>{copy('Projected','Dự kiến')} · {live.label}</p>}
       <div className="mt-3 flex items-center justify-between gap-2 text-sm font-semibold">
         <span>{live.next-live.rp} RP → {next}</span>
         <span className="text-xs tabular-nums text-slate-300">{progress} / 50</span>
@@ -168,7 +170,7 @@ function ExclusiveRankedRow({
   const { t } = useTranslation()
   const rowRef = useRef<HTMLAnchorElement>(null)
   const s = p.ranked!
-  const div = division(s.official)
+  const div = division(s.rp)
   const theme = getExclusiveHonorTheme(entry)
   const rimColor = finishes[div.index]![0]
 
@@ -211,7 +213,7 @@ function ExclusiveRankedRow({
           className="relative z-20 flex shrink-0 items-center justify-center"
         >
           <span className={`inline-flex ${theme.crestClass}`} style={theme.crestStyle}>
-            <RankedBadge className={theme.crestSizeClass} score={s.official} />
+            <RankedBadge className={theme.crestSizeClass} score={s.rp} />
           </span>
         </div>
       )}
@@ -340,12 +342,12 @@ export function LiveBoard({rows, honors}:{rows:PlayerRankingRow[]; honors?:Ranki
     {me?.ranked && <Progress Badge={RankedBadge} s={me.ranked} name={me.name} avatarUrl={me.avatarUrl ?? account.data?.avatarUrl} personal={me.id}/>}
     <details className="mb-3 rounded-xl border border-slate-700/75 bg-slate-900/75 px-4 text-sm text-slate-300">
       <summary className="cursor-pointer py-3 font-semibold text-slate-100 hover:text-white">{copy('How rank points work','Cách tính điểm xếp hạng')}</summary>
-      <p className="pb-3">{copy('Every season begins with five rated matches. Your first rank includes every rated result through the end of the qualifying tournament.', 'Mỗi mùa bắt đầu với 5 trận phân hạng. Hạng đầu mùa tính tất cả kết quả đến khi giải đấu đó kết thúc.')}</p>
+      <p className="pb-3">{copy('Your rank unlocks after five rated matches each season. RP and rank tier update after every rated result.', 'Hạng được công bố sau 5 trận tính điểm mỗi mùa. Điểm RP và bậc hạng cập nhật sau mỗi trận tính điểm.')}</p>
       <p className="pb-3">{copy('The league administrator opens and closes each season. Your opening score is 100 RP below your matchmaking rating. Your first 10 rated wins each add 10 bonus RP. From the next game, gains and losses count 1.5×.', 'Quản trị viên mở và kết thúc từng mùa. Điểm đầu mùa thấp hơn điểm ghép trận 100 RP. Mỗi trận thắng trong 10 trận thắng đầu tiên được cộng thêm 10 RP. Từ trận tiếp theo, điểm tăng và giảm đều được nhân 1,5.')}</p>
       <p className="pb-3">{copy('Only tournament finishes set records. Bronze through Master have four divisions each, from IV to I, 50 RP apart.', 'Chỉ kết quả cuối giải mới xác lập kỷ lục. Từ Bronze đến Master, mỗi bậc có bốn hạng từ IV đến I, cách nhau 50 RP.')}</p>
       <dl className="grid grid-cols-1 min-[420px]:grid-cols-2 gap-x-3 pb-4 text-xs text-slate-200">{[850,900,1100,1300,1500,1700,1900,2100].map(n=><div key={n} className="flex items-center justify-between gap-1 border-b border-slate-800 py-1"><dt className="flex items-center gap-1.5 font-bold"><RankedBadge className="w-10" score={n}/>{division(n).name}</dt><dd className="tabular-nums text-slate-400">{n===850?'<900':n+'+'}</dd></div>)}</dl>
     </details>
-    <p className="mb-3 text-xs text-slate-400">{season?.ended_at ? copy('Final standings','Kết quả cuối mùa') : copy('Live standings · Changes since tournament start. Tiers lock at the finish.','Bảng trực tiếp · Thay đổi từ đầu giải. Chốt hạng khi kết thúc giải.')}</p>
+    <p className="mb-3 text-xs text-slate-400">{season?.ended_at ? copy('Final standings','Kết quả cuối mùa') : copy('Live standings · RP changes shown since tournament start.','Bảng trực tiếp · Thay đổi RP từ đầu giải.')}</p>
     <RankingPodium rows={podiumRows} mode="ranked" honors={honors} meId={me?.id} playerPath={id => leaguePath('/players/' + id)} />
     {listRows.length > 0 && (
       <div className="overflow-hidden rounded-xl border border-slate-700/75 bg-[#0b111e] text-slate-100 shadow-lg">
@@ -377,11 +379,11 @@ export function LiveBoard({rows, honors}:{rows:PlayerRankingRow[]; honors?:Ranki
           const s=p.ranked!
           return <Link key={p.id} to={leaguePath('/players/'+p.id)} className={'flex items-center gap-1.5 min-[420px]:gap-3 border-b border-slate-800/80 px-2 min-[420px]:px-3 py-3 text-sm tabular-nums transition-colors last:border-0 hover:bg-slate-800/55 '+(me===p?'bg-emerald-500/12 shadow-[inset_3px_0_0_#10b981]':'')}>
             <div className="w-6 shrink-0 text-center font-bold text-slate-400">{p.rank ?? '—'}{s.movement!==0 && <div className={'text-xs '+(s.movement>0?'text-emerald-400':'text-rose-400')}>{s.movement>0?'↑':'↓'}{Math.abs(s.movement)}</div>}</div>
-            {p.rank !== null && <RankedBadge className="w-11 min-[420px]:w-14" score={s.official}/>}
+            {p.rank !== null && <RankedBadge className="w-11 min-[420px]:w-14" score={s.rp}/>}
             <PlayerAvatar name={p.name} avatarUrl={p.avatarUrl} size="md" tone="dark" />
             <div className="min-w-0 flex-1"><div className="flex items-center gap-1.5 font-bold text-slate-100"><span className="truncate">{p.name}</span><RankedStreak ranked={s} /></div>
               {p.title && <PlayerTitleBadge title={p.title} tone="dark" />}
-              <span className="text-xs font-bold" style={{color:finishes[division(s.official).index]![0]}}>{division(s.official).label}</span>
+              <span className="text-xs font-bold" style={{color:finishes[division(s.rp).index]![0]}}>{division(s.rp).label}</span>
               {!p.provisional && <span className="text-xs text-slate-400"> · {t('rankings.ratedMatches',{count:p.matchesPlayed})}</span>}</div>
             <div className="shrink-0 text-right font-bold text-slate-100">{Math.round(s.rp)} RP{s.delta!==0 && <div className={'text-xs '+(s.delta>0?'text-emerald-400':'text-rose-400')}>{signed(s.delta)} RP</div>}</div>
           </Link>
@@ -395,7 +397,7 @@ export function RankChart({profile}:{profile:PlayerProfile}) {
   const [selected,setSelected] = useState<number>()
   const copy = useCopy()
   const s=profile.ranked!
-  const seasons=Object.keys(s.openings).reverse().map(Number).filter(n=>n!==s.q || s.finish)
+  const seasons=Object.keys(s.openings).reverse().map(Number).filter(n=>n!==s.q || hasRank(s))
   const q=selected && seasons.includes(selected) ? selected : seasons[0]
   if (!q) return <p className="text-sm text-slate-400">{copy('History unlocks after placement.','Lịch sử sẽ hiển thị sau khi phân hạng.')}</p>
   const date=(time:number)=>new Date(time).toLocaleDateString(undefined,{timeZone:'Asia/Bangkok',day:'numeric',month:'short',year:'numeric'})

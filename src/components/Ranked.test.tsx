@@ -17,33 +17,34 @@ const rows = ladder([player],[...entries,{match_id:'live',pool_player_id:'p',rat
   [...entries.map(e=>({id:e.match_id,quarter:1,finished:true,winners:[],event:'opening'})),
     {id:'live',quarter:1,finished:false,winners:['p'],event:'event'}],1)
 const render = ()=>renderToStaticMarkup(<MemoryRouter><LiveBoard rows={rows}/></MemoryRouter>)
-it('shows official tier and live points publicly, only linked accounts see progress',()=>{
+it('shows the current tier and points publicly, with progress for the linked account',()=>{
+  account.playerId=''
   const publicView=render()
-  expect(publicView).toContain('Gold I')
+  expect(publicView).toContain('Platinum III')
+  expect(publicView).not.toContain('Gold I')
   expect(publicView).toContain('1553 RP')
   expect(publicView).not.toContain('Projected')
   expect(publicView).not.toContain('1643')
   account.playerId='p'
   const personal=render()
-  expect(personal).toContain('Projected')
+  expect(personal).not.toContain('Projected')
   expect(personal).toContain('Platinum III')
   expect(personal).toContain('Personal best')
 })
-it('hides RP and tier in placements even after five games until the event closes',()=>{
+it('reveals tier and RP after match five in an ongoing tournament',()=>{
   account.playerId='p'
   const games=entries.map(e=>({id:e.match_id,quarter:1,finished:false,winners:['p'],event:'opening'}))
-  const pending=ladder([player],entries,games,1)
+  const pending=ladder([player],entries.slice(0,4),games.slice(0,4),1)
   const markup=renderToStaticMarkup(<MemoryRouter><LiveBoard rows={pending}/></MemoryRouter>)
-  expect(markup).toContain('5/5')
-  expect(markup).toContain('All five played')
-  expect(markup).not.toContain('1546')
-  expect(markup).not.toContain('Platinum IV')
+  expect(markup).toContain('4/5')
+  expect(markup).not.toContain('1536 RP')
   expect(rankedHistory(pending[0]!.ranked!,[{matchId:'old1',rating:1596} as RatingHistoryPoint])[0]).toMatchObject({legacy:true,rating:0})
-  const placed=ladder([player],entries,games.map(g=>({...g,finished:true})),1)
+  const placed=ladder([player],entries,games,1)
   const result=renderToStaticMarkup(<MemoryRouter><LiveBoard rows={placed}/></MemoryRouter>)
   expect(result).toContain('Rank revealed')
   expect(result).toContain('Platinum IV')
   expect(result).toContain('1546 RP')
+  expect(rankedHistory(placed[0]!.ranked!,[{matchId:'old4',rating:1596} as RatingHistoryPoint]).at(-1)).toMatchObject({legacy:false,rating:1546})
 })
 it('preserves historical results and excludes their ratings from the chart',()=>{
   const ranked=rows[0]!.ranked!
@@ -56,23 +57,23 @@ it('preserves historical results and excludes their ratings from the chart',()=>
   expect(chart).not.toContain('1643')
 })
 
-it('renders the eight tier assets and keeps the official division on the live row', () => {
+it('renders the eight tier assets and shows the current division on the live row', () => {
   account.playerId = ''
   const html = render()
   for (const tier of ['iron','bronze','silver','gold','platinum','diamond','master','grandmaster']) {
     expect(html).toContain('/' + tier + '.webp')
   }
   const board = html.split('</details>')[1]!
-  expect(board).toContain('/gold.webp')
-  expect(board).toContain('>I</text>')
-  expect(board).not.toContain('/platinum.webp')
+  expect(board).toContain('/platinum.webp')
+  expect(board).toContain('>III</text>')
+  expect(board).not.toContain('/gold.webp')
 })
 
-it('maps every official tier to its crest in leaderboard rows, excluding placements and inactive players', () => {
+it('maps every current tier to its crest in leaderboard rows, excluding placements and inactive players', () => {
   account.playerId = ''
   const sample = rows[0]!
-  const ranked = [2100, 1900, 1700, 1500, 1300, 1100, 900, 899].map((official, i) => ({
-    ...sample, id: String(i), rank: i + 1, ranked: { ...sample.ranked!, official },
+  const ranked = [2100, 1900, 1700, 1500, 1300, 1100, 900, 899].map((rp, i) => ({
+    ...sample, id: String(i), rank: i + 1, ranked: { ...sample.ranked!, rp },
   }))
   const board = renderToStaticMarkup(<MemoryRouter><LiveBoard rows={[
     ...ranked,
@@ -88,10 +89,10 @@ it('renders tiered Top 1/2/3 podium rows and overlapping Win Streak on LiveBoard
   account.playerId = ''
   const sample = rows[0]!
   const list = [
-    { ...sample, id: 'p1', name: 'Ares', rank: 1, ranked: { ...sample.ranked!, official: 2150, streakArrows: 4 } },
-    { ...sample, id: 'p2', name: 'Lina', rank: 2, ranked: { ...sample.ranked!, official: 1950 } },
-    { ...sample, id: 'p3', name: 'Sven', rank: 3, ranked: { ...sample.ranked!, official: 1820 } },
-    { ...sample, id: 'p4', name: 'Normal', rank: 4, ranked: { ...sample.ranked!, official: 1700 } },
+    { ...sample, id: 'p1', name: 'Ares', rank: 1, ranked: { ...sample.ranked!, rp: 2150, streakArrows: 4 } },
+    { ...sample, id: 'p2', name: 'Lina', rank: 2, ranked: { ...sample.ranked!, rp: 1950 } },
+    { ...sample, id: 'p3', name: 'Sven', rank: 3, ranked: { ...sample.ranked!, rp: 1820 } },
+    { ...sample, id: 'p4', name: 'Normal', rank: 4, ranked: { ...sample.ranked!, rp: 1700 } },
   ]
   const html = renderToStaticMarkup(
     <MemoryRouter>
@@ -127,8 +128,9 @@ it('renders tiered Top 1/2/3 podium rows and overlapping Win Streak on LiveBoard
 
 it('renders active win streak on placement rows while keeping podium empty and hiding RP and tier', () => {
   account.playerId = ''
-  const games = entries.map((e) => ({ id: e.match_id, quarter: 1, finished: false, winners: ['p'], event: 'opening' }))
-  const pending = ladder([player], entries, games, 1)
+  const placementEntries = entries.slice(0, 4)
+  const games = placementEntries.map((e) => ({ id: e.match_id, quarter: 1, finished: false, winners: ['p'], event: 'opening' }))
+  const pending = ladder([player], placementEntries, games, 1)
   const html = renderToStaticMarkup(
     <MemoryRouter>
       <LiveBoard
@@ -145,7 +147,7 @@ it('renders active win streak on placement rows while keeping podium empty and h
   )
   expect(html).toContain('data-streak-honor="3"')
   expect(html).not.toContain('data-podium-honor=')
-  expect(html).toContain('Placement 5/5')
-  expect(html).not.toContain('1546')
+  expect(html).toContain('Placement 4/5')
+  expect(html).not.toContain('1536 RP')
   expect(html).not.toContain('Platinum IV')
 })

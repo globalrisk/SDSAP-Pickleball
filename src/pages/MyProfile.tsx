@@ -100,11 +100,12 @@ function IdentityNotice({ message }: { message: string }) {
 
 function MemberProfile({ member, players, tab }: { member: PoolPlayer; players: PoolPlayer[]; tab: ProfileTab }) {
   const { t } = useTranslation()
-  const { selectedSeason, isLoading: seasonsLoading, isError: seasonsError } = useSeason()
+  const { activeSeason, selectedSeason, isLoading: seasonsLoading, isError: seasonsError } = useSeason()
   const {league} = useLeague()
   const profile = usePlayerProfile(member.id)
   const matches = useMatches()
   useTournamentRealtime(selectedSeason?.id)
+  useTournamentRealtime(activeSeason?.id !== selectedSeason?.id && usesRanked(league.id) ? activeSeason?.id : undefined)
   const [params, setParams] = useSearchParams()
   const seasonal = params.get('scope') === 'season'
   const names = useMemo(() => new Map(players.map(player => [player.id, player.name])), [players])

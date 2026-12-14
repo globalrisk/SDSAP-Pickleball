@@ -133,7 +133,7 @@ it('renders dark fantasy honor backdrop, 3D rank crests, and player avatars when
         title: null,
         ranked: {
           q: 1,
-          rp: 1620,
+          rp: 1720,
           official: 1620,
           delta: 22,
           movement: 1,
@@ -198,6 +198,8 @@ it('renders dark fantasy honor backdrop, 3D rank crests, and player avatars when
   expect(html).toContain('aria-label="Win streak active"')
   expect(html).not.toContain('4W')
   expect(html).toContain('grandmaster.webp')
+  expect(html).toContain('diamond.webp')
+  expect(html).not.toContain('platinum.webp')
   expect(html).toContain('?')
 })
 

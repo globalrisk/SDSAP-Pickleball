@@ -1,6 +1,6 @@
 import { supabase } from './supabase'
 import { fetchAllPages } from './pagination'
-import { usesRanked, type RankedSeason } from './ranked'
+import { hasRank, usesRanked, type RankedSeason } from './ranked'
 import type { PlayerRankingRow } from '../types'
 
 const key = (id:string) => 'sdsap-ranked-preview-v1:' + id
@@ -25,7 +25,7 @@ export function archivedRows(seasons: RankedSeason[]) {
     const points = {...ranked.points}
     for (const season of seasons.slice(0,-1)) {
       const past = season.final_rows?.find(r=>r.id===row.id)?.ranked
-      if (!past?.finish) continue
+      if (!past || !hasRank(past)) continue
       Object.assign(openings,past.openings)
       Object.assign(points,past?.points)
     }
