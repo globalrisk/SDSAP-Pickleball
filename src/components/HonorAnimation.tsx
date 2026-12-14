@@ -24,29 +24,41 @@ export function HonorAnimation({
   clipPath?: string
   className?: string
 }) {
-  const canvasRef = useRef<HTMLCanvasElement>(null)
+  const portraitCanvasRef = useRef<HTMLCanvasElement>(null)
+  const fireCanvasRef = useRef<HTMLCanvasElement>(null)
   const kind = portrait?.kind
   const stage = portrait?.stage
   const scene = useMemo(() => kind && stage ? { kind, stage } : null, [kind, stage])
 
   useEffect(() => {
-    const canvas = canvasRef.current
-    if (!canvas || (!scene && !fire)) return
-    const target = canvas.getContext('2d')
-    if (!target) return
+    const portraitTarget = portraitCanvasRef.current?.getContext('2d')
+    const fireTarget = fireCanvasRef.current?.getContext('2d')
+    const canvas = portraitTarget?.canvas ?? fireTarget?.canvas
+    if (!canvas) return
+
+    const clear = (target: CanvasRenderingContext2D) =>
+      target.clearRect(0, 0, target.canvas.width, target.canvas.height)
 
     const draw = (time: number, reduced: boolean) => {
-      target.clearRect(0, 0, canvas.width, canvas.height)
-      if (scene) paintHonorPortrait(target, scene, variant, time, portraitFocus)
-      if (fire) paintOnFire(target, fire, variant, reduced, time)
+      if (portraitTarget && scene) {
+        clear(portraitTarget)
+        paintHonorPortrait(portraitTarget, scene, variant, time, portraitFocus)
+      }
+      if (fireTarget && fire) {
+        clear(fireTarget)
+        paintOnFire(fireTarget, fire, variant, reduced, time)
+      }
     }
     const resize = () => {
       const { width, height } = canvas.getBoundingClientRect()
       const scale = variant === 'hero'
         ? Math.min(2, 1920 / (width || 1), 1080 / (height || 1))
         : Math.min(window.devicePixelRatio || 1, 860 / (width || 1), 340 / (height || 1), 1.25)
-      canvas.width = Math.max(2, Math.round(width * scale))
-      canvas.height = Math.max(2, Math.round(height * scale))
+      for (const target of [portraitTarget, fireTarget]) {
+        if (!target) continue
+        target.canvas.width = Math.max(2, Math.round(width * scale))
+        target.canvas.height = Math.max(2, Math.round(height * scale))
+      }
       draw(2.4, true)
     }
     let resizeObserver: ResizeObserver | undefined
@@ -75,7 +87,8 @@ export function HonorAnimation({
     return () => {
       observer?.disconnect()
       hidden()
-      target.clearRect(0, 0, canvas.width, canvas.height)
+      if (portraitTarget) clear(portraitTarget)
+      if (fireTarget) clear(fireTarget)
     }
   }, [scene, fire, variant, portraitFocus])
 
@@ -90,7 +103,16 @@ export function HonorAnimation({
   return (
     <div aria-hidden="true" className={`pointer-events-none ${className} ${!portrait && fire ? 'mix-blend-screen' : ''}`} style={clipPath ? { clipPath } : undefined} data-honor-portrait={portrait?.kind} data-portrait-stage={portrait?.stage} data-on-fire-stage={fire ?? undefined}>
       {portrait && <div className="absolute inset-0" style={backdrop} />}
-      <canvas ref={canvasRef} className="relative block h-full w-full" />
+      {portrait && <canvas ref={portraitCanvasRef} className="absolute inset-0 block h-full w-full" />}
+      {fire && (
+        // Blend the fire layer with the portrait at display time. A stale video frame
+        // can contain an opaque black background when the browser resumes.
+        <canvas
+          ref={fireCanvasRef}
+          data-honor-fire-layer
+          className={`absolute inset-0 block h-full w-full ${portrait ? 'mix-blend-screen' : ''}`}
+        />
+      )}
     </div>
   )
 }

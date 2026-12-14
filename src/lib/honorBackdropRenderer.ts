@@ -73,6 +73,10 @@ function requestFrame() {
 }
 
 function syncPlayback() {
+  if (document.hidden && frame !== null) {
+    cancelAnimationFrame(frame)
+    frame = null
+  }
   const plays = !document.hidden && !motion?.matches && [...visibleBackdrops.values()].includes(true)
   if (plays && fireVideo?.paused) void fireVideo.play().catch(() => {})
   else if (!plays && fireVideo && !fireVideo.paused) fireVideo.pause()
@@ -94,6 +98,7 @@ export function watchHonorBackdrop(draw: Draw, hasFire: boolean): () => void {
     motion = window.matchMedia?.('(prefers-reduced-motion: reduce)')
     motion?.addEventListener?.('change', syncPlayback)
     document.addEventListener('visibilitychange', syncPlayback)
+    window.addEventListener('pageshow', syncPlayback)
   }
   visibleBackdrops.set(draw, hasFire)
   syncPlayback()
@@ -102,6 +107,7 @@ export function watchHonorBackdrop(draw: Draw, hasFire: boolean): () => void {
     if (visibleBackdrops.size === 0) {
       motion?.removeEventListener?.('change', syncPlayback)
       document.removeEventListener('visibilitychange', syncPlayback)
+      window.removeEventListener('pageshow', syncPlayback)
       if (frame !== null) cancelAnimationFrame(frame)
       frame = null
     }
@@ -239,7 +245,7 @@ export function paintOnFire(target: CanvasRenderingContext2D, level: HonorStage,
     fireVideo.src = fireUrl
     syncPlayback()
   }
-  const source = !reduced && fireVideo && fireVideo.readyState >= 2
+  const source = !reduced && fireVideo && !fireVideo.paused && !fireVideo.seeking && fireVideo.readyState >= 2
     ? fireVideo : firePoster.naturalWidth > 0 ? firePoster : null
   if (!source) return
 
