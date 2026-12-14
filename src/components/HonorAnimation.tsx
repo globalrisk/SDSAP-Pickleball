@@ -15,14 +15,12 @@ export function HonorAnimation({
   variant = 'row',
   portraitFocus,
   clipPath,
-  className = 'absolute inset-0',
 }: {
   portrait?: HonorPortrait | null
   fire?: HonorStage | null
   variant?: BackdropVariant
   portraitFocus?: number
   clipPath?: string
-  className?: string
 }) {
   const portraitCanvasRef = useRef<HTMLCanvasElement>(null)
   const fireCanvasRef = useRef<HTMLCanvasElement>(null)
@@ -101,16 +99,20 @@ export function HonorAnimation({
     transform: variant === 'away' ? 'scaleX(-1)' : undefined,
   } : undefined
   return (
-    <div aria-hidden="true" className={`pointer-events-none ${className} ${!portrait && fire ? 'mix-blend-screen' : ''}`} style={clipPath ? { clipPath } : undefined} data-honor-portrait={portrait?.kind} data-portrait-stage={portrait?.stage} data-on-fire-stage={fire ?? undefined}>
-      {portrait && <div className="absolute inset-0" style={backdrop} />}
-      {portrait && <canvas ref={portraitCanvasRef} className="absolute inset-0 block h-full w-full" />}
+    <div aria-hidden="true" className={`pointer-events-none absolute inset-0 ${!portrait && fire ? 'mix-blend-screen' : ''}`} style={clipPath ? { clipPath } : undefined} data-honor-portrait={portrait?.kind} data-portrait-stage={portrait?.stage} data-on-fire-stage={fire ?? undefined}>
+      {portrait && (
+        <div className="absolute inset-0 brightness-175 saturate-105">
+          <div className="absolute inset-0" style={backdrop} />
+          <canvas ref={portraitCanvasRef} className="absolute inset-0 block h-full w-full" />
+        </div>
+      )}
       {fire && (
         // Blend the fire layer with the portrait at display time. A stale video frame
         // can contain an opaque black background when the browser resumes.
         <canvas
           ref={fireCanvasRef}
           data-honor-fire-layer
-          className={`absolute inset-0 block h-full w-full ${portrait ? 'mix-blend-screen' : ''}`}
+          className={`absolute inset-0 block h-full w-full brightness-210 saturate-105 ${portrait ? 'mix-blend-screen' : ''}`}
         />
       )}
     </div>
