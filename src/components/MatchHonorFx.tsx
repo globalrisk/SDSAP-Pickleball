@@ -67,7 +67,21 @@ export function MatchSideBackdrop({
             : 'linear-gradient(270deg, transparent 2%, rgba(0,0,0,0.45) 28%, black 62%, rgba(0,0,0,0.88) 92%, transparent 100%)',
       }}
     >
-      {second ? (
+      {compact && second ? (
+        <>
+          <div className="absolute inset-0" style={{ clipPath: 'polygon(0 0, 84% 0, 69% 100%, 0 100%)' }}>
+            <div className="absolute inset-0 -translate-x-[10%]">
+              <HonorAnimation portrait={first} variant="row" />
+            </div>
+          </div>
+          <div className="absolute inset-0" style={{ clipPath: 'polygon(84% 0, 100% 0, 100% 100%, 69% 100%)' }}>
+            <div className="absolute inset-0 translate-x-[12%]">
+              <HonorAnimation portrait={second} variant="row" />
+            </div>
+          </div>
+          <div className="absolute inset-0 bg-violet-100/90" style={{ clipPath: 'polygon(83.7% 0,84.4% 0,69.3% 100%,68.6% 100%)' }} />
+        </>
+      ) : second ? (
         <>
           <HonorAnimation
             portrait={first}
@@ -87,7 +101,7 @@ export function MatchSideBackdrop({
       ) : honor.executionerStage !== 0 ? (
         <ExecutionerBackdrop stage={honor.executionerStage} variant={variant} />
       ) : null}
-      {second && (
+      {!compact && second && (
         <div
           data-honor-divider={compact ? undefined : side}
           className="absolute inset-0"
@@ -98,7 +112,7 @@ export function MatchSideBackdrop({
         />
       )}
       {compact && (
-        <div className="absolute inset-0 bg-[linear-gradient(90deg,#080c15f5_0%,#080c15d6_40%,#080c1552_55%,transparent_72%)]" />
+        <div className="absolute inset-0 bg-[linear-gradient(90deg,#080c15f5_0%,#080c15ed_39%,#080c1580_55%,transparent_68%)]" />
       )}
       <HonorAnimation
         fire={honor.fireStage || null}

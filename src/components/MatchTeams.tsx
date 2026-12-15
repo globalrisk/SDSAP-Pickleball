@@ -1,6 +1,6 @@
 import { Fragment, type CSSProperties } from 'react'
 import { useTranslation } from 'react-i18next'
-import { matchCardFallbackBg, resolveSideHonor, type SideHonorSummary } from '../hooks/useMatchPlayerMeta'
+import { matchCardFallbackBg, type SideHonorSummary } from '../hooks/useMatchPlayerMeta'
 import type { RankingHonors } from '../lib/rankingHonors'
 import type { MatchWithTeams, PlayerRankingRow } from '../types'
 import { MatchHonorBackdrop, MatchPlayerRow, MatchSideBackdrop } from './MatchHonorFx'
@@ -56,7 +56,8 @@ export function MatchTeams({ match, rankingsById, honors, left, right, showScore
                   : { borderLeftColor: accentColor, borderRightColor: accentColor }
               }
             >
-              <div className="relative z-10 min-w-0 flex-1">
+              <MatchSideBackdrop honor={home ? left : right} side={side} compact />
+              <div className={`relative z-10 min-w-0 flex-1 ${(home ? left : right).hasHonor ? 'max-w-[65%] sm:max-w-none' : ''}`}>
                 <div
                   className={`mb-1.5 flex items-center gap-1.5 text-[10.5px] font-extrabold tracking-wider uppercase [overflow-wrap:anywhere] drop-shadow-[0_1px_5px_rgba(0,0,0,0.95)] ${
                     !home ? 'sm:justify-end' : ''
@@ -69,24 +70,19 @@ export function MatchTeams({ match, rankingsById, honors, left, right, showScore
                   />
                   <span>{team.name}</span>
                 </div>
-                <div className="divide-y divide-slate-700/50">
+                <div className="space-y-2">
                   {team.players?.map((player, index) => {
                     const id = player.pool_player_id
-                    const playerHonor = resolveSideHonor([id], honors)
                     return (
-                      <div key={`${id ?? player.name}-${index}`} className="relative isolate">
-                        <MatchSideBackdrop honor={playerHonor} side={side} compact />
-                        <div className={playerHonor.hasHonor ? 'py-2 pr-[24%] sm:pr-0' : 'py-0.5'}>
-                          <MatchPlayerRow
-                            name={player.name}
-                            poolPlayerId={id}
-                            ranking={id ? rankingsById.get(id) : undefined}
-                            honor={id ? honors.byPlayerId[id] : undefined}
-                            executioner={id && honors.executioner?.playerId === id ? honors.executioner : undefined}
-                            alignEnd={!home}
-                          />
-                        </div>
-                      </div>
+                      <MatchPlayerRow
+                        key={`${id ?? player.name}-${index}`}
+                        name={player.name}
+                        poolPlayerId={id}
+                        ranking={id ? rankingsById.get(id) : undefined}
+                        honor={id ? honors.byPlayerId[id] : undefined}
+                        executioner={id && honors.executioner?.playerId === id ? honors.executioner : undefined}
+                        alignEnd={!home}
+                      />
                     )
                   })}
                 </div>
