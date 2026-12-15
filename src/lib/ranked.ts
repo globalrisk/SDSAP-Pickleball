@@ -20,7 +20,7 @@ export function periodAt(periods: Period[], date: string) {
   return periods.find(p => Date.parse(p.started_at) <= time && (!p.ended_at || time < Date.parse(p.ended_at)))
 }
 
-const tiers = ['Iron','Bronze','Silver','Gold','Platinum','Diamond','Master','Grandmaster']
+const tiers = ['Herald','Guardian','Crusader','Archon','Legend','Ancient','Divine','Immortal']
 export function division(score: number) {
   const rp = Math.round(score)
   const index = Math.max(0, Math.min(7, 1 + Math.floor((rp-900)/200)))

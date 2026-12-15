@@ -77,7 +77,7 @@ it('shows King and the RP details while hiding the overlapping Bet King', () => 
   const html = renderToStaticMarkup(
     <PlayerProfileHero
       name="Hoang Nam"
-      subtitle="#1 · Grandmaster"
+      subtitle="#1 · Immortal"
       ranked={{ ...placedRanked, streakArrows: 2 }}
       honorOverride={{
         podium: { kind: 'top1', count: 3, stage: 3 },
@@ -103,7 +103,7 @@ it('renders a clean obsidian hero banner without honor attributes for a regular 
   const html = renderToStaticMarkup(
     <PlayerProfileHero
       name="Minh Tuan"
-      subtitle="#8 · Master I"
+      subtitle="#8 · Divine I"
       ranked={{ ...placedRanked, rp: 2099 }}
       honorOverride={undefined}
     />,
@@ -115,7 +115,7 @@ it('renders a clean obsidian hero banner without honor attributes for a regular 
   expect(html).not.toContain('data-streak-honor=')
   expect(html).not.toContain('data-betting-honor=')
   expect(html).toContain('Minh Tuan')
-  expect(html).toContain('Master I')
+  expect(html).toContain('Divine I')
   expect(html).toContain('2099 RP')
   expect(html).toContain('rank_icon_7.png')
   expect(html).not.toContain('rank_icon_8.png')
@@ -125,7 +125,7 @@ it('renders Giant Slayer Grim Reaper hero banner with progressive stage tag with
   const html = renderToStaticMarkup(
     <PlayerProfileHero
       name="Duc Anh"
-      subtitle="#4 · Diamond I"
+      subtitle="#4 · Ancient I"
       ranked={placedRanked}
       honorOverride={{
         podium: null,
@@ -169,7 +169,7 @@ it('renders Frostbite Lich King hero banner with stage tag and portrait', () => 
   const html = renderToStaticMarkup(
     <PlayerProfileHero
       name="Duc Anh"
-      subtitle="#4 · Diamond I"
+      subtitle="#4 · Ancient I"
       ranked={placedRanked}
       honorOverride={{
         podium: null,

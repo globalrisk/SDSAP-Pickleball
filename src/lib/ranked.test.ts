@@ -194,6 +194,6 @@ describe('SDSAP ranked seasons',()=>{
   })
   it('uses rounded boundaries with open ends',()=>{
     expect([845,900,1100,1300,1499.49,1499.5,1700,1900,2100,2400].map(n=>division(n).label))
-      .toEqual(['Iron','Bronze IV','Silver IV','Gold IV','Gold I','Platinum IV','Diamond IV','Master IV','Grandmaster','Grandmaster'])
+      .toEqual(['Herald','Guardian IV','Crusader IV','Archon IV','Archon I','Legend IV','Ancient IV','Divine IV','Immortal','Immortal'])
   })
 })

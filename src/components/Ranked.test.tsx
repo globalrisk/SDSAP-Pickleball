@@ -21,15 +21,15 @@ const render = ()=>renderToStaticMarkup(<MemoryRouter><LiveBoard rows={rows}/></
 it('shows the current tier and points publicly, with progress for the linked account',()=>{
   account.playerId=''
   const publicView=render()
-  expect(publicView).toContain('Platinum III')
-  expect(publicView).not.toContain('Gold I')
+  expect(publicView).toContain('Legend III')
+  expect(publicView).not.toContain('Archon I')
   expect(publicView).toContain('1553 RP')
   expect(publicView).not.toContain('Projected')
   expect(publicView).not.toContain('1643')
   account.playerId='p'
   const personal=render()
   expect(personal).not.toContain('Projected')
-  expect(personal).toContain('Platinum III')
+  expect(personal).toContain('Legend III')
   expect(personal).toContain('Personal best')
 })
 it('reveals tier and RP after match five in an ongoing tournament',()=>{
@@ -43,7 +43,7 @@ it('reveals tier and RP after match five in an ongoing tournament',()=>{
   const placed=ladder([player],entries,games,1)
   const result=renderToStaticMarkup(<MemoryRouter><LiveBoard rows={placed}/></MemoryRouter>)
   expect(result).toContain('Rank revealed')
-  expect(result).toContain('Platinum IV')
+  expect(result).toContain('Legend IV')
   expect(result).toContain('1546 RP')
   expect(rankedHistory(placed[0]!.ranked!,[{matchId:'old4',rating:1596} as RatingHistoryPoint]).at(-1)).toMatchObject({legacy:false,rating:1546})
 })
@@ -167,7 +167,7 @@ it('renders active win streak on placement rows while keeping podium empty and h
   expect(html).not.toContain('data-podium-honor=')
   expect(html).toContain('Placement 4/5')
   expect(html).not.toContain('1536 RP')
-  expect(html).not.toContain('Platinum IV')
+  expect(html).not.toContain('Legend IV')
 })
 
 it('adds a star per division and leaves undivided medals bare', () => {
