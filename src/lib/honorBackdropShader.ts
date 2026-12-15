@@ -848,6 +848,11 @@ void main() {
     col = renderPortrait(uv, asp);
   }
   col = col / (1.0 + col * 0.18);
-  gl_FragColor = vec4(pow(max(col, 0.0), vec3(0.97)), 1.0);
+  col = clamp(pow(max(col, 0.0), vec3(0.97)), 0.0, 1.0);
+  // Match CSS brightness(1.75) saturate(1.05) in-shader to avoid per-frame DOM filter recompositing.
+  col = clamp(col * 1.75, 0.0, 1.0);
+  float lum = dot(col, vec3(0.2126, 0.7152, 0.0722));
+  col = clamp(mix(vec3(lum), col, 1.05), 0.0, 1.0);
+  gl_FragColor = vec4(col, 1.0);
 }
 `

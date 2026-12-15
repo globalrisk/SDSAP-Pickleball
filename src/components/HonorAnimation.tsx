@@ -40,25 +40,26 @@ export function HonorAnimation({
     const clear = (target: CanvasRenderingContext2D) =>
       target.clearRect(0, 0, target.canvas.width, target.canvas.height)
 
-    const draw = (time: number, reduced: boolean) => {
-      if (portraitTarget && scene) {
+    const draw = (time: number, reduced: boolean, updatePortrait = true, updateFire = true) => {
+      if (updatePortrait && portraitTarget && scene) {
         clear(portraitTarget)
         paintHonorPortrait(portraitTarget, scene, variant, time, portraitFocus)
       }
-      if (fireTarget && fire) {
+      if (updateFire && fireTarget && fire) {
         clear(fireTarget)
         paintOnFire(fireTarget, fire, variant, reduced, time, hasPortraitBehindFire)
       }
     }
     const resize = () => {
       const { width, height } = canvas.getBoundingClientRect()
-      const dpr = Math.max(window.devicePixelRatio || 1, 2)
+      const rawDpr = window.devicePixelRatio || 1
+      const heroDpr = Math.max(rawDpr, 2)
       const portraitScale = variant === 'hero'
-        ? Math.min(dpr, 2560 / (width || 1), 1440 / (height || 1), 3)
-        : Math.min(dpr, 1600 / (width || 1), 720 / (height || 1), 2.5)
+        ? Math.min(heroDpr, 2560 / (width || 1), 1440 / (height || 1), 3)
+        : Math.min(rawDpr, 1600 / (width || 1), 720 / (height || 1), 1.5)
       const fireScale = variant === 'hero'
-        ? Math.min(dpr, 1920 / (width || 1), 1080 / (height || 1), 2.25)
-        : Math.min(Math.max(window.devicePixelRatio || 1, 1.75), 1400 / (width || 1), 560 / (height || 1), 2)
+        ? Math.min(heroDpr, 1920 / (width || 1), 1080 / (height || 1), 2.25)
+        : Math.min(rawDpr, 1400 / (width || 1), 560 / (height || 1), 1.25)
       if (portraitTarget) {
         portraitTarget.canvas.width = Math.max(2, Math.round(width * portraitScale))
         portraitTarget.canvas.height = Math.max(2, Math.round(height * portraitScale))
@@ -67,7 +68,7 @@ export function HonorAnimation({
         fireTarget.canvas.width = Math.max(2, Math.round(width * fireScale))
         fireTarget.canvas.height = Math.max(2, Math.round(height * fireScale))
       }
-      draw(2.4, true)
+      draw(2.4, true, true, true)
     }
     let resizeObserver: ResizeObserver | undefined
     let unsubscribe: (() => void) | undefined
@@ -112,8 +113,8 @@ export function HonorAnimation({
   return (
     <div aria-hidden="true" className={`pointer-events-none absolute inset-0 ${!portrait && fire ? `${heroFireLayer} mix-blend-screen` : ''}`} style={clipPath ? { clipPath } : undefined} data-honor-portrait={portrait?.kind} data-portrait-stage={portrait?.stage} data-on-fire-stage={fire ?? undefined}>
       {portrait && (
-        <div className="absolute inset-0 brightness-175 saturate-105">
-          <div className="absolute inset-0" style={backdrop} />
+        <div className="absolute inset-0">
+          <div className="absolute inset-0 brightness-175 saturate-105" style={backdrop} />
           <canvas ref={portraitCanvasRef} className="absolute inset-0 block h-full w-full" />
         </div>
       )}

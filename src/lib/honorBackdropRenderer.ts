@@ -24,10 +24,11 @@ export function getHonorPortrait(entry: PlayerHonorEntry): HonorPortrait | null 
 
 const portraitMode = { giantSlayer: 0, top1: 1, top2: 2, top3: 3, betting: 4, frostbite: 5, executioner: 6 }
 
-type Draw = (time: number, reduced: boolean) => void
+type Draw = (time: number, reduced: boolean, updatePortrait: boolean, updateFire: boolean) => void
 const visibleBackdrops = new Map<Draw, boolean>()
 let frame: number | null = null
-let lastDraw = -Infinity
+let lastPortraitDraw = -Infinity
+let lastFireDraw = -Infinity
 let motion: MediaQueryList | null | undefined
 
 function requestFrame() {
@@ -48,10 +49,13 @@ function drawFrame(now: number) {
   frame = null
   const reduced = Boolean(motion?.matches)
   const hasFire = [...visibleBackdrops.values()].includes(true)
-  const interval = hasFire ? 15 : 31
-  if (reduced || now - lastDraw >= interval) {
-    lastDraw = now
-    for (const draw of visibleBackdrops.keys()) draw(reduced ? 2.4 : now / 1000, reduced)
+  const updatePortrait = reduced || now - lastPortraitDraw >= 31
+  const updateFire = hasFire && (reduced || now - lastFireDraw >= 15)
+  if (updatePortrait) lastPortraitDraw = now
+  if (updateFire) lastFireDraw = now
+  if (updatePortrait || updateFire) {
+    const t = reduced ? 2.4 : now / 1000
+    for (const draw of visibleBackdrops.keys()) draw(t, reduced, updatePortrait, updateFire)
   }
   if (!reduced) requestFrame()
 }
@@ -159,10 +163,8 @@ function makeBackdropRenderer(canvas: HTMLCanvasElement) {
   const textures = new Map<HonorPortrait['kind'], WebGLTexture | null>()
 
   const syncSize = (width: number, height: number) => {
-    if (canvas.width !== width || canvas.height !== height) {
-      canvas.width = width
-      canvas.height = height
-    }
+    if (canvas.width < width) canvas.width = width
+    if (canvas.height < height) canvas.height = height
     ctx.viewport(0, 0, width, height)
   }
 
@@ -189,6 +191,7 @@ function makeBackdropRenderer(canvas: HTMLCanvasElement) {
           ctx.texParameteri(ctx.TEXTURE_2D, ctx.TEXTURE_WRAP_T, ctx.CLAMP_TO_EDGE)
           ctx.texImage2D(ctx.TEXTURE_2D, 0, ctx.RGB, ctx.RGB, ctx.UNSIGNED_BYTE, img)
           textures.set(portrait.kind, texture)
+          lastPortraitDraw = -Infinity
           requestFrame()
         }
         img.src = portraitArt[portrait.kind]
@@ -211,9 +214,8 @@ function makeBackdropRenderer(canvas: HTMLCanvasElement) {
       ctx.uniform1f(portraitUniforms.hero, variant === 'hero' ? 1 : 0)
       ctx.uniform1f(portraitUniforms.side, variant === 'home' ? -1 : variant === 'away' ? 1 : 0)
       ctx.drawArrays(ctx.TRIANGLE_STRIP, 0, 4)
-      target.imageSmoothingEnabled = true
-      target.imageSmoothingQuality = 'high'
-      target.drawImage(canvas, 0, 0)
+      target.imageSmoothingEnabled = false
+      target.drawImage(canvas, 0, canvas.height - height, width, height, 0, 0, width, height)
     },
 
     renderFire(
@@ -226,8 +228,11 @@ function makeBackdropRenderer(canvas: HTMLCanvasElement) {
       if (!fireProgram || !fireUniforms || ctx.isContextLost()) return false
       const { width, height } = target.canvas
       syncSize(width, height)
+      ctx.enable(ctx.SCISSOR_TEST)
+      ctx.scissor(0, 0, width, height)
       ctx.clearColor(0, 0, 0, 0)
       ctx.clear(ctx.COLOR_BUFFER_BIT)
+      ctx.disable(ctx.SCISSOR_TEST)
       ctx.useProgram(fireProgram)
       ctx.bindBuffer(ctx.ARRAY_BUFFER, quad)
       ctx.enableVertexAttribArray(firePos)
@@ -239,9 +244,8 @@ function makeBackdropRenderer(canvas: HTMLCanvasElement) {
       ctx.uniform1f(fireUniforms.side, variant === 'home' ? -1 : variant === 'away' ? 1 : 0)
       ctx.uniform1f(fireUniforms.hasPortrait, hasPortrait ? 1 : 0)
       ctx.drawArrays(ctx.TRIANGLE_STRIP, 0, 4)
-      target.imageSmoothingEnabled = true
-      target.imageSmoothingQuality = 'high'
-      target.drawImage(canvas, 0, 0)
+      target.imageSmoothingEnabled = false
+      target.drawImage(canvas, 0, canvas.height - height, width, height, 0, 0, width, height)
       return true
     },
   }
