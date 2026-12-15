@@ -4,6 +4,7 @@ import tailwindcss from '@tailwindcss/vite'
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  build: { rollupOptions: { input: ['index.html', 'option-a.html'] } },
   test: {
     exclude: [...configDefaults.exclude, 'artifacts.local/**'],
   },
