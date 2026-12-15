@@ -20,7 +20,7 @@ vi.mock('../hooks/useTeams', () => ({
 vi.mock('../hooks/useMatchPlayerMeta', () => ({
   useMatchPlayerMeta: () => ({
     honors: { byPlayerId: {} },
-    rankingsById: new Map([1, 2, 3, 4].map(n => ['a' + n, { ranked: { rp: 1500 + n * 10 }, rank: n }])),
+    rankingsById: new Map([1, 2, 3, 4].map(n => ['a' + n, { avatarUrl: '/avatar-' + n + '.jpg', ranked: { rp: 1500 + n * 10 }, rank: n }])),
     isRankedLeagueBoard: true,
   }),
 }))
@@ -32,7 +32,11 @@ it('keeps scoreboard order, links the full squad and shows crests without RP, in
   expect(html.match(/href="\/players\//g)).toHaveLength(8)
   expect(html).toContain('href="/players/a4"')
   expect(html).not.toMatch(/1510|1520|1525|1530|1540/)
-  expect(html.match(/role="img"/g)).toHaveLength(16)
+  const summary = html.slice(html.indexOf('<summary'), html.indexOf('</summary>'))
+  expect(summary.match(/<img /g)).toHaveLength(3)
+  expect(summary).not.toContain('avatar-4.jpg')
+  expect(summary).not.toContain('role="img"')
+  expect(html.match(/role="img"/g)).toHaveLength(10)
   expect(html).toContain('lineups.rank<span role="img" aria-label="Platinum IV"')
   expect(html).toContain('lineups.rank<span role="img" aria-label="lineups.unranked"')
 })

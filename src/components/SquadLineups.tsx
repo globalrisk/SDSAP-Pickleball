@@ -4,6 +4,7 @@ import { useTeamsWithPlayers } from '../hooks/useTeams'
 import { useMatchPlayerMeta } from '../hooks/useMatchPlayerMeta'
 import type { TeamWithPlayers } from '../types'
 import { MatchPlayerRow } from './MatchHonorFx'
+import { PlayerAvatar } from './PlayerAvatar'
 import { RankedBadge } from './RankCrest'
 import { division } from '../lib/ranked'
 import type { PlayerRankingRow } from '../types'
@@ -14,11 +15,11 @@ function placedScore(row?: PlayerRankingRow) {
   return row?.rank != null && !row.provisional ? row.ranked?.rp : undefined
 }
 
-function LineupCrest({ score, small = false }: { score?: number; small?: boolean }) {
+function LineupCrest({ score }: { score?: number }) {
   const { t } = useTranslation()
   const label = score == null ? t('lineups.unranked') : division(score).label
   return <span role="img" aria-label={label} title={label}
-    className={`inline-grid shrink-0 place-items-center ${small ? 'size-8' : 'size-10'}`}>
+    className="inline-grid size-10 shrink-0 place-items-center">
     {score == null
       ? <span className="grid size-4/5 place-items-center rounded-full border border-dashed border-slate-500 bg-slate-900 text-xs font-bold text-slate-300">?</span>
       : <RankedBadge score={score} className="w-full drop-shadow-md" />}
@@ -71,11 +72,12 @@ export function SquadLineups({ ids }: { ids: string[] }) {
     <summary className="cursor-pointer list-none text-center text-sm font-semibold text-emerald-300">
       <span className="grid grid-cols-2 gap-4">
         {teams.map(team => <span key={team.id} className="flex flex-col items-center gap-1">
-          {meta.isRankedLeagueBoard && <span className="flex items-center -space-x-2">
-            {team.players.slice(0, 3).map(player => <LineupCrest key={player.id} small
-              score={placedScore(meta.rankingsById.get(player.pool_player_id))} />)}
+          <span className="flex items-center -space-x-2">
+            {team.players.slice(0, 3).map(player => <PlayerAvatar key={player.id} name={player.name}
+              avatarUrl={meta.rankingsById.get(player.pool_player_id)?.avatarUrl} size="sm" tone="dark"
+              className="ring-2 ring-slate-950" />)}
             {team.players.length > 3 && <span aria-hidden className="z-10 grid size-6 place-items-center rounded-full bg-slate-700 text-xs text-white ring-2 ring-slate-950">+{team.players.length - 3}</span>}
-          </span>}
+          </span>
           <span className="text-xs text-slate-300">{t('lineups.players', { count: team.players.length })}</span>
         </span>)}
       </span>
