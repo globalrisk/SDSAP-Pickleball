@@ -5,8 +5,8 @@
     "open": "{{name}} lineup",
     "players_one": "{{count}} player",
     "players_other": "{{count}} players",
-    "average": "Average rating",
-    "averageRP": "Average RP",
+    "rank": "Squad rank",
+    "unranked": "Unranked",
     "unavailable": "Lineup unavailable"
   },
   "matchHonors": {

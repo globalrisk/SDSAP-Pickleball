@@ -324,7 +324,7 @@ export function MatchPlayerRow({
   const content = (
     <>
       <span className={`inline-flex shrink-0 items-center gap-1.5 ${alignEnd ? 'sm:flex-row-reverse' : ''}`}>
-        {crestNode}
+        {!(compact && ranking?.ranked) && crestNode}
         <PlayerAvatar
           name={name}
           avatarUrl={ranking?.avatarUrl}

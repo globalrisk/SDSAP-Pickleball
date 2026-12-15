@@ -5,8 +5,8 @@
     "open": "Đội hình {{name}}",
     "players_one": "{{count}} người chơi",
     "players_other": "{{count}} người chơi",
-    "average": "Điểm trung bình",
-    "averageRP": "RP trung bình",
+    "rank": "Hạng đội",
+    "unranked": "Chưa xếp hạng",
     "unavailable": "Không thể tải đội hình"
   },
   "matchHonors": {
