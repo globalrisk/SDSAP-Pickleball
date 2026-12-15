@@ -1,6 +1,17 @@
 import './src/index.css'
 import i18n from './src/i18n'
-import {function Sample() {
+import {createRoot} from 'react-dom/client'
+import {MemoryRouter,Routes,Route} from 'react-router-dom'
+import {QueryClient,QueryClientProvider} from '@tanstack/react-query'
+import {LeagueProvider} from './src/context/LeagueContext'
+import {MatchTeams} from './src/components/MatchTeams'
+import {resolveSideHonor} from './src/hooks/useMatchPlayerMeta'
+const c=new QueryClient({defaultOptions:{queries:{staleTime:Infinity}}})
+c.setQueryData(['leagues'],[{id:'l',slug:'sdsap'}])
+const h={byPlayerId:{a:{podium:{kind:'top1',stage:1}},c:{giantSlayer:{stage:3,kills:6}}},executioner:{playerId:'d',stage:4,count:4}}
+const team=(name,ids,names)=>({name,color:name.endsWith("A")?"#2563eb":"#ea580c",players:ids.map((pool_player_id,i)=>({pool_player_id,name:names[i]}))})
+const match={home_team:team('Squad A',['a','b'],['Trọng','Lộc']),away_team:team('Squad B',['c','d'],['Tuấn Anh','Đức Drive Drop'])}
+function Sample() {
   return (
     <main className="mx-auto max-w-md">
       <div className="flex items-center justify-between py-4">
