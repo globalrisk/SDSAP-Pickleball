@@ -1,3 +1,4 @@
+import { MixerMatchPlayerReplacement } from './MixerMatchPlayerReplacement'
 import { usesRanked } from '../lib/ranked'
 import { useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -153,6 +154,7 @@ export function MatchCard({ match, showForm = true, waitingForFirstGame = false,
           {betting}
           {waitingForFirstGame && match.status === 'scheduled' ? <p className="mt-3 text-sm text-slate-300">{t('leagueDuel.waitingForFirstGame')}</p> : null}
           {match.status === 'cancelled' ? <p className="text-sm text-slate-400">{t('record.cancelledMatchNote')}</p> : null}
+          {canEdit && selectedSeason?.format === 'mixer' && <MixerMatchPlayerReplacement season={selectedSeason} match={match} />}
           {canEdit && canReplaceDuelMatchPlayer(match) && <DuelMatchPlayerReplacement match={match} />}
           {canEdit && match.status === 'scheduled' && <RecordResultForm match={match} />}
 

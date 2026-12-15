@@ -8,6 +8,7 @@ import { LeagueTeamDuelScoreboard } from '../components/LeagueTeamDuelScoreboard
 import { ArchivedSeasonBanner } from '../components/ArchivedSeasonBanner'
 import { ErrorState, PageHeader, SetupBanner } from '../components/Layout'
 import { StandingsTable } from '../components/StandingsTable'
+import { MixerStandings } from '../components/MixerStandings'
 import { useSeason } from '../context/SeasonContext'
 import { useMatches } from '../hooks/useMatches'
 import { useStandings } from '../hooks/useStandings'
@@ -22,7 +23,8 @@ export function Dashboard() {
   const { league, leaguePath } = useLeague()
   const { isAdmin } = useAuth()
   const { selectedSeason, isSelectedSeasonActive } = useSeason()
-  const { standings, isError, error } = useStandings()
+  const { standings, mixerStandings, isError, error } = useStandings()
+  const mixer = selectedSeason?.format === 'mixer'
   const { data: matches } = useMatches()
   const { data: teams } = useTeamsWithPlayers()
   const { data: playerPool } = usePlayerPool()
@@ -60,7 +62,7 @@ export function Dashboard() {
       <ArchivedSeasonBanner />
       <PageHeader
         title={selectedSeason?.name ?? t('dashboard.title')}
-        subtitle={t(selectedSeason?.format === 'team_duel' ? 'leagueDuel.dashboardSubtitle' : 'dashboard.subtitleDynamic', {
+        subtitle={t(mixer ? 'mixerResults.dashboard' : selectedSeason?.format === 'team_duel' ? 'leagueDuel.dashboardSubtitle' : 'dashboard.subtitleDynamic', {
           teams: teamCount,
           players: assignedPlayerCount,
         })}
@@ -74,7 +76,11 @@ export function Dashboard() {
       <PersonalTournamentCard />
       <LeagueTeamDuelScoreboard />
 
-      {setupIncomplete && isAdmin && league.status === 'active' ? (
+      {setupIncomplete && isAdmin && league.status === 'active' ? mixer ? (
+        <Link to={leaguePath('/setup')} className="mb-6 inline-flex min-h-11 items-center rounded-xl bg-emerald-600 px-4 font-bold text-white">
+          {t('live.createSchedule')}
+        </Link>
+      ) : (
         <section className="mb-8 overflow-hidden rounded-2xl border border-emerald-400/35 bg-[#0b111e] shadow-xl">
           <div className="border-b border-emerald-400/20 bg-gradient-to-r from-[#0a1d1a] via-[#0d2420] to-[#0b1526] px-5 py-5 text-white sm:px-6">
             <p className="text-xs font-bold uppercase tracking-wider text-emerald-300">
@@ -134,7 +140,7 @@ export function Dashboard() {
               {t('common.viewAll')}
             </Link>
           </div>
-          <StandingsTable rows={standings} compact />
+          {mixer ? <MixerStandings rows={mixerStandings.slice(0, 5)} /> : <StandingsTable rows={standings} compact />}
         </section>
       ) : null}
 

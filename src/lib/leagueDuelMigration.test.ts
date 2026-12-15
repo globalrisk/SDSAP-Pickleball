@@ -49,7 +49,8 @@ describe('tier migration over populated mirror history', () => {
       const storedData = async () => {
         const data: Record<string, unknown> = {}
         const addedColumns = ['duel_tier', 'duel_schedule_mode', 'duel_draft_priority', 'betting_closed_at', 'badge',
-          'duel_planned_home_pool_player_ids', 'duel_planned_away_pool_player_ids', 'duel_game_in_fixture', 'avatar_url']
+          'duel_planned_home_pool_player_ids', 'duel_planned_away_pool_player_ids', 'duel_game_in_fixture', 'avatar_url',
+          'mixer_sequence_number']
         for (const table of ['seasons', 'season_roster', 'teams', 'players', 'matches', 'league_players', 'player_pool', 'rating_state', 'rating_history']) {
           data[table] = (await api.db.query(`SELECT to_jsonb(t) - $1::text[] AS data FROM public.${table} t ORDER BY (to_jsonb(t) - $1::text[])::text`, [addedColumns])).rows
         }
@@ -69,8 +70,14 @@ describe('tier migration over populated mirror history', () => {
       for (const row of after.seasons as { data: Record<string, unknown> }[]) {
         expect(row.data.duel_draft_plan).toBeNull()
         expect(row.data.duel_draft_plan_hash).toBeNull()
+        expect(row.data.mixer_plan).toBeNull()
+        expect(row.data.mixer_plan_hash).toBeNull()
+        expect(row.data.mixer_lineup_revision).toBe(0)
         delete row.data.duel_draft_plan
         delete row.data.duel_draft_plan_hash
+        delete row.data.mixer_plan
+        delete row.data.mixer_plan_hash
+        delete row.data.mixer_lineup_revision
       }
       expect(after).toEqual(before)
       expect((await api.db.query('SELECT count(*) AS n FROM public.league_players WHERE badge IS NOT NULL')).rows[0]).toEqual({ n: 0 })
@@ -86,7 +93,7 @@ describe('tier migration over populated mirror history', () => {
       await saveLeagueDuelDraft(emptySeason, preview.drafts[0]!, ['Fresh A', 'Fresh B'], preview.revision, preview.fingerprint)
       expect(await generateLeagueDuelSeasonMatches(emptySeason)).toBe(21)
       expect((await api.db.query('SELECT * FROM public.season_roster WHERE season_id = $1 ORDER BY pool_player_id', [emptySeason])).rows).toEqual(originalRoster)
-      expect((await api.db.query('SELECT to_jsonb(s) - ARRAY[\'duel_draft_plan\', \'duel_draft_plan_hash\', \'duel_schedule_mode\', \'duel_draft_priority\', \'duel_draft_rating_revision\', \'duel_draft_rating_fingerprint\'] AS data FROM public.seasons s WHERE id = $1', [emptySeason])).rows).toEqual(originalSeason)
+      expect((await api.db.query('SELECT to_jsonb(s) - ARRAY[\'duel_draft_plan\', \'duel_draft_plan_hash\', \'duel_schedule_mode\', \'duel_draft_priority\', \'duel_draft_rating_revision\', \'duel_draft_rating_fingerprint\', \'mixer_plan\', \'mixer_plan_hash\', \'mixer_lineup_revision\'] AS data FROM public.seasons s WHERE id = $1', [emptySeason])).rows).toEqual(originalSeason)
       expect(await fetchMatches(seasonId, leagueId)).toEqual(frozenHistory)
       const mirror = frozenHistory.find((game) => game.status === 'scheduled')!
       const tiered = (await fetchMatches(emptySeason, otherLeague))[0]!

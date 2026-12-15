@@ -1,5 +1,9 @@
 {
   "functions": {
+    "api/mixer-solve.py": {
+      "maxDuration": 300,
+      "excludeFiles": "{node_modules/**,dist/**,artifacts.local/**,src/**,supabase/**,docs/**,scripts/**,.git/**}"
+    },
     "api/duel-solve.py": {
       "maxDuration": 300,
       "excludeFiles": "{node_modules/**,dist/**,artifacts.local/**,src/**,supabase/**,docs/**,scripts/**,.git/**}"

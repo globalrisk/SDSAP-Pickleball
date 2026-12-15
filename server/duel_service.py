@@ -1,100 +1,26 @@
 """Authenticated, read-only scheduling API. Supabase remains the save authority."""
-import json
 import math
 import os
 import random
 import time
-import uuid
-from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from functools import cache
 from itertools import combinations
-from urllib.error import HTTPError, URLError
-from urllib.parse import urlencode
-from urllib.request import Request, urlopen
 
+from server.solver_common import (
+    ApiError, FINAL_CHECK_SECONDS, SEARCH_SECONDS, STREAM_TIMEOUT_SECONDS,
+    lineup_probability, load_season, normal_cdf, verify_snapshot,
+)
 
-SEARCH_SECONDS = 240
 SCREEN_SECONDS = 60
 FOLLOW_UP_SECONDS = 8
 SHUFFLE_POLISH_SECONDS = 1
-FINAL_CHECK_SECONDS = 20
-STREAM_TIMEOUT_SECONDS = 280
-
-
-class ApiError(Exception):
-    def __init__(self, code, status=400):
-        super().__init__(code)
-        self.code, self.status = code, status
-
-
-class SupabaseReader:
-    def __init__(self, token):
-        self.url = (os.environ.get("SUPABASE_URL") or os.environ.get("VITE_SUPABASE_URL") or "").rstrip("/")
-        self.key = os.environ.get("SUPABASE_ANON_KEY") or os.environ.get("VITE_SUPABASE_ANON_KEY")
-        if not self.url or not self.key:
-            raise ApiError("SOLVER_NOT_CONFIGURED", 503)
-        self.token = token
-
-    def request(self, path, query=None, body=None):
-        url = self.url + path + ("?" + urlencode(query) if query else "")
-        data = json.dumps(body).encode() if body is not None else None
-        request = Request(url, data=data, headers={"apikey": self.key, "Authorization": "Bearer " + self.token, "Content-Type": "application/json"})
-        try:
-            with urlopen(request, timeout=8) as response:
-                return json.load(response)
-        except HTTPError as error:
-            raise ApiError("SOLVER_UNAUTHORIZED" if error.code in (401, 403) else "SOLVER_DATA_UNAVAILABLE", 401 if error.code in (401, 403) else 502) from None
-        except (URLError, TimeoutError, ValueError):
-            raise ApiError("SOLVER_DATA_UNAVAILABLE", 502) from None
-
-    def rpc(self, name, body):
-        return self.request("/rest/v1/rpc/" + name, body=body)
-
-
-def identifier(value):
-    try:
-        return str(uuid.UUID(value))
-    except (ValueError, TypeError, AttributeError):
-        raise ApiError("SOLVER_INVALID_REQUEST") from None
 
 
 def load_context(body, token, reader=None):
-    if not isinstance(body, dict) or not isinstance(token, str) or not token:
-        raise ApiError("SOLVER_UNAUTHORIZED", 401)
-    reader = reader or SupabaseReader(token)
-    user = reader.request("/auth/v1/user")
-    if user.get("app_metadata", {}).get("role") != "admin":
-        raise ApiError("SOLVER_FORBIDDEN", 403)
-    season_id = identifier(body.get("seasonId"))
-    seasons = reader.request("/rest/v1/seasons", {"id": "eq." + season_id, "select": "id,league_id,status,format"})
-    if len(seasons) != 1:
-        raise ApiError("SOLVER_SEASON_UNAVAILABLE", 404)
-    season = seasons[0]
-    if season["status"] != "active" or season["format"] != "team_duel":
-        raise ApiError("SOLVER_SEASON_UNAVAILABLE", 409)
-    league_id = season["league_id"]
-    if identifier(body.get("leagueId")) != league_id:
-        raise ApiError("SOLVER_INVALID_REQUEST")
-    snapshot = reader.rpc("league_duel_rating_snapshot", {"p_league_id": league_id})
-    if snapshot != {"revision": body.get("revision"), "fingerprint": body.get("fingerprint")}:
-        raise ApiError("DUEL_STALE_DRAFT", 409)
-    with ThreadPoolExecutor(max_workers=4) as executor:
-        roster_future = executor.submit(reader.request, "/rest/v1/season_roster", {"season_id": "eq." + season_id, "select": "pool_player_id"})
-        pool_future = executor.submit(reader.request, "/rest/v1/league_players", {"league_id": "eq." + league_id, "select": "pool_player_id,rating,rating_deviation,status"})
-        fixtures_future = executor.submit(reader.request, "/rest/v1/matches", {"season_id": "eq." + season_id, "select": "id", "limit": "1"})
-        history_future = executor.submit(reader.rpc, "league_duel_partner_history", {"p_season_id": season_id})
-        roster, pool, fixtures, history = roster_future.result(), pool_future.result(), fixtures_future.result(), history_future.result()
-    if fixtures:
-        raise ApiError("SOLVER_SEASON_HAS_MATCHES", 409)
-    ids = [row["pool_player_id"] for row in roster]
-    if len(ids) not in (8, 10, 12, 14, 16):
-        raise ApiError("SOLVER_INVALID_ROSTER")
-    by_id = {row["pool_player_id"]: row for row in pool}
-    for player in ids:
-        row = by_id.get(player)
-        if not row or row["status"] != "active" or any(type(row.get(key)) not in (float, int) or not math.isfinite(row[key]) for key in ("rating", "rating_deviation")) or row["rating_deviation"] < 0:
-            raise ApiError("SOLVER_INVALID_ROSTER")
+    season = load_season(body, token, reader, season_format="team_duel",
+                         roster_sizes=(8, 10, 12, 14, 16), stale_code="DUEL_STALE_DRAFT")
+    ids = season["roster"]
     mode = body.get("searchMode", "generate")
     if mode not in ("generate", "shuffle", "refine", "balance") or "squads" in body or "excludedIds" in body:
         raise ApiError("SOLVER_INVALID_REQUEST")
@@ -130,29 +56,11 @@ def load_context(body, token, reader=None):
     attempt = body.get("attempt", 0)
     if type(attempt) is not int or not 0 <= attempt <= 6:
         raise ApiError("SOLVER_INVALID_REQUEST")
-    after = reader.rpc("league_duel_rating_snapshot", {"p_league_id": league_id})
-    if after != snapshot:
+    after = season["reader"].rpc("league_duel_rating_snapshot", {"p_league_id": season["leagueId"]})
+    if after != season["snapshot"]:
         raise ApiError("DUEL_STALE_DRAFT", 409)
-    return {"reader": reader, "seasonId": season_id, "leagueId": league_id, "snapshot": snapshot, "roster": ids, "pool": by_id,
-            "settings": settings, "history": history, "seed": int.from_bytes(os.urandom(4), "little"),
+    return {**season, "settings": settings, "seed": int.from_bytes(os.urandom(4), "little"),
             "searchMode": mode, "currentSplitId": current, "attempt": attempt, **search_lists}
-
-
-def normal_cdf(z):
-    # Same complementary-error approximation used by ts-gaussian and SQL.
-    x = -z / math.sqrt(2)
-    a = abs(x)
-    t = 1 / (1 + a / 2)
-    r = t * math.exp(-a*a - 1.26551223 + t*(1.00002368 + t*(.37409196 + t*(.09678418 + t*(-.18628806 + t*(.27886807 + t*(-1.13520398 + t*(1.48851587 + t*(-.82215223 + t*.17087277)))))))))
-    return .5 * (r if x >= 0 else 2-r)
-
-
-
-def lineup_probability(pool, home, away):
-    hp, ap = [pool[p] for p in home], [pool[p] for p in away]
-    delta = sum(p["rating"] for p in hp) - sum(p["rating"] for p in ap)
-    variance = 250000 + sum(p["rating_deviation"] ** 2 for p in hp + ap)
-    return normal_cdf(delta / math.sqrt(variance))
 
 
 def split_id(squads):
@@ -178,15 +86,6 @@ def preview_payload(squads, solution, status, elapsed_ms):
              for i, game in enumerate(solution["games"])]
     return {"squads": squads, "options": [{"kind": "variety", "games": games,
             "solver": {"status": status, "elapsedMs": elapsed_ms}}]}
-
-
-def verify_snapshot(context):
-    reader = context["reader"]
-    roster = reader.request("/rest/v1/season_roster", {"season_id": "eq." + context["seasonId"], "select": "pool_player_id"})
-    if {row["pool_player_id"] for row in roster} != set(context["roster"]) or reader.rpc(
-        "league_duel_rating_snapshot", {"p_league_id": context["leagueId"]}
-    ) != context["snapshot"]:
-        raise ApiError("DUEL_STALE_DRAFT", 409)
 
 
 def generate(context, cancelled, progress, *, deadline=None, on_preview=None, first_only=False):

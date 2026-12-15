@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { formatMatchDate } from '../lib/formatDate'
 import type { SeasonRecap, SeasonRecapTeamAward } from '../types'
 import { useLeague } from '../context/LeagueContext'
+import { MixerStandings } from './MixerStandings'
 
 interface SeasonRecapCardProps {
   recap: SeasonRecap
@@ -12,6 +13,7 @@ interface SeasonRecapCardProps {
 export function SeasonRecapCard({ recap }: SeasonRecapCardProps) {
   const { t, i18n } = useTranslation()
   const { leaguePath } = useLeague()
+  const { mixer } = recap
 
   return (
     <div className="overflow-hidden rounded-2xl border border-slate-700/80 bg-gradient-to-br from-[#0e1928] via-[#0b111e] to-[#17120a] p-5 shadow-xl sm:p-6">
@@ -27,18 +29,28 @@ export function SeasonRecapCard({ recap }: SeasonRecapCardProps) {
         ) : null}
       </div>
 
-      <div className="mb-5 grid gap-3 sm:grid-cols-2">
-        <TeamPodium
-          label={t(recap.format === 'team_duel' ? recap.champions.length > 1 ? 'leagueDuel.jointChampions' : 'leagueDuel.squadChampions' : 'recap.champion')}
-          teams={recap.champions}
-          tone="gold"
-        />
-        <TeamPodium
-          label={t('recap.runnerUp')}
-          teams={recap.runnersUp}
-          tone="silver"
-        />
-      </div>
+      {mixer ? (
+        <section className="mb-5">
+          <h3 className="mb-2 font-bold text-amber-300">{t('mixerResults.podium')}</h3>
+          <MixerStandings rows={mixer.podium} />
+          <p className="mt-3 text-sm text-slate-300">
+            {t('mixerResults.totals', { players: mixer.playerCount, games: mixer.completedCount, points: mixer.totalPoints })}
+          </p>
+        </section>
+      ) : (
+        <div className="mb-5 grid gap-3 sm:grid-cols-2">
+          <TeamPodium
+            label={t(recap.format === 'team_duel' ? recap.champions.length > 1 ? 'leagueDuel.jointChampions' : 'leagueDuel.squadChampions' : 'recap.champion')}
+            teams={recap.champions}
+            tone="gold"
+          />
+          <TeamPodium
+            label={t('recap.runnerUp')}
+            teams={recap.runnersUp}
+            tone="silver"
+          />
+        </div>
+      )}
 
       <div className="grid gap-3 sm:grid-cols-2">
         {recap.mvp ? (
@@ -55,12 +67,12 @@ export function SeasonRecapCard({ recap }: SeasonRecapCardProps) {
             detail={[
               t('recap.mvpDetail', recap.mvp.detailParams),
               recap.mvp.detailParams.championBonus
-                ? t('recap.mvpChampBonus')
+                ? t(mixer ? 'mixerResults.bonus' : 'recap.mvpChampBonus')
                 : null,
             ]
               .filter(Boolean)
               .join(' · ')}
-            note={t('recap.mvpMethod')}
+            note={t(mixer ? 'mixerResults.mvpMethod' : 'recap.mvpMethod')}
           />
         ) : (
           <AwardTile eyebrow={t('recap.mvp')} title={t('recap.none')} />
@@ -83,7 +95,14 @@ export function SeasonRecapCard({ recap }: SeasonRecapCardProps) {
           <AwardTile eyebrow={t('recap.mostImproved')} title={t('recap.none')} />
         )}
 
-        {recap.format !== 'team_duel' ? recap.bestPartnership ? (
+        {mixer?.bestPair && (
+          <AwardTile
+            eyebrow={t('recap.bestPartnership')}
+            title={mixer.bestPair.names}
+            detail={t('standings.record', { wins: mixer.bestPair.wins, losses: mixer.bestPair.losses })}
+          />
+        )}
+        {!mixer && recap.format !== 'team_duel' ? recap.bestPartnership ? (
           <AwardTile
             eyebrow={t('recap.bestPartnership')}
             title={recap.bestPartnership.teamName}
@@ -97,7 +116,13 @@ export function SeasonRecapCard({ recap }: SeasonRecapCardProps) {
           <AwardTile eyebrow={t('recap.bestPartnership')} title={t('recap.none')} />
         ) : null}
 
-        {recap.biggestUpset ? (
+        {mixer ? (
+          <AwardTile
+            eyebrow={t('mixerResults.closest')}
+            title={mixer.closestMatch ? `${mixer.closestMatch.home} · ${mixer.closestMatch.away}` : t('recap.none')}
+            detail={mixer.closestMatch?.score}
+          />
+        ) : recap.biggestUpset ? (
           <AwardTile
             eyebrow={t('recap.biggestUpset')}
             title={t('recap.upsetTitle', {
@@ -190,7 +215,7 @@ function AwardTile({
       <p className="text-[11px] font-semibold uppercase tracking-wide text-emerald-300">
         {eyebrow}
       </p>
-      <div className="mt-1 text-base font-bold text-white">{title}</div>
+      <div className="mt-1 break-words text-base font-bold text-white">{title}</div>
       {detail ? <p className="mt-1 text-xs text-slate-300">{detail}</p> : null}
       {note ? <p className="mt-2 text-[11px] italic text-slate-400">{note}</p> : null}
     </div>

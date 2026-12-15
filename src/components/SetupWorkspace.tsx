@@ -34,7 +34,7 @@ export function SetupWorkspace({ section, onSectionChange, season, leagueName, c
       <select id="setup-section" value={availableSections.includes(section) ? section : ''} onChange={event => onSectionChange(event.target.value as SetupSection)} className="min-h-11 w-full min-w-0 rounded-lg border border-slate-700 bg-[#070a12] px-3 py-2 text-base font-semibold text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400">
         {!availableSections.includes(section) && <option value="" disabled>{t('workspace.unavailableSection')}</option>}
         {seasonSections.length > 0 && <optgroup label={season?.name ?? t('workspace.seasonGroup')}>
-          {seasonSections.map(item => <option key={item} value={item}>{t('workspace.mobileSeasonSection', { section: t(`workspace.sections.${item}`) })}</option>)}
+          {seasonSections.map(item => <option key={item} value={item}>{t('workspace.mobileSeasonSection', { section: t(item === 'teams' && season?.format === 'mixer' ? 'mixer.title' : `workspace.sections.${item}`) })}</option>)}
         </optgroup>}
         <optgroup label={t('workspace.leagueGroup')}>
           {leagueSections.map(item => <option key={item} value={item}>{t(`workspace.sections.${item}`)}</option>)}
@@ -47,7 +47,7 @@ export function SetupWorkspace({ section, onSectionChange, season, leagueName, c
           <p className="mb-2 break-words px-3 text-xs font-semibold uppercase tracking-wide text-emerald-300/90">{group.label}</p>
           <ul className="space-y-1">{group.items.map(item => <li key={item}>
             <button type="button" aria-current={section === item ? 'page' : undefined} onClick={() => onSectionChange(item)} className={`flex min-h-11 w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 ${section === item ? 'bg-emerald-600/20 text-emerald-300 ring-1 ring-emerald-400/35' : 'text-slate-300 hover:bg-slate-800 hover:text-white'}`}>
-              <SetupSectionIcon section={item} /><span className="min-w-0 break-words">{t(`workspace.sections.${item}`)}</span>
+              <SetupSectionIcon section={item} /><span className="min-w-0 break-words">{t(item === 'teams' && season?.format === 'mixer' ? 'mixer.title' : `workspace.sections.${item}`)}</span>
             </button>
           </li>)}</ul>
         </div>)}

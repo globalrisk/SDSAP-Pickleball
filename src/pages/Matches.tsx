@@ -55,7 +55,8 @@ export function MatchesPage() {
   const { activeSeason, selectedSeason, isSelectedSeasonActive } = useSeason()
   useTournamentRealtime(selectedSeason?.id)
   useTournamentRealtime(activeSeason?.id !== selectedSeason?.id && usesRanked(league.id) ? activeSeason?.id : undefined)
-  const isDuel = selectedSeason?.format === 'team_duel'
+  const isMixer = selectedSeason?.format === 'mixer'
+  const isDuel = selectedSeason?.format === 'team_duel' || isMixer
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all')
   const [teamFilterId, setTeamFilterId] = useState<string>('all')
   const [playerFilter, setPlayerFilter] = useState<{ seasonId?: string; playerId: string }>({ playerId: 'all' })
@@ -152,7 +153,7 @@ export function MatchesPage() {
       <ArchivedSeasonBanner />
       <PageHeader
         title={t('matches.title')}
-        subtitle={t(isDuel ? 'matches.duelSubtitle' : 'matches.subtitle', { count: matchCount })}
+        subtitle={t(isMixer ? 'mixer.matchesSubtitle' : isDuel ? 'matches.duelSubtitle' : 'matches.subtitle', { count: matchCount })}
       />
       <div className="mb-5 rounded-xl border border-slate-700/80 bg-[#0b111e] p-4 shadow-md">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -171,7 +172,8 @@ export function MatchesPage() {
 
       <LeagueTeamDuelScoreboard />
 
-      {showScheduler && (
+      {showScheduler && isMixer && <Link className="inline-flex min-h-11 items-center text-emerald-300" to={leaguePath('/setup?section=teams')}>{t('mixer.title')}</Link>}
+      {showScheduler && !isMixer && (
         <section id="create-fixtures" ref={scheduleSection} tabIndex={-1} className="mb-6 scroll-mt-2 rounded-xl border border-slate-700/80 bg-[#0b111e] p-4 shadow-md sm:p-5">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>

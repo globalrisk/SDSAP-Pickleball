@@ -16,7 +16,7 @@ export function SeasonFormatSelector({ season, locked }: { season: Season; locke
     <label className="text-lg font-semibold text-white" htmlFor="season-format">{t('leagueDuel.chooseFormat')}</label>
     <p className="mt-1 text-sm text-slate-400">{t(locked ? 'leagueDuel.formatLocked' : 'leagueDuel.switchHelp')}</p>
     <Select id="season-format" className="mt-3 min-h-11 w-full rounded-lg border border-slate-700 bg-[#070a12] px-3 py-2 text-slate-100" value={season.format ?? 'round_robin'} disabled={locked || mutation.isPending} onValueChange={(value) => mutation.mutate(value as SeasonFormat)}>
-      <option value="round_robin">{t('leagueDuel.roundRobin')}</option><option value="team_duel">{t('leagueDuel.title')}</option>
+      <option value="round_robin">{t('leagueDuel.roundRobin')}</option><option value="team_duel">{t('leagueDuel.title')}</option><option value="mixer">Free Style</option>
     </Select>
     {mutation.error ? <div className="mt-3"><ErrorState message={(mutation.error as Error).message} /></div> : null}
   </section>

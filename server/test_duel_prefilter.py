@@ -79,7 +79,7 @@ class PrefilterTests(unittest.TestCase):
         reader = Reader()
         body = reader.body()
         context = load_context(body, 'token', reader)
-        with patch('server.duel_service.normal_cdf', return_value=.99), patch('server.duel_solver.solve') as solver:
+        with patch('server.solver_common.normal_cdf', return_value=.99), patch('server.duel_solver.solve') as solver:
             result = generate(context, threading.Event(), lambda _: None)
         solver.assert_not_called()
         self.assertEqual(result['status'], 'INFEASIBLE')

@@ -132,7 +132,7 @@ export function RecordResultForm({
         await revertMatchToScheduled(match.id)
         return
       }
-      const reviewedLineup = match.duel_sequence_number != null ? match : undefined
+      const reviewedLineup = match.duel_sequence_number != null || match.mixer_sequence_number != null ? match : undefined
       if (payload.type === 'result') {
         await recordResult(match.id, {
           winnerTeamId: payload.winnerTeamId,

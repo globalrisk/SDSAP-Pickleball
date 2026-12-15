@@ -61,7 +61,7 @@ export function MatchTeams({ match, rankingsById, honors, left, right, showScore
             >
               <MatchSideBackdrop honor={home ? left : right} side={side} compact />
               <div className={`relative z-10 min-w-0 flex-1 ${(home ? left : right).hasHonor ? 'max-w-[65%] sm:max-w-none' : ''}`}>
-                <div
+                {match.mixer_sequence_number == null && <div
                   className={`mb-1.5 flex items-center gap-1.5 text-[10.5px] font-extrabold tracking-wider uppercase [overflow-wrap:anywhere] drop-shadow-[0_1px_5px_rgba(0,0,0,0.95)] ${
                     !home ? 'sm:justify-end' : ''
                   } ${winner ? 'text-emerald-300' : 'text-slate-300'}`}
@@ -75,7 +75,7 @@ export function MatchTeams({ match, rankingsById, honors, left, right, showScore
                     ? <SquadButton key={team.id} id={team.id} name={team.name}
                         meta={{ rankingsById, honors, isRankedLeagueBoard: Boolean(rankingsById.values().next().value?.ranked) }} />
                     : <span>{team.name}</span>}
-                </div>
+                </div>}
                 <div className="space-y-2">
                   {team.players?.map((player, index) => {
                     const id = player.pool_player_id

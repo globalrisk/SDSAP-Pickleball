@@ -3,7 +3,7 @@ import logging
 import queue
 import threading
 import time
-from http.server import BaseHTTPRequestHandler
+from server.solver_common import SolverHandler
 
 from server.duel_service import ApiError, FINAL_CHECK_SECONDS, SEARCH_SECONDS, STREAM_TIMEOUT_SECONDS, find_balance_limit, generate, load_context
 
@@ -12,25 +12,7 @@ from server.duel_telemetry import SearchTelemetry
 CAPACITY = threading.BoundedSemaphore(1)
 
 
-class handler(BaseHTTPRequestHandler):
-    def send_json(self, status, data):
-        payload = json.dumps(data).encode()
-        self.send_response(status)
-        self.send_header("Content-Type", "application/json")
-        self.send_header("Cache-Control", "no-store")
-        self.send_header("Content-Length", str(len(payload)))
-        self.end_headers()
-        self.wfile.write(payload)
-
-    def do_GET(self):
-        try:
-            import ortools
-            from ortools.sat.python import cp_model
-            cp_model.CpModel()
-            self.send_json(200, {"engine": "cp-sat", "version": 1, "ortools": ortools.__version__})
-        except ImportError:
-            self.send_json(503, {"error": "SOLVER_NOT_CONFIGURED"})
-
+class handler(SolverHandler):
     def do_POST(self):
         telemetry = SearchTelemetry()
 

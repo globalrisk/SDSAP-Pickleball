@@ -6,6 +6,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { ArchivedSeasonBanner } from '../components/ArchivedSeasonBanner'
 import { LiveMatchCard } from '../components/LiveMatchCard'
+import { MixerStandings } from '../components/MixerStandings'
 import { LeagueTeamDuelScoreboard } from '../components/LeagueTeamDuelScoreboard'
 import { ErrorState, LoadingState, SetupBanner } from '../components/Layout'
 import type { SavedMatchResult } from '../components/RecordResultForm'
@@ -57,6 +58,10 @@ export function LiveTournamentPage() {
   const courtCount = selectedSeason?.live_court_count ?? 1
   const canManage = isAdmin && league.status === 'active' && isSelectedSeasonActive
   const attendancePlayers = teamsQuery.data?.flatMap((team) => team.players) ?? []
+  const mixer = selectedSeason?.format === 'mixer'
+  const attendanceGroups = mixer
+    ? [{ id: 'roster', name: '', color: '', players: attendancePlayers }]
+    : teamsQuery.data ?? []
   const presentCount = attendancePlayers.filter((player) => player.is_present === true).length
   const gamesPerFixture = selectedSeason?.duel_draft_plan?.settings.gamesPerFixture
   const rankedMatches = useMemo(
@@ -273,7 +278,7 @@ export function LiveTournamentPage() {
           <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full border border-emerald-400/30 bg-emerald-950/50 text-2xl">🏓</div>
           <h2 className="mt-4 text-lg font-bold text-white">{t('live.noMatchesTitle')}</h2>
           <p className="mt-1 text-sm text-slate-400">{t('live.noMatchesBody')}</p>
-          {canManage ? <Link to={leaguePath('/matches')} className="mt-4 inline-flex min-h-11 items-center rounded-xl bg-emerald-600 px-5 py-2 text-sm font-bold text-white hover:bg-emerald-500">{t('live.createSchedule')}</Link> : null}
+          {canManage ? <Link to={leaguePath(mixer ? '/setup' : '/matches')} className="mt-4 inline-flex min-h-11 items-center rounded-xl bg-emerald-600 px-5 py-2 text-sm font-bold text-white hover:bg-emerald-500">{t('live.createSchedule')}</Link> : null}
         </section>
       ) : tournament.isComplete ? (
         <section className="mb-5 rounded-2xl border border-amber-400/40 bg-gradient-to-r from-amber-950/50 via-[#1b1608] to-amber-950/40 p-5 text-center shadow-lg">
@@ -336,13 +341,13 @@ export function LiveTournamentPage() {
                 </summary>
                 <p className="mb-4 mt-3 text-sm text-slate-400">{t('live.attendanceHint')}</p>
                 <div className={`grid gap-3 sm:grid-cols-2 ${selectedSeason?.format === 'team_duel' ? '' : 'lg:grid-cols-3'}`}>
-                  {teamsQuery.data.map((team) => (
-                    <div key={team.id} className="rounded-xl border border-slate-800 bg-[#070a12]/80 p-3">
-                      <div className="mb-2 flex items-center gap-2">
+                  {attendanceGroups.map((team) => (
+                    <div key={team.id} className={`rounded-xl border border-slate-800 bg-[#070a12]/80 p-3 ${mixer ? 'sm:col-span-full' : ''}`}>
+                      {!mixer && <div className="mb-2 flex items-center gap-2">
                         <span className="h-2.5 w-2.5 rounded-full ring-1 ring-white/25" style={{ backgroundColor: team.color }} />
                         <p className="truncate text-xs font-bold uppercase tracking-wide text-slate-300">{team.name}</p>
-                      </div>
-                      <div className="grid grid-cols-2 gap-2">
+                      </div>}
+                      <div className={mixer ? 'grid grid-cols-2 gap-2 sm:grid-cols-4' : 'grid grid-cols-2 gap-2'}>
                         {[...team.players].sort((a, b) => (a.duel_rank ?? 0) - (b.duel_rank ?? 0)).map((player) => {
                           const isPresent = player.is_present === true
                           const isThisPending =
@@ -405,7 +410,7 @@ export function LiveTournamentPage() {
               </div>
             </section>
 
-            {selectedSeason?.format === 'team_duel' && waitingForPlayers.length > 0 && (
+            {(mixer || selectedSeason?.format === 'team_duel') && waitingForPlayers.length > 0 && (
               <section aria-labelledby="live-waiting-players">
                 <h2 id="live-waiting-players" className="mb-3 text-lg font-black text-white">{t('live.waitingForPlayers')}</h2>
                 <div className="space-y-3">
@@ -438,7 +443,7 @@ export function LiveTournamentPage() {
                   lastSyncedAt={connection.lastSyncedAt}
                 />
               </div>
-              <ol className="divide-y divide-slate-800/80">
+              {mixer ? <MixerStandings rows={standingsQuery.mixerStandings} /> : <ol className="divide-y divide-slate-800/80">
                 {standingsQuery.standings.map((standing) => (
                   <li key={standing.team.id} className="flex items-center gap-3 py-3">
                     <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-black ${standing.rank <= 3 ? 'border border-emerald-400/35 bg-emerald-950/50 text-emerald-300' : 'bg-slate-800 text-slate-300'}`}>{standing.rank}</span>
@@ -446,7 +451,7 @@ export function LiveTournamentPage() {
                     <span className="text-sm font-black text-emerald-300">{standing.points}</span>
                   </li>
                 ))}
-              </ol>
+              </ol>}
               <Link to={leaguePath('/standings')} className="mt-3 flex min-h-11 items-center justify-center rounded-xl border border-slate-700 bg-slate-900 text-sm font-bold text-emerald-300 transition-colors hover:bg-slate-800 hover:text-emerald-200">{t('common.viewAll')}</Link>
             </aside>
           ) : null}

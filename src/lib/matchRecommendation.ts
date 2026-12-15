@@ -1,4 +1,4 @@
-import { areAllMatchPlayersPresent, matchesShareTeam } from './tournamentMode'
+import { areAllMatchPlayersPresent, buildTournamentView, matchesShareTeam } from './tournamentMode'
 import { blockedDuelGameIds, isSecondDuelGame } from './duelFixtureGames'
 import type { DuelGamesPerFixture, MatchWithTeams, StandingRow } from '../types'
 
@@ -65,6 +65,13 @@ export function rankAvailableMatches(
   standings: StandingRow[],
   gamesPerFixture?: DuelGamesPerFixture,
 ): MatchWithTeams[] {
+  // Free Style rounds already account for rest. Keep their order, skipping
+  // unavailable players and conflicts with the actual lineups on court.
+  if (matches.some(match => match.mixer_sequence_number != null)) {
+    return buildTournamentView(matches).available.sort((a, b) =>
+      a.round_number - b.round_number || (a.mixer_sequence_number ?? 0) - (b.mixer_sequence_number ?? 0),
+    )
+  }
   if (matches.some((match) => match.duel_sequence_number != null)) return rankDuelMatches(matches, gamesPerFixture)
   const completed = matches
     .filter((match) => match.status === 'completed' || match.status === 'forfeit')

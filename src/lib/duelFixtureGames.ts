@@ -22,9 +22,12 @@ export function blockedDuelGameIds(matches: readonly FixtureGame[], gamesPerFixt
 
 export function duelFixtureGameLabel(
   t: TFunction,
-  match: Pick<Match, 'duel_sequence_number' | 'duel_game_in_fixture' | 'round_number'>,
+  match: Pick<Match, 'duel_sequence_number' | 'duel_game_in_fixture' | 'mixer_sequence_number' | 'round_number'>,
   gamesPerFixture?: DuelGamesPerFixture,
 ): string | null {
+  if (match.mixer_sequence_number != null) {
+    return t('mixer.round', { round: match.round_number, game: match.mixer_sequence_number })
+  }
   const sequence = match.duel_sequence_number
   if (sequence == null) return null
   if (gamesPerFixture === 2) {

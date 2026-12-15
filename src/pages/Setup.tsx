@@ -1,3 +1,4 @@
+import { MixerSetup } from '../components/MixerSetup'
 import { RankedSeasonManager } from '../components/RankedSeasonManager'
 import { usesRanked } from '../lib/ranked'
 import { LeagueLogoField } from '../components/LeagueLogoField'
@@ -600,10 +601,11 @@ export function SetupPage() {
   } | null>(null)
   const [newSeasonName, setNewSeasonName] = useState('')
   const [newSeasonFormat, setNewSeasonFormat] = useState<SeasonFormat>('round_robin')
+  const isMixer = selectedSeason?.format === 'mixer'
   const isDuel = selectedSeason?.format === 'team_duel'
   const archivePreview = usePicklePreview(activeSeason?.format === 'team_duel' ? activeSeason.id : undefined)
   const [preparingArchive, setPreparingArchive] = useState(false)
-  const duelRosterLocked = isDuel && (!selectedMatches || selectedMatches.length > 0)
+  const duelRosterLocked = (isDuel || isMixer) && (!selectedMatches || selectedMatches.length > 0)
   const rosterReadOnly = !isSelectedSeasonActive || duelRosterLocked
   const activeSection = resolveSetupSection(searchParams.get('section'))
   const sectionHeading = useRef<HTMLHeadingElement>(null)
@@ -1194,8 +1196,8 @@ export function SetupPage() {
       <ArchivedSeasonBanner />
       <PageHeader
         headingRef={sectionHeading}
-        title={t(`workspace.titles.${activeSection}`)}
-        subtitle={t(`workspace.descriptions.${activeSection}`)}
+        title={t(isMixer && activeSection === 'teams' ? 'mixer.title' : `workspace.titles.${activeSection}`)}
+        subtitle={t(isMixer && activeSection === 'teams' ? 'mixer.roster' : `workspace.descriptions.${activeSection}`)}
       />
 
       {activeSection === 'overview' && usesRanked(league.id) && !seasonsLoading && !seasonsError && (
@@ -1484,7 +1486,7 @@ export function SetupPage() {
           <h2 className="text-lg font-semibold text-white">
             {t('setup.seasonRosterTitle', { name: selectedSeason.name })}
           </h2>
-          <p className="mt-1 text-sm text-slate-400">{t(!isSelectedSeasonActive ? 'setup.seasonRosterArchived' : selectedMatchesQuery.isPending ? 'common.loading' : duelRosterLocked ? 'leagueDuel.frozen' : isDuel ? 'leagueDuel.rosterHelp' : 'setup.seasonRosterHelp', { name: selectedSeason.name })}</p>
+          <p className="mt-1 text-sm text-slate-400">{t(!isSelectedSeasonActive ? 'setup.seasonRosterArchived' : selectedMatchesQuery.isPending ? 'common.loading' : isMixer ? duelRosterLocked ? 'mixer.locked' : 'mixer.roster' : duelRosterLocked ? 'leagueDuel.frozen' : isDuel ? 'leagueDuel.rosterHelp' : 'setup.seasonRosterHelp', { name: selectedSeason.name })}</p>
           {seasonRosterQuery.isLoading ? <p className="mt-4 text-sm text-slate-400">{t('common.loading')}</p> : null}
           {seasonRosterQuery.error ? <div className="mt-4"><ErrorState message={(seasonRosterQuery.error as Error).message} /></div> : null}
           {seasonRosterQuery.isSuccess ? (
@@ -1540,7 +1542,7 @@ export function SetupPage() {
               {pool.length === 0 ? <p className="mt-4 text-sm text-slate-400">{t('setup.seasonRosterEmpty')}</p> : null}
               {pool.length > 0 && visibleRoster.length === 0 && <p className="mt-4 text-sm text-slate-400">{t('setup.rosterNoMatches')}</p>}
               {rosterReadOnly && <button type="button" onClick={() => navigateSection('teams')} className="mt-4 min-h-11 font-semibold text-emerald-300 underline">
-                {t('workspace.sections.teams')} ›
+                {t(isMixer ? 'mixer.title' : 'workspace.sections.teams')} ›
               </button>}
             </>
           ) : null}
@@ -1586,7 +1588,7 @@ export function SetupPage() {
         <h2 className="font-bold text-white">{t('workspace.finishChecklist')}</h2>
         <ul className="mt-2 divide-y divide-slate-800/80">
           <li className="flex flex-wrap items-center justify-between gap-3 py-4"><div><h3 className="font-semibold text-slate-100">{t('workspace.matchResults')}</h3><p className="mt-1 text-sm text-slate-400">{selectedMatchesQuery.isLoading ? t('common.loading') : selectedMatchesQuery.error ? t('workspace.resultsUnavailable') : <SeasonResultsProgress results={seasonResults} />}</p></div>{selectedMatches?.length === 0 ? (
-            isDuel ? <button type="button" onClick={() => navigateSection('teams')} className="min-h-11 px-2 text-sm font-semibold text-emerald-300">{t('workspace.sections.teams')} ›</button>
+            isDuel || isMixer ? <button type="button" onClick={() => navigateSection('teams')} className="min-h-11 px-2 text-sm font-semibold text-emerald-300">{t(isMixer ? 'mixer.title' : 'workspace.sections.teams')} ›</button>
               : <Link to={leaguePath('/matches#create-fixtures')} className="min-h-11 content-center px-2 text-sm font-semibold text-emerald-300">{t('workspace.generateInMatches')} ›</Link>
           ) : <Link to={leaguePath('/matches')} className="min-h-11 content-center px-2 text-sm font-semibold text-emerald-300">{t('nav.matches')} ›</Link>}</li>
           <li className="flex flex-wrap items-center justify-between gap-3 py-4"><div><h3 className="font-semibold text-slate-100">{t('workspace.betSettlements')}</h3><p className="mt-1 text-sm text-slate-400">{seasonBets.isLoading ? t('common.loading') : seasonBets.error ? t('workspace.betsUnavailable') : unsettledBetCount === 0 ? t('workspace.betsReady') : t('workspace.betsPending', { count: unsettledBetCount })}</p></div><Link to={leaguePath('/bets?tab=history')} className="min-h-11 content-center rounded-lg px-2 text-sm font-semibold text-emerald-300 hover:bg-slate-800">{t('workspace.reviewBets')} ›</Link></li>
@@ -1646,7 +1648,7 @@ export function SetupPage() {
           <p className="mt-1 text-sm text-slate-400">{t('setup.newSeasonDescription')}</p>
           <form onSubmit={handleStartNewSeason} className="mt-4 flex flex-col gap-3 sm:flex-row">
             <Select aria-label={t('leagueDuel.chooseFormat')} value={newSeasonFormat} onValueChange={(value) => setNewSeasonFormat(value as SeasonFormat)} className={selectClass}>
-              <option value="round_robin">{t('leagueDuel.roundRobin')}</option><option value="team_duel">{t('leagueDuel.title')}</option>
+              <option value="round_robin">{t('leagueDuel.roundRobin')}</option><option value="team_duel">{t('leagueDuel.title')}</option><option value="mixer">Free Style</option>
             </Select>
             <input
               value={newSeasonName}
@@ -1669,9 +1671,13 @@ export function SetupPage() {
         </section>
       )}
 
+      {activeSection === 'teams' && isMixer && selectedSeason && selectedMatches && seasonRosterQuery.data && (
+        <MixerSetup refresh={invalidateSeasonData} key={selectedSeason.id + seasonRosterQuery.data.join()} season={selectedSeason}
+          rosterIds={seasonRosterQuery.data} pool={pool} editable={isSelectedSeasonActive && !selectedMatches.length} />
+      )}
       {activeSection === 'teams' && isDuel && selectedSeason ? <LeagueTeamDuelSetup key={selectedSeason.id} season={selectedSeason} rosterIds={seasonRosterQuery.data ?? []} teams={teams ?? []} fixtures={selectedMatches} hasFixtures={!selectedMatches || selectedMatches.length > 0 || !isSelectedSeasonActive} editable={isSelectedSeasonActive} /> : null}
 
-      {activeSection === 'teams' && !isDuel && selectedSeason && isSelectedSeasonActive && selectedMatchesQuery.isSuccess && (
+      {activeSection === 'teams' && !isMixer && !isDuel && selectedSeason && isSelectedSeasonActive && selectedMatchesQuery.isSuccess && (
         <section className="mb-5 rounded-xl border border-slate-700/80 bg-[#0b111e] p-4">
           <h2 className="font-semibold text-white">{t('matches.createTitle')}</h2>
           {selectedMatches?.length ? (
@@ -1689,7 +1695,7 @@ export function SetupPage() {
         </section>
       )}
 
-      {activeSection === 'teams' && !isDuel ? (
+      {activeSection === 'teams' && !isMixer && !isDuel ? (
         <section className="mb-6">
           <h2 className="mb-3 text-lg font-semibold text-white">{t('setup.currentTeams')}</h2>
           {(teams ?? []).length === 0 ? <p className="rounded-xl border border-slate-700/80 bg-[#0b111e] p-4 text-sm text-slate-400">{t('setup.noTeams')}</p> : null}
@@ -1723,7 +1729,7 @@ export function SetupPage() {
         </section>
       ) : null}
 
-      {activeSection === 'teams' && !isDuel && isSelectedSeasonActive && (
+      {activeSection === 'teams' && !isMixer && !isDuel && isSelectedSeasonActive && (
         <section className="mb-8 rounded-xl border border-slate-700/80 bg-[#0b111e] p-5 shadow-md">
           <h2 className="text-lg font-semibold text-white">{t('setup.createTeamTitle')}</h2>
           <p className="mt-1 text-sm text-slate-400">{t('setup.createTeamDescription')}</p>
@@ -1819,7 +1825,7 @@ export function SetupPage() {
 
       {activeSection === 'teams' && !isDuel && isSelectedSeasonActive && selectedSeason && !!activeSeasonMatches?.length ? <div className="mb-8"><SeasonMatchDeletion season={selectedSeason} fixtures={activeSeasonMatches} busy={deleteTeamsMutation.isPending || createTeamMutation.isPending || balanceTeamsMutation.isPending} /></div> : null}
 
-      {activeSection === 'teams' && !isDuel && isSelectedSeasonActive && (teams ?? []).length > 0 ? (
+      {activeSection === 'teams' && !isMixer && !isDuel && isSelectedSeasonActive && (teams ?? []).length > 0 ? (
         <details className="mb-8 rounded-xl border border-rose-500/35 bg-rose-950/25 p-4">
           <summary className="cursor-pointer text-sm font-semibold text-rose-200">{t('setup.dangerZone')}</summary>
           <p className="mt-3 text-sm text-rose-200/90">{t('setup.deleteTeamsHint')}</p>

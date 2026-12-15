@@ -1,3 +1,4 @@
+import { MixerMatchPlayerReplacement } from './MixerMatchPlayerReplacement'
 import { useRef, type CSSProperties, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { RecordResultForm, type SavedMatchResult } from './RecordResultForm'
@@ -60,7 +61,7 @@ export function LiveMatchCard({
 
   const hasFooter = Boolean(
     actions ||
-      (allowPlayerReplacement && canReplaceDuelMatchPlayer(match)) ||
+      (allowPlayerReplacement && (selectedSeason?.format === 'mixer' || canReplaceDuelMatchPlayer(match))) ||
       showResultForm,
   )
 
@@ -91,6 +92,7 @@ export function LiveMatchCard({
       {hasFooter ? (
         <div className="relative z-20 border-t border-slate-800/80 bg-[#080c15] p-3 sm:p-4">
           {actions ? <div className="flex flex-wrap gap-2">{actions}</div> : null}
+          {allowPlayerReplacement && selectedSeason?.format === 'mixer' && <MixerMatchPlayerReplacement season={selectedSeason} match={match} />}
           {allowPlayerReplacement && canReplaceDuelMatchPlayer(match) && <DuelMatchPlayerReplacement match={match} />}
 
           {showResultForm ? (

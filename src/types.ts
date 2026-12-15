@@ -1,7 +1,7 @@
 export type MatchStatus = 'scheduled' | 'completed' | 'forfeit' | 'cancelled'
 export type MatchLiveStatus = 'available' | 'playing' | 'up_next'
 export type SeasonStatus = 'active' | 'archived'
-export type SeasonFormat = 'round_robin' | 'team_duel'
+export type SeasonFormat = 'round_robin' | 'team_duel' | 'mixer'
 export type DuelTier = 'top' | 'middle' | 'bottom'
 export type DuelDraftPriority = 'balance' | 'opponent_variety'
 export type DuelGamesPerFixture = 1 | 2
@@ -30,6 +30,9 @@ export interface Season {
   created_at: string
   live_court_count: number
   format?: SeasonFormat
+  mixer_plan?: import('./lib/mixer').MixerPlan | null
+  mixer_plan_hash?: string | null
+  mixer_lineup_revision?: number
   duel_draft_rating_revision?: number | null
   duel_draft_rating_fingerprint?: string | null
   duel_schedule_mode?: 'tier_matched' | 'flexible' | null
@@ -186,6 +189,14 @@ export interface SeasonRecapUpset {
 }
 
 export interface SeasonRecap {
+  mixer?: {
+    podium: import('./lib/mixerStandings').MixerStanding[]
+    playerCount: number
+    completedCount: number
+    totalPoints: number
+    closestMatch: { home: string; away: string; score: string } | null
+    bestPair: { names: string; wins: number; losses: number } | null
+  }
   format?: SeasonFormat
   seasonId: string
   seasonName: string
@@ -252,6 +263,7 @@ export interface Match {
   away_pool_player_ids: string[] | null
   result_recorded_at: string | null
   created_at: string
+  mixer_sequence_number?: number | null
   duel_sequence_number?: number | null
   duel_game_in_fixture?: DuelGamesPerFixture
   duel_planned_home_pool_player_ids?: string[] | null

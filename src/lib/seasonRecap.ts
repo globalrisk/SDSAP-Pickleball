@@ -3,6 +3,7 @@ import { resolveMatchLineups, scoreLabelForMatch } from './playerMatches'
 import { roundRating, TRUESKILL_DEFAULTS } from './ratings'
 import { buildPreMatchRatings } from './historicalRatings'
 import { computeStandings } from './standings'
+import { computeMixerStandings } from './mixerStandings'
 import type {
   MatchWithTeams,
   Season,
@@ -138,6 +139,46 @@ function playerSeasonWins(
   return { wins, played }
 }
 
+function mixerHighlights(
+  teams: TeamWithPlayers[],
+  completed: MatchWithTeams[],
+  names: Map<string, string>,
+): NonNullable<SeasonRecap['mixer']> {
+  const rows = computeMixerStandings(teams, completed)
+  const pairs = new Map<string, { names: string; wins: number; losses: number }>()
+  const pairName = (ids: string[]) => ids.map(id => names.get(id) ?? '?').join(' + ')
+  let closestMatch: NonNullable<SeasonRecap['mixer']>['closestMatch'] = null
+  let smallestMargin = Infinity
+  let totalPoints = 0
+  for (const match of completed) {
+    if (match.home_score == null || match.away_score == null || !match.winner_team_id) continue
+    const { homeIds, awayIds } = resolveMatchLineups(match)
+    totalPoints += match.home_score + match.away_score
+    const margin = Math.abs(match.home_score - match.away_score)
+    if (margin < smallestMargin) {
+      smallestMargin = margin
+      closestMatch = {
+        home: pairName(homeIds), away: pairName(awayIds),
+        score: `${match.home_score}–${match.away_score}`,
+      }
+    }
+    for (const [ids, side] of [[homeIds, match.home_team_id], [awayIds, match.away_team_id]] as const) {
+      const key = [...ids].sort().join(':')
+      const pair = pairs.get(key) ?? { names: pairName(ids), wins: 0, losses: 0 }
+      if (side === match.winner_team_id) pair.wins++
+      else pair.losses++
+      pairs.set(key, pair)
+    }
+  }
+  const bestPair = [...pairs.values()]
+    .filter(pair => pair.wins + pair.losses >= 2)
+    .sort((a, b) => b.wins * a.losses - a.wins * b.losses || b.wins - a.wins || a.names.localeCompare(b.names))[0] ?? null
+  return {
+    podium: rows.filter(row => row.rank != null && row.rank <= 3),
+    playerCount: rows.length, completedCount: completed.length, totalPoints, closestMatch, bestPair,
+  }
+}
+
 export function computeSeasonRecap(input: SeasonRecapInput): SeasonRecap {
   const { season, teams, matches, ratingHistory, nameById } = input
   const defaultRd = input.defaultRd ?? DEFAULT_RD
@@ -149,12 +190,16 @@ export function computeSeasonRecap(input: SeasonRecapInput): SeasonRecap {
   const scheduledLeft = matches.filter((match) => match.status === 'scheduled').length
   const isPartial = season.status === 'archived' && scheduledLeft > 0
 
-  const standings = computeStandings(teams, finishedForStandings, season.format)
+  const mixer = season.format === 'mixer' ? mixerHighlights(teams, completed, nameById) : undefined
+  const standings = mixer ? [] : computeStandings(teams, finishedForStandings, season.format)
   const champions = standings.filter((row) => row.rank === 1).map(toTeamAward)
   const runnersUp = standings.filter((row) => row.rank === 2).map(toTeamAward)
   const championPlayerIds = new Set(
     champions.flatMap((team) => team.players.map((player) => player.poolPlayerId)),
   )
+  for (const row of mixer?.podium ?? []) {
+    if (row.rank === 1) championPlayerIds.add(row.playerId)
+  }
 
   // Biggest upset (historical pre-match ratings)
   const preMatch = buildPreMatchRatings(ratingHistory, new Map(), {
@@ -163,7 +208,7 @@ export function computeSeasonRecap(input: SeasonRecapInput): SeasonRecap {
   })
   let biggestUpset: SeasonRecapUpset | null = null
 
-  for (const match of completed) {
+  for (const match of mixer ? [] : completed) {
     if (!match.winner_team_id) continue
     const { homeIds, awayIds } = resolveMatchLineups(match)
     if (homeIds.length === 0 || awayIds.length === 0) continue
@@ -215,7 +260,7 @@ export function computeSeasonRecap(input: SeasonRecapInput): SeasonRecap {
 
   for (const playerId of rosterIds) {
     const deltaInfo = seasonRatingDelta(playerId, matches, ratingHistory)
-    if (!deltaInfo || deltaInfo.played < MIN_IMPROVED_MATCHES) continue
+    if (!deltaInfo || (!mixer && deltaInfo.played < MIN_IMPROVED_MATCHES)) continue
     const winsInfo = playerSeasonWins(playerId, matches)
     if (
       deltaInfo.delta > bestDelta ||
@@ -314,6 +359,7 @@ export function computeSeasonRecap(input: SeasonRecapInput): SeasonRecap {
   }
 
   return {
+    mixer,
     seasonId: season.id,
     seasonName: season.name,
     isPartial,

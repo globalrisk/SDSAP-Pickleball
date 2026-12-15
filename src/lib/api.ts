@@ -882,6 +882,7 @@ export async function fetchMatches(
       .select(MATCH_SELECT)
       .eq('season_id', seasonId)
       .order('result_recorded_at', { ascending: false, nullsFirst: true })
+      .order('mixer_sequence_number', { ascending: true, nullsFirst: false })
       .order('duel_sequence_number', { ascending: true, nullsFirst: false })
       .order('id').range(from, to)),
     fetchAllPages((from, to) => supabase
@@ -902,25 +903,43 @@ export async function fetchMatches(
   )
   const matches = (matchesResult.data ?? []) as MatchWithTeams[]
 
-  return matches.map((match) => ({
-    ...match,
-    home_team: {
-      ...match.home_team,
-      players: match.home_team.players?.filter((player) => match.duel_sequence_number == null || match.home_pool_player_ids?.includes(player.pool_player_id)).sort((a, b) => (a.duel_rank ?? 0) - (b.duel_rank ?? 0)).map((player) => ({
-        ...player,
-        rating: ratings.get(player.pool_player_id)?.rating,
-        ratingDeviation: ratings.get(player.pool_player_id)?.ratingDeviation,
-      })),
-    },
-    away_team: {
-      ...match.away_team,
-      players: match.away_team.players?.filter((player) => match.duel_sequence_number == null || match.away_pool_player_ids?.includes(player.pool_player_id)).sort((a, b) => (a.duel_rank ?? 0) - (b.duel_rank ?? 0)).map((player) => ({
-        ...player,
-        rating: ratings.get(player.pool_player_id)?.rating,
-        ratingDeviation: ratings.get(player.pool_player_id)?.ratingDeviation,
-      })),
-    },
-  }))
+  return matches.map((match) => {
+    if (match.mixer_sequence_number != null) {
+      const roster = new Map([...(match.home_team.players ?? []), ...(match.away_team.players ?? [])]
+        .map(player => [player.pool_player_id, player]))
+      function side(team: MatchWithTeams['home_team'], ids: string[] | null) {
+        const players = (ids ?? []).map(id => {
+          const player = roster.get(id)
+          if (!player) throw new Error('MIXER_INVALID_LINEUP')
+          return { ...player, ...ratings.get(id) }
+        })
+        return { ...team, name: players.map(player => player.name).join(' + '), players }
+      }
+      const home = side(match.home_team, match.home_pool_player_ids)
+      const away = side(match.away_team, match.away_pool_player_ids)
+      const winner = match.winner_team_id === home.id ? home : match.winner_team_id === away.id ? away : null
+      return { ...match, home_team: home, away_team: away, winner }
+    }
+    return {
+      ...match,
+      home_team: {
+        ...match.home_team,
+        players: match.home_team.players?.filter((player) => match.duel_sequence_number == null || match.home_pool_player_ids?.includes(player.pool_player_id)).sort((a, b) => (a.duel_rank ?? 0) - (b.duel_rank ?? 0)).map((player) => ({
+          ...player,
+          rating: ratings.get(player.pool_player_id)?.rating,
+          ratingDeviation: ratings.get(player.pool_player_id)?.ratingDeviation,
+        })),
+      },
+      away_team: {
+        ...match.away_team,
+        players: match.away_team.players?.filter((player) => match.duel_sequence_number == null || match.away_pool_player_ids?.includes(player.pool_player_id)).sort((a, b) => (a.duel_rank ?? 0) - (b.duel_rank ?? 0)).map((player) => ({
+          ...player,
+          rating: ratings.get(player.pool_player_id)?.rating,
+          ratingDeviation: ratings.get(player.pool_player_id)?.ratingDeviation,
+        })),
+      },
+    }
+  })
 }
 
 export async function fetchSeasonRecap(
@@ -978,6 +997,7 @@ export async function fetchSeasonRecap(
 export async function createSeasonMatches(seasonId: string): Promise<number> {
   const season = await supabase.from('seasons').select('format').eq('id', seasonId).single()
   if (season.error) throw season.error
+  if (season.data.format === 'mixer') throw new Error('MIXER_PREVIEW_REQUIRED')
   if (season.data.format === 'team_duel') return generateLeagueDuelSeasonMatches(seasonId)
   const teams = await fetchTeams(seasonId)
   if (teams.length < 2) {
@@ -1142,7 +1162,7 @@ export async function recordForfeit(
 export async function revertMatchToScheduled(matchId: string): Promise<void> {
   const { data: matchRow, error } = await supabase
     .from('matches')
-    .select('home_pool_player_ids, away_pool_player_ids, duel_sequence_number, seasons!inner(league_id)')
+    .select('home_pool_player_ids, away_pool_player_ids, mixer_sequence_number, duel_sequence_number, seasons!inner(league_id)')
     .eq('id', matchId)
     .single()
   if (error) throw error
@@ -1159,8 +1179,8 @@ export async function revertMatchToScheduled(matchId: string): Promise<void> {
       winnerTeamId: null,
       homeScore: null,
       awayScore: null,
-      homePoolPlayerIds: matchRow.duel_sequence_number != null ? matchRow.home_pool_player_ids : null,
-      awayPoolPlayerIds: matchRow.duel_sequence_number != null ? matchRow.away_pool_player_ids : null,
+      homePoolPlayerIds: matchRow.duel_sequence_number != null || matchRow.mixer_sequence_number != null ? matchRow.home_pool_player_ids : null,
+      awayPoolPlayerIds: matchRow.duel_sequence_number != null || matchRow.mixer_sequence_number != null ? matchRow.away_pool_player_ids : null,
       resultRecordedAt: null,
     },
     { matchId, mode: 'exclude' },

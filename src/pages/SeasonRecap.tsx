@@ -34,7 +34,7 @@ export function SeasonRecapPage() {
       </div>
       <PageHeader
         title={t('recap.title')}
-        subtitle={t('recap.subtitle', { season: recap.seasonName })}
+        subtitle={recap.mixer ? t('mixerResults.dashboard', { players: recap.mixer.playerCount }) : t('recap.subtitle', { season: recap.seasonName })}
       />
 
       <PersonalTournamentCard seasonId={seasonId} />
