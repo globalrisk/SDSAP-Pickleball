@@ -200,7 +200,8 @@ const honorStyles = {
   streak: ['🔥', 'text-orange-300'],
 } as const
 
-function PlayerHonors({ entry, executioner }: {
+function PlayerHonors({ entry, executioner, compact }: {
+  compact?: boolean
   entry?: PlayerHonorEntry
   executioner?: RankingHonors['executioner']
 }) {
@@ -216,7 +217,7 @@ function PlayerHonors({ entry, executioner }: {
           <span aria-hidden="true">{icon} </span>
           {t(`matchHonors.${kind}.title`)}{level}
         </span>
-        {t(`matchHonors.${kind}.detail`, { count, season: betting?.latestSeasonName })}
+        {!compact && t(`matchHonors.${kind}.detail`, { count, season: betting?.latestSeasonName })}
       </span>
     )
   }
@@ -239,6 +240,7 @@ export function MatchPlayerRow({
   ranking,
   honor,
   executioner,
+  compact = false,
   alignEnd = false,
 }: {
   name: string
@@ -246,6 +248,7 @@ export function MatchPlayerRow({
   ranking?: PlayerRankingRow
   honor?: PlayerHonorEntry
   executioner?: RankingHonors['executioner']
+  compact?: boolean
   alignEnd?: boolean
 }) {
   const { league, leaguePath } = useLeague()
@@ -317,7 +320,7 @@ export function MatchPlayerRow({
     return null
   })()
 
-  const layout = `relative flex min-h-9 min-w-0 items-center gap-1.5 rounded-md ${alignEnd ? 'sm:flex-row-reverse sm:text-right' : ''}`
+  const layout = `relative flex ${compact ? 'min-h-11' : 'min-h-9'} min-w-0 items-center gap-1.5 rounded-md ${alignEnd ? 'sm:flex-row-reverse sm:text-right' : ''}`
   const content = (
     <>
       <span className={`inline-flex shrink-0 items-center gap-1.5 ${alignEnd ? 'sm:flex-row-reverse' : ''}`}>
@@ -337,7 +340,7 @@ export function MatchPlayerRow({
           </span>
           <RankedStreak ranked={ranking?.ranked} />
         </span>
-        <PlayerHonors entry={honor} executioner={executioner} />
+        <PlayerHonors compact={compact} entry={honor} executioner={executioner} />
       </span>
     </>
   )

@@ -1,4 +1,14 @@
 {
+  "lineups": {
+    "view": "Xem đội hình",
+    "hide": "Ẩn đội hình",
+    "open": "Đội hình {{name}}",
+    "players_one": "{{count}} người chơi",
+    "players_other": "{{count}} người chơi",
+    "average": "Điểm trung bình",
+    "averageRP": "RP trung bình",
+    "unavailable": "Không thể tải đội hình"
+  },
   "matchHonors": {
     "top1": {
       "title": "Quân Vương",

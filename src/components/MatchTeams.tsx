@@ -1,3 +1,5 @@
+import { SquadButton } from './SquadLineups'
+import { useSeason } from '../context/SeasonContext'
 import { Fragment, type CSSProperties } from 'react'
 import { useTranslation } from 'react-i18next'
 import { matchCardFallbackBg, type SideHonorSummary } from '../hooks/useMatchPlayerMeta'
@@ -16,6 +18,7 @@ interface MatchTeamsProps {
 
 export function MatchTeams({ match, rankingsById, honors, left, right, showScore = false }: MatchTeamsProps) {
   const { t } = useTranslation()
+  const { selectedSeason } = useSeason()
   const themed = left.hasHonor || right.hasHonor
   const homeScore = match.home_score ?? '–'
   const awayScore = match.away_score ?? '–'
@@ -68,7 +71,10 @@ export function MatchTeams({ match, rankingsById, honors, left, right, showScore
                     className={`size-1.5 shrink-0 rounded-full ring-1 ring-white/25 ${!home ? 'sm:order-2' : ''}`}
                     style={{ backgroundColor: accentColor }}
                   />
-                  <span>{team.name}</span>
+                  {selectedSeason?.format === 'team_duel' && selectedSeason.id === match.season_id
+                    ? <SquadButton key={team.id} id={team.id} name={team.name}
+                        meta={{ rankingsById, honors, isRankedLeagueBoard: Boolean(rankingsById.values().next().value?.ranked) }} />
+                    : <span>{team.name}</span>}
                 </div>
                 <div className="space-y-2">
                   {team.players?.map((player, index) => {

@@ -1,4 +1,14 @@
 {
+  "lineups": {
+    "view": "View squad lineups",
+    "hide": "Hide squad lineups",
+    "open": "{{name}} lineup",
+    "players_one": "{{count}} player",
+    "players_other": "{{count}} players",
+    "average": "Average rating",
+    "averageRP": "Average RP",
+    "unavailable": "Lineup unavailable"
+  },
   "matchHonors": {
     "top1": {
       "title": "League King",
