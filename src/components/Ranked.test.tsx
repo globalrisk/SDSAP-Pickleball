@@ -2,6 +2,7 @@ import { expect, it, vi } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { MemoryRouter } from 'react-router-dom'
 import { LiveBoard, RankChart } from './Ranked'
+import { RankedBadge } from './RankCrest'
 import { ladder } from '../lib/ranked'
 import { rankedHistory } from '../lib/rankedHistory'
 import type { PlayerProfile, RatingHistoryPoint } from '../types'
@@ -77,13 +78,13 @@ it('shows convergence guidance and uses rounded RP totals for match history', ()
 it('renders the eight tier assets and shows the current division on the live row', () => {
   account.playerId = ''
   const html = render()
-  for (const tier of ['iron','bronze','silver','gold','platinum','diamond','master','grandmaster']) {
-    expect(html).toContain('/' + tier + '.webp')
+  for (const tier of [1,2,3,4,5,6,7,8]) {
+    expect(html).toContain('/rank_icon_' + tier + '.png')
   }
   const board = html.split('</details>')[1]!
-  expect(board).toContain('/platinum.webp')
-  expect(board).toContain('>III</text>')
-  expect(board).not.toContain('/gold.webp')
+  expect(board).toContain('/rank_icon_5.png')
+  expect(board).toContain('/rank_star_2.png')
+  expect(board).not.toContain('/rank_icon_4.png')
 })
 
 it('maps every current tier to its crest in leaderboard rows, excluding placements and inactive players', () => {
@@ -97,8 +98,8 @@ it('maps every current tier to its crest in leaderboard rows, excluding placemen
     { ...sample, id: 'pending', rank: null, provisional: true },
     { ...sample, id: 'inactive', rank: null, status: 'inactive' },
   ]}/></MemoryRouter>).split('</details>')[1]!
-  expect([...board.matchAll(/<image href="[^"]*\/([a-z]+)\.webp"/g)].map(match => match[1])).toEqual([
-    'grandmaster', 'master', 'diamond', 'platinum', 'gold', 'silver', 'bronze', 'iron',
+  expect([...board.matchAll(/<image href="[^"]*\/rank_icon_(\d)\.png"/g)].map(match => match[1])).toEqual([
+    '8', '7', '6', '5', '4', '3', '2', '1',
   ])
 })
 
@@ -167,4 +168,15 @@ it('renders active win streak on placement rows while keeping podium empty and h
   expect(html).toContain('Placement 4/5')
   expect(html).not.toContain('1536 RP')
   expect(html).not.toContain('Platinum IV')
+})
+
+it('adds a star per division and leaves undivided medals bare', () => {
+  const art = (score: number) => renderToStaticMarkup(<RankedBadge className="w-11" score={score}/>)
+  for (const base of [900, 1100, 1300, 1500, 1700, 1900]) {
+    for (let step = 0; step < 4; step++) {
+      expect(art(base + step * 50)).toContain(`/rank_star_${step + 1}.png`)
+    }
+  }
+  expect(art(899)).not.toContain('rank_star')
+  expect(art(2100)).not.toContain('rank_star')
 })

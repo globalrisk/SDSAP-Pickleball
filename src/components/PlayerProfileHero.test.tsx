@@ -91,7 +91,7 @@ it('shows King and the RP details while hiding the overlapping Bet King', () => 
   expect(html).not.toContain('data-betting-honor=')
   expect(html).not.toContain('data-honor-kind="betting"')
   expect(html).toContain('data-honor-portrait="top1"')
-  expect(html).toContain('grandmaster.webp')
+  expect(html).toContain('rank_icon_8.png')
   expect(html).toContain('role="progressbar"')
   expect(html).toContain('aria-label="Win streak active"')
   expect(html).toContain('2150')
@@ -117,8 +117,8 @@ it('renders a clean obsidian hero banner without honor attributes for a regular 
   expect(html).toContain('Minh Tuan')
   expect(html).toContain('Master I')
   expect(html).toContain('2099 RP')
-  expect(html).toContain('master.webp')
-  expect(html).not.toContain('grandmaster.webp')
+  expect(html).toContain('rank_icon_7.png')
+  expect(html).not.toContain('rank_icon_8.png')
 })
 
 it('renders Giant Slayer Grim Reaper hero banner with progressive stage tag with a compact profile crest', () => {
