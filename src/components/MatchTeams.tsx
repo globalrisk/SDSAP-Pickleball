@@ -1,6 +1,6 @@
 import { Fragment, type CSSProperties } from 'react'
 import { useTranslation } from 'react-i18next'
-import { matchCardFallbackBg, type SideHonorSummary } from '../hooks/useMatchPlayerMeta'
+import { matchCardFallbackBg, resolveSideHonor, type SideHonorSummary } from '../hooks/useMatchPlayerMeta'
 import type { RankingHonors } from '../lib/rankingHonors'
 import type { MatchWithTeams, PlayerRankingRow } from '../types'
 import { MatchHonorBackdrop, MatchPlayerRow, MatchSideBackdrop } from './MatchHonorFx'
@@ -37,7 +37,6 @@ export function MatchTeams({ match, rankingsById, honors, left, right, showScore
       {(['home', 'away'] as const).map((side) => {
         const home = side === 'home'
         const team = home ? match.home_team : match.away_team
-        const honor = home ? left : right
         const score = home ? homeScore : awayScore
         const winner = showScore && match.winner_team_id === team.id
         const accentColor = team.color || (home ? '#10b981' : '#38bdf8')
@@ -46,7 +45,7 @@ export function MatchTeams({ match, rankingsById, honors, left, right, showScore
           <Fragment key={side}>
             <div
               data-match-side={side}
-              className={`relative isolate z-10 flex min-w-0 items-center justify-between gap-2.5 overflow-hidden border-l-[3px] px-3 py-3 sm:block sm:overflow-visible sm:bg-transparent sm:py-0 ${
+              className={`relative isolate z-10 flex min-w-0 items-center justify-between gap-2.5 overflow-hidden bg-[#090d16] border-l-[3px] px-3 py-3 sm:block sm:overflow-visible sm:bg-transparent sm:py-0 ${
                 home
                   ? 'sm:col-start-1 sm:row-start-1 sm:border-l-[2.5px] sm:pl-2.5 sm:pr-0'
                   : 'sm:col-start-3 sm:row-start-1 sm:border-l-0 sm:border-r-[2.5px] sm:pl-0 sm:pr-2.5 sm:text-right'
@@ -57,13 +56,7 @@ export function MatchTeams({ match, rankingsById, honors, left, right, showScore
                   : { borderLeftColor: accentColor, borderRightColor: accentColor }
               }
             >
-              <MatchSideBackdrop honor={honor} side={side} compact />
-
-              <div
-                className={`relative z-10 min-w-0 flex-1 ${
-                  honor.hasHonor ? 'max-w-[74%] sm:max-w-none' : ''
-                }`}
-              >
+              <div className="relative z-10 min-w-0 flex-1">
                 <div
                   className={`mb-1.5 flex items-center gap-1.5 text-[10.5px] font-extrabold tracking-wider uppercase [overflow-wrap:anywhere] drop-shadow-[0_1px_5px_rgba(0,0,0,0.95)] ${
                     !home ? 'sm:justify-end' : ''
@@ -76,23 +69,26 @@ export function MatchTeams({ match, rankingsById, honors, left, right, showScore
                   />
                   <span>{team.name}</span>
                 </div>
-                <div className="flex flex-col gap-1.5">
-                  {team.players?.map((player, index) => (
-                    <MatchPlayerRow
-                      key={`${player.pool_player_id ?? player.name}-${index}`}
-                      name={player.name}
-                      poolPlayerId={player.pool_player_id}
-                      ranking={player.pool_player_id ? rankingsById.get(player.pool_player_id) : undefined}
-                      honor={player.pool_player_id ? honors.byPlayerId[player.pool_player_id] : undefined}
-                      executionerStage={
-                        player.pool_player_id && honors.executioner?.playerId === player.pool_player_id
-                          ? honors.executioner.stage
-                          : undefined
-                      }
-                      alignEnd={!home}
-                      showBetting={Boolean(honor.primaryEntry?.betting)}
-                    />
-                  ))}
+                <div className="divide-y divide-slate-700/50">
+                  {team.players?.map((player, index) => {
+                    const id = player.pool_player_id
+                    const playerHonor = resolveSideHonor([id], honors)
+                    return (
+                      <div key={`${id ?? player.name}-${index}`} className="relative isolate">
+                        <MatchSideBackdrop honor={playerHonor} side={side} compact />
+                        <div className={playerHonor.hasHonor ? 'py-2 pr-[24%] sm:pr-0' : 'py-0.5'}>
+                          <MatchPlayerRow
+                            name={player.name}
+                            poolPlayerId={id}
+                            ranking={id ? rankingsById.get(id) : undefined}
+                            honor={id ? honors.byPlayerId[id] : undefined}
+                            executioner={id && honors.executioner?.playerId === id ? honors.executioner : undefined}
+                            alignEnd={!home}
+                          />
+                        </div>
+                      </div>
+                    )
+                  })}
                 </div>
               </div>
 

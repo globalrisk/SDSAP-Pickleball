@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { RankedStreak } from './RankedStreak'
 import { type CSSProperties } from 'react'
 import { Link } from 'react-router-dom'
@@ -5,6 +6,8 @@ import { useLeague } from '../context/LeagueContext'
 import { usesRanked } from '../lib/ranked'
 import {
   getExclusiveHonorTheme,
+  visibleBettingHonor,
+  type RankingHonors,
   type PlayerHonorEntry,
 } from '../lib/rankingHonors'
 import type { SideHonorSummary } from '../hooks/useMatchPlayerMeta'
@@ -172,91 +175,46 @@ export function MatchCardTrim({
   )
 }
 
-function PlayerHonorMiniTags({
-  entry,
-  executionerStage,
-  showBetting,
-  showStreak,
-}: {
+const honorStyles = {
+  top1: ['♛', 'text-amber-300'],
+  top2: ['⚔', 'text-orange-300'],
+  top3: ['♞', 'text-slate-300'],
+  giantSlayer: ['☠', 'text-red-300'],
+  frostbite: ['❄', 'text-sky-300'],
+  executioner: ['🪓', 'text-violet-300'],
+  betting: ['✦', 'text-emerald-300'],
+  streak: ['🔥', 'text-orange-300'],
+} as const
+
+function PlayerHonors({ entry, executioner }: {
   entry?: PlayerHonorEntry
-  executionerStage?: number
-  showBetting: boolean
-  showStreak: boolean
+  executioner?: RankingHonors['executioner']
 }) {
+  const { t } = useTranslation()
+  const betting = visibleBettingHonor(entry)
+
+  function caption(kind: keyof typeof honorStyles, stage = 1, count?: number) {
+    const [icon, color] = honorStyles[kind]
+    const level = stage > 1 ? ' ' + ['I', 'II', 'III', 'IV', 'V'][stage - 1] : ''
+    return (
+      <span data-honor-kind={kind} className="block w-full text-xs leading-4 text-slate-200 [overflow-wrap:anywhere] [text-shadow:0_1px_4px_black,0_0_6px_black]">
+        <span className={`block text-[11px] font-extrabold tracking-wide uppercase ${color}`}>
+          <span aria-hidden="true">{icon} </span>
+          {t(`matchHonors.${kind}.title`)}{level}
+        </span>
+        {t(`matchHonors.${kind}.detail`, { count, season: betting?.latestSeasonName })}
+      </span>
+    )
+  }
+
   return (
     <>
-      {entry?.podium?.kind === 'top1' ? (
-        <span className="font-serif-crest inline-flex items-center rounded border border-amber-300/80 bg-[#140a24]/90 px-1 py-px text-[9px] font-bold tracking-wider text-white uppercase">
-          {entry.podium.count > 1 ? `#1·${entry.podium.count}×` : '#1'}
-        </span>
-      ) : entry?.podium?.kind === 'top2' ? (
-        <span className="font-serif-crest inline-flex items-center rounded border border-[#d86e58]/75 bg-[#0d0d14]/90 px-1 py-px text-[9px] font-bold tracking-wider text-[#ffc6b6] uppercase">
-          #2
-        </span>
-      ) : entry?.podium?.kind === 'top3' ? (
-        <span className="font-serif-crest inline-flex items-center rounded border border-[#84aecc]/55 bg-[#0c111a]/85 px-1 py-px text-[9px] font-bold tracking-wider text-[#bdd4e6] uppercase">
-          #3
-        </span>
-      ) : null}
-      {entry?.giantSlayer ? (
-        <span
-          data-honor-kind="giant-slayer"
-          className="font-serif-crest inline-flex items-center gap-0.5 rounded border border-red-500/80 bg-[#140a0c]/92 px-1 py-px text-[9px] font-bold tracking-wider text-red-100 uppercase"
-        >
-          <svg
-            className="h-2.5 w-2.5 shrink-0"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2.4"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-          >
-            <path d="M5 21L17 4" />
-            <path d="M17 4C11.5 3 6.2 5.2 3.5 9.8C8.4 7.6 12.8 7.8 15.8 9.2" />
-          </svg>
-          {entry.giantSlayer.kills}
-        </span>
-      ) : null}
-      {entry?.frostbite ? (
-        <span
-          data-honor-kind="frostbite"
-          className="font-serif-crest inline-flex items-center gap-0.5 rounded border border-sky-400/80 bg-[#071828]/92 px-1 py-px text-[9px] font-bold tracking-wider text-sky-100 uppercase"
-        >
-          <svg
-            className="h-2.5 w-2.5 shrink-0"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2.3"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-          >
-            <path d="M12 2v20M4.93 7l14.14 10M19.07 7L4.93 17" />
-          </svg>
-          {entry.frostbite.shutdowns}
-        </span>
-      ) : null}
-      {executionerStage ? (
-        <span
-          data-honor-kind="executioner"
-          className="font-serif-crest inline-flex items-center rounded border border-violet-400/80 bg-[#180a2e]/92 px-1 py-px text-[9px] font-bold tracking-wider text-violet-100 uppercase"
-        >
-          {['I', 'II', 'III', 'IV', 'V'][executionerStage - 1]}
-        </span>
-      ) : null}
-      {showBetting && entry?.betting ? (
-        <span data-honor-kind="betting" className="font-serif-crest inline-flex rounded border border-emerald-400/70 bg-[#071711]/90 px-1 py-px text-[9px] font-bold text-emerald-100">
-          ✦ {entry.betting.count}×
-        </span>
-      ) : null}
-      {showStreak && entry?.streak ? (
-        <span className="font-serif-crest inline-flex items-center rounded border border-orange-400/80 bg-[#140808]/90 px-1 py-px text-[9px] font-bold tracking-wider text-orange-100 uppercase">
-          {entry.streak.count}W
-        </span>
-      ) : null}
+      {entry?.podium && caption(entry.podium.kind, entry.podium.stage)}
+      {entry?.giantSlayer && caption('giantSlayer', entry.giantSlayer.stage, entry.giantSlayer.kills)}
+      {entry?.frostbite && caption('frostbite', entry.frostbite.stage, entry.frostbite.shutdowns)}
+      {executioner && caption('executioner', executioner.stage, executioner.count)}
+      {betting && caption('betting', betting.stage)}
+      {entry?.streak && caption('streak', entry.streak.stage, entry.streak.count)}
     </>
   )
 }
@@ -266,17 +224,15 @@ export function MatchPlayerRow({
   poolPlayerId,
   ranking,
   honor,
-  executionerStage,
+  executioner,
   alignEnd = false,
-  showBetting = false,
 }: {
   name: string
   poolPlayerId?: string
   ranking?: PlayerRankingRow
   honor?: PlayerHonorEntry
-  executionerStage?: number
+  executioner?: RankingHonors['executioner']
   alignEnd?: boolean
-  showBetting?: boolean
 }) {
   const { league, leaguePath } = useLeague()
   const isRankedLeague = usesRanked(league.id)
@@ -297,7 +253,7 @@ export function MatchPlayerRow({
               ? honor.frostbite.stage >= 4
                 ? 'ring-1 ring-sky-200/95'
                 : 'ring-1 ring-sky-400/85'
-              : executionerStage
+              : executioner
                 ? 'ring-1 ring-violet-400/90'
                 : honor?.streak
                   ? 'ring-1 ring-orange-400/80'
@@ -347,7 +303,7 @@ export function MatchPlayerRow({
     return null
   })()
 
-  const layout = `flex min-h-7 min-w-0 items-center gap-1.5 rounded-md ${alignEnd ? 'sm:flex-row-reverse sm:text-right' : ''}`
+  const layout = `relative flex min-h-9 min-w-0 items-center gap-1.5 rounded-md ${alignEnd ? 'sm:flex-row-reverse sm:text-right' : ''}`
   const content = (
     <>
       <span className={`inline-flex shrink-0 items-center gap-1.5 ${alignEnd ? 'sm:flex-row-reverse' : ''}`}>
@@ -355,26 +311,19 @@ export function MatchPlayerRow({
         <PlayerAvatar
           name={name}
           avatarUrl={ranking?.avatarUrl}
-          size="xs"
+          size={honor || executioner ? 'md' : 'sm'}
           tone="dark"
           className={avatarRing}
         />
       </span>
       <span className={`flex min-w-0 flex-1 flex-wrap items-center gap-x-1.5 gap-y-0.5 ${alignEnd ? 'sm:justify-end' : ''}`}>
         <span className="flex min-w-0 items-center gap-1.5">
-          <span data-match-player-name className="min-w-0 text-[13px] leading-snug font-bold text-slate-100 [overflow-wrap:anywhere] drop-shadow-[0_1px_5px_rgba(0,0,0,.98)] sm:truncate">
+          <span data-match-player-name className="min-w-0 text-[15px] leading-snug font-bold text-slate-100 [overflow-wrap:anywhere] drop-shadow-[0_1px_5px_rgba(0,0,0,.98)] sm:truncate">
             {name}
           </span>
           <RankedStreak ranked={ranking?.ranked} />
         </span>
-        {honor || executionerStage ? (
-          <PlayerHonorMiniTags
-            entry={honor}
-            executionerStage={executionerStage}
-            showBetting={showBetting}
-            showStreak={!isRankedLeague && !ranking?.ranked}
-          />
-        ) : null}
+        <PlayerHonors entry={honor} executioner={executioner} />
       </span>
     </>
   )

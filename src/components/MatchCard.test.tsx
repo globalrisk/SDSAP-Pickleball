@@ -193,8 +193,9 @@ it('renders dark fantasy honor backdrop, 3D rank crests, and player avatars when
   expect(html).toContain('data-match-honor="true"')
   expect(html).toContain('honor-edge-gleam')
   expect(html).toContain('player-avatars/p1/avatar')
-  expect(html).toContain('#1·2×')
-  expect(html).toContain('#2')
+  expect(html).toContain('matchHonors.top1.title II')
+  expect(html).toContain('matchHonors.top2.detail')
+  expect(html).toContain('matchHonors.streak.detail:4')
   expect(html).toContain('aria-label="Win streak active"')
   expect(html).not.toContain('4W')
   expect(html).toContain('grandmaster.webp')
@@ -262,8 +263,8 @@ it('splits the side diagonally with distinct top and bottom trims when Top 2 and
   expect(html).not.toContain('data-honor-divider="away"')
   expect(html).toContain('#d86e58')
   expect(html).toContain('#7ca5c4')
-  expect(html).toContain('#2')
-  expect(html).toContain('#3')
+  expect(html).toContain('matchHonors.top2.detail')
+  expect(html).toContain('matchHonors.top3.detail')
 })
 
 it('layers a streak under Oracle and splits Oracle cleanly beside podium, Giant Slayer, or Frostbite teammates', () => {
@@ -336,4 +337,20 @@ it('renders an individual mobile score and a linked, unabridged name for each te
   expect(html).toContain('15 : 13')
   expect(html).toContain('href="/players/p1"')
   expect(html).toContain(longName)
+})
+
+it('shows the actual shutout count beyond max animation level and explains Top 3 wins', () => {
+  mockMeta.honors = {
+    top1: null, top2: null, top3: null, streak: null,
+    executioner: { playerId: 'p4', stage: 5, count: 8 },
+    byPlayerId: {
+      p3: { podium: null, streak: null, giantSlayer: { stage: 3, kills: 6, top1Kills: 2 } },
+    },
+  }
+  const html = renderToStaticMarkup(
+    <MemoryRouter><MatchCard match={sampleMatch} showForm={false} /></MemoryRouter>,
+  )
+  expect(html).toContain('matchHonors.executioner.title V')
+  expect(html).toContain('matchHonors.executioner.detail:8')
+  expect(html).toContain('matchHonors.giantSlayer.detail:6')
 })

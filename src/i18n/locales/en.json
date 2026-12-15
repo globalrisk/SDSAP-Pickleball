@@ -1,4 +1,38 @@
 {
+  "matchHonors": {
+    "top1": {
+      "title": "League King",
+      "detail": "Ranked #1 in the league"
+    },
+    "top2": {
+      "title": "High Commander",
+      "detail": "Ranked #2 in the league"
+    },
+    "top3": {
+      "title": "Elite Knight",
+      "detail": "Ranked #3 in the league"
+    },
+    "giantSlayer": {
+      "title": "Giant Slayer",
+      "detail": "Top 3 opponents beaten · {{count}}"
+    },
+    "frostbite": {
+      "title": "Streak Breaker",
+      "detail": "Winning streaks ended · {{count}}"
+    },
+    "executioner": {
+      "title": "The Executioner",
+      "detail": "11–0 shutouts · {{count}}"
+    },
+    "betting": {
+      "title": "Betting Oracle",
+      "detail": "Highest betting profit · {{season}}"
+    },
+    "streak": {
+      "title": "On Fire",
+      "detail": "{{count}} consecutive wins"
+    }
+  },
   "skills": {
     "title": "Player skills",
     "subtitle": "Peer ratings · 0–100 · Shared across leagues",

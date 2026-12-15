@@ -1,4 +1,38 @@
 {
+  "matchHonors": {
+    "top1": {
+      "title": "Quân Vương",
+      "detail": "Hạng 1 toàn giải"
+    },
+    "top2": {
+      "title": "Đại Tướng",
+      "detail": "Hạng 2 toàn giải"
+    },
+    "top3": {
+      "title": "Hiệp Sĩ Tinh Anh",
+      "detail": "Hạng 3 toàn giải"
+    },
+    "giantSlayer": {
+      "title": "Kẻ Diệt Khổng Lồ",
+      "detail": "Hạ đối thủ Top 3 · {{count}} lần"
+    },
+    "frostbite": {
+      "title": "Kẻ Phá Chuỗi",
+      "detail": "Phá {{count}} chuỗi thắng"
+    },
+    "executioner": {
+      "title": "Đao Phủ",
+      "detail": "{{count}} trận thắng 11–0"
+    },
+    "betting": {
+      "title": "Thần Dự Đoán",
+      "detail": "Lãi cược cao nhất · {{season}}"
+    },
+    "streak": {
+      "title": "Đang Thăng Hoa",
+      "detail": "Thắng {{count}} trận liên tiếp"
+    }
+  },
   "skills": {
     "title": "Kỹ năng người chơi",
     "subtitle": "Đánh giá từ người chơi · 0–100 · Dùng chung giữa các giải",
