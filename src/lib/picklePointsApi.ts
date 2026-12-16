@@ -1,7 +1,7 @@
 import { supabase } from './supabase'
 import { fetchAllPages } from './pagination'
 import { isPicklePrize } from './picklePoints'
-import type { PickleContribution, PicklePreview, PicklePrizeAmounts, PickleRankingRow, PickleSettings } from './picklePoints'
+import type { PickleContribution, PicklePreview, PicklePrizeAmounts, PickleRankingRow, PickleSettings, PodiumPrizes } from './picklePoints'
 import type { Season } from '../types'
 
 export async function fetchPickleSettings(leagueId: string, seasonId?: string): Promise<PickleSettings> {
@@ -10,7 +10,15 @@ export async function fetchPickleSettings(leagueId: string, seasonId?: string): 
   return data as PickleSettings
 }
 
-export async function savePickleSettings(scope: 'league' | 'season', id: string, amounts: PicklePrizeAmounts): Promise<void> {
+export async function savePickleSettings(scope: 'league' | 'season', id: string, amounts: PicklePrizeAmounts | PodiumPrizes): Promise<void> {
+  if ('firstPrize' in amounts) {
+    if (scope !== 'season' || !Object.values(amounts).every(isPicklePrize)) throw new Error('Invalid podium prizes')
+    const { error } = await supabase.from('pickle_season_settings').upsert({
+      season_id: id, first_prize: amounts.firstPrize, second_prize: amounts.secondPrize, third_prize: amounts.thirdPrize,
+    }, { onConflict: 'season_id' })
+    if (error) throw error
+    return
+  }
   if (!isPicklePrize(amounts.matchPrize) || !isPicklePrize(amounts.championPrize)) throw new Error('Prizes must be multiples of 1,000, up to 1,000,000,000,000.')
   const { error } = await supabase.from(scope === 'league' ? 'pickle_league_settings' : 'pickle_season_settings').upsert({
     [scope === 'league' ? 'league_id' : 'season_id']: id,

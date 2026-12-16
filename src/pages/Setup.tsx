@@ -33,7 +33,7 @@ import { LeagueTeamDuelSetup } from '../components/LeagueTeamDuelSetup'
 import { SeasonMatchDeletion, SeasonMatchDeletionSummary } from '../components/SeasonMatchDeletion'
 import { PicklePrizeSettings, PickleDistribution } from '../components/PicklePrizeSettings'
 import { fetchPicklePreview } from '../lib/picklePointsApi'
-import { formatPicklePoints } from '../lib/picklePoints'
+import { formatPicklePoints, podiumTotal } from '../lib/picklePoints'
 import { usePicklePreview } from '../hooks/usePicklePoints'
 import { SeasonFormatSelector } from '../components/SeasonFormatSelector'
 import { PlayerAccountLinks } from '../components/PlayerAccountLinks'
@@ -603,7 +603,8 @@ export function SetupPage() {
   const [newSeasonFormat, setNewSeasonFormat] = useState<SeasonFormat>('round_robin')
   const isMixer = selectedSeason?.format === 'mixer'
   const isDuel = selectedSeason?.format === 'team_duel'
-  const archivePreview = usePicklePreview(activeSeason?.format === 'team_duel' ? activeSeason.id : undefined)
+  const hasPrizes = isDuel || isMixer
+  const archivePreview = usePicklePreview(activeSeason?.format === 'team_duel' || activeSeason?.format === 'mixer' ? activeSeason.id : undefined)
   const [preparingArchive, setPreparingArchive] = useState(false)
   const duelRosterLocked = (isDuel || isMixer) && (!selectedMatches || selectedMatches.length > 0)
   const rosterReadOnly = !isSelectedSeasonActive || duelRosterLocked
@@ -619,7 +620,7 @@ export function SetupPage() {
       sectionHeading.current?.focus({ preventScroll: true })
     }
   }, [activeSection])
-  const selectedPreview = usePicklePreview(isDuel ? selectedSeason?.id : undefined)
+  const selectedPreview = usePicklePreview(hasPrizes ? selectedSeason?.id : undefined)
   const seasonBets = useQuery({
     queryKey: ['bets', 'setup-review', league.id, user?.id],
     queryFn: () => fetchBets(league.id),
@@ -1023,15 +1024,19 @@ export function SetupPage() {
     try {
       let fingerprint: string | undefined
       let message = t('setup.archiveConfirm', { name: activeSeason.name, count: recordedCount })
-      if (activeSeason.format === 'team_duel') {
+      if (activeSeason.format === 'team_duel' || activeSeason.format === 'mixer') {
         const preview = await fetchPicklePreview(activeSeason.id)
         queryClient.setQueryData(['pickle-preview', activeSeason.id], preview)
-        if (!preview.configured || !preview.complete || preview.squads.length !== 2) {
+        if (!preview.configured || !preview.complete || !preview.valid || (activeSeason.format === 'mixer' ? !preview.podium : preview.squads.length !== 2)) {
           setFeedback({ text: t('pickle.notReady'), tone: 'error' })
           return
         }
         fingerprint = preview.fingerprint
-        message = [message, ...preview.squads.map((squad) => `${squad.name}: ${formatPicklePoints(squad.total)} · ${t('pickle.each')}: ${squad.share === null ? '—' : formatPicklePoints(squad.share)}`), t('pickle.archiveWarning')].join('\n\n')
+        const payouts = preview.podium
+          ? preview.podium.map(p => `#${p.rank} · ${p.name} · ${formatPicklePoints(p.amount)}`)
+          : preview.squads.map((squad) => `${squad.name}: ${formatPicklePoints(squad.total)} · ${t('pickle.each')}: ${squad.share === null ? '—' : formatPicklePoints(squad.share)}`)
+        if (preview.podium) payouts.push(t('pickle.podiumTotal') + ' ' + podiumTotal(preview.podium))
+        message = [message, ...payouts, t('pickle.archiveWarning')].join('\n\n')
       }
       if (await confirm(message)) archiveMutation.mutate({ seasonId: activeSeason.id, fingerprint })
     } catch (err) {
@@ -1165,7 +1170,7 @@ export function SetupPage() {
         <div className="mt-5">
           {archivedSection === 'settings' ? <><LeagueBrandingForm /><PicklePrizeSettings scope="league" /></>
             : seasonsLoading ? <p role="status" className="text-slate-400">{t('common.loading')}</p>
-            : isDuel ? <PicklePrizeSettings scope="season" />
+            : hasPrizes ? <PicklePrizeSettings scope="season" />
             : <section className="rounded-xl border border-slate-700/80 bg-[#0b111e] p-5">
               <p className="text-sm text-slate-300">{t('workspace.prizesTeamDuelOnly')}</p>
               <button type="button" onClick={() => navigateSection('settings')} className="mt-2 min-h-11 font-semibold text-emerald-300 underline">{t('workspace.sections.settings')}</button>
@@ -1235,7 +1240,7 @@ export function SetupPage() {
           teams={teams ?? []}
           results={seasonResults}
           preview={selectedPreview.data}
-          isLoading={seasonRosterQuery.isPending || selectedMatchesQuery.isPending || !teams || (isDuel && selectedPreview.isPending)}
+          isLoading={seasonRosterQuery.isPending || selectedMatchesQuery.isPending || !teams || (hasPrizes && selectedPreview.isPending)}
           onSectionChange={navigateSection}
           leaguePath={leaguePath}
           canCreateSeason={!seasonsLoading && !activeSeason}
@@ -1244,7 +1249,7 @@ export function SetupPage() {
       ) : null}
 
       {activeSection === 'accounts' ? <PlayerAccountLinks key={league.id} /> : null}
-      {activeSection === 'prizes' && !seasonsLoading && selectedSeason && (isDuel
+      {activeSection === 'prizes' && !seasonsLoading && selectedSeason && (hasPrizes
         ? <PicklePrizeSettings scope="season" />
         : <section className="rounded-xl border border-slate-700/80 bg-[#0b111e] p-5">
           <p className="text-sm text-slate-300">{t('workspace.prizesTeamDuelOnly')}</p>
@@ -1581,7 +1586,7 @@ export function SetupPage() {
         <h2 className="font-bold text-white">{t('workspace.seasonFinal')}</h2>
         <p className="mt-2 text-sm text-slate-400">{t('workspace.archivedOverviewHelp')}</p>
         <Link to={leaguePath('/bets?tab=history')} className="mt-3 inline-flex min-h-11 items-center text-sm font-semibold text-emerald-300 underline">{t('workspace.viewBetHistory')}</Link>
-        {isDuel ? selectedPreview.isLoading ? <p className="text-slate-400">{t('common.loading')}</p> : selectedPreview.error ? <ErrorState message={selectedPreview.error.message} /> : selectedPreview.data ? <PickleDistribution preview={selectedPreview.data} /> : null : null}
+        {hasPrizes ? selectedPreview.isLoading ? <p className="text-slate-400">{t('common.loading')}</p> : selectedPreview.error ? <ErrorState message={selectedPreview.error.message} /> : selectedPreview.data ? <PickleDistribution preview={selectedPreview.data} /> : null : null}
       </section> : null}
 
       {activeSection === 'finish' && activeSeason && isSelectedSeasonActive ? <section className="mb-6 rounded-xl border border-slate-700/80 bg-[#0b111e] p-5">
@@ -1592,7 +1597,7 @@ export function SetupPage() {
               : <Link to={leaguePath('/matches#create-fixtures')} className="min-h-11 content-center px-2 text-sm font-semibold text-emerald-300">{t('workspace.generateInMatches')} ›</Link>
           ) : <Link to={leaguePath('/matches')} className="min-h-11 content-center px-2 text-sm font-semibold text-emerald-300">{t('nav.matches')} ›</Link>}</li>
           <li className="flex flex-wrap items-center justify-between gap-3 py-4"><div><h3 className="font-semibold text-slate-100">{t('workspace.betSettlements')}</h3><p className="mt-1 text-sm text-slate-400">{seasonBets.isLoading ? t('common.loading') : seasonBets.error ? t('workspace.betsUnavailable') : unsettledBetCount === 0 ? t('workspace.betsReady') : t('workspace.betsPending', { count: unsettledBetCount })}</p></div><Link to={leaguePath('/bets?tab=history')} className="min-h-11 content-center rounded-lg px-2 text-sm font-semibold text-emerald-300 hover:bg-slate-800">{t('workspace.reviewBets')} ›</Link></li>
-          {isDuel ? <li className="flex flex-wrap items-center justify-between gap-3 py-4"><div><h3 className="font-semibold text-slate-100">{t('workspace.prizeDistribution')}</h3><p className="mt-1 text-sm text-slate-400">{t(archivePreview.data?.configured && archivePreview.data.complete && archivePreview.data.valid ? 'workspace.prizesReady' : 'workspace.prizesReview')}</p></div><button type="button" onClick={() => navigateSection('prizes')} className="min-h-11 rounded-lg px-2 text-sm font-semibold text-emerald-300 hover:bg-slate-800">{t('workspace.sections.prizes')} ›</button></li> : null}
+          {hasPrizes ? <li className="flex flex-wrap items-center justify-between gap-3 py-4"><div><h3 className="font-semibold text-slate-100">{t('workspace.prizeDistribution')}</h3><p className="mt-1 text-sm text-slate-400">{t(archivePreview.data?.configured && archivePreview.data.complete && archivePreview.data.valid ? 'workspace.prizesReady' : 'workspace.prizesReview')}</p></div><button type="button" onClick={() => navigateSection('prizes')} className="min-h-11 rounded-lg px-2 text-sm font-semibold text-emerald-300 hover:bg-slate-800">{t('workspace.sections.prizes')} ›</button></li> : null}
         </ul>
         {seasonBets.error ? <><ErrorState message={betErrorMessage(seasonBets.error, t)} /><button type="button" onClick={() => void seasonBets.refetch()} className="mt-2 min-h-11 font-semibold text-emerald-300 underline">{t('workspace.retry')}</button></> : null}
         {selectedMatchesQuery.error ? <ErrorState message={selectedMatchesQuery.error.message} /> : null}
@@ -1602,7 +1607,7 @@ export function SetupPage() {
         <section className="mb-8 rounded-xl border border-amber-400/35 bg-[#0b111e] p-5 shadow-md">
           <h2 className="text-lg font-semibold text-amber-200">{t('setup.archiveTitle')}</h2>
           <p className="mt-1 text-sm text-slate-400">{t('setup.archiveDescription')}</p>
-          <p className="mt-2 text-sm text-slate-400">{t(isDuel ? 'pickle.archiveWarning' : 'workspace.archiveResultsWarning')}</p>
+          <p className="mt-2 text-sm text-slate-400">{t(hasPrizes ? 'pickle.archiveWarning' : 'workspace.archiveResultsWarning')}</p>
           <p className="mt-2 text-sm font-medium text-slate-200">
             {t('setup.activeSeason', { name: activeSeason.name })}
           </p>
@@ -1612,12 +1617,12 @@ export function SetupPage() {
           <button
             type="button"
             onClick={handleArchiveSeason}
-            disabled={preparingArchive || archiveMutation.isPending || deleteSeasonMutation.isPending || seasonBets.isPending || seasonBets.isError || unsettledBetCount !== 0 || (isDuel && (!archivePreview.data?.configured || !archivePreview.data.complete || activeSeasonMatches?.some((m) => m.status === 'scheduled')))}
+            disabled={preparingArchive || archiveMutation.isPending || deleteSeasonMutation.isPending || seasonBets.isPending || seasonBets.isError || unsettledBetCount !== 0 || (hasPrizes && (!archivePreview.data?.configured || !archivePreview.data.complete || activeSeasonMatches?.some((m) => m.status === 'scheduled')))}
             className="mt-4 min-h-11 w-full rounded-lg border border-amber-400/40 bg-amber-950/50 px-4 py-3 text-sm font-medium text-amber-200 hover:bg-amber-900/50 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto sm:py-2"
           >
             {preparingArchive || archiveMutation.isPending ? t('setup.archiving') : t('workspace.reviewArchive')}
           </button>
-          {isDuel ? <>
+          {hasPrizes ? <>
             <button type="button" onClick={() => navigateSection('prizes')} className="ml-3 inline-flex min-h-11 items-center text-sm font-semibold text-emerald-300 underline">{t('workspace.sections.prizes')}</button>
             {archivePreview.isLoading ? <p className="text-slate-400">{t('common.loading')}</p> : archivePreview.error ? <ErrorState message={archivePreview.error.message} /> : archivePreview.data ? <PickleDistribution preview={archivePreview.data} /> : null}
           </> : null}

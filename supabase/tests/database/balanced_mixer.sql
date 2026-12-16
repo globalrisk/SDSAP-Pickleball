@@ -44,10 +44,7 @@ BEGIN
   END LOOP;
   PERFORM public.create_league_atomic(league,'mixer-'||league,'Free Style test',season,'Session',payload,'[]','[]');
   PERFORM public.set_season_format_atomic(season,'mixer');
-  BEGIN
-    UPDATE public.pickle_season_settings SET configured=true WHERE season_id=season;
-    RAISE EXCEPTION 'Free Style prizes enabled';
-  EXCEPTION WHEN check_violation THEN NULL; END;
+  UPDATE public.pickle_season_settings SET first_prize=3000,second_prize=2000,third_prize=1000 WHERE season_id=season;
   PERFORM public.save_season_roster_atomic(season,ids);
   snapshot:=public.league_duel_rating_snapshot(league);
   revision:=(snapshot->>'revision')::bigint;
@@ -172,8 +169,17 @@ BEGIN
   END;
   UPDATE public.matches SET status='completed',winner_team_id=home_team_id,home_score=11,away_score=6,
     result_recorded_at=now() WHERE season_id=season AND status='scheduled';
-  PERFORM public.archive_season_with_pickle_points(season);
-  IF EXISTS(SELECT 1 FROM public.pickle_awards WHERE season_id=season) THEN RAISE EXCEPTION 'Mixer awarded prizes'; END IF;
+  preview:=public.pickle_season_preview(season);
+  BEGIN
+    PERFORM public.archive_season_with_pickle_points(season,'stale');
+    RAISE EXCEPTION 'Stale prizes accepted';
+  EXCEPTION WHEN serialization_failure THEN NULL; END;
+  PERFORM public.archive_season_with_pickle_points(season,preview->>'fingerprint');
+  PERFORM public.archive_season_with_pickle_points(season,preview->>'fingerprint');
+  IF (SELECT sum(amount) FROM public.pickle_allocations WHERE season_id=season) IS DISTINCT FROM 7000::numeric
+    THEN RAISE EXCEPTION 'Wrong podium %',preview; END IF;
+  IF (SELECT sum(amount) FROM public.pickle_transactions WHERE season_id=season AND kind='prize') IS DISTINCT FROM 7000::numeric
+    THEN RAISE EXCEPTION 'Incorrect wallet credits'; END IF;
   BEGIN
     UPDATE public.matches SET home_score=12 WHERE season_id=season AND mixer_sequence_number=2;
     RAISE EXCEPTION 'Archived results changed';

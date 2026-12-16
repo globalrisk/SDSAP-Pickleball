@@ -43,6 +43,17 @@ try {
   await page.getByRole('button', { name: 'Sign in', exact: true }).click()
   await page.waitForURL('**/setup')
   const setup = 'http://127.0.0.1:5196/leagues/duel-verification/setup?section=teams'
+  await page.goto(setup.replace('section=teams', 'section=prizes'))
+  await page.getByLabel('1st place').fill('3000')
+  await page.getByLabel('2nd place').fill('2000')
+  await page.getByLabel('3rd place').fill('1000')
+  const savedPrizes = page.waitForResponse(response => response.url().includes('/pickle_season_settings') && response.request().method() === 'POST')
+  await page.getByRole('button', { name: 'Save', exact: true }).click()
+  assert.ok((await savedPrizes).ok())
+  await page.reload()
+  await page.getByLabel('1st place').waitFor()
+  assert.equal(await page.getByLabel('3rd place').inputValue(), '1000')
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
   await page.goto(setup)
   await page.getByRole('button', { name: 'EN', exact: true }).click()
   page.on('response', async response => {

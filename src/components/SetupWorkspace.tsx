@@ -26,7 +26,7 @@ export function SetupWorkspace({ section, onSectionChange, season, leagueName, c
   archivedLeague?: boolean
 }) {
   const { t } = useTranslation()
-  const { season: seasonSections, league: leagueSections } = visibleSetupSections(season?.format === 'team_duel', archivedLeague)
+  const { season: seasonSections, league: leagueSections } = visibleSetupSections(season?.format === 'team_duel' || season?.format === 'mixer', archivedLeague)
   const availableSections: SetupSection[] = [...seasonSections, ...leagueSections]
   return <div className="overflow-clip rounded-xl border border-slate-700/80 bg-[#0b111e] shadow-xl md:grid md:grid-cols-[12rem_minmax(0,1fr)] lg:grid-cols-[13rem_minmax(0,1fr)]">
     <div className="border-b border-slate-800 bg-[#090e1b] p-4 md:hidden">

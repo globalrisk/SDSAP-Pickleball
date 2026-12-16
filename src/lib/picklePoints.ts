@@ -27,7 +27,8 @@ export function parsePicklePayoutAmount(input: string): string | null {
 }
 
 export interface PicklePrizeAmounts { matchPrize: string; championPrize: string }
-export interface PickleSeasonSettings extends PicklePrizeAmounts { configured: boolean }
+export interface PodiumPrizes { firstPrize: string; secondPrize: string; thirdPrize: string }
+export interface PickleSeasonSettings extends PicklePrizeAmounts, Partial<PodiumPrizes> { configured: boolean }
 export interface PickleSettings { defaults: PicklePrizeAmounts; season: PickleSeasonSettings | null }
 export interface PickleSquadPreview {
   id: string; name: string; wins: number; matchTotal: string; championTotal: string | null
@@ -36,8 +37,13 @@ export interface PickleSquadPreview {
 export interface PicklePreview extends PicklePrizeAmounts {
   seasonId: string; seasonName: string; leagueId: string; fingerprint: string
   configured: boolean; complete: boolean; valid: boolean; remaining: number; totalMatches: number
+  podium?: { id: string; name: string; rank: number; amount: string }[]
   squads: PickleSquadPreview[]; awarded: boolean
 }
+export function podiumTotal(players: NonNullable<PicklePreview['podium']>) {
+  return formatPicklePoints(players.reduce((sum, player) => sum + BigInt(player.amount.split('.')[0]!), 0n).toString())
+}
+
 export interface PickleRankingRow { id: string; name: string; status: string; balance: string; rank: number }
 export interface PickleContribution {
   season_id: string; season_name: string; league_name: string; team_name: string; amount: string; awarded_at: string

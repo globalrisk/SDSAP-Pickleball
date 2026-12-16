@@ -25,11 +25,11 @@ export function SetupSeasonOverview({ season, rosterCount, teams, results, previ
   const archived = season.status === 'archived'
   const fixtureCount = results.total + results.cancelled
   const complete = fixtureCount > 0 && results.completed === results.total
-  const nextSection = rosterCount === 0 ? 'roster' : teams.length < 2 || (isDuel && fixtureCount === 0) ? 'teams' : isDuel && !preview?.configured ? 'prizes' : complete ? 'finish' : null
+  const nextSection = rosterCount === 0 ? 'roster' : teams.length < 2 || (isDuel && fixtureCount === 0) ? 'teams' : (isDuel || mixer) && !preview?.configured ? 'prizes' : complete ? 'finish' : null
   const tasks: { section: SetupSection; detail: React.ReactNode; done: boolean }[] = [
     { section: 'roster', detail: t((isDuel || mixer) && fixtureCount > 0 ? 'workspace.rosterFrozen' : 'workspace.rosterCount', { count: rosterCount }), done: rosterCount > 0 },
     { section: 'teams', detail: mixer ? t('mixer.total', { count: fixtureCount }) : fixtureCount > 0 ? t('workspace.teamsAndFixtures', { count: teams.length, fixtures: fixtureCount }) : t('workspace.teamsCount', { count: teams.length }), done: teams.length >= 2 && fixtureCount > 0 },
-    ...(isDuel ? [{ section: 'prizes' as const, detail: t(preview?.awarded ? 'workspace.prizesAwarded' : preview?.configured ? 'workspace.prizesSaved' : 'workspace.prizesNeedSaving'), done: !!preview?.configured }] : []),
+    ...(isDuel || mixer ? [{ section: 'prizes' as const, detail: t(preview?.awarded ? 'workspace.prizesAwarded' : preview?.configured ? 'workspace.prizesSaved' : 'workspace.prizesNeedSaving'), done: !!preview?.configured }] : []),
     { section: 'finish', detail: archived ? t('workspace.seasonFinal') : <SeasonResultsProgress results={results} />, done: archived },
   ]
   return <>

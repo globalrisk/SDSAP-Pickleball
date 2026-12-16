@@ -4,20 +4,24 @@ import { useTranslation } from 'react-i18next'
 import { useLeague } from '../context/LeagueContext'
 import { useSeason } from '../context/SeasonContext'
 import { fetchPickleSettings, savePickleSettings } from '../lib/picklePointsApi'
-import { formatPicklePoints, isPicklePrize } from '../lib/picklePoints'
-import type { PicklePreview, PicklePrizeAmounts } from '../lib/picklePoints'
+import { formatPicklePoints, isPicklePrize, podiumTotal } from '../lib/picklePoints'
+import type { PicklePreview, PickleSeasonSettings } from '../lib/picklePoints'
 import { usePicklePreview } from '../hooks/usePicklePoints'
 import { ErrorState } from './Layout'
 
-function PrizeForm({ scope, id, amounts, title, locked }: {
-  scope: 'league' | 'season'; id: string; amounts: PicklePrizeAmounts; title: string; locked: boolean
+function PrizeForm({ scope, id, amounts, title, locked, mixer }: {
+  scope: 'league' | 'season'; id: string; amounts: Omit<PickleSeasonSettings, "configured">; mixer?: boolean; title: string; locked: boolean
 }) {
   const { t } = useTranslation()
   const queryClient = useQueryClient()
   const fieldId = useId()
   const [matchPrize, setMatchPrize] = useState(amounts.matchPrize)
   const [championPrize, setChampionPrize] = useState(amounts.championPrize)
-  const mutation = useMutation({ mutationFn: () => savePickleSettings(scope, id, { matchPrize, championPrize }),
+  const [firstPrize, setFirst] = useState(amounts.firstPrize ?? '0')
+  const [secondPrize, setSecond] = useState(amounts.secondPrize ?? '0')
+  const [thirdPrize, setThird] = useState(amounts.thirdPrize ?? '0')
+  const mutation = useMutation({ mutationFn: () => savePickleSettings(scope, id,
+    mixer ? { firstPrize, secondPrize, thirdPrize } : { matchPrize, championPrize }),
     onSuccess: async () => {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ['pickle-settings'] }),
@@ -25,7 +29,11 @@ function PrizeForm({ scope, id, amounts, title, locked }: {
       ])
     },
   })
-  const fields = [
+  const fields = mixer ? [
+    { key: 'firstPrize', value: firstPrize, setValue: setFirst },
+    { key: 'secondPrize', value: secondPrize, setValue: setSecond },
+    { key: 'thirdPrize', value: thirdPrize, setValue: setThird },
+  ] as const : [
     { key: 'matchPrize', value: matchPrize, setValue: setMatchPrize },
     { key: 'championPrize', value: championPrize, setValue: setChampionPrize },
   ] as const
@@ -59,6 +67,15 @@ function PrizeForm({ scope, id, amounts, title, locked }: {
 
 export function PickleDistribution({ preview, compact = false }: { preview: PicklePreview; compact?: boolean }) {
   const { t } = useTranslation()
+  if (preview.podium) return <section className="mt-4 space-y-2 text-sm text-slate-200">
+    <h3 className="font-bold">{t(preview.awarded ? 'pickle.awarded' : preview.complete ? 'pickle.finalPreview' : 'pickle.provisional')}</h3>
+    {!preview.configured && <p className="text-amber-300">{t('pickle.saveFirst')}</p>}
+    {preview.podium.map(player => <div key={player.id} className="flex flex-wrap justify-between gap-2 border-t border-slate-700 py-2">
+      <span className="min-w-0 break-words">#{player.rank} · {player.name}</span>
+      <strong className="text-emerald-300">{formatPicklePoints(player.amount)}</strong>
+    </div>)}
+    <p className="font-bold">{t('pickle.podiumTotal')} {podiumTotal(preview.podium)}</p>
+  </section>
   if (compact) return <div className="mt-6 border-t border-slate-800 pt-5">
     <h3 className="font-bold text-white">{t(preview.awarded ? 'pickle.awarded' : preview.complete ? 'pickle.finalPreview' : 'pickle.provisional')}</h3>
     {!preview.configured ? <p className="mt-2 text-sm text-amber-300">{t('pickle.saveFirst')}</p> : null}
@@ -98,7 +115,7 @@ export function PicklePrizeSettings({ scope = 'both' }: { scope?: 'league' | 'se
   const { t } = useTranslation()
   const { league } = useLeague()
   const { selectedSeason } = useSeason()
-  const season = scope !== 'league' && selectedSeason?.format === 'team_duel' ? selectedSeason : undefined
+  const season = scope !== 'league' && (selectedSeason?.format === 'team_duel' || selectedSeason?.format === 'mixer') ? selectedSeason : undefined
   const settings = useQuery({ queryKey: ['pickle-settings', league.id, season?.id], queryFn: () => fetchPickleSettings(league.id, season?.id), enabled: scope !== 'season' || !!season })
   const preview = usePicklePreview(season?.id)
   if (scope === 'season' && !season) return <p className="rounded-xl border border-slate-700/80 bg-[#0b111e] p-5 text-sm text-slate-400">{t('pickle.selectDuel')}</p>
@@ -108,10 +125,10 @@ export function PicklePrizeSettings({ scope = 'both' }: { scope?: 'league' | 'se
   const locked = league.status === 'archived'
   return <section className="mb-6 rounded-xl border border-slate-700/80 bg-[#0b111e] p-5 shadow-md">
     <h2 className="text-lg font-semibold text-white">{t(scope === 'league' ? 'pickle.defaults' : 'pickle.settingsTitle')}</h2>
-    <p className="mt-1 text-sm text-slate-400">{t(scope === 'league' ? 'workspace.defaultPrizesHelp' : scope === 'season' ? 'workspace.seasonPrizesHelp' : 'pickle.settingsHelp', { name: season?.name })}</p>
+    <p className="mt-1 text-sm text-slate-400">{t(season?.format === 'mixer' ? 'pickle.podiumHelp' : scope === 'league' ? 'workspace.defaultPrizesHelp' : scope === 'season' ? 'workspace.seasonPrizesHelp' : 'pickle.settingsHelp', { name: season?.name })}</p>
     <div className="mt-4 space-y-4">
       {scope !== 'season' ? <PrizeForm key={`league:${league.id}`} scope="league" id={league.id} amounts={settings.data.defaults} title={scope === 'league' ? '' : t('pickle.defaults')} locked={locked} /> : null}
-      {scope !== 'league' ? season && settings.data.season ? <PrizeForm key={`season:${season.id}`} scope="season" id={season.id} amounts={settings.data.season} title={t('pickle.seasonSettings', { name: season.name })} locked={locked || season.status === 'archived'} /> : <p className="text-sm text-slate-400">{t('pickle.selectDuel')}</p> : null}
+      {scope !== 'league' ? season && settings.data.season ? <PrizeForm mixer={season.format === 'mixer'} key={`season:${season.id}:${season.format}`} scope="season" id={season.id} amounts={settings.data.season} title={t('pickle.seasonSettings', { name: season.name })} locked={locked || season.status === 'archived'} /> : <p className="text-sm text-slate-400">{t('pickle.selectDuel')}</p> : null}
       {season?.status === 'archived' ? <p className="text-sm text-amber-300">{t('pickle.locked')}</p> : null}
       {scope !== 'league' ? preview.isLoading ? <p className="text-slate-400">{t('common.loading')}</p> : preview.error ? <ErrorState message={preview.error.message} /> : preview.data ? <PickleDistribution preview={preview.data} compact={scope === 'season'} /> : null : null}
     </div>
