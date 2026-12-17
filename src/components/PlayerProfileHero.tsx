@@ -153,7 +153,7 @@ function RatedProgress({ ranked, accentColor }: { ranked: Ranked; accentColor?: 
   const ended = ranked.periods?.at(-1)?.ended_at
   const next = division(live.next)
   const target = next.label === live.label ? live.next + ' RP' : next.label
-  const progress = 50 + live.rp - live.next
+  const progress = live.span + live.rp - live.next
   const [rim, , stone] = finishes[live.index]!
   return (
     <div className={ranked.finish?.reveal ? 'rank-rise' : undefined}>
@@ -166,10 +166,10 @@ function RatedProgress({ ranked, accentColor }: { ranked: Ranked; accentColor?: 
           </ProgressInfo>
         </div>}
       </div>
-      {!ended && <div role="progressbar" aria-label={target} aria-valuemin={0} aria-valuemax={50} aria-valuenow={progress}
+      {!ended && <div role="progressbar" aria-label={target} aria-valuemin={0} aria-valuemax={live.span} aria-valuenow={progress}
         className="mt-1 h-1.5 overflow-hidden rounded-full bg-white/20">
         <div className={'h-full origin-left rounded-full ' + (ranked.finish?.reveal ? 'profile-rp-fill' : '')}
-          style={{ width: `${progress * 2}%`, background: `linear-gradient(90deg, ${accentColor ?? stone}, ${rim})` }} />
+          style={{ width: `${(progress / live.span) * 100}%`, background: `linear-gradient(90deg, ${accentColor ?? stone}, ${rim})` }} />
       </div>}
     </div>
   )

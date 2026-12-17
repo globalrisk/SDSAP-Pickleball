@@ -37,6 +37,6 @@ it('keeps scoreboard order, links the full squad and shows crests without RP, in
   expect(summary).not.toContain('avatar-4.jpg')
   expect(summary).not.toContain('role="img"')
   expect(html.match(/role="img"/g)).toHaveLength(10)
-  expect(html).toContain('lineups.rank<span role="img" aria-label="Legend IV"')
+  expect(html).toContain('lineups.rank<span role="img" aria-label="Platinum II"')
   expect(html).toContain('lineups.rank<span role="img" aria-label="lineups.unranked"')
 })

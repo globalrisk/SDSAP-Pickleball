@@ -122,7 +122,7 @@ export function Progress({s,name,avatarUrl,personal,Badge=RankCrest}:{s:Ranked;n
   const [rim,,stone,shadow] = finishes[live.index]!
   const season = s.periods?.at(-1)
   const ended = season?.ended_at
-  const progress = 50 + live.rp - live.next
+  const progress = live.span + live.rp - live.next
   return <section className="relative isolate mb-4 overflow-hidden rounded-2xl border border-slate-700/70 bg-slate-950 p-4 text-white shadow-lg sm:p-5"
     style={{backgroundImage:'radial-gradient(ellipse at 10% 12%, '+shadow+'aa, transparent 55%),linear-gradient(116deg,#12233a,#0b1326 80%)'}}>
     <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 opacity-15"
@@ -145,11 +145,11 @@ export function Progress({s,name,avatarUrl,personal,Badge=RankCrest}:{s:Ranked;n
     {!ended && <>
       <div className="mt-3 flex items-center justify-between gap-2 text-sm font-semibold">
         <span>{live.next-live.rp} RP → {next}</span>
-        <span className="text-xs tabular-nums text-slate-300">{progress} / 50</span>
+        <span className="text-xs tabular-nums text-slate-300">{progress} / {live.span}</span>
       </div>
-      <div role="progressbar" aria-label={next} aria-valuemin={0} aria-valuemax={50} aria-valuenow={progress}
+      <div role="progressbar" aria-label={next} aria-valuemin={0} aria-valuemax={live.span} aria-valuenow={progress}
         className="mt-2 h-2 overflow-hidden rounded-full bg-white/15">
-        <div className="h-full rounded-full" style={{width:progress*2+'%',background:'linear-gradient(90deg,'+stone+','+rim+')',boxShadow:'0 0 12px '+stone}}/>
+        <div className="h-full rounded-full" style={{width:(progress/live.span)*100+'%',background:'linear-gradient(90deg,'+stone+','+rim+')',boxShadow:'0 0 12px '+stone}}/>
       </div>
       {season?.scoring_version === CLIMB_SCORING && s.climbBoost && (
         <p className="mt-2 inline-flex max-w-full flex-wrap items-center gap-1.5 rounded-full border border-emerald-400/35 bg-emerald-500/12 px-2.5 py-0.5 text-xs font-semibold text-emerald-200">
@@ -378,8 +378,8 @@ export function LiveBoard({rows, honors}:{rows:PlayerRankingRow[]; honors?:Ranki
         : season?.scoring_version === CONVERGENCE_SCORING
           ? <p className="pb-3">{copy('RP gains and losses adjust as your rank approaches your estimated skill. Winning consecutive matches earns additional RP, indicated by glowing arrows beside your name.', 'Mức tăng và giảm RP thay đổi khi hạng của bạn tiến gần đến trình độ ước tính. Thắng liên tiếp giúp bạn nhận thêm RP, với mũi tên phát sáng bên cạnh tên.')}</p>
           : <p className="pb-3">{copy('The league administrator opens and closes each season. Your opening score is 100 RP below your matchmaking rating. Your first 10 rated wins each add 10 bonus RP. From the next game, gains and losses count 1.5×.', 'Quản trị viên mở và kết thúc từng mùa. Điểm đầu mùa thấp hơn điểm ghép trận 100 RP. Mỗi trận thắng trong 10 trận thắng đầu tiên được cộng thêm 10 RP. Từ trận tiếp theo, điểm tăng và giảm đều được nhân 1,5.')}</p>}
-      <p className="pb-3">{copy('Only tournament finishes set records. Guardian through Divine have four divisions each, from IV to I, 50 RP apart.', 'Chỉ kết quả cuối giải mới xác lập kỷ lục. Từ Guardian đến Divine, mỗi bậc có bốn hạng từ IV đến I, cách nhau 50 RP.')}</p>
-      <dl className="grid grid-cols-1 min-[420px]:grid-cols-2 gap-x-3 pb-4 text-xs text-slate-200">{[850,900,1100,1300,1500,1700,1900,2100].map(n=><div key={n} className="flex items-center justify-between gap-1 border-b border-slate-800 py-1"><dt className="flex items-center gap-1.5 font-bold"><RankedBadge className="w-10" score={n}/>{division(n).name}</dt><dd className="tabular-nums text-slate-400">{n===850?'<900':n+'+'}</dd></div>)}</dl>
+      <p className="pb-3">{copy('Only tournament finishes set records. Bronze through Diamond have four divisions each, from IV to I, 50 RP apart.', 'Chỉ kết quả cuối giải mới xác lập kỷ lục. Từ Bronze đến Diamond, mỗi bậc có bốn hạng từ IV đến I, cách nhau 50 RP.')}</p>
+      <dl className="grid grid-cols-1 min-[420px]:grid-cols-2 gap-x-3 pb-4 text-xs text-slate-200">{[750,800,1000,1200,1400,1600,1800,2000,2100,2200].map(n=><div key={n} className="flex items-center justify-between gap-1 border-b border-slate-800 py-1"><dt className="flex items-center gap-1.5 font-bold"><RankedBadge className="w-10" score={n}/>{division(n).name}</dt><dd className="tabular-nums text-slate-400">{n===750?'<800':n+'+'}</dd></div>)}</dl>
     </details>
     <p className="mb-3 text-xs text-slate-400">{season?.ended_at ? copy('Final standings','Kết quả cuối mùa') : copy('Live standings · RP changes shown since tournament start.','Bảng trực tiếp · Thay đổi RP từ đầu giải.')}</p>
     <RankingPodium rows={podiumRows} mode="ranked" honors={honors} meId={me?.id} playerPath={id => leaguePath('/players/' + id)} />

@@ -198,9 +198,9 @@ it('renders dark fantasy honor backdrop, 3D rank crests, and player avatars when
   expect(html).toContain('matchHonors.streak.detail:4')
   expect(html).toContain('aria-label="Win streak active"')
   expect(html).not.toContain('4W')
-  expect(html).toContain('rank_icon_8.png')
-  expect(html).toContain('rank_icon_6.png')
-  expect(html).not.toContain('rank_icon_5.png')
+  expect(html).toContain('lol_grandmaster.png')
+  expect(html).toContain('lol_emerald.png')
+  expect(html).not.toContain('lol_platinum.png')
   expect(html).toContain('?')
 })
 

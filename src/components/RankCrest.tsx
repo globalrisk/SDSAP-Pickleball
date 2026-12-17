@@ -1,40 +1,49 @@
 import { division } from '../lib/ranked'
-import herald from '../assets/ranks/rank_icon_1.png'
-import guardian from '../assets/ranks/rank_icon_2.png'
-import crusader from '../assets/ranks/rank_icon_3.png'
-import archon from '../assets/ranks/rank_icon_4.png'
-import legend from '../assets/ranks/rank_icon_5.png'
-import ancient from '../assets/ranks/rank_icon_6.png'
-import divine from '../assets/ranks/rank_icon_7.png'
-import immortal from '../assets/ranks/rank_icon_8.png'
-import oneStar from '../assets/ranks/rank_star_1.png'
-import twoStars from '../assets/ranks/rank_star_2.png'
-import threeStars from '../assets/ranks/rank_star_3.png'
-import fourStars from '../assets/ranks/rank_star_4.png'
+import iron from '../assets/ranks/lol_iron.png'
+import bronze from '../assets/ranks/lol_bronze.png'
+import silver from '../assets/ranks/lol_silver.png'
+import gold from '../assets/ranks/lol_gold.png'
+import platinum from '../assets/ranks/lol_platinum.png'
+import emerald from '../assets/ranks/lol_emerald.png'
+import diamond from '../assets/ranks/lol_diamond.png'
+import master from '../assets/ranks/lol_master.png'
+import grandmaster from '../assets/ranks/lol_grandmaster.png'
+import challenger from '../assets/ranks/lol_challenger.png'
 
-// Tier colors used by the surrounding rank UI.
+// League of Legends tier colors used by the surrounding rank UI.
 export const finishes = [
-  ['#93a8c4','#e3eef9','#718298','#35435d','#29394c'],
-  ['#ffba79','#ffebbf','#e7813d','#8c3a1f','#903e1c'],
-  ['#e5f4ff','#ffffff','#a9c9eb','#51678d','#475977'],
-  ['#ffe07d','#fffbd6','#ffb412','#b55306','#945707'],
-  ['#73ffe2','#e1fffe','#15d4bc','#00766d','#007263'],
-  ['#72e6ff','#f0fdff','#19baff','#2045bd','#0757ad'],
-  ['#daa2ff','#fff0ff','#b269ff','#5320b7','#7629ad'],
-  ['#ffab8e','#fff6d0','#ff435c','#a41442','#b01545'],
+  ['#9ea3a8', '#dce0e5', '#686d73', '#35393f', '#262a2f'], // Iron
+  ['#d9956b', '#f9dec8', '#a9623d', '#69361e', '#522815'], // Bronze
+  ['#d4e4f2', '#ffffff', '#8fa7bf', '#4a5f75', '#384a5e'], // Silver
+  ['#f5d06f', '#fff6cc', '#d49a2a', '#8a5c0d', '#6e4709'], // Gold
+  ['#68e3d2', '#d9fff9', '#2aa89b', '#115e5a', '#0b4745'], // Platinum
+  ['#5cf29c', '#d8ffe9', '#16b864', '#0a6337', '#074a29'], // Emerald
+  ['#8cc8ff', '#ebf6ff', '#4b82f0', '#233d99', '#182b73'], // Diamond
+  ['#de96ff', '#faeaff', '#a84ce8', '#5c1d8f', '#44136e'], // Master
+  ['#ff8c82', '#ffe6e0', '#e63946', '#8c1522', '#6b0e18'], // Grandmaster
+  ['#7ce8ff', '#fff7cf', '#f0b94b', '#1c5b8c', '#143f66'], // Challenger
 ] as const
 
-const medals = [herald, guardian, crusader, archon, legend, ancient, divine, immortal]
-const stars: Record<string, string> = { IV: oneStar, III: twoStars, II: threeStars, I: fourStars }
+const medals = [
+  iron,
+  bronze,
+  silver,
+  gold,
+  platinum,
+  emerald,
+  diamond,
+  master,
+  grandmaster,
+  challenger,
+]
 
 export function RankCrest({ score, className }: { score: number; className: string }) {
-  const { index, label } = division(score)
-  const numeral = label.split(' ')[1]
-  const overlay = numeral && stars[numeral]
-  return <svg className={'shrink-0 ' + className} viewBox="0 0 256 256" aria-hidden="true">
-    <image href={medals[index]} width="256" height="256" />
-    {overlay && <image href={overlay} width="256" height="256" />}
-  </svg>
+  const { index } = division(score)
+  return (
+    <svg className={'shrink-0 ' + className} viewBox="0 0 256 256" aria-hidden="true">
+      <image href={medals[index]} width="256" height="256" />
+    </svg>
+  )
 }
 
 export { RankCrest as RankedBadge }

@@ -35,14 +35,41 @@ export function rankedSeasonMatches(matches: readonly FinishedMatchForRatings[],
   })
 }
 
-const tiers = ['Herald','Guardian','Crusader','Archon','Legend','Ancient','Divine','Immortal']
+const tiers = [
+  'Iron',
+  'Bronze',
+  'Silver',
+  'Gold',
+  'Platinum',
+  'Emerald',
+  'Diamond',
+  'Master',
+  'Grandmaster',
+  'Challenger',
+] as const
+
 export function division(score: number) {
   const rp = Math.round(score)
-  const index = Math.max(0, Math.min(7, 1 + Math.floor((rp-900)/200)))
+  const index = rp < 800
+    ? 0
+    : rp < 2000
+      ? 1 + Math.floor((rp - 800) / 200)
+      : rp < 2100
+        ? 7
+        : rp < 2200
+          ? 8
+          : 9
   const name = tiers[index]!
-  const next = rp + 50 - ((rp % 50 + 50) % 50)
-  const label = index === 0 || index === 7 ? name : name + ' ' + ['IV','III','II','I'][Math.floor((rp-900)/50)%4]
-  return { index, name, label, next, rp }
+  const span = index === 7 || index === 8 ? 100 : 50
+  const next = index === 7
+    ? 2100
+    : index === 8
+      ? 2200
+      : rp + 50 - ((rp % 50 + 50) % 50)
+  const label = index === 0 || index >= 7
+    ? name
+    : name + ' ' + ['IV', 'III', 'II', 'I'][Math.floor((rp - 800) / 50) % 4]
+  return { index, name, label, next, span, rp }
 }
 
 export interface Game {

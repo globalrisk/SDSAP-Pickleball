@@ -21,15 +21,15 @@ const render = ()=>renderToStaticMarkup(<MemoryRouter><LiveBoard rows={rows}/></
 it('shows the current tier and points publicly, with progress for the linked account',()=>{
   account.playerId=''
   const publicView=render()
-  expect(publicView).toContain('Legend III')
-  expect(publicView).not.toContain('Archon I')
+  expect(publicView).toContain('Platinum I')
+  expect(publicView).not.toContain('Gold I')
   expect(publicView).toContain('1553 RP')
   expect(publicView).not.toContain('Projected')
   expect(publicView).not.toContain('1643')
   account.playerId='p'
   const personal=render()
   expect(personal).not.toContain('Projected')
-  expect(personal).toContain('Legend III')
+  expect(personal).toContain('Platinum I')
   expect(personal).toContain('Personal best')
 })
 it('reveals tier and RP after match five in an ongoing tournament',()=>{
@@ -43,7 +43,7 @@ it('reveals tier and RP after match five in an ongoing tournament',()=>{
   const placed=ladder([player],entries,games,1)
   const result=renderToStaticMarkup(<MemoryRouter><LiveBoard rows={placed}/></MemoryRouter>)
   expect(result).toContain('Rank revealed')
-  expect(result).toContain('Legend IV')
+  expect(result).toContain('Platinum II')
   expect(result).toContain('1546 RP')
   expect(rankedHistory(placed[0]!.ranked!,[{matchId:'old4',rating:1596} as RatingHistoryPoint]).at(-1)).toMatchObject({legacy:false,rating:1546})
 })
@@ -97,22 +97,21 @@ it('shows climb guidance, rounded RP history, and the Climb Boost indicator when
   expect(caughtUpHtml).not.toContain('Climb boost active')
 })
 
-it('renders the eight tier assets and shows the current division on the live row', () => {
+it('renders all ten LoL tier emblems and shows the current tier on the live row', () => {
   account.playerId = ''
   const html = render()
-  for (const tier of [1,2,3,4,5,6,7,8]) {
-    expect(html).toContain('/rank_icon_' + tier + '.png')
+  for (const tier of ['iron','bronze','silver','gold','platinum','emerald','diamond','master','grandmaster','challenger']) {
+    expect(html).toContain('/lol_' + tier + '.png')
   }
   const board = html.split('</details>')[1]!
-  expect(board).toContain('/rank_icon_5.png')
-  expect(board).toContain('/rank_star_2.png')
-  expect(board).not.toContain('/rank_icon_4.png')
+  expect(board).toContain('/lol_platinum.png')
+  expect(board).not.toContain('/lol_gold.png')
 })
 
-it('maps every current tier to its crest in leaderboard rows, excluding placements and inactive players', () => {
+it('maps every current tier to its LoL emblem in leaderboard rows, excluding placements and inactive players', () => {
   account.playerId = ''
   const sample = rows[0]!
-  const ranked = [2100, 1900, 1700, 1500, 1300, 1100, 900, 899].map((rp, i) => ({
+  const ranked = [2200, 2100, 2000, 1800, 1600, 1400, 1200, 1000, 800, 799].map((rp, i) => ({
     ...sample, id: String(i), rank: i + 1, ranked: { ...sample.ranked!, rp },
   }))
   const board = renderToStaticMarkup(<MemoryRouter><LiveBoard rows={[
@@ -120,8 +119,8 @@ it('maps every current tier to its crest in leaderboard rows, excluding placemen
     { ...sample, id: 'pending', rank: null, provisional: true },
     { ...sample, id: 'inactive', rank: null, status: 'inactive' },
   ]}/></MemoryRouter>).split('</details>')[1]!
-  expect([...board.matchAll(/<image href="[^"]*\/rank_icon_(\d)\.png"/g)].map(match => match[1])).toEqual([
-    '8', '7', '6', '5', '4', '3', '2', '1',
+  expect([...board.matchAll(/<image href="[^"]*\/lol_([a-z]+)\.png"/g)].map(match => match[1])).toEqual([
+    'challenger', 'grandmaster', 'master', 'diamond', 'emerald', 'platinum', 'gold', 'silver', 'bronze', 'iron',
   ])
 })
 
@@ -189,16 +188,20 @@ it('renders active win streak on placement rows while keeping podium empty and h
   expect(html).not.toContain('data-podium-honor=')
   expect(html).toContain('Placement 4/5')
   expect(html).not.toContain('1536 RP')
-  expect(html).not.toContain('Legend IV')
+  expect(html).not.toContain('Platinum II')
 })
 
-it('adds a star per division and leaves undivided medals bare', () => {
+it('renders clean LoL tier emblems without division star overlays', () => {
   const art = (score: number) => renderToStaticMarkup(<RankedBadge className="w-11" score={score}/>)
-  for (const base of [900, 1100, 1300, 1500, 1700, 1900]) {
-    for (let step = 0; step < 4; step++) {
-      expect(art(base + step * 50)).toContain(`/rank_star_${step + 1}.png`)
-    }
-  }
-  expect(art(899)).not.toContain('rank_star')
-  expect(art(2100)).not.toContain('rank_star')
+  expect(art(799)).toContain('/lol_iron.png')
+  expect(art(800)).toContain('/lol_bronze.png')
+  expect(art(1000)).toContain('/lol_silver.png')
+  expect(art(1200)).toContain('/lol_gold.png')
+  expect(art(1400)).toContain('/lol_platinum.png')
+  expect(art(1600)).toContain('/lol_emerald.png')
+  expect(art(1800)).toContain('/lol_diamond.png')
+  expect(art(2000)).toContain('/lol_master.png')
+  expect(art(2100)).toContain('/lol_grandmaster.png')
+  expect(art(2200)).toContain('/lol_challenger.png')
+  expect(art(1450)).not.toContain('rank_star')
 })

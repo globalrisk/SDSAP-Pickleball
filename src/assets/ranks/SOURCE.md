@@ -1,2 +1,3 @@
-The rank_icon and rank_star PNGs are Dota 2 artwork by Valve, sourced from
-[OpenDota](https://github.com/odota/web/tree/master/public/assets/images/dota2/rank_icons).
+The `lol_*.png` ranked tier emblems are League of Legends artwork by Riot Games, sourced from
+[CommunityDragon](https://raw.communitydragon.org/latest/plugins/rcp-fe-lol-static-assets/global/default/images/ranked-emblem/)
+and trimmed to 256×256 transparent PNGs.

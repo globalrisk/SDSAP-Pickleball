@@ -290,8 +290,11 @@ describe('SDSAP ranked seasons',()=>{
     expect(final.ranked?.placements).toHaveLength(5)
     expect(ladder(pool,history.slice(0,-2),games.slice(0,-2),1)[0]!.rank).toBeNull()
   })
-  it('uses rounded boundaries with open ends',()=>{
-    expect([845,900,1100,1300,1499.49,1499.5,1700,1900,2100,2400].map(n=>division(n).label))
-      .toEqual(['Herald','Guardian IV','Crusader IV','Archon IV','Archon I','Legend IV','Ancient IV','Divine IV','Immortal','Immortal'])
+  it('uses rounded LoL tier boundaries with 10 tiers and 100-RP Master/Grandmaster spans',()=>{
+    expect([745,800,1000,1200,1399.49,1399.5,1600,1800,2000,2100,2200,2400].map(n=>division(n).label))
+      .toEqual(['Iron','Bronze IV','Silver IV','Gold IV','Gold I','Platinum IV','Emerald IV','Diamond IV','Master','Grandmaster','Challenger','Challenger'])
+    expect(division(2035)).toMatchObject({ name: 'Master', label: 'Master', next: 2100, span: 100 })
+    expect(division(2150)).toMatchObject({ name: 'Grandmaster', label: 'Grandmaster', next: 2200, span: 100 })
+    expect(division(2230)).toMatchObject({ name: 'Challenger', label: 'Challenger', next: 2250, span: 50 })
   })
 })
