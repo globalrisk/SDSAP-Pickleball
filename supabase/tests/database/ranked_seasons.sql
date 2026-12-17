@@ -41,9 +41,9 @@ BEGIN
       WHERE league_id = league AND number = 2
     ) o
     WHERE lp.league_id = league
-      AND o.opening IS DISTINCT FROM (lp.rating::numeric - 200)
+      AND o.opening IS DISTINCT FROM LEAST(lp.rating::numeric - 50, 1400 + 0.5 * (lp.rating::numeric - 1500))
   ) THEN
-    RAISE EXCEPTION 'New season openings did not start 200 RP below rating';
+    RAISE EXCEPTION 'New season openings did not use soft-compressed climb formula';
   END IF;
   IF NOT EXISTS(SELECT 1 FROM public.ranked_seasons WHERE league_id=league AND number=1 AND ended_at IS NOT NULL AND final_rows=finals)
     THEN RAISE EXCEPTION 'Final standings lost'; END IF;

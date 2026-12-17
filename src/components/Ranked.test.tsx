@@ -84,7 +84,7 @@ it('shows climb guidance, rounded RP history, and the Climb Boost indicator when
     points: { ...row.ranked!.points, live: { q: 1, rp: 1453.6, delta: 57.2 } },
   }
   const activeHtml = renderToStaticMarkup(<MemoryRouter><LiveBoard rows={[{ ...row, ranked }]}/></MemoryRouter>)
-  expect(activeHtml).toContain('opens one tier (200 RP) below your matchmaking skill')
+  expect(activeHtml).toContain('soft-compressed openings below your matchmaking skill')
   expect(activeHtml).toContain('Climb boost active')
   expect(activeHtml).toContain('1454 RP')
   expect(activeHtml).not.toContain('Recovery wins')

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { division, ladder, periodAt, type Game, type Entry, type RankedSeason } from './ranked'
+import { climbOpening, division, ladder, periodAt, type Game, type Entry, type RankedSeason } from './ranked'
 
 import { archivedRows, snapshot } from './rankedSeasons'
 vi.mock('./supabase',()=>({supabase:{}}))
@@ -73,40 +73,49 @@ describe('capped RP convergence', () => {
 describe('climb RP scoring', () => {
   const season: RankedSeason = {
     number: 1, started_at: '2027-01-01', ended_at: null,
-    openings: { a: 1300 }, final_rows: null, scoring_version: 'climb',
+    openings: { a: 1400 }, final_rows: null, scoring_version: 'climb',
   }
 
-  it('scores placements at 2x wins, 0.5x losses, and Option A streak bonuses', () => {
-    const sweepEntries = five.map((id, i) => entry(id, 1500 + (i + 1) * 20))
+  it('soft-compresses openings above 1400 and caps lower players at rating minus 50', () => {
+    expect(climbOpening(2000)).toBe(1650)
+    expect(climbOpening(1600)).toBe(1450)
+    expect(climbOpening(1500)).toBe(1400)
+    expect(climbOpening(1400)).toBe(1350)
+    expect(climbOpening(1220)).toBe(1170)
+    expect(climbOpening(850)).toBe(800)
+  })
+
+  it('scores placements at 3x wins, 1x losses, and Option A streak bonuses', () => {
+    const sweepEntries = five.map((id, i) => entry(id, 1500 + (i + 1) * 15))
     const sweepGames = five.map(id => game(id))
     const sweep = ladder(pool, sweepEntries, sweepGames, 1, [season]).find(p => p.id === 'a')!.ranked!
-    // 5 wins at +40 each + streak bonuses (+4, +6, +8) = +218 from 1300 -> 1518
-    expect(sweep.rp).toBeCloseTo(1518)
-    expect(sweep.placementRp).toBe(1518)
-    expect(sweep.points.placement0?.delta).toBeCloseTo(40)
-    expect(sweep.points.placement2?.delta).toBeCloseTo(44)
-    expect(sweep.points.placement3?.delta).toBeCloseTo(46)
-    expect(sweep.points.placement4?.delta).toBeCloseTo(48)
-    expect(sweep.climbBoost).toBe(true) // skill is 1600, RP is 1518 (gap 82 >= 5)
+    // 5 wins at +45 each + streak bonuses (+4, +6, +8) = +243 from 1400 -> 1643
+    expect(sweep.rp).toBeCloseTo(1643)
+    expect(sweep.placementRp).toBe(1643)
+    expect(sweep.points.placement0?.delta).toBeCloseTo(45)
+    expect(sweep.points.placement2?.delta).toBeCloseTo(49)
+    expect(sweep.points.placement3?.delta).toBeCloseTo(51)
+    expect(sweep.points.placement4?.delta).toBeCloseTo(53)
+    expect(sweep.climbBoost).toBe(false) // skill is 1575, RP is 1643 (above skill)
 
     const mixedResults = [true, false, true, false, true]
     let skill = 1500
     const mixedEntries = five.map((id, i) => {
-      skill += mixedResults[i] ? 20 : -20
+      skill += mixedResults[i] ? 15 : -15
       return entry(id, skill)
     })
     const mixedGames = five.map((id, i) => ({ ...game(id), winners: mixedResults[i] ? ['a'] : [] }))
     const mixed = ladder(pool, mixedEntries, mixedGames, 1, [season]).find(p => p.id === 'a')!.ranked!
-    // 3 wins (+120) + 2 half-losses (-20) = +100 from 1300 -> 1400
-    expect(mixed.rp).toBeCloseTo(1400)
+    // 3 wins (+135) + 2 losses (-30) = +105 from 1400 -> 1505 (skill 1515, gap 10 >= 5)
+    expect(mixed.rp).toBeCloseTo(1505)
     expect(mixed.climbBoost).toBe(true)
 
-    const lossEntries = five.map((id, i) => entry(id, 1500 - (i + 1) * 20))
+    const lossEntries = five.map((id, i) => entry(id, 1500 - (i + 1) * 15))
     const lossGames = five.map(id => ({ ...game(id), winners: [] }))
     const lossSweep = ladder(pool, lossEntries, lossGames, 1, [season]).find(p => p.id === 'a')!.ranked!
-    // 5 half-losses (-50) from 1300 -> 1250
-    expect(lossSweep.rp).toBeCloseTo(1250)
-    expect(lossSweep.climbBoost).toBe(true) // skill is 1400, RP is 1250
+    // 5 standard losses (-75) from 1400 -> 1325
+    expect(lossSweep.rp).toBeCloseTo(1325)
+    expect(lossSweep.climbBoost).toBe(true) // skill is 1425, RP is 1325
   })
 
   it('applies one-way climb boost below skill and zero downward clamping above skill', () => {
@@ -120,28 +129,28 @@ describe('climb RP scoring', () => {
       return rows.find(p => p.id === 'a')!.ranked!
     }
 
-    // Gap 200 -> 1.5x (+30) + max boost (+12) = +42 on win, -30 + 12 = -18 on loss
-    expect(makeAfter(1300, 20, true).points.after?.delta).toBeCloseTo(42)
-    expect(makeAfter(1300, -20, false).points.after?.delta).toBeCloseTo(-18)
+    // Gap 200 -> 2x (+30) + max boost (+15) = +45 on win, -30 + 15 = -15 on loss
+    expect(makeAfter(1300, 15, true).points.after?.delta).toBeCloseTo(45)
+    expect(makeAfter(1300, -15, false).points.after?.delta).toBeCloseTo(-15)
 
-    // Small gap 30 -> rate 0.2 -> boost min(12, 30, 30 * 0.2 = 6) = +6 -> +36
-    expect(makeAfter(1470, 20, true).points.after?.delta).toBeCloseTo(36)
+    // Small gap 30 -> rate 0.2 -> boost min(15, 30, 30 * 0.2 = 6) = +6 -> +36
+    expect(makeAfter(1470, 15, true).points.after?.delta).toBeCloseTo(36)
 
-    // At skill (gap 0) -> pure 1.5x, climbBoost turns off
-    const atSkill = makeAfter(1500, 20, true)
+    // At skill (gap 0) -> pure 2x (+30), climbBoost turns off
+    const atSkill = makeAfter(1500, 15, true)
     expect(atSkill.points.after?.delta).toBeCloseTo(30)
     expect(atSkill.climbBoost).toBe(false)
 
-    // Above skill (gap -150) -> ZERO downward clamping: pure 1.5x on both win and loss
-    const aboveWin = makeAfter(1650, 20, true)
+    // Above skill (gap -150) -> ZERO downward clamping: pure 2x on both win and loss
+    const aboveWin = makeAfter(1650, 15, true)
     expect(aboveWin.points.after?.delta).toBeCloseTo(30)
     expect(aboveWin.climbBoost).toBe(false)
-    const aboveLoss = makeAfter(1650, -20, false)
+    const aboveLoss = makeAfter(1650, -15, false)
     expect(aboveLoss.points.after?.delta).toBeCloseTo(-30)
     expect(aboveLoss.climbBoost).toBe(false)
   })
 
-  it('caps Option A streak bonuses at +12 from win seven onward and keeps late joiners at initial minus 200', () => {
+  it('caps Option A streak bonuses at +12 from win seven onward and uses compressed fallback for late joiners', () => {
     const ids = Array.from({ length: 8 }, (_, i) => 'w' + i)
     const history = ids.map(id => entry(id, 1500))
     const games = ids.map(id => game(id))
@@ -153,7 +162,8 @@ describe('climb RP scoring', () => {
     const late = ladder(pool, [entry('not-ranked', 1540), entry('first', 1560)], [
       game('first'),
     ], 1, [{ ...season, openings: {} }]).find(p => p.id === 'a')!.ranked!
-    expect(late).toMatchObject({ openings: { 1: 1300 }, rp: 1340 })
+    // initial_rating 1500 -> climbOpening(1500) = 1400, first placement win +20 * 3 = +60 -> 1460
+    expect(late).toMatchObject({ openings: { 1: 1400 }, rp: 1460 })
     expect(late.climbBoost).toBeUndefined()
   })
 })

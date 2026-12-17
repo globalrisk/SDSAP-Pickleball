@@ -83,8 +83,12 @@ export interface Ranked {
 
 export const CONVERGENCE_SCORING = 'convergence'
 export const CLIMB_SCORING = 'climb'
-export const CLIMB_OPENING_OFFSET = 200
 const CLIMB_BOOST_DISPLAY_GAP = 5
+
+/** Soft-compresses opening RP toward 1500 while ensuring every player starts at least 50 RP below skill. */
+export function climbOpening(rating: number): number {
+  return Math.min(rating - 50, 1400 + 0.5 * (rating - 1500))
+}
 
 export function usesRoundedRp(scoringVersion?: RankedSeason['scoring_version']): boolean {
   return scoringVersion === CONVERGENCE_SCORING || scoringVersion === CLIMB_SCORING
@@ -106,13 +110,13 @@ function convergenceChange(skillBefore: number, rpBefore: number, base: number):
 
 function climbChange(skillBefore: number, rpBefore: number, change: number, isPlacement: boolean): number {
   if (isPlacement) {
-    return change >= 0 ? change * 2 : change * 0.5
+    return change >= 0 ? change * 3 : change
   }
-  const base = change * 1.5
+  const base = change * 2
   const gap = skillBefore - rpBefore
   if (gap <= 0) return base
   const rate = Math.min(0.5, gap / 150)
-  const boost = Math.min(12, gap, Math.abs(base) * rate)
+  const boost = Math.min(15, gap, Math.abs(base) * rate)
   return base + boost
 }
 
@@ -166,8 +170,8 @@ export function ladder(pool: PoolPlayer[], history: Entry[], games: Game[], curr
     for (const p of pool) {
       const old = states.get(p.id)
       const openingSkill = modern ? p.initial_rating : skills.get(p.id)!
-      const openingOffset = climb ? CLIMB_OPENING_OFFSET : 100
-      const rp = active?.openings[p.id] ?? (openingSkill - openingOffset)
+      const fallbackRp = climb ? climbOpening(openingSkill) : openingSkill - 100
+      const rp = active?.openings[p.id] ?? fallbackRp
       states.set(p.id, { q, periods, rp, official: rp, placements: [], previousRank: old?.q === q-1 && hasRank(old) ? Math.round(old.rp) : undefined, wins: 0, peak: undefined, best: old?.best,
         openings: { ...old?.openings, [q]: rp }, points: old?.points ?? {}, delta: 0, movement: 0 })
     }
