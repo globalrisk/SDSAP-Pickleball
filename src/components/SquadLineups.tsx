@@ -16,8 +16,8 @@ function placedScore(row?: PlayerRankingRow) {
 }
 
 function LineupCrest({ score }: { score?: number }) {
-  const { t } = useTranslation()
-  const label = score == null ? t('lineups.unranked') : division(score).label
+  const { t, i18n } = useTranslation()
+  const label = score == null ? t('lineups.unranked') : division(score, i18n?.language).label
   return <span role="img" aria-label={label} title={label}
     className="inline-grid size-10 shrink-0 place-items-center">
     {score == null

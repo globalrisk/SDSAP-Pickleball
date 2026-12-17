@@ -63,7 +63,7 @@ function PodiumCard({
   const theme = getExclusiveHonorTheme(visualEntry)
 
   const rankedState = mode === 'ranked' && !row.provisional ? row.ranked : undefined
-  const div = rankedState ? division(rankedState.rp) : null
+  const div = rankedState ? division(rankedState.rp, i18n.language) : null
   const rimColor = div ? finishes[div.index]![0] : theme.trimAccent
 
   const gridOrderClass =

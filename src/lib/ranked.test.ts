@@ -299,6 +299,8 @@ describe('SDSAP ranked seasons',()=>{
   it('uses rounded LoL tier boundaries with 10 tiers and 100-RP Master/Grandmaster spans',()=>{
     expect([745,800,1000,1200,1399.49,1399.5,1600,1800,2000,2100,2200,2400].map(n=>division(n).label))
       .toEqual(['Iron','Bronze IV','Silver IV','Gold IV','Gold I','Platinum IV','Emerald IV','Diamond IV','Master','Grandmaster','Challenger','Challenger'])
+    expect([745,800,1000,1200,1399.49,1399.5,1600,1800,2000,2100,2200,2400].map(n=>division(n,'vi').label))
+      .toEqual(['Sắt','Đồng IV','Bạc IV','Vàng IV','Vàng I','Bạch Kim IV','Lục Bảo IV','Kim Cương IV','Cao Thủ','Đại Cao Thủ','Thách Đấu','Thách Đấu'])
     expect(division(2035)).toMatchObject({ name: 'Master', label: 'Master', next: 2100, span: 100 })
     expect(division(2150)).toMatchObject({ name: 'Grandmaster', label: 'Grandmaster', next: 2200, span: 100 })
     expect(division(2230)).toMatchObject({ name: 'Challenger', label: 'Challenger', next: 2250, span: 50 })

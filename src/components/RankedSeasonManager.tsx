@@ -39,7 +39,7 @@ export function RankedSeasonManager({playing}:{playing:boolean}) {
   const label=copy('Ranked Season','Mùa xếp hạng')
   const action=closing?copy('End','Kết thúc'):copy('Start','Bắt đầu')
   const rows=(list:PlayerRankingRow[])=>list.map(p=><li key={p.id} className="flex justify-between gap-2 py-1">
-    <span>{p.rank ? '#'+p.rank : '—'} {p.name}</span><span>{p.provisional ? copy('Unranked','Chưa xếp hạng') : division(p.rating).label+' · '+Math.round(p.rating)+' RP'}</span>
+    <span>{p.rank ? '#'+p.rank : '—'} {p.name}</span><span>{p.provisional ? copy('Unranked','Chưa xếp hạng') : division(p.rating, i18n.language).label+' · '+Math.round(p.rating)+' RP'}</span>
   </li>)
   const error=seasons.error ?? review.error ?? save.error
   const busy=review.isPending || save.isPending
@@ -54,7 +54,7 @@ export function RankedSeasonManager({playing}:{playing:boolean}) {
     {decision && decision.number===number && !!decision.final===closing ? <>
       <p className="font-semibold text-white">{closing?copy('Save these final standings permanently?','Chốt vĩnh viễn bảng xếp hạng này?'):copy('Review opening RP. Matchmaking skill and past records stay intact.','Xem trước RP đầu mùa. Kỹ năng ghép trận và kỷ lục cũ được giữ nguyên.')}</p>
       <ul className="max-h-60 divide-y divide-slate-800 overflow-y-auto pr-2 tabular-nums">{decision.final?rows(decision.final):Object.entries(decision.openings).sort((a,b)=>b[1]-a[1]).map(([player,rp])=>
-        <li key={player} className="flex justify-between gap-2 py-1"><span>{names[player]}</span><span className="text-emerald-300">{division(rp).label} · {Math.round(rp)} RP</span></li>)}</ul>
+        <li key={player} className="flex justify-between gap-2 py-1"><span>{names[player]}</span><span className="text-emerald-300">{division(rp, i18n.language).label} · {Math.round(rp)} RP</span></li>)}</ul>
       <button className={button} disabled={busy || playing} onClick={()=>save.mutate(decision)}>{copy('Confirm','Xác nhận')} · {action} {label} {number}</button>
       <button className="ml-3 min-h-11 px-3 text-slate-300 hover:text-white" disabled={busy} onClick={()=>{setDecision(undefined); save.reset()}}>{copy('Cancel','Hủy')}</button>
     </>:<button className={button} disabled={!seasons.data || busy || playing} onClick={()=>review.mutate()}>{action} {label} {number}</button>}

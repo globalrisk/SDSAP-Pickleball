@@ -119,6 +119,7 @@ function ProgressInfo({ label, children }: { label: string; children: ReactNode 
 }
 
 function PlacementProgress({ ranked }: { ranked: Ranked }) {
+  const { i18n } = useTranslation()
   const copy = useCopy()
   const placements = ranked.placements ?? []
   const played = placements.length
@@ -133,7 +134,7 @@ function PlacementProgress({ ranked }: { ranked: Ranked }) {
             {ended
               ? copy('Season ended before placement.', 'Mùa giải đã kết thúc trước khi phân hạng.')
               : copy('Your rank unlocks after five rated matches.', 'Hạng được công bố sau 5 trận tính điểm.')}
-            {ranked.previousRank != null && <p className="mt-1">{copy('Last season', 'Mùa trước')} · {division(ranked.previousRank).label}</p>}
+            {ranked.previousRank != null && <p className="mt-1">{copy('Last season', 'Mùa trước')} · {division(ranked.previousRank, i18n.language).label}</p>}
           </ProgressInfo>
         </div>
         <span className="tabular-nums">{wins} {copy('W', 'thắng')} · {played - wins} {copy('L', 'thua')}</span>
@@ -149,10 +150,11 @@ function PlacementProgress({ ranked }: { ranked: Ranked }) {
 }
 
 function RatedProgress({ ranked, accentColor }: { ranked: Ranked; accentColor?: string }) {
+  const { i18n } = useTranslation()
   const copy = useCopy()
-  const live = division(ranked.rp)
+  const live = division(ranked.rp, i18n.language)
   const ended = ranked.periods?.at(-1)?.ended_at
-  const next = division(live.next)
+  const next = division(live.next, i18n.language)
   const target = next.label === live.label ? live.next + ' RP' : next.label
   const progress = live.span + live.rp - live.next
   const [rim, , stone] = finishes[live.index]!
@@ -177,10 +179,11 @@ function RatedProgress({ ranked, accentColor }: { ranked: Ranked; accentColor?: 
 }
 
 function ProfileRankStats({ ranked, personalId }: { ranked: Ranked; personalId?: string }) {
+  const { i18n } = useTranslation()
   const copy = useCopy()
   const season = ranked.periods?.at(-1)
   const ended = season?.ended_at
-  const score = (value?: number) => value == null ? '—' : division(value).label + ' · ' + value + ' RP'
+  const score = (value?: number) => value == null ? '—' : division(value, i18n.language).label + ' · ' + value + ' RP'
   return <div className="mb-5">
     <dl className="flex flex-wrap gap-x-5 gap-y-2 rounded-xl border border-slate-700/70 bg-[#0b111e] px-4 py-3 text-xs sm:text-sm">
       {hasRank(ranked) && <div><dt className="text-slate-400">{copy('Season peak', 'Đỉnh mùa')}</dt><dd className="font-semibold">{score(ranked.peak)}</dd></div>}
@@ -212,13 +215,13 @@ function PlayerProfileHeroContent({
   extraActions,
   honor,
 }: Omit<PlayerProfileHeroProps, 'playerId' | 'honorOverride'> & { honor?: PlayerHonorEntry }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const copy = useCopy()
   const [executionerSelected, setExecutionerSelected] = useState(false)
   const showExecutioner = executionerStage && (executionerSelected || !honor)
   const betting = visibleBettingHonor(honor)
   const theme = honor ? getExclusiveHonorTheme(honor) : null
-  const live = ranked && hasRank(ranked) ? division(ranked.rp) : null
+  const live = ranked && hasRank(ranked) ? division(ranked.rp, i18n.language) : null
   const tierColor = live ? finishes[live.index]![0] : undefined
   const progress = showRankedProgress ? ranked : undefined
   const stageSuffix = executionerStage && executionerStage > 1 ? ' ' + ['I', 'II', 'III', 'IV', 'V'][executionerStage - 1] : ''

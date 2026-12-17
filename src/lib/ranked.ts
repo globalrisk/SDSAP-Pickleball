@@ -48,7 +48,20 @@ const tiers = [
   'Challenger',
 ] as const
 
-export function division(score: number) {
+const viTiers = [
+  'Sắt',
+  'Đồng',
+  'Bạc',
+  'Vàng',
+  'Bạch Kim',
+  'Lục Bảo',
+  'Kim Cương',
+  'Cao Thủ',
+  'Đại Cao Thủ',
+  'Thách Đấu',
+] as const
+
+export function division(score: number, lang?: string) {
   const rp = Math.round(score)
   const index = rp < 800
     ? 0
@@ -59,7 +72,7 @@ export function division(score: number) {
         : rp < 2200
           ? 8
           : 9
-  const name = tiers[index]!
+  const name = lang?.startsWith('vi') ? viTiers[index]! : tiers[index]!
   const span = index === 7 || index === 8 ? 100 : 50
   const next = index === 7
     ? 2100
