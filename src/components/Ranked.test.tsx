@@ -18,18 +18,19 @@ const rows = ladder([player],[...entries,{match_id:'live',pool_player_id:'p',rat
   [...entries.map(e=>({id:e.match_id,quarter:1,finished:true,winners:[],event:'opening'})),
     {id:'live',quarter:1,finished:false,winners:['p'],event:'event'}],1)
 const render = ()=>renderToStaticMarkup(<MemoryRouter><LiveBoard rows={rows}/></MemoryRouter>)
-it('shows the current tier and points publicly, with progress for the linked account',()=>{
+it('shows the current tier publicly while keeping RP in personal progress only',()=>{
   account.playerId=''
   const publicView=render()
   expect(publicView).toContain('Platinum I')
   expect(publicView).not.toContain('Gold I')
-  expect(publicView).toContain('1553 RP')
+  expect(publicView).not.toContain('1553 RP')
   expect(publicView).not.toContain('Projected')
   expect(publicView).not.toContain('1643')
   account.playerId='p'
   const personal=render()
   expect(personal).not.toContain('Projected')
   expect(personal).toContain('Platinum I')
+  expect(personal).toContain('1553 RP')
   expect(personal).toContain('Personal best')
 })
 it('reveals tier and RP after match five in an ongoing tournament',()=>{
@@ -158,11 +159,15 @@ it('renders tiered Top 1/2/3 podium rows and overlapping Win Streak on LiveBoard
   expect(html).toContain('data-streak-honor="4"')
   expect(html).toContain('data-podium-honor="top2"')
   expect(html).toContain('data-podium-honor="top3"')
-  expect(html).toContain('rankings.honorTop1Finishes')
+  expect(html).toContain('matchHonors.top1.title IV')
+  expect(html).toContain('matchHonors.top1.detail')
   expect(html).toContain('aria-label="Win streak active"')
-  expect(html).not.toContain('rankings.honorStreakUnstoppable')
-  expect(html).toContain('rankings.honorTop2')
-  expect(html).toContain('rankings.honorTop3')
+  expect(html).toContain('matchHonors.streak.title IV')
+  expect(html).toContain('matchHonors.streak.detail')
+  expect(html).toContain('matchHonors.top2.title')
+  expect(html).toContain('matchHonors.top2.detail')
+  expect(html).toContain('matchHonors.top3.title')
+  expect(html).toContain('matchHonors.top3.detail')
 })
 
 it('renders active win streak on placement rows while keeping podium empty and hiding RP and tier', () => {

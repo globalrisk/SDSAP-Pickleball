@@ -33,11 +33,13 @@ function ExclusiveTableRow({
   to,
   entry,
   executionerStage,
+  executionerCount,
 }: {
   row: PlayerRankingRow
   to: string
   entry: PlayerHonorEntry
   executionerStage?: HonorStage
+  executionerCount?: number
 }) {
   const { t } = useTranslation()
   const rowRef = useRef<HTMLAnchorElement>(null)
@@ -85,11 +87,15 @@ function ExclusiveTableRow({
           <PlayerAvatar name={row.name} avatarUrl={row.avatarUrl} size="md" tone="dark" className="relative z-20" />
 
           <span className={`relative z-20 min-w-0 flex-1 px-3 font-semibold sm:px-4 ${theme.padYClass}`}>
-            <span className="flex flex-wrap items-center gap-1.5">
-              <span className={`drop-shadow-[0_1px_5px_rgba(0,0,0,0.98)] ${theme.nameTextClass}`}>
-                {row.name}
-              </span>
-              <ExclusiveHonorTags entry={entry} executionerStage={executionerStage} />
+            <span className={`block truncate drop-shadow-[0_1px_5px_rgba(0,0,0,0.98)] ${theme.nameTextClass}`}>
+              {row.name}
+            </span>
+            <span className="mt-1 flex flex-wrap items-start gap-1.5">
+              <ExclusiveHonorTags
+                entry={entry}
+                executionerStage={executionerStage}
+                executionerCount={executionerCount}
+              />
             </span>
             {row.provisional ? (
               <span
@@ -199,6 +205,7 @@ export function PlayerRankingsTable({ rows, honors }: PlayerRankingsTableProps) 
                         to={leaguePath(`/players/${row.id}`)}
                         entry={honor ?? { podium: null, streak: null }}
                         executionerStage={executionerStage}
+                        executionerCount={honors?.executioner?.playerId === row.id ? honors.executioner.count : undefined}
                       />
                     ) : (
                       <tr

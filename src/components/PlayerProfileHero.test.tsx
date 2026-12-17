@@ -65,9 +65,12 @@ it('shows the Bet King portrait and fire layer together above the placement trac
   expect(html).toContain('data-betting-honor="1"')
   expect(html).toContain('data-honor-portrait="betting"')
   expect(html).toContain('data-on-fire-stage="2"')
-  expect(html).not.toContain('data-honor-kind="streak"')
+  expect(html).toContain('data-honor-kind="streak"')
+  expect(html).toContain('matchHonors.streak.title II')
+  expect(html).toContain('matchHonors.streak.detail:4')
   expect(html).not.toContain('aria-label="Win streak active"')
   expect(html).toContain('data-honor-kind="betting"')
+  expect(html).toContain('matchHonors.betting.title')
   expect(html).not.toContain('honor-crest-jade')
   expect(html).toContain('About placements')
   expect(html).toContain('0/5')
@@ -138,7 +141,8 @@ it('renders Giant Slayer Grim Reaper hero banner with progressive stage tag with
   expect(html).toContain('data-profile-hero="true"')
   expect(html).toContain('data-giant-slayer-honor="5"')
   expect(html).toContain('data-honor-kind="giant-slayer"')
-  expect(html).toContain('honorGiantSlayer5:10')
+  expect(html).toContain('matchHonors.giantSlayer.title V')
+  expect(html).toContain('matchHonors.giantSlayer.detail:10')
   expect(html).toContain('data-honor-portrait="giantSlayer"')
 })
 
@@ -160,9 +164,10 @@ it('renders the standalone Bet King portrait without the separate emblem', () =>
 })
 
 it('shows the level V Executioner animation when it is the player’s only honor', () => {
-  const html = renderToStaticMarkup(<PlayerProfileHero name="Player" subtitle="Player profile" executionerStage={5} />)
+  const html = renderToStaticMarkup(<PlayerProfileHero name="Player" subtitle="Player profile" executionerStage={5} executionerCount={8} />)
   expect(html).toContain('data-executioner-animation="5"')
-  expect(html).toContain('V · Executioner')
+  expect(html).toContain('matchHonors.executioner.title V')
+  expect(html).toContain('matchHonors.executioner.detail:8')
 })
 
 it('renders Frostbite Lich King hero banner with stage tag and portrait', () => {
@@ -182,7 +187,8 @@ it('renders Frostbite Lich King hero banner with stage tag and portrait', () => 
   expect(html).toContain('data-frostbite-honor="5"')
   expect(html).toContain('data-honor-kind="frostbite"')
   expect(html).toContain('data-honor-portrait="frostbite"')
-  expect(html).toContain('rankings.honorFrostbite:5')
+  expect(html).toContain('matchHonors.frostbite.title V')
+  expect(html).toContain('matchHonors.frostbite.detail:5')
 })
 
 it('shows Climb Boost status on profile stats for active climb seasons and hides it once caught up', () => {

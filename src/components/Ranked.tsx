@@ -172,12 +172,14 @@ function ExclusiveRankedRow({
   isMe,
   entry,
   executionerStage,
+  executionerCount,
 }: {
   p: PlayerRankingRow
   to: string
   isMe: boolean
   entry: PlayerHonorEntry
   executionerStage?: HonorStage
+  executionerCount?: number
 }) {
   const { t } = useTranslation()
   const rowRef = useRef<HTMLAnchorElement>(null)
@@ -248,33 +250,29 @@ function ExclusiveRankedRow({
             {p.name}
           </span>
           <RankedStreak ranked={p.ranked} />
-          <ExclusiveHonorTags entry={entry} executionerStage={executionerStage} showStreak={false} />
         </div>
         {p.title && <PlayerTitleBadge title={p.title} tone="dark" />}
-        <span
-          className="text-xs font-bold drop-shadow-[0_1px_4px_rgba(0,0,0,0.98)]"
-          style={{ color: rimColor }}
-        >
-          {div.label}
-        </span>
-        {!p.provisional && (
-          <span className="text-xs text-[#b8b6c4] drop-shadow-[0_1px_4px_rgba(0,0,0,0.98)]">
-            {' '}
-            · {t('rankings.ratedMatches', { count: p.matchesPlayed })}
-          </span>
-        )}
-      </div>
-
-      <div className="relative z-20 shrink-0 text-right font-bold text-[#f4f4f8] drop-shadow-[0_1px_5px_rgba(0,0,0,0.98)]">
-        {Math.round(s.rp)} RP
-        {s.delta !== 0 && (
-          <div
-            className={'text-xs font-semibold ' + (s.delta > 0 ? '' : 'text-rose-300')}
-            style={s.delta > 0 ? { color: theme.deltaTint } : undefined}
+        <div>
+          <span
+            className="text-xs font-bold drop-shadow-[0_1px_4px_rgba(0,0,0,0.98)]"
+            style={{ color: rimColor }}
           >
-            {signed(s.delta)} RP
-          </div>
-        )}
+            {div.label}
+          </span>
+          {!p.provisional && (
+            <span className="text-xs text-[#b8b6c4] drop-shadow-[0_1px_4px_rgba(0,0,0,0.98)]">
+              {' '}
+              · {t('rankings.ratedMatches', { count: p.matchesPlayed })}
+            </span>
+          )}
+        </div>
+        <div className="mt-1.5 flex flex-wrap items-start gap-1.5">
+          <ExclusiveHonorTags
+            entry={entry}
+            executionerStage={executionerStage}
+            executionerCount={executionerCount}
+          />
+        </div>
       </div>
     </Link>
   )
@@ -286,12 +284,14 @@ function ExclusivePlacementRow({
   isMe,
   entry,
   executionerStage,
+  executionerCount,
 }: {
   p: PlayerRankingRow
   to: string
   isMe: boolean
   entry: PlayerHonorEntry
   executionerStage?: HonorStage
+  executionerCount?: number
 }) {
   const copy = useCopy()
   const rowRef = useRef<HTMLAnchorElement>(null)
@@ -340,7 +340,13 @@ function ExclusivePlacementRow({
             {p.name}
           </span>
           <RankedStreak ranked={p.ranked} />
-          <ExclusiveHonorTags entry={entry} executionerStage={executionerStage} showStreak={false} />
+        </span>
+        <span className="mt-1.5 flex flex-wrap items-start gap-1.5">
+          <ExclusiveHonorTags
+            entry={entry}
+            executionerStage={executionerStage}
+            executionerCount={executionerCount}
+          />
         </span>
       </span>
 
@@ -381,7 +387,7 @@ export function LiveBoard({rows, honors}:{rows:PlayerRankingRow[]; honors?:Ranki
       <p className="pb-3">{copy('Only tournament finishes set records. Bronze through Diamond have four divisions each, from IV to I, 50 RP apart.', 'Chỉ kết quả cuối giải mới xác lập kỷ lục. Từ Bronze đến Diamond, mỗi bậc có bốn hạng từ IV đến I, cách nhau 50 RP.')}</p>
       <dl className="grid grid-cols-1 min-[420px]:grid-cols-2 gap-x-3 pb-4 text-xs text-slate-200">{[750,800,1000,1200,1400,1600,1800,2000,2100,2200].map(n=><div key={n} className="flex items-center justify-between gap-1 border-b border-slate-800 py-1"><dt className="flex items-center gap-1.5 font-bold"><RankedBadge className="w-10" score={n}/>{division(n).name}</dt><dd className="tabular-nums text-slate-400">{n===750?'<800':n+'+'}</dd></div>)}</dl>
     </details>
-    <p className="mb-3 text-xs text-slate-400">{season?.ended_at ? copy('Final standings','Kết quả cuối mùa') : copy('Live standings · RP changes shown since tournament start.','Bảng trực tiếp · Thay đổi RP từ đầu giải.')}</p>
+    <p className="mb-3 text-xs text-slate-400">{season?.ended_at ? copy('Final standings','Kết quả cuối mùa') : copy('Live standings','Bảng trực tiếp')}</p>
     <RankingPodium rows={podiumRows} mode="ranked" honors={honors} meId={me?.id} playerPath={id => leaguePath('/players/' + id)} />
     {listRows.length > 0 && (
       <div className="overflow-hidden rounded-xl border border-slate-700/75 bg-[#0b111e] text-slate-100 shadow-lg">
@@ -392,7 +398,7 @@ export function LiveBoard({rows, honors}:{rows:PlayerRankingRow[]; honors?:Ranki
             const last=listRows[i-1]
             const first=!last || last.status!==p.status || (!inactive && !last.provisional)
             const placementHonor = !inactive ? honors?.byPlayerId[p.id] : undefined
-            const placementExec = !inactive && honors?.executioner?.playerId === p.id ? honors.executioner.stage : undefined
+            const placementExec = !inactive && honors?.executioner?.playerId === p.id ? honors.executioner : undefined
             return <div key={p.id}>
               {first && <h3 className="border-y border-slate-800 bg-slate-900/90 px-4 py-2 text-xs font-bold tracking-wider text-slate-400 uppercase first:border-t-0">{heading}</h3>}
               {placementHonor || placementExec ? (
@@ -401,7 +407,8 @@ export function LiveBoard({rows, honors}:{rows:PlayerRankingRow[]; honors?:Ranki
                   to={leaguePath('/players/'+p.id)}
                   isMe={me===p}
                   entry={placementHonor ?? { podium: null, streak: null }}
-                  executionerStage={placementExec}
+                  executionerStage={placementExec?.stage}
+                  executionerCount={placementExec?.count}
                 />
               ) : (
                 <Link to={leaguePath('/players/'+p.id)} className={'flex items-center gap-3 border-b border-slate-800/80 px-4 py-3 text-sm transition-colors hover:bg-slate-800/50 '+(me===p?'bg-emerald-500/12 shadow-[inset_3px_0_0_#10b981]':'')}>
@@ -414,8 +421,8 @@ export function LiveBoard({rows, honors}:{rows:PlayerRankingRow[]; honors?:Ranki
             </div>
           }
           const honor = honors?.byPlayerId[p.id]
-          const executionerStage = honors?.executioner?.playerId === p.id ? honors.executioner.stage : undefined
-          if (honor || executionerStage) {
+          const executioner = honors?.executioner?.playerId === p.id ? honors.executioner : undefined
+          if (honor || executioner) {
             return (
               <ExclusiveRankedRow
                 key={p.id}
@@ -423,7 +430,8 @@ export function LiveBoard({rows, honors}:{rows:PlayerRankingRow[]; honors?:Ranki
                 to={leaguePath('/players/'+p.id)}
                 isMe={me===p}
                 entry={honor ?? { podium: null, streak: null }}
-                executionerStage={executionerStage}
+                executionerStage={executioner?.stage}
+                executionerCount={executioner?.count}
               />
             )
           }
@@ -436,7 +444,6 @@ export function LiveBoard({rows, honors}:{rows:PlayerRankingRow[]; honors?:Ranki
               {p.title && <PlayerTitleBadge title={p.title} tone="dark" />}
               <span className="text-xs font-bold" style={{color:finishes[division(s.rp).index]![0]}}>{division(s.rp).label}</span>
               {!p.provisional && <span className="text-xs text-slate-400"> · {t('rankings.ratedMatches',{count:p.matchesPlayed})}</span>}</div>
-            <div className="shrink-0 text-right font-bold text-slate-100">{Math.round(s.rp)} RP{s.delta!==0 && <div className={'text-xs '+(s.delta>0?'text-emerald-400':'text-rose-400')}>{signed(s.delta)} RP</div>}</div>
           </Link>
         })}
       </div>

@@ -31,6 +31,7 @@ interface PlayerProfileHeroProps {
   ranked?: Ranked
   rank?: number | null
   executionerStage?: HonorStage
+  executionerCount?: number
   personalId?: string
   showRankedProgress?: boolean
   extraActions?: ReactNode
@@ -206,10 +207,12 @@ function PlayerProfileHeroContent({
   rank,
   personalId,
   executionerStage,
+  executionerCount,
   showRankedProgress = true,
   extraActions,
   honor,
 }: Omit<PlayerProfileHeroProps, 'playerId' | 'honorOverride'> & { honor?: PlayerHonorEntry }) {
+  const { t } = useTranslation()
   const copy = useCopy()
   const [executionerSelected, setExecutionerSelected] = useState(false)
   const showExecutioner = executionerStage && (executionerSelected || !honor)
@@ -218,8 +221,9 @@ function PlayerProfileHeroContent({
   const live = ranked && hasRank(ranked) ? division(ranked.rp) : null
   const tierColor = live ? finishes[live.index]![0] : undefined
   const progress = showRankedProgress ? ranked : undefined
-  const stageLabel = executionerStage ? ['I', 'II', 'III', 'IV', 'V'][executionerStage - 1] : null
-  const executionerLabel = stageLabel + ' · ' + copy('Executioner', 'Đao phủ')
+  const stageSuffix = executionerStage && executionerStage > 1 ? ' ' + ['I', 'II', 'III', 'IV', 'V'][executionerStage - 1] : ''
+  const executionerLabel = `${t('matchHonors.executioner.title')}${stageSuffix}`
+  const executionerDetail = executionerCount != null ? t('matchHonors.executioner.detail', { count: executionerCount }) : undefined
 
   return <>
     <section
@@ -265,14 +269,20 @@ function PlayerProfileHeroContent({
       </div>
 
       {(honor || executionerStage || progress) && <div className="relative z-20">
-        {(honor || executionerStage) && <div className="flex flex-wrap items-center gap-1.5">
-          {honor && <ExclusiveHonorTags entry={honor} showStreak={!ranked} />}
+        {(honor || executionerStage) && <div className="flex flex-wrap items-start gap-1.5">
+          {honor && <ExclusiveHonorTags entry={honor} />}
           {executionerStage && (honor ? (
             <button type="button" aria-pressed={Boolean(showExecutioner)} title={copy('Switch honor animation', 'Đổi hiệu ứng danh hiệu')} onClick={() => setExecutionerSelected((selected) => !selected)}
-              className="rounded border border-violet-400/70 bg-violet-950/90 px-2 py-1 text-xs font-semibold text-violet-100 focus-visible:ring-2 focus-visible:ring-white aria-pressed:bg-violet-800">
-              {executionerLabel}
+              className="inline-flex max-w-full flex-col items-start gap-0.5 rounded-[4px] border border-violet-400/75 bg-violet-950/90 px-2 py-1 text-left text-violet-100 focus-visible:ring-2 focus-visible:ring-white aria-pressed:bg-violet-800">
+              <span className="font-serif-crest text-[11px] font-bold leading-tight tracking-[0.09em] uppercase">{executionerLabel}</span>
+              {executionerDetail ? <span className="font-sans text-[11px] font-normal leading-snug text-slate-200/90">{executionerDetail}</span> : null}
             </button>
-          ) : <span className="rounded border border-violet-400/70 bg-violet-950/90 px-2 py-1 text-xs font-semibold text-violet-100">{executionerLabel}</span>)}
+          ) : (
+            <span className="inline-flex max-w-full flex-col items-start gap-0.5 rounded-[4px] border border-violet-400/75 bg-violet-950/90 px-2 py-1 text-left text-violet-100">
+              <span className="font-serif-crest text-[11px] font-bold leading-tight tracking-[0.09em] uppercase">{executionerLabel}</span>
+              {executionerDetail ? <span className="font-sans text-[11px] font-normal leading-snug text-slate-200/90">{executionerDetail}</span> : null}
+            </span>
+          ))}
         </div>}
         {progress && <div className="mt-3">
           {hasRank(progress)
@@ -292,8 +302,8 @@ function PlayerProfileHeroWithHonors({
   const { data: rankings } = usePlayerRankings()
   const honors = useRankingHonors(rankings)
   const honor = honors.byPlayerId[playerId]
-  const executionerStage = honors.executioner?.playerId === playerId ? honors.executioner.stage : undefined
-  return <PlayerProfileHeroContent {...rest} honor={honor} executionerStage={executionerStage} />
+  const executioner = honors.executioner?.playerId === playerId ? honors.executioner : undefined
+  return <PlayerProfileHeroContent {...rest} honor={honor} executionerStage={executioner?.stage} executionerCount={executioner?.count} />
 }
 
 export function PlayerProfileHero({

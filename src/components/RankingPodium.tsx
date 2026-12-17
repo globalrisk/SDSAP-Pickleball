@@ -21,8 +21,6 @@ import {
   ExclusiveShaderBackdrop,
 } from './ExclusiveHonorFx'
 
-const signed = (n: number) => (n > 0 ? `+${n}` : String(n))
-
 function fallbackPodiumEntry(rank: number): PlayerHonorEntry {
   if (rank === 1) return { podium: { kind: 'top1', count: 1, stage: 1 }, streak: null }
   if (rank === 2) return { podium: { kind: 'top2' }, streak: null }
@@ -36,6 +34,7 @@ function PodiumCard({
   isMe,
   honor,
   executionerStage,
+  executionerCount,
   totalPodium,
 }: {
   row: PlayerRankingRow
@@ -44,6 +43,7 @@ function PodiumCard({
   isMe: boolean
   honor?: PlayerHonorEntry
   executionerStage?: HonorStage
+  executionerCount?: number
   totalPodium: number
 }) {
   const { t, i18n } = useTranslation()
@@ -214,24 +214,11 @@ function PodiumCard({
         {mode === 'ranked' && rankedState && div ? (
           <>
             <span
-              className="text-xs font-bold drop-shadow-[0_1px_4px_rgba(0,0,0,0.98)]"
+              className={`${isFirst ? 'text-sm font-black' : 'text-xs font-extrabold'} drop-shadow-[0_1px_4px_rgba(0,0,0,0.98)]`}
               style={{ color: rimColor }}
             >
               {div.label}
             </span>
-            <div className="mt-1 flex items-baseline justify-center gap-1.5 tabular-nums drop-shadow-[0_1px_5px_rgba(0,0,0,0.98)]">
-              <span className={isFirst ? 'text-base font-black text-white' : 'text-sm font-extrabold text-[#f4f4f8]'}>
-                {Math.round(rankedState.rp)} RP
-              </span>
-              {rankedState.delta !== 0 ? (
-                <span
-                  className={`text-[11px] font-bold ${rankedState.delta > 0 ? '' : 'text-rose-300'}`}
-                  style={rankedState.delta > 0 ? { color: theme.deltaTint } : undefined}
-                >
-                  {signed(rankedState.delta)} RP
-                </span>
-              ) : null}
-            </div>
             <span className="mt-0.5 text-[11px] text-slate-300/85 drop-shadow-[0_1px_4px_rgba(0,0,0,0.98)]">
               {t('rankings.ratedMatches', { count: row.matchesPlayed })}
             </span>
@@ -261,11 +248,12 @@ function PodiumCard({
 
       {/* Honor tags */}
       {honor || executionerStage ? (
-        <div className="relative z-20 mt-2.5 flex flex-wrap items-center justify-center gap-1">
+        <div className="relative z-20 mt-2.5 flex flex-wrap items-center justify-center gap-1.5">
           <ExclusiveHonorTags
             entry={honor ?? { podium: null, streak: null }}
             executionerStage={executionerStage}
-            showStreak={mode !== 'ranked'}
+            executionerCount={executionerCount}
+            align="center"
           />
         </div>
       ) : null}
@@ -306,6 +294,7 @@ export function RankingPodium({
           isMe={Boolean(meId && row.id === meId)}
           honor={honors?.byPlayerId[row.id]}
           executionerStage={honors?.executioner?.playerId === row.id ? honors.executioner.stage : undefined}
+          executionerCount={honors?.executioner?.playerId === row.id ? honors.executioner.count : undefined}
           totalPodium={rows.length}
         />
       ))}

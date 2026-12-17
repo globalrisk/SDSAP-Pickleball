@@ -51,7 +51,8 @@ it('highlights the Betting King with the progressive jade-gold honor row on Pick
 
   expect(html).toContain('data-betting-honor="3"')
   expect(html).toContain('data-honor-kind="betting"')
-  expect(html).toContain('rankings.honorBetKingConsecutive:3')
+  expect(html).toContain('matchHonors.betting.title III')
+  expect(html).toContain('matchHonors.betting.detail')
   expect(html).toContain('honor-crest-jade')
   expect(html).toContain('pickle.betKingProfit:60.000 🥒:Season 21')
   expect(html).toContain('Duc Anh')

@@ -1,4 +1,4 @@
-import { useId } from 'react'
+import { useId, type CSSProperties, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   getExecutionerTheme,
@@ -166,75 +166,117 @@ const ROMANS: Record<HonorStage, string> = {
   5: 'V',
 }
 
-function PodiumTag({ podium }: { podium: PodiumHonor }) {
+function stageSuffix(stage?: HonorStage): string {
+  return stage && stage > 1 ? ` ${ROMANS[stage]}` : ''
+}
+
+function HonorPill({
+  kind,
+  stage,
+  title,
+  detail,
+  icon,
+  style,
+  align = 'start',
+}: {
+  kind: string
+  stage: HonorStage
+  title: string
+  detail?: string
+  icon?: ReactNode
+  style: CSSProperties
+  align?: 'start' | 'center'
+}) {
+  return (
+    <span
+      data-honor-kind={kind}
+      data-honor-stage={stage}
+      className={`inline-flex max-w-full flex-col gap-0.5 rounded-[4px] px-2 py-1 ${align === 'center' ? 'items-center text-center' : 'items-start text-left'}`}
+      style={style}
+    >
+      <span className="font-serif-crest inline-flex max-w-full items-center gap-1.5 text-[11px] font-bold leading-tight tracking-[0.09em] uppercase">
+        {icon}
+        <span className="truncate">{title}</span>
+      </span>
+      {detail ? (
+        <span className="font-sans text-[11px] font-normal leading-snug normal-case tracking-normal text-slate-200/90 [overflow-wrap:anywhere]">
+          {detail}
+        </span>
+      ) : null}
+    </span>
+  )
+}
+
+function PodiumTag({ podium, align }: { podium: PodiumHonor; align?: 'start' | 'center' }) {
   const { t } = useTranslation()
 
   if (podium.kind === 'top1') {
-    const roman = ROMANS[podium.stage]
-    const label =
-      podium.count <= 1
-        ? t('rankings.honorTop1Single', { roman })
-        : t('rankings.honorTop1Finishes', { roman, count: podium.count })
-
+    const title = `${t('matchHonors.top1.title')}${stageSuffix(podium.stage)}`
     return (
-      <span
-        data-honor-kind="top1"
-        data-honor-stage={podium.stage}
-        className="font-serif-crest inline-flex max-w-full items-center gap-1.5 rounded-[3px] px-2.5 py-0.5 text-[11px] font-bold leading-tight tracking-[0.1em] uppercase"
+      <HonorPill
+        kind="top1"
+        stage={podium.stage}
+        title={title}
+        detail={t('matchHonors.top1.detail')}
+        align={align}
         style={{
           background: 'linear-gradient(180deg, rgba(42, 26, 14, 0.92), rgba(20, 12, 7, 0.92))',
           border: '1px solid rgba(240, 195, 126, 0.85)',
           color: '#ffffff',
           boxShadow: '0 0 10px rgba(230, 170, 84, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.28)',
         }}
-      >
-        <svg className="h-3 w-3 shrink-0" viewBox="0 0 14 14" aria-hidden="true">
-          <polygon points="7,0.5 13,7 7,13.5 1,7" fill="#f6ca81" stroke="#ffffff" strokeWidth="0.9" />
-          <polygon points="7,3.5 10,7 7,10.5 4,7" fill="#ffffff" />
-        </svg>
-        <span className="truncate">{label}</span>
-      </span>
+        icon={
+          <svg className="h-3 w-3 shrink-0" viewBox="0 0 14 14" aria-hidden="true">
+            <polygon points="7,0.5 13,7 7,13.5 1,7" fill="#f6ca81" stroke="#ffffff" strokeWidth="0.9" />
+            <polygon points="7,3.5 10,7 7,10.5 4,7" fill="#ffffff" />
+          </svg>
+        }
+      />
     )
   }
 
   if (podium.kind === 'top2') {
+    const stage = podium.stage ?? 1
     return (
-      <span
-        data-honor-kind="top2"
-        data-honor-stage={podium.stage ?? 1}
-        className="font-serif-crest inline-flex max-w-full items-center gap-1.5 rounded-[3px] px-2 py-0.5 text-[11px] leading-tight tracking-[0.08em] uppercase"
+      <HonorPill
+        kind="top2"
+        stage={stage}
+        title={`${t('matchHonors.top2.title')}${stageSuffix(stage)}`}
+        detail={t('matchHonors.top2.detail')}
+        align={align}
         style={{
           background: 'rgba(12, 12, 18, 0.82)',
           border: '1px solid rgba(216, 110, 88, 0.68)',
           color: '#ffb29e',
           boxShadow: 'inset 0 1px 0 rgba(246, 231, 194, 0.15)',
         }}
-      >
-        <svg className="h-2.5 w-2.5 shrink-0" viewBox="0 0 12 12" aria-hidden="true">
-          <polygon points="6,0.5 11,6 6,11.5 1,6" fill="#d86e58" stroke="#f5e6c4" strokeWidth="0.7" />
-        </svg>
-        <span className="truncate">{t('rankings.honorTop2', { roman: ROMANS[podium.stage ?? 1] })}</span>
-      </span>
+        icon={
+          <svg className="h-2.5 w-2.5 shrink-0" viewBox="0 0 12 12" aria-hidden="true">
+            <polygon points="6,0.5 11,6 6,11.5 1,6" fill="#d86e58" stroke="#f5e6c4" strokeWidth="0.7" />
+          </svg>
+        }
+      />
     )
   }
 
+  const stage = podium.stage ?? 1
   return (
-    <span
-      data-honor-kind="top3"
-      data-honor-stage={podium.stage ?? 1}
-      className="font-serif-crest inline-flex max-w-full items-center rounded-[2px] px-1.5 py-0.5 text-[11px] leading-tight tracking-[0.08em] uppercase"
+    <HonorPill
+      kind="top3"
+      stage={stage}
+      title={`${t('matchHonors.top3.title')}${stageSuffix(stage)}`}
+      detail={t('matchHonors.top3.detail')}
+      align={align}
       style={{
-        background: 'rgba(12, 17, 26, 0.75)',
-        border: '1px solid rgba(132, 174, 204, 0.45)',
+        background: 'rgba(12, 17, 26, 0.78)',
+        border: '1px solid rgba(132, 174, 204, 0.48)',
         color: '#bdd4e6',
       }}
-    >
-      <span className="truncate">{t('rankings.honorTop3', { roman: ROMANS[podium.stage ?? 1] })}</span>
-    </span>
+    />
   )
 }
 
-function StreakTag({ streak }: { streak: StreakHonor }) {
+function StreakTag({ streak, align }: { streak: StreakHonor; align?: 'start' | 'center' }) {
   const { t } = useTranslation()
   const s = streak.stage
   const border =
@@ -245,40 +287,32 @@ function StreakTag({ streak }: { streak: StreakHonor }) {
         : 'rgba(176, 112, 54, 0.50)'
   const text = s >= 5 ? '#ffedd5' : s >= 3 ? '#f7d8b4' : '#e5c49c'
   const dot = s >= 4 ? '#f97316' : s >= 2 ? '#d97706' : '#b45309'
-  const label =
-    s >= 5
-      ? t('rankings.honorStreakGodlike', { count: streak.count })
-      : s === 4
-        ? t('rankings.honorStreakUnstoppable', { count: streak.count })
-        : t('rankings.honorStreak', { count: streak.count })
 
   return (
-    <span
-      data-honor-kind="streak"
-      data-honor-stage={streak.stage}
-      className="font-serif-crest inline-flex max-w-full items-center gap-1.5 rounded-[3px] px-2 py-0.5 text-[11px] leading-tight tracking-[0.09em] uppercase"
+    <HonorPill
+      kind="streak"
+      stage={streak.stage}
+      title={`${t('matchHonors.streak.title')}${stageSuffix(streak.stage)}`}
+      detail={t('matchHonors.streak.detail', { count: streak.count })}
+      align={align}
       style={{
         background: 'rgba(12, 8, 9, 0.80)',
         border: `1px solid ${border}`,
         color: text,
         boxShadow: 'inset 0 1px 0 rgba(255, 220, 180, 0.14)',
       }}
-    >
-      <svg className="h-2.5 w-2.5 shrink-0" viewBox="0 0 12 12" aria-hidden="true">
-        <polygon points="6,0.5 11,6 6,11.5 1,6" fill={dot} stroke="#fef3c7" strokeWidth="0.8" />
-      </svg>
-      <span className="truncate">{label}</span>
-    </span>
+      icon={
+        <svg className="h-2.5 w-2.5 shrink-0" viewBox="0 0 12 12" aria-hidden="true">
+          <polygon points="6,0.5 11,6 6,11.5 1,6" fill={dot} stroke="#fef3c7" strokeWidth="0.8" />
+        </svg>
+      }
+    />
   )
 }
 
-function BettingTag({ betting }: { betting: BettingHonor }) {
+function BettingTag({ betting, align }: { betting: BettingHonor; align?: 'start' | 'center' }) {
   const { t } = useTranslation()
   const s = betting.stage
-  const label =
-    betting.count <= 1
-      ? t('rankings.honorBetKingSingle')
-      : t('rankings.honorBetKingConsecutive', { count: betting.count })
   const border =
     s >= 5
       ? '#fef08a'
@@ -299,10 +333,12 @@ function BettingTag({ betting }: { betting: BettingHonor }) {
   const gemFill = s >= 3 ? '#fde047' : '#34d399'
 
   return (
-    <span
-      data-honor-kind="betting"
-      data-honor-stage={betting.stage}
-      className="font-serif-crest inline-flex max-w-full items-center gap-1.5 rounded-[3px] px-2 py-0.5 text-[11px] font-bold leading-tight tracking-[0.09em] uppercase"
+    <HonorPill
+      kind="betting"
+      stage={betting.stage}
+      title={`${t('matchHonors.betting.title')}${stageSuffix(betting.stage)}`}
+      detail={t('matchHonors.betting.detail', { season: betting.latestSeasonName })}
+      align={align}
       style={{
         background,
         border: `1px solid ${border}`,
@@ -312,12 +348,12 @@ function BettingTag({ betting }: { betting: BettingHonor }) {
             ? '0 0 12px rgba(250, 204, 21, 0.35), inset 0 1px 0 rgba(254, 249, 195, 0.3)'
             : 'inset 0 1px 0 rgba(167, 243, 208, 0.18)',
       }}
-    >
-      <svg className="h-2.5 w-2.5 shrink-0" viewBox="0 0 12 12" aria-hidden="true">
-        <polygon points="6,0.5 11,6 6,11.5 1,6" fill={gemFill} stroke="#fef9c3" strokeWidth="0.8" />
-      </svg>
-      <span className="truncate">{label}</span>
-    </span>
+      icon={
+        <svg className="h-2.5 w-2.5 shrink-0" viewBox="0 0 12 12" aria-hidden="true">
+          <polygon points="6,0.5 11,6 6,11.5 1,6" fill={gemFill} stroke="#fef9c3" strokeWidth="0.8" />
+        </svg>
+      }
+    />
   )
 }
 
@@ -375,11 +411,9 @@ export function BettingKingEmblem({
   )
 }
 
-function GiantSlayerTag({ giantSlayer }: { giantSlayer: GiantSlayerHonor }) {
+function GiantSlayerTag({ giantSlayer, align }: { giantSlayer: GiantSlayerHonor; align?: 'start' | 'center' }) {
   const { t } = useTranslation()
   const s = giantSlayer.stage
-  const key = `rankings.honorGiantSlayer${s}` as const
-  const label = t(key, { count: giantSlayer.kills })
   const border =
     s >= 5
       ? 'rgba(254, 202, 202, 0.85)'
@@ -401,10 +435,12 @@ function GiantSlayerTag({ giantSlayer }: { giantSlayer: GiantSlayerHonor }) {
   const color = s >= 5 ? '#ffffff' : s >= 4 ? '#fee2e2' : s >= 3 ? '#fecaca' : s >= 2 ? '#e2e8f0' : '#cbd5e1'
 
   return (
-    <span
-      data-honor-kind="giant-slayer"
-      data-honor-stage={s}
-      className="font-serif-crest inline-flex max-w-full items-center gap-1.5 rounded-[3px] px-2 py-0.5 text-[11px] font-bold leading-tight tracking-[0.09em] whitespace-nowrap uppercase"
+    <HonorPill
+      kind="giant-slayer"
+      stage={s}
+      title={`${t('matchHonors.giantSlayer.title')}${stageSuffix(s)}`}
+      detail={t('matchHonors.giantSlayer.detail', { count: giantSlayer.kills })}
+      align={align}
       style={{
         background,
         border: `1px solid ${border}`,
@@ -414,29 +450,28 @@ function GiantSlayerTag({ giantSlayer }: { giantSlayer: GiantSlayerHonor }) {
             ? '0 0 14px rgba(220, 38, 38, 0.42), inset 0 1px 0 rgba(254, 202, 202, 0.22)'
             : 'inset 0 1px 0 rgba(203, 213, 225, 0.14)',
       }}
-    >
-      <svg
-        className="h-3 w-3 shrink-0"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2.2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        aria-hidden="true"
-      >
-        <path d="M5 21L17 4" />
-        <path d="M17 4C11.5 3 6.2 5.2 3.5 9.8C8.4 7.6 12.8 7.8 15.8 9.2" />
-      </svg>
-      <span className="truncate">{label}</span>
-    </span>
+      icon={
+        <svg
+          className="h-3 w-3 shrink-0"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M5 21L17 4" />
+          <path d="M17 4C11.5 3 6.2 5.2 3.5 9.8C8.4 7.6 12.8 7.8 15.8 9.2" />
+        </svg>
+      }
+    />
   )
 }
 
-function FrostbiteTag({ frostbite }: { frostbite: FrostbiteHonor }) {
+function FrostbiteTag({ frostbite, align }: { frostbite: FrostbiteHonor; align?: 'start' | 'center' }) {
   const { t } = useTranslation()
   const s = frostbite.stage
-  const label = t('rankings.honorFrostbite', { roman: ROMANS[s], count: frostbite.shutdowns })
   const border =
     s >= 5
       ? 'rgba(224, 242, 254, 0.90)'
@@ -456,10 +491,12 @@ function FrostbiteTag({ frostbite }: { frostbite: FrostbiteHonor }) {
   const color = s >= 5 ? '#ffffff' : s >= 4 ? '#e0f2fe' : s >= 3 ? '#bae6fd' : '#7dd3fc'
 
   return (
-    <span
-      data-honor-kind="frostbite"
-      data-honor-stage={s}
-      className="font-serif-crest inline-flex max-w-full items-center gap-1.5 rounded-[3px] px-2 py-0.5 text-[11px] font-bold leading-tight tracking-[0.09em] whitespace-nowrap uppercase"
+    <HonorPill
+      kind="frostbite"
+      stage={s}
+      title={`${t('matchHonors.frostbite.title')}${stageSuffix(s)}`}
+      detail={t('matchHonors.frostbite.detail', { count: frostbite.shutdowns })}
+      align={align}
       style={{
         background,
         border: `1px solid ${border}`,
@@ -469,66 +506,79 @@ function FrostbiteTag({ frostbite }: { frostbite: FrostbiteHonor }) {
             ? '0 0 14px rgba(56, 189, 248, 0.42), inset 0 1px 0 rgba(224, 242, 254, 0.28)'
             : 'inset 0 1px 0 rgba(186, 230, 253, 0.16)',
       }}
-    >
-      <svg
-        className="h-3 w-3 shrink-0"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2.1"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        aria-hidden="true"
-      >
-        <path d="M12 2v20M4.93 7l14.14 10M19.07 7L4.93 17" />
-        <path d="M9.5 4.5L12 7l2.5-2.5M9.5 19.5L12 17l2.5 2.5" />
-      </svg>
-      <span className="truncate">{label}</span>
-    </span>
+      icon={
+        <svg
+          className="h-3 w-3 shrink-0"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.1"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M12 2v20M4.93 7l14.14 10M19.07 7L4.93 17" />
+          <path d="M9.5 4.5L12 7l2.5-2.5M9.5 19.5L12 17l2.5 2.5" />
+        </svg>
+      }
+    />
   )
 }
 
-function ExecutionerTag({ stage }: { stage: HonorStage }) {
-  const { i18n } = useTranslation()
-  const label = `${ROMANS[stage]} · ${i18n.language.startsWith('vi') ? 'Đao phủ' : 'Executioner'}`
+function ExecutionerTag({
+  stage,
+  count,
+  align,
+}: {
+  stage: HonorStage
+  count?: number
+  align?: 'start' | 'center'
+}) {
+  const { t } = useTranslation()
   return (
-    <span
-      data-honor-kind="executioner"
-      data-honor-stage={stage}
-      className="font-serif-crest inline-flex max-w-full items-center gap-1.5 rounded-[3px] px-2 py-0.5 text-[11px] font-bold leading-tight tracking-[0.09em] whitespace-nowrap uppercase"
+    <HonorPill
+      kind="executioner"
+      stage={stage}
+      title={`${t('matchHonors.executioner.title')}${stageSuffix(stage)}`}
+      detail={count != null ? t('matchHonors.executioner.detail', { count }) : undefined}
+      align={align}
       style={{
         background: 'linear-gradient(90deg, rgba(46, 16, 101, 0.96), rgba(15, 10, 28, 0.95))',
         border: '1px solid rgba(192, 132, 252, 0.85)',
         color: '#f5f3ff',
         boxShadow: '0 0 12px rgba(168, 85, 247, 0.38), inset 0 1px 0 rgba(233, 213, 255, 0.25)',
       }}
-    >
-      <svg className="h-2.5 w-2.5 shrink-0" viewBox="0 0 12 12" aria-hidden="true">
-        <polygon points="6,0.5 11,6 6,11.5 1,6" fill="#c084fc" stroke="#f5f3ff" strokeWidth="0.8" />
-      </svg>
-      <span className="truncate">{label}</span>
-    </span>
+      icon={
+        <svg className="h-2.5 w-2.5 shrink-0" viewBox="0 0 12 12" aria-hidden="true">
+          <polygon points="6,0.5 11,6 6,11.5 1,6" fill="#c084fc" stroke="#f5f3ff" strokeWidth="0.8" />
+        </svg>
+      }
+    />
   )
 }
 
 export function ExclusiveHonorTags({
   entry,
   executionerStage,
+  executionerCount,
   showStreak = true,
+  align = 'start',
 }: {
   entry: PlayerHonorEntry
   executionerStage?: HonorStage
+  executionerCount?: number
   showStreak?: boolean
+  align?: 'start' | 'center'
 }) {
   const betting = visibleBettingHonor(entry)
   return (
     <>
-      {entry.podium ? <PodiumTag podium={entry.podium} /> : null}
-      {entry.giantSlayer ? <GiantSlayerTag giantSlayer={entry.giantSlayer} /> : null}
-      {entry.frostbite ? <FrostbiteTag frostbite={entry.frostbite} /> : null}
-      {executionerStage ? <ExecutionerTag stage={executionerStage} /> : null}
-      {showStreak && entry.streak ? <StreakTag streak={entry.streak} /> : null}
-      {betting ? <BettingTag betting={betting} /> : null}
+      {entry.podium ? <PodiumTag podium={entry.podium} align={align} /> : null}
+      {entry.giantSlayer ? <GiantSlayerTag giantSlayer={entry.giantSlayer} align={align} /> : null}
+      {entry.frostbite ? <FrostbiteTag frostbite={entry.frostbite} align={align} /> : null}
+      {executionerStage ? <ExecutionerTag stage={executionerStage} count={executionerCount} align={align} /> : null}
+      {showStreak && entry.streak ? <StreakTag streak={entry.streak} align={align} /> : null}
+      {betting ? <BettingTag betting={betting} align={align} /> : null}
     </>
   )
 }

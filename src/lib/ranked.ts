@@ -194,6 +194,7 @@ export function ladder(pool: PoolPlayer[], history: Entry[], games: Game[], curr
   }
   function reset(q: number) {
     winStreaks.clear()
+    counts.clear()
     for (const p of pool) {
       const old = states.get(p.id)
       const openingSkill = modern ? p.initial_rating : skills.get(p.id)!
@@ -207,7 +208,6 @@ export function ladder(pool: PoolPlayer[], history: Entry[], games: Game[], curr
   for (const row of history) {
     if (rankedIds.has(row.match_id)) continue
     skills.set(row.pool_player_id, row.rating)
-    counts.set(row.pool_player_id, (counts.get(row.pool_player_id) ?? 0) + 1)
   }
   // Archived points are immutable. Replay only matches from the open season.
   if (active) {

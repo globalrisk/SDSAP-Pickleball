@@ -166,6 +166,12 @@ describe('climb RP scoring', () => {
     expect(late).toMatchObject({ openings: { 1: 1400 }, rp: 1460 })
     expect(late.climbBoost).toBeUndefined()
   })
+  it('counts rated matchesPlayed in the current ranked season only, excluding pre-season history', () => {
+    const history = [...prior, ...five.map((id, i) => entry(id, 1500 + (i + 1) * 15))]
+    const games = five.map(id => game(id))
+    const row = ladder(pool, history, games, 1, [season]).find(p => p.id === 'a')!
+    expect(row.matchesPlayed).toBe(5)
+  })
 })
 
 describe('SDSAP ranked seasons',()=>{
