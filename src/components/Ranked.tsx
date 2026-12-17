@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useMyPlayerAccount } from '../hooks/useBets'
 import { useLeague } from '../context/LeagueContext'
-import { CONVERGENCE_SCORING, division, hasRank, PLACEMENTS, type Ranked } from '../lib/ranked'
+import { CLIMB_SCORING, CONVERGENCE_SCORING, division, hasRank, PLACEMENTS, type Ranked } from '../lib/ranked'
 import {
   getExecutionerTheme,
   getExclusiveHonorTheme,
@@ -151,7 +151,13 @@ export function Progress({s,name,avatarUrl,personal,Badge=RankCrest}:{s:Ranked;n
         className="mt-2 h-2 overflow-hidden rounded-full bg-white/15">
         <div className="h-full rounded-full" style={{width:progress*2+'%',background:'linear-gradient(90deg,'+stone+','+rim+')',boxShadow:'0 0 12px '+stone}}/>
       </div>
-      {season?.scoring_version !== CONVERGENCE_SCORING && <p className="mt-2 text-xs text-slate-300">{s.wins<10 ? copy('Recovery wins','Trận thắng hồi phục')+' '+s.wins+'/10 · +10 RP '+copy('per win','mỗi trận thắng') : '1.5× RP'}</p>}
+      {season?.scoring_version === CLIMB_SCORING && s.climbBoost && (
+        <p className="mt-2 inline-flex max-w-full flex-wrap items-center gap-1.5 rounded-full border border-emerald-400/35 bg-emerald-500/12 px-2.5 py-0.5 text-xs font-semibold text-emerald-200">
+          <span aria-hidden="true" className="inline-block size-1.5 shrink-0 rounded-full bg-emerald-400" />
+          <span>{copy('Climb boost active · Extra RP while climbing back', 'Đang tăng tốc leo hạng · Cộng thêm RP khi leo lại hạng')}</span>
+        </p>
+      )}
+      {season?.scoring_version !== CONVERGENCE_SCORING && season?.scoring_version !== CLIMB_SCORING && <p className="mt-2 text-xs text-slate-300">{s.wins<10 ? copy('Recovery wins','Trận thắng hồi phục')+' '+s.wins+'/10 · +10 RP '+copy('per win','mỗi trận thắng') : '1.5× RP'}</p>}
     </>}
     <dl className="mt-4 grid grid-cols-2 gap-3 border-t border-white/15 pt-3 text-sm">
       {[[copy('Season peak','Đỉnh mùa'),peak(s.peak)],[copy('Personal best','Kỷ lục cá nhân'),peak(s.best)]].map(([label,value])=><div key={label}><dt className="text-xs text-slate-300">{label}</dt><dd className="mt-0.5 font-semibold">{value}</dd></div>)}
@@ -367,9 +373,11 @@ export function LiveBoard({rows, honors}:{rows:PlayerRankingRow[]; honors?:Ranki
     <details className="mb-3 rounded-xl border border-slate-700/75 bg-slate-900/75 px-4 text-sm text-slate-300">
       <summary className="cursor-pointer py-3 font-semibold text-slate-100 hover:text-white">{copy('How rank points work','Cách tính điểm xếp hạng')}</summary>
       <p className="pb-3">{copy('Your rank unlocks after five rated matches each season. RP and rank tier update after every rated result.', 'Hạng được công bố sau 5 trận tính điểm mỗi mùa. Điểm RP và bậc hạng cập nhật sau mỗi trận tính điểm.')}</p>
-      {season?.scoring_version === CONVERGENCE_SCORING
-        ? <p className="pb-3">{copy('RP gains and losses adjust as your rank approaches your estimated skill. Winning consecutive matches earns additional RP, indicated by glowing arrows beside your name.', 'Mức tăng và giảm RP thay đổi khi hạng của bạn tiến gần đến trình độ ước tính. Thắng liên tiếp giúp bạn nhận thêm RP, với mũi tên phát sáng bên cạnh tên.')}</p>
-        : <p className="pb-3">{copy('The league administrator opens and closes each season. Your opening score is 100 RP below your matchmaking rating. Your first 10 rated wins each add 10 bonus RP. From the next game, gains and losses count 1.5×.', 'Quản trị viên mở và kết thúc từng mùa. Điểm đầu mùa thấp hơn điểm ghép trận 100 RP. Mỗi trận thắng trong 10 trận thắng đầu tiên được cộng thêm 10 RP. Từ trận tiếp theo, điểm tăng và giảm đều được nhân 1,5.')}</p>}
+      {season?.scoring_version === CLIMB_SCORING
+        ? <p className="pb-3">{copy('Each season opens one tier (200 RP) below your matchmaking skill. Your 5 placement matches reward 2× RP on wins and half loss on defeats. Afterward, matches count 1.5× with an extra Climb Boost while you climb back toward your skill — and no penalty when you break past it. Winning 3+ matches in a row adds +4 to +12 bonus RP, shown by glowing arrows beside your name.', 'Mỗi mùa bắt đầu thấp hơn trình độ ghép trận một bậc (200 RP). Trong 5 trận phân hạng, trận thắng được nhân 2 RP và trận thua chỉ tính một nửa. Sau đó, mỗi trận tính 1,5× RP kèm Tăng tốc leo hạng khi bạn leo lại về đúng trình độ — và không bị kéo xuống khi vượt lên trên. Thắng liên tiếp từ 3 trận trở lên nhận thêm +4 đến +12 RP, hiển thị bằng mũi tên phát sáng bên cạnh tên.')}</p>
+        : season?.scoring_version === CONVERGENCE_SCORING
+          ? <p className="pb-3">{copy('RP gains and losses adjust as your rank approaches your estimated skill. Winning consecutive matches earns additional RP, indicated by glowing arrows beside your name.', 'Mức tăng và giảm RP thay đổi khi hạng của bạn tiến gần đến trình độ ước tính. Thắng liên tiếp giúp bạn nhận thêm RP, với mũi tên phát sáng bên cạnh tên.')}</p>
+          : <p className="pb-3">{copy('The league administrator opens and closes each season. Your opening score is 100 RP below your matchmaking rating. Your first 10 rated wins each add 10 bonus RP. From the next game, gains and losses count 1.5×.', 'Quản trị viên mở và kết thúc từng mùa. Điểm đầu mùa thấp hơn điểm ghép trận 100 RP. Mỗi trận thắng trong 10 trận thắng đầu tiên được cộng thêm 10 RP. Từ trận tiếp theo, điểm tăng và giảm đều được nhân 1,5.')}</p>}
       <p className="pb-3">{copy('Only tournament finishes set records. Guardian through Divine have four divisions each, from IV to I, 50 RP apart.', 'Chỉ kết quả cuối giải mới xác lập kỷ lục. Từ Guardian đến Divine, mỗi bậc có bốn hạng từ IV đến I, cách nhau 50 RP.')}</p>
       <dl className="grid grid-cols-1 min-[420px]:grid-cols-2 gap-x-3 pb-4 text-xs text-slate-200">{[850,900,1100,1300,1500,1700,1900,2100].map(n=><div key={n} className="flex items-center justify-between gap-1 border-b border-slate-800 py-1"><dt className="flex items-center gap-1.5 font-bold"><RankedBadge className="w-10" score={n}/>{division(n).name}</dt><dd className="tabular-nums text-slate-400">{n===850?'<900':n+'+'}</dd></div>)}</dl>
     </details>

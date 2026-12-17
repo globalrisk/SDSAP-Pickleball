@@ -70,6 +70,94 @@ describe('capped RP convergence', () => {
   })
 })
 
+describe('climb RP scoring', () => {
+  const season: RankedSeason = {
+    number: 1, started_at: '2027-01-01', ended_at: null,
+    openings: { a: 1300 }, final_rows: null, scoring_version: 'climb',
+  }
+
+  it('scores placements at 2x wins, 0.5x losses, and Option A streak bonuses', () => {
+    const sweepEntries = five.map((id, i) => entry(id, 1500 + (i + 1) * 20))
+    const sweepGames = five.map(id => game(id))
+    const sweep = ladder(pool, sweepEntries, sweepGames, 1, [season]).find(p => p.id === 'a')!.ranked!
+    // 5 wins at +40 each + streak bonuses (+4, +6, +8) = +218 from 1300 -> 1518
+    expect(sweep.rp).toBeCloseTo(1518)
+    expect(sweep.placementRp).toBe(1518)
+    expect(sweep.points.placement0?.delta).toBeCloseTo(40)
+    expect(sweep.points.placement2?.delta).toBeCloseTo(44)
+    expect(sweep.points.placement3?.delta).toBeCloseTo(46)
+    expect(sweep.points.placement4?.delta).toBeCloseTo(48)
+    expect(sweep.climbBoost).toBe(true) // skill is 1600, RP is 1518 (gap 82 >= 5)
+
+    const mixedResults = [true, false, true, false, true]
+    let skill = 1500
+    const mixedEntries = five.map((id, i) => {
+      skill += mixedResults[i] ? 20 : -20
+      return entry(id, skill)
+    })
+    const mixedGames = five.map((id, i) => ({ ...game(id), winners: mixedResults[i] ? ['a'] : [] }))
+    const mixed = ladder(pool, mixedEntries, mixedGames, 1, [season]).find(p => p.id === 'a')!.ranked!
+    // 3 wins (+120) + 2 half-losses (-20) = +100 from 1300 -> 1400
+    expect(mixed.rp).toBeCloseTo(1400)
+    expect(mixed.climbBoost).toBe(true)
+
+    const lossEntries = five.map((id, i) => entry(id, 1500 - (i + 1) * 20))
+    const lossGames = five.map(id => ({ ...game(id), winners: [] }))
+    const lossSweep = ladder(pool, lossEntries, lossGames, 1, [season]).find(p => p.id === 'a')!.ranked!
+    // 5 half-losses (-50) from 1300 -> 1250
+    expect(lossSweep.rp).toBeCloseTo(1250)
+    expect(lossSweep.climbBoost).toBe(true) // skill is 1400, RP is 1250
+  })
+
+  it('applies one-way climb boost below skill and zero downward clamping above skill', () => {
+    const placementEntries = five.map(id => entry(id, 1500))
+    const placementGames = five.map(id => ({ ...game(id), winners: [] }))
+    const makeAfter = (openingRp: number, change: number, win: boolean) => {
+      const s = { ...season, openings: { a: openingRp } }
+      const rows = ladder(pool, [...placementEntries, entry('after', 1500 + change)], [
+        ...placementGames, { ...game('after'), winners: win ? ['a'] : [] },
+      ], 1, [s])
+      return rows.find(p => p.id === 'a')!.ranked!
+    }
+
+    // Gap 200 -> 1.5x (+30) + max boost (+12) = +42 on win, -30 + 12 = -18 on loss
+    expect(makeAfter(1300, 20, true).points.after?.delta).toBeCloseTo(42)
+    expect(makeAfter(1300, -20, false).points.after?.delta).toBeCloseTo(-18)
+
+    // Small gap 30 -> rate 0.2 -> boost min(12, 30, 30 * 0.2 = 6) = +6 -> +36
+    expect(makeAfter(1470, 20, true).points.after?.delta).toBeCloseTo(36)
+
+    // At skill (gap 0) -> pure 1.5x, climbBoost turns off
+    const atSkill = makeAfter(1500, 20, true)
+    expect(atSkill.points.after?.delta).toBeCloseTo(30)
+    expect(atSkill.climbBoost).toBe(false)
+
+    // Above skill (gap -150) -> ZERO downward clamping: pure 1.5x on both win and loss
+    const aboveWin = makeAfter(1650, 20, true)
+    expect(aboveWin.points.after?.delta).toBeCloseTo(30)
+    expect(aboveWin.climbBoost).toBe(false)
+    const aboveLoss = makeAfter(1650, -20, false)
+    expect(aboveLoss.points.after?.delta).toBeCloseTo(-30)
+    expect(aboveLoss.climbBoost).toBe(false)
+  })
+
+  it('caps Option A streak bonuses at +12 from win seven onward and keeps late joiners at initial minus 200', () => {
+    const ids = Array.from({ length: 8 }, (_, i) => 'w' + i)
+    const history = ids.map(id => entry(id, 1500))
+    const games = ids.map(id => game(id))
+    const ranked = ladder(pool, history, games, 1, [{ ...season, openings: { a: 1500 } }]).find(p => p.id === 'a')!.ranked!
+    // Zero skill change isolates streak bonuses: 0, 0, +4, +6, +8, +10, +12, +12
+    expect(ids.map(id => ranked.points[id]?.delta)).toEqual([0, 0, 4, 6, 8, 10, 12, 12])
+    expect(ranked.streakArrows).toBe(5)
+
+    const late = ladder(pool, [entry('not-ranked', 1540), entry('first', 1560)], [
+      game('first'),
+    ], 1, [{ ...season, openings: {} }]).find(p => p.id === 'a')!.ranked!
+    expect(late).toMatchObject({ openings: { 1: 1300 }, rp: 1340 })
+    expect(late.climbBoost).toBeUndefined()
+  })
+})
+
 describe('SDSAP ranked seasons',()=>{
   it('starts from established skill without historical RP or records',()=>{
     const s=play([entry('before',1750)],[])

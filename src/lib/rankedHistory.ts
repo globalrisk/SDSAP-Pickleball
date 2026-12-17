@@ -1,7 +1,7 @@
 import { supabase } from './supabase'
 import { fetchAllPages } from './pagination'
 import { fetchCompletedMatchesForRatings } from './ratingRepository'
-import { CONVERGENCE_SCORING, hasRank, rankedSeasonMatches, type Game, type Ranked, type RankedSeason } from './ranked'
+import { hasRank, rankedSeasonMatches, usesRoundedRp, type Game, type Ranked, type RankedSeason } from './ranked'
 import type { RatingHistoryPoint } from '../types'
 
 export async function rankedGames(leagueId: string, active: RankedSeason): Promise<Game[]> {
@@ -24,10 +24,10 @@ export async function rankedGames(leagueId: string, active: RankedSeason): Promi
 
 export function rankedHistory(ranked: Ranked, raw: RatingHistoryPoint[]) {
   const placed = hasRank(ranked)
-  const convergenceSeasons = new Set(ranked.periods
-    ?.filter(period => period.scoring_version === CONVERGENCE_SCORING)
+  const roundedSeasons = new Set(ranked.periods
+    ?.filter(period => usesRoundedRp(period.scoring_version))
     .map(period => period.number))
-  const displayRp = (rp: number, season: number) => convergenceSeasons.has(season) ? Math.round(rp) : rp
+  const displayRp = (rp: number, season: number) => roundedSeasons.has(season) ? Math.round(rp) : rp
   const games = raw.filter(p => p.matchId).map(p => {
     const point = ranked.points[p.matchId!]
     if (point?.q === ranked.q && !placed) return {...p, rating:0, rankedQuarter:undefined, legacy:true, ratingDeviation:0}

@@ -5,7 +5,7 @@ import { useLeague } from '../context/LeagueContext'
 import { fetchPlayerPool, fetchPlayerRankings } from '../lib/api'
 import { fetchRatingRevision } from '../lib/ratingRepository'
 import { supabase } from '../lib/supabase'
-import { division } from '../lib/ranked'
+import { CLIMB_OPENING_OFFSET, division } from '../lib/ranked'
 import { confirmSeason, preview, readSeasons, snapshot, type Decision } from '../lib/rankedSeasons'
 import type { PlayerRankingRow } from '../types'
 
@@ -26,7 +26,7 @@ export function RankedSeasonManager({playing}:{playing:boolean}) {
     const pool=await fetchPlayerPool(id)
     const final=closing?snapshot(await fetchPlayerRankings(id)):null
     setNames(Object.fromEntries(pool.map(p=>[p.id,p.name])))
-    setDecision({number,revision,final,openings:Object.fromEntries(pool.map(p=>[p.id,p.rating-100]))})
+    setDecision({number,revision,final,openings:Object.fromEntries(pool.map(p=>[p.id,p.rating-CLIMB_OPENING_OFFSET]))})
   }})
   const save=useMutation({mutationFn:async(d:Decision)=>{
     if (preview && d.revision!==await fetchRatingRevision(supabase,id)) throw new Error(copy('Results changed. Review again.','Kết quả đã thay đổi. Hãy xem lại.'))

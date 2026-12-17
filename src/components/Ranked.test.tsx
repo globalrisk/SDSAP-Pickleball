@@ -75,6 +75,28 @@ it('shows convergence guidance and uses rounded RP totals for match history', ()
   expect(rankedHistory(ranked, raw).map(point => point.rating)).toEqual([1496, 1554])
 })
 
+it('shows climb guidance, rounded RP history, and the Climb Boost indicator when active', () => {
+  account.playerId = 'p'
+  const row = rows[0]!
+  const period = { number: 1, started_at: '2027-01-01', ended_at: null, scoring_version: 'climb' as const }
+  const ranked = {
+    ...row.ranked!, periods: [period], rp: 1453.6, openings: { 1: 1396.4 }, climbBoost: true,
+    points: { ...row.ranked!.points, live: { q: 1, rp: 1453.6, delta: 57.2 } },
+  }
+  const activeHtml = renderToStaticMarkup(<MemoryRouter><LiveBoard rows={[{ ...row, ranked }]}/></MemoryRouter>)
+  expect(activeHtml).toContain('opens one tier (200 RP) below your matchmaking skill')
+  expect(activeHtml).toContain('Climb boost active')
+  expect(activeHtml).toContain('1454 RP')
+  expect(activeHtml).not.toContain('Recovery wins')
+  const raw = [{ id: 'live', matchId: 'live', result: 'W', sequence: 1 }] as RatingHistoryPoint[]
+  expect(rankedHistory(ranked, raw).map(point => point.rating)).toEqual([1396, 1454])
+
+  const caughtUpHtml = renderToStaticMarkup(
+    <MemoryRouter><LiveBoard rows={[{ ...row, ranked: { ...ranked, climbBoost: false } }]}/></MemoryRouter>,
+  )
+  expect(caughtUpHtml).not.toContain('Climb boost active')
+})
+
 it('renders the eight tier assets and shows the current division on the live row', () => {
   account.playerId = ''
   const html = render()

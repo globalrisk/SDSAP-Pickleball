@@ -184,3 +184,26 @@ it('renders Frostbite Lich King hero banner with stage tag and portrait', () => 
   expect(html).toContain('data-honor-portrait="frostbite"')
   expect(html).toContain('rankings.honorFrostbite:5')
 })
+
+it('shows Climb Boost status on profile stats for active climb seasons and hides it once caught up', () => {
+  const activeClimb = {
+    ...placedRanked,
+    climbBoost: true,
+    periods: [{ number: 1, started_at: '2027-01-01', ended_at: null, scoring_version: 'climb' as const }],
+  }
+  const activeHtml = renderToStaticMarkup(
+    <PlayerProfileHero name="Mai" subtitle="#2 · Legend IV" ranked={activeClimb} honorOverride={undefined} />,
+  )
+  expect(activeHtml).toContain('Climb boost active')
+  expect(activeHtml).not.toContain('1.5× RP')
+
+  const caughtUpHtml = renderToStaticMarkup(
+    <PlayerProfileHero
+      name="Mai"
+      subtitle="#2 · Legend IV"
+      ranked={{ ...activeClimb, climbBoost: false }}
+      honorOverride={undefined}
+    />,
+  )
+  expect(caughtUpHtml).not.toContain('Climb boost active')
+})
