@@ -28,7 +28,8 @@ export function useRankingHonors(rows: readonly PlayerRankingRow[] | undefined):
   return useMemo(() => {
     if (!rows || rows.length === 0) return EMPTY_RANKING_HONORS
     if (!data && !bettingChampion) return EMPTY_RANKING_HONORS
-    const currentQuarter = rows[0]?.ranked?.q
+    const ranked = rows[0]?.ranked
+    const currentQuarter = ranked?.q
     const tournamentPodiums = data && currentQuarter !== undefined
       ? computeRankedTournamentPodiums({
           rows,
@@ -90,6 +91,9 @@ export function useRankingHonors(rows: readonly PlayerRankingRow[] | undefined):
       }
     }
 
+    const executionerSeason = ranked
+      ? ranked.periods?.find(period => period.number === ranked.q) ?? null
+      : data?.currentSeasonId ?? null
     const resolved = resolveRankingHonors({
       rows,
       tournamentPodiums,
@@ -97,7 +101,7 @@ export function useRankingHonors(rows: readonly PlayerRankingRow[] | undefined):
       bettingChampion: bettingChampion ?? null,
       giantSlayerStats,
       frostbiteStats,
-      executionerWins: data && countExecutionerWins(data.completedMatchesChronological),
+      executionerWins: data && countExecutionerWins(data.completedMatchesChronological, executionerSeason),
     })
     return applyHonorShowcase({ honors: resolved, rows, leagueId: league.id })
   }, [data, bettingChampion, rows, league.id])

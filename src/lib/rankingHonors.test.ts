@@ -505,9 +505,27 @@ it('counts exact 11–0 wins for both teammates', () => {
   const correctedScore = { ...homeWin, id: 'corrected', away_score: 1 }
   const differentScore = { ...awayWin, id: 'longer-match', away_score: 15 }
   const tooFewPlayers = { ...awayWin, id: 'invalid', away_pool_player_ids: null, away_players: [] }
+  const previousSeasonWin = { ...homeWin, id: 'previous-season-win', season_id: 'previous' }
   const history = [...Array.from({ length: 6 }, (_, index) => ({ ...homeWin, id: `win-${index}` })),
-    awayWin, correctedScore, differentScore, tooFewPlayers]
-  expect(countExecutionerWins(history)).toEqual(new Map([['a', 6], ['b', 6], ['c', 1], ['d', 1]]))
+    awayWin, correctedScore, differentScore, tooFewPlayers, previousSeasonWin]
+  expect(countExecutionerWins(history, 's1')).toEqual(new Map([['a', 6], ['b', 6], ['c', 1], ['d', 1]]))
+  expect(countExecutionerWins(history, null).size).toBe(0)
+})
+
+it('counts only shutouts from tournaments that belong to the current ranked season', () => {
+  const period = { number: 1, started_at: '2026-12-10T00:00:00Z', ended_at: null }
+  const matches = [
+    { ...makeMatch('old-win', ['pain', 'partner'], ['a', 'b'], 'old-tournament'),
+      result_recorded_at: '2026-12-03T00:00:00Z', away_score: 0 },
+    { ...makeMatch('late-old-win', ['pain', 'partner'], ['a', 'b'], 'old-tournament'),
+      result_recorded_at: '2026-12-11T00:00:00Z', away_score: 0 },
+    { ...makeMatch('current-win', ['a', 'b'], ['pain', 'partner'], 'first-tournament'),
+      result_recorded_at: '2026-12-12T00:00:00Z', away_score: 0 },
+    { ...makeMatch('next-tournament-win', ['a', 'b'], ['pain', 'partner'], 'second-tournament'),
+      result_recorded_at: '2026-12-13T00:00:00Z', away_score: 0 },
+  ]
+  expect(countExecutionerWins(matches.slice(0, 2), period).size).toBe(0)
+  expect(countExecutionerWins(matches, period)).toEqual(new Map([['a', 2], ['b', 2]]))
 })
 
 describe('Executioner selection', () => {

@@ -1,9 +1,7 @@
-import { ratingActivityDate } from './ratingInactivity'
 import { supabase } from './supabase'
 import { fetchAllPages } from './pagination'
 import { fetchCompletedMatchesForRatings } from './ratingRepository'
-import { toDoublesMatchPlayers } from './ratingReplay'
-import { CONVERGENCE_SCORING, hasRank, periodAt, type Game, type Ranked, type RankedSeason } from './ranked'
+import { CONVERGENCE_SCORING, hasRank, rankedSeasonMatches, type Game, type Ranked, type RankedSeason } from './ranked'
 import type { RatingHistoryPoint } from '../types'
 
 export async function rankedGames(leagueId: string, active: RankedSeason): Promise<Game[]> {
@@ -14,18 +12,14 @@ export async function rankedGames(leagueId: string, active: RankedSeason): Promi
   ])
   if (pending.error) throw pending.error
   const open = new Set(pending.data.map(m => m.season_id))
-  // The first rated result determines tournament membership.
-  const quarters = new Map<string,number>()
-  return results.flatMap(m => {
-    const pair = toDoublesMatchPlayers(m)
-    if (!pair) return []
-    const date = ratingActivityDate(m)
-    if (!date) return []
-    const q = quarters.get(m.season_id) ?? (periodAt([active],date)?.number ?? 0)
-    quarters.set(m.season_id,q)
-    return q === active.number ? [{id:m.id, event:m.season_id, quarter:q,
-      finished:!open.has(m.season_id), winners:pair.winnerPoolIds, resultRecordedAt:m.result_recorded_at}] : []
-  })
+  return rankedSeasonMatches(results, active).map(({ match, players }) => ({
+    id: match.id,
+    event: match.season_id,
+    quarter: active.number,
+    finished: !open.has(match.season_id),
+    winners: players.winnerPoolIds,
+    resultRecordedAt: match.result_recorded_at,
+  }))
 }
 
 export function rankedHistory(ranked: Ranked, raw: RatingHistoryPoint[]) {

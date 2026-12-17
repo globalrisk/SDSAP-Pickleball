@@ -1,4 +1,6 @@
 import { buildRankingRows, PROVISIONAL_MATCH_COUNT } from './ratings'
+import { ratingActivityDate } from './ratingInactivity'
+import { toDoublesMatchPlayers, type FinishedMatchForRatings } from './ratingReplay'
 import type { PoolPlayer, PlayerRankingRow } from '../types'
 
 export const rankedLeague = import.meta.env.VITE_RANKED_LEAGUE_ID || '11111111-1111-4111-8111-111111111111'
@@ -18,6 +20,19 @@ export type Period = Pick<RankedSeason,'number'|'started_at'|'ended_at'|'scoring
 export function periodAt(periods: Period[], date: string) {
   const time = Date.parse(date)
   return periods.find(p => Date.parse(p.started_at) <= time && (!p.ended_at || time < Date.parse(p.ended_at)))
+}
+
+export function rankedSeasonMatches(matches: readonly FinishedMatchForRatings[], period: Period) {
+  const tournamentsInSeason = new Map<string, boolean>()
+  // A tournament's first rated result determines which ranked season owns it.
+  return matches.flatMap(match => {
+    const players = toDoublesMatchPlayers(match)
+    const date = ratingActivityDate(match)
+    if (!players || !date) return []
+    const inSeason = tournamentsInSeason.get(match.season_id) ?? Boolean(periodAt([period], date))
+    tournamentsInSeason.set(match.season_id, inSeason)
+    return inSeason ? [{ match, players }] : []
+  })
 }
 
 const tiers = ['Herald','Guardian','Crusader','Archon','Legend','Ancient','Divine','Immortal']

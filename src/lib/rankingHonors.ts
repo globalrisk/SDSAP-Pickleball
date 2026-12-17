@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react'
-import { PLACEMENTS } from './ranked'
+import { PLACEMENTS, rankedSeasonMatches, type Period } from './ranked'
 import { PROVISIONAL_MATCH_COUNT } from './ratings'
 import { toDoublesMatchPlayers, type FinishedMatchForRatings } from './ratingReplay'
 import type { PlayerRankingRow } from '../types'
@@ -516,12 +516,17 @@ export function computeTournamentPodiumSnapshots({
   return snapshots
 }
 
-/** Each completed 11–0 doubles win counts for both winning players. */
+/** Each completed 11–0 doubles win in the honor's season counts for both winners. */
 export function countExecutionerWins(
   completedMatches: readonly FinishedMatchForRatings[],
+  season: string | Period | null,
 ): Map<string, number> {
   const counts = new Map<string, number>()
-  for (const match of completedMatches) {
+  if (season === null) return counts
+  const matches = typeof season === 'string'
+    ? completedMatches.filter(match => match.season_id === season)
+    : rankedSeasonMatches(completedMatches, season).map(({ match }) => match)
+  for (const match of matches) {
     const homeWon = match.winner_team_id === match.home_team_id
     const winningScore = homeWon ? match.home_score : match.away_score
     const losingScore = homeWon ? match.away_score : match.home_score
