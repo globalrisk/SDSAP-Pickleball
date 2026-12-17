@@ -5,6 +5,7 @@ import { useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import {
+  cancelMatch,
   fetchMatchResultSnapshot,
   recordResult,
   recordForfeit,
@@ -34,7 +35,7 @@ interface RecordResultFormProps {
 }
 
 export interface SavedMatchResult {
-  type: 'result' | 'revert'
+  type: 'result' | 'revert' | 'cancel'
   winnerTeamId: string | null
 }
 
@@ -42,6 +43,7 @@ type ResultMutationPayload = (
   | { type: 'result'; winnerTeamId: string; homeScore: number; awayScore: number }
   | { type: 'forfeit'; winnerTeamId: string; forfeitTeamId: string }
   | { type: 'revert' }
+  | { type: 'cancel' }
 ) & {
   reconcile?: boolean
 }
@@ -97,6 +99,14 @@ export function RecordResultForm({
   })
 
   function desiredSnapshot(payload: ResultMutationPayload): MatchResultSnapshot {
+    if (payload.type === 'cancel') {
+      return {
+        status: 'cancelled',
+        winnerTeamId: null,
+        homeScore: null,
+        awayScore: null,
+      }
+    }
     if (payload.type === 'revert') {
       return {
         status: 'scheduled',
@@ -130,6 +140,10 @@ export function RecordResultForm({
 
       if (payload.type === 'revert') {
         await revertMatchToScheduled(match.id)
+        return
+      }
+      if (payload.type === 'cancel') {
+        await cancelMatch(match.id)
         return
       }
       const reviewedLineup = match.duel_sequence_number != null || match.mixer_sequence_number != null ? match : undefined
@@ -171,7 +185,7 @@ export function RecordResultForm({
           message: t('record.savedWinnerAt', { name: winnerName, time: savedAt }),
         })
       }
-      onSaved?.({ type: payload.type === 'revert' ? 'revert' : 'result', winnerTeamId })
+      onSaved?.({ type: payload.type === 'cancel' ? 'cancel' : payload.type === 'revert' ? 'revert' : 'result', winnerTeamId })
       onDone?.()
     },
     onError: (err: Error, payload) => {
@@ -254,6 +268,11 @@ export function RecordResultForm({
     const name = forfeitTeamId === match.home_team_id ? match.home_team.name : match.away_team.name
     if (!await confirm(t('leagueDuel.forfeitConfirm', { name }), { tone: 'danger' })) return
     submitPayload({ type: 'forfeit', forfeitTeamId, winnerTeamId: forfeitTeamId === match.home_team_id ? match.away_team_id : match.home_team_id }, failedPayload !== null)
+  }
+
+  async function handleCancel() {
+    if (!await confirm(t('record.cancelConfirm'), { tone: 'danger' })) return
+    submitPayload({ type: 'cancel' }, failedPayload !== null)
   }
 
   return (
@@ -374,6 +393,20 @@ export function RecordResultForm({
         <p className="mb-2 text-xs text-slate-400">{t('leagueDuel.forfeitHelp')}</p>
         <div className="flex flex-wrap gap-2">{[match.home_team, match.away_team].map((team) => <button key={team.id} type="button" disabled={mutation.isPending} onClick={() => handleForfeit(team.id)} className="min-h-11 rounded-lg border border-amber-400/40 bg-amber-950/40 px-3 py-2 text-xs font-semibold text-amber-200 hover:bg-amber-900/40 disabled:opacity-50">{t('leagueDuel.forfeitSide', { name: team.name })}</button>)}</div>
       </details> : null}
+
+      {match.status === 'scheduled' && !editing ? (
+        <div className="mt-3 border-t border-slate-800/80 pt-3">
+          <button
+            type="button"
+            disabled={mutation.isPending}
+            onClick={handleCancel}
+            className="min-h-11 w-full rounded-lg border border-rose-500/35 bg-rose-950/35 px-4 py-3 text-sm font-semibold text-rose-200 hover:border-rose-400/60 hover:bg-rose-950/60 hover:text-rose-100 disabled:opacity-50 sm:py-2"
+          >
+            {t('record.cancelMatch')}
+          </button>
+          <p className="mt-2 text-xs text-slate-400">{t('record.cancelHelp')}</p>
+        </div>
+      ) : null}
 
       {editing && (
         <button

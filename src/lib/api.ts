@@ -1187,6 +1187,11 @@ export async function revertMatchToScheduled(matchId: string): Promise<void> {
   )
 }
 
+export async function cancelMatch(matchId: string): Promise<void> {
+  const { error } = await supabase.rpc('cancel_unplayed_match', { p_match_id: matchId })
+  if (error) throw error
+}
+
 export async function setMatchLiveStatus(
   matchId: string,
   liveStatus: MatchLiveStatus,

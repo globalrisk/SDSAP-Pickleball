@@ -743,6 +743,9 @@
     "saveConflict": "This match changed on another device. The latest result has been reloaded for review.",
     "undoing": "Undoing…",
     "undoFailed": "Could not undo the result. Please edit the match instead.",
+    "cancelMatch": "Cancel match",
+    "cancelHelp": "No points, wins, losses or rating changes. Reserved stakes are released.",
+    "cancelConfirm": "Cancel this unplayed match? Neither side receives points, wins or losses, player ratings stay unchanged, and reserved stakes are released. The fixture will remain visible as Cancelled.",
     "cancelledMatchNote": "No points, wins, losses or rating changes. Reserved stakes are released."
   },
   "live": {

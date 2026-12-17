@@ -11,7 +11,7 @@ export function blockedDuelGameIds(matches: readonly FixtureGame[], gamesPerFixt
   const blocked = new Set<string>()
   if (gamesPerFixture !== 2) return blocked
 
-  const resolved = new Set(matches.filter(match => match.status === 'completed' || match.status === 'forfeit')
+  const resolved = new Set(matches.filter(match => match.status === 'completed' || match.status === 'forfeit' || match.status === 'cancelled')
     .map(match => match.duel_sequence_number))
   for (const match of matches) {
     const sequence = match.duel_sequence_number
