@@ -13,7 +13,6 @@ import { usePlayerProfile } from '../hooks/usePlayerProfile'
 import { formatMatchDate } from '../lib/formatDate'
 import { roundRating } from '../lib/ratings'
 import { useLeague } from '../context/LeagueContext'
-import { PlayerSkills } from '../components/PlayerSkills'
 import { PlayerBadgeEditor } from '../components/PlayerBadgeEditor'
 
 function formatDelta(delta: number): string {
@@ -111,7 +110,6 @@ export function PlayerProfilePage() {
         />
       </div>
 
-      <div className="mb-6"><PlayerSkills key={profile.id} playerId={profile.id} /></div>
       <ProfileFunStats stats={showRatings ? profile.funStats : { ...profile.funStats, biggestSwing: null }} playerName={profile.name} />
       <ProfileRivalries playerName={profile.name} rivalries={profile.rivalries} />
 

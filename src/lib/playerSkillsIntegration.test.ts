@@ -1,11 +1,10 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import { startLocalSupabase } from '../../scripts/test-support/local-supabase.mjs'
-import { PLAYER_SKILLS, type SkillScores } from './playerSkills'
+import { PLAYER_SKILLS, type SkillScores, type SkillSummary } from '../../scripts/test-support/player-skills'
 
 const state = vi.hoisted(() => ({ client: null as SupabaseClient | null }))
 vi.mock('./supabase', () => ({ supabase: { rpc: (name: string, args: Record<string, unknown>) => state.client!.rpc(name, args) } }))
-import { fetchMySkillRating, fetchSkillSummary, removeSkillRating, saveSkillRating } from './playerSkillsApi'
 import { linkPlayerAccount, unlinkPlayerAccount } from './betsApi'
 
 let api: Awaited<ReturnType<typeof startLocalSupabase>>
@@ -13,6 +12,21 @@ let a: Awaited<ReturnType<typeof api.addAccount>>, b: typeof a, targetAccount: t
 let leagueId: string, target: string, raterA: string, raterB: string
 const client = (token?: string) => createClient(api.url, 'local-anon-key', { global: { headers: token ? { Authorization: `Bearer ${token}` } : {} }, auth: { persistSession: false, autoRefreshToken: false } })
 const scores = (values: Partial<SkillScores> = {}): SkillScores => ({ ...Object.fromEntries(PLAYER_SKILLS.map(skill => [skill, null])), ...values }) as SkillScores
+
+async function skillRpc<T>(name: string, args: Record<string, unknown>) {
+  const { data, error } = await state.client!.rpc(name, args)
+  if (error) throw error
+  return data as T
+}
+
+const fetchSkillSummary = (playerId: string) =>
+  skillRpc<SkillSummary>('player_skill_summary', { p_player_id: playerId })
+const fetchMySkillRating = (leagueId: string, playerId: string) =>
+  skillRpc<{ canRate: boolean; reason: string; scores: SkillScores | null }>('my_player_skill_rating', { p_league_id: leagueId, p_player_id: playerId })
+const saveSkillRating = (leagueId: string, playerId: string, scores: SkillScores) =>
+  skillRpc<void>('save_player_skill_rating', { p_league_id: leagueId, p_player_id: playerId, p_scores: scores })
+const removeSkillRating = (playerId: string) =>
+  skillRpc<void>('remove_player_skill_rating', { p_player_id: playerId })
 
 beforeAll(async () => {
   api = await startLocalSupabase()

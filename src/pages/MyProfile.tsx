@@ -22,7 +22,6 @@ import { PlayerTitleBadge } from '../components/PlayerTitleBadge'
 import { PlayerProfileHero } from '../components/PlayerProfileHero'
 import { RatingHistoryChart } from '../components/RatingHistoryChart'
 import { ErrorState, LoadingState, PageHeader } from '../components/Layout'
-import { PlayerSkills } from '../components/PlayerSkills'
 import type { PlayerProfile, PoolPlayer } from '../types'
 
 function Retry({ onRetry, message }: { onRetry: () => void; message: string }) {
@@ -126,7 +125,6 @@ function MemberProfile({ member, players, tab }: { member: PoolPlayer; players: 
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3"><h2 className="font-bold text-white">{t('me.currentStanding')}</h2>{data.title ? <PlayerTitleBadge title={data.title} size="md" /> : null}</div>
       <div className="grid grid-cols-2 gap-3"><ProfileStatCard label={t('me.currentRating')} value={String(roundRating(data.rating))} /><ProfileStatCard label={t('me.currentRank')} value={data.rank == null ? t(data.provisional ? 'me.provisional' : 'me.unranked') : `#${data.rank}`} /></div>
     </section>}
-    <PlayerSkills playerId={member.id} />
     {tab === 'stats' ? <div className="flex flex-wrap items-center justify-between gap-3"><div role="group" aria-label={t('me.statsPeriod')} className="flex gap-2">{['all', 'season'].map(scope => <button key={scope} type="button" aria-pressed={seasonal === (scope === 'season')} onClick={() => setParams(previous => { const next = new URLSearchParams(previous); next.set('scope', scope); return next })} className={`min-h-11 rounded-lg px-4 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 ${seasonal === (scope === 'season') ? 'bg-emerald-600 text-white' : 'border border-slate-700/80 bg-[#0b111e] text-slate-300 hover:bg-slate-800 hover:text-white'}`}>{t(scope === 'all' ? 'me.allTime' : 'me.selectedSeason')}</button>)}</div><p className="text-sm text-slate-400">{seasonal ? selectedSeason?.name : t('me.allTimeLeague')}</p></div> : <p className="text-sm font-semibold text-slate-400">{t('me.allTimeLeague')}</p>}
     {tab === 'stats' && seasonal && (!stats || matches.isError || seasonsError) ? matchesView() : <>
       <RecordStats showRatings={showRatings} stats={tab === 'overview' ? data : stats ?? data} seasonal={tab === 'stats' && seasonal} />

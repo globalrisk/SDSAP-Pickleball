@@ -1,7 +1,7 @@
 import { readFile, readdir } from 'node:fs/promises'
 import { expect, it } from 'vitest'
 import { createTestDatabase } from '../../scripts/test-database.mjs'
-import type { SkillSummary } from './playerSkills'
+import type { SkillSummary } from '../../scripts/test-support/player-skills'
 
 it('preserves pre-expansion ratings and timestamps, including a footwork-only vote', async () => {
   const files = (await readdir('supabase/migrations')).filter(file => file.endsWith('_expand_player_attributes.sql'))
