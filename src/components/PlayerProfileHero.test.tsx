@@ -6,7 +6,9 @@ import type { Ranked } from '../lib/ranked'
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({
     t: (key: string, params?: Record<string, unknown>) =>
-      params?.count != null ? `${key}:${params.count}` : key,
+      key === 'rankings.progress.toNextRank'
+        ? `${params?.remaining} RP to ${params?.rank}`
+        : params?.count != null ? `${key}:${params.count}` : key,
     i18n: { language: 'en' },
   }),
 }))
@@ -76,7 +78,7 @@ it('shows the Bet King portrait and fire layer together above the placement trac
   expect(html).toContain('0/5')
 })
 
-it('shows King and the RP details while hiding the overlapping Bet King', () => {
+it('shows King and next-rank progress while hiding the overlapping Bet King', () => {
   const html = renderToStaticMarkup(
     <PlayerProfileHero
       name="Hoang Nam"
@@ -97,7 +99,9 @@ it('shows King and the RP details while hiding the overlapping Bet King', () => 
   expect(html).toContain('lol_grandmaster.png')
   expect(html).toContain('role="progressbar"')
   expect(html).toContain('aria-label="Win streak active"')
-  expect(html).toContain('2150')
+  expect(html).toContain('50 RP to Challenger')
+  expect(html).not.toContain('2150 RP')
+  expect(html).not.toContain('2210 RP')
   expect(html).toContain('Season peak')
   expect(html).toContain('Personal best')
 })
@@ -119,7 +123,8 @@ it('renders a clean obsidian hero banner without honor attributes for a regular 
   expect(html).not.toContain('data-betting-honor=')
   expect(html).toContain('Minh Tuan')
   expect(html).toContain('Master')
-  expect(html).toContain('2099 RP')
+  expect(html).toContain('1 RP to Grandmaster')
+  expect(html).not.toContain('2099 RP')
   expect(html).toContain('lol_master.png')
   expect(html).not.toContain('lol_grandmaster.png')
 })

@@ -1,5 +1,4 @@
 import { usesRanked } from '../lib/ranked'
-import { RankChart } from '../components/Ranked'
 import { useMemo, type ComponentProps, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
@@ -117,42 +116,42 @@ function MemberProfile({ member, players, tab }: { member: PoolPlayer; players: 
   if (profile.isError) return <Retry message={t('me.statsError')} onRetry={() => void profile.refetch()} />
   if (!profile.data) return null
   const data = profile.data
-  const matchesView = (preview = false) => seasonsLoading || matches.isLoading ? <LoadingState /> : seasonsError ? <ErrorState message={t('me.seasonError')} /> : matches.isError ? <Retry message={t('me.matchesError')} onRetry={() => void matches.refetch()} /> : <MyProfileMatches profile={data} matches={matches.data ?? []} season={selectedSeason} names={names} preview={preview} />
+  const showRatings = !data.ranked && !usesRanked(league.id)
+  const matchesView = (preview = false) => seasonsLoading || matches.isLoading ? <LoadingState /> : seasonsError ? <ErrorState message={t('me.seasonError')} /> : matches.isError ? <Retry message={t('me.matchesError')} onRetry={() => void matches.refetch()} /> : <MyProfileMatches profile={data} matches={matches.data ?? []} season={selectedSeason} names={names} preview={preview} showRatings={showRatings} />
   if (tab === 'matches') return matchesView()
-  const pending = usesRanked(league.id) && !data.ranked
   const stats = seasonal ? seasonStats : data
   return <div className="space-y-5">
     {member.status === 'inactive' ? <IdentityNotice message={t('me.inactive')} /> : null}
-    {pending ? <p className="text-slate-400">RP —</p> : data.ranked ? null : <section className="rounded-xl border border-slate-700/80 bg-[#0b111e] p-5 shadow-md">
+    {showRatings && <section className="rounded-xl border border-slate-700/80 bg-[#0b111e] p-5 shadow-md">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3"><h2 className="font-bold text-white">{t('me.currentStanding')}</h2>{data.title ? <PlayerTitleBadge title={data.title} size="md" /> : null}</div>
       <div className="grid grid-cols-2 gap-3"><ProfileStatCard label={t('me.currentRating')} value={String(roundRating(data.rating))} /><ProfileStatCard label={t('me.currentRank')} value={data.rank == null ? t(data.provisional ? 'me.provisional' : 'me.unranked') : `#${data.rank}`} /></div>
     </section>}
     <PlayerSkills playerId={member.id} />
     {tab === 'stats' ? <div className="flex flex-wrap items-center justify-between gap-3"><div role="group" aria-label={t('me.statsPeriod')} className="flex gap-2">{['all', 'season'].map(scope => <button key={scope} type="button" aria-pressed={seasonal === (scope === 'season')} onClick={() => setParams(previous => { const next = new URLSearchParams(previous); next.set('scope', scope); return next })} className={`min-h-11 rounded-lg px-4 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 ${seasonal === (scope === 'season') ? 'bg-emerald-600 text-white' : 'border border-slate-700/80 bg-[#0b111e] text-slate-300 hover:bg-slate-800 hover:text-white'}`}>{t(scope === 'all' ? 'me.allTime' : 'me.selectedSeason')}</button>)}</div><p className="text-sm text-slate-400">{seasonal ? selectedSeason?.name : t('me.allTimeLeague')}</p></div> : <p className="text-sm font-semibold text-slate-400">{t('me.allTimeLeague')}</p>}
     {tab === 'stats' && seasonal && (!stats || matches.isError || seasonsError) ? matchesView() : <>
-      <RecordStats ranked={!!data.ranked} stats={pending || (data.ranked && data.provisional) ? {...(stats ?? data),ratingDelta:null} : tab === 'overview' ? data : stats ?? data} seasonal={tab === 'stats' && seasonal} />
+      <RecordStats showRatings={showRatings} stats={tab === 'overview' ? data : stats ?? data} seasonal={tab === 'stats' && seasonal} />
       {tab === 'stats' && stats ? <>
         {'forfeits' in stats ? <p className="text-xs text-slate-400">{t('me.forfeitsSeparate', { count: stats.forfeits })}</p> : null}
-        <ProfileFunStats stats={stats.funStats} playerName={data.name} personal />
+        <ProfileFunStats stats={showRatings ? stats.funStats : { ...stats.funStats, biggestSwing: null }} playerName={data.name} personal />
         <ProfileRivalries playerName={data.name} rivalries={stats.rivalries} />
-        {!pending && <section className="rounded-xl border border-slate-700/80 bg-[#0b111e] p-5 shadow-md"><h2 className="mb-3 text-lg font-bold text-white">{data.ranked ? 'RP' : t('profile.historyTitle')}</h2>{data.ranked ? <RankChart profile={data}/> : <RatingHistoryChart key={`${member.id}:${seasonal ? selectedSeason?.id : 'all'}`} points={stats.history} />}</section>}
+        {showRatings && <section className="rounded-xl border border-slate-700/80 bg-[#0b111e] p-5 shadow-md"><h2 className="mb-3 text-lg font-bold text-white">{t('profile.historyTitle')}</h2><RatingHistoryChart key={`${member.id}:${seasonal ? selectedSeason?.id : 'all'}`} points={stats.history} /></section>}
       </> : null}
     </>}
     {tab === 'overview' ? matchesView(true) : null}
   </div>
 }
 
-function RecordStats({ stats, seasonal, ranked }: { ranked:boolean; stats: Pick<PlayerProfile, 'played' | 'wins' | 'losses' | 'winRate' | 'form' | 'funStats'> & { ratingDelta: number | null }; seasonal: boolean }) {
+function RecordStats({ stats, seasonal, showRatings }: { showRatings: boolean; stats: Pick<PlayerProfile, 'played' | 'wins' | 'losses' | 'winRate' | 'form' | 'funStats'> & { ratingDelta: number | null }; seasonal: boolean }) {
   const { t } = useTranslation()
   const delta = stats.ratingDelta == null ? null : roundRating(stats.ratingDelta)
   return <>
-    <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+    <div className={`grid grid-cols-2 gap-3 ${showRatings ? 'sm:grid-cols-4' : 'sm:grid-cols-3'}`}>
       <ProfileStatCard label={t('me.matchesPlayed')} value={String(stats.played)} />
       <ProfileStatCard label={t('profile.record')} value={`${stats.wins}–${stats.losses}`} />
       <ProfileStatCard label={t('profile.winRate')} value={stats.played ? `${Math.round(stats.winRate * 100)}%` : '—'} />
-      <ProfileStatCard label={ranked ? 'Δ RP' : t(seasonal ? 'me.seasonChange' : 'me.totalChange')} value={delta == null ? '—' : `${delta > 0 ? '+' : ''}${delta}`} accent={delta != null && delta > 0 ? 'up' : delta != null && delta < 0 ? 'down' : 'neutral'} />
+      {showRatings && <ProfileStatCard label={t(seasonal ? 'me.seasonChange' : 'me.totalChange')} value={delta == null ? '—' : `${delta > 0 ? '+' : ''}${delta}`} accent={delta != null && delta > 0 ? 'up' : delta != null && delta < 0 ? 'down' : 'neutral'} />}
     </div>
-    {delta == null ? <p className="text-xs text-slate-400">{t('me.ratingUnavailable')}</p> : null}
+    {showRatings && delta == null ? <p className="text-xs text-slate-400">{t('me.ratingUnavailable')}</p> : null}
     <section className="rounded-xl border border-slate-700/80 bg-[#0b111e] p-5 shadow-md"><h2 className="mb-3 font-bold text-white">{t('profile.formTitle')}</h2>
       {!stats.form.length ? <p className="text-sm text-slate-400">{t('profile.noMatches')}</p> : <div className="flex flex-wrap items-center gap-2">{stats.form.map((result, index) => <span key={index} className={`flex h-9 w-9 items-center justify-center rounded-full text-sm font-bold text-white ${result === 'W' ? 'bg-emerald-600' : 'bg-rose-600'}`}>{result}</span>)}{stats.funStats.currentStreak ? <p className="ml-2 text-sm text-slate-400">{t(stats.funStats.currentStreak.result === 'W' ? 'profile.streakValueWin' : 'profile.streakValueLoss', { count: stats.funStats.currentStreak.count })}</p> : null}</div>}
     </section>

@@ -613,6 +613,7 @@
     "runnerUp": "Runner-up",
     "mvp": "Season MVP",
     "mvpDetail": "{{wins}} wins in {{played}} ({{winRate}}%) · rating {{delta}}",
+    "rankedMvpDetail": "{{wins}} wins in {{played}} ({{winRate}}%)",
     "mvpChampBonus": "champ-team bonus",
     "mvpMethod": "MVP mix: 50% win rate · 30% rating climb · 20% champion-team bonus",
     "mostImproved": "Most improved",
@@ -822,6 +823,12 @@
     "viewRecap": "View season recap"
   },
   "rankings": {
+    "rankedTab": "Ranked",
+    "progress": {
+      "label": "Rank progression",
+      "toNextRank": "{{remaining}} RP to {{rank}}",
+      "highestRank": "Highest rank reached"
+    },
     "title": "Player Rankings",
     "subtitle": "Active players with at least 5 rated matches",
     "methodNote": "Players are ranked by skill rating. Complete 5 rated matches to receive a rank. Point margin does not affect ratings, and forfeits are excluded. The ± band measures uncertainty, which grows gently after more than a week without a rated game.",

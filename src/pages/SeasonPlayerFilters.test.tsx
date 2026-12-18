@@ -9,10 +9,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { MatchWithTeams, PoolPlayer } from '../types'
 import en from '../i18n/locales/en.json'
 import { seasonMatchPlayers } from '../lib/playerMatches'
+import { rankedLeague } from '../lib/ranked'
 
-const state = vi.hoisted(() => ({ matches: [] as MatchWithTeams[], pool: [] as PoolPlayer[], seasonId: 's1', playerId: null as string | null }))
+const state = vi.hoisted(() => ({ leagueId: 'league', matches: [] as MatchWithTeams[], pool: [] as PoolPlayer[], seasonId: 's1', playerId: null as string | null }))
 vi.mock('../context/AuthContext', () => ({ useAuth: () => ({ user: null, isAdmin: false }) }))
-vi.mock('../context/LeagueContext', () => ({ useLeague: () => ({ league: { id: 'league', status: 'active' }, leaguePath: (path: string) => path }) }))
+vi.mock('../context/LeagueContext', () => ({ useLeague: () => ({ league: { id: state.leagueId, status: 'active' }, leaguePath: (path: string) => path }) }))
 vi.mock('../context/SeasonContext', () => ({ useSeason: () => ({ selectedSeason: { id: state.seasonId, name: 'Selected season', status: 'active', format: 'team_duel' }, seasons: [], isSelectedSeasonActive: true }) }))
 vi.mock('../hooks/useMatches', () => ({ useMatches: () => ({ data: state.matches, isSuccess: true }) }))
 vi.mock('../hooks/usePlayerPool', () => ({ usePlayerPool: () => ({ data: state.pool, isSuccess: true }) }))
@@ -57,7 +58,7 @@ function optionIds(container: HTMLDivElement) {
 }
 
 beforeEach(() => {
-  state.seasonId = 's1'; state.playerId = null
+  state.leagueId = 'league'; state.seasonId = 's1'; state.playerId = null
   state.pool = ['a', 'b', 'c', 'd', 'reserve', 'outsider', 'e', 'f'].map(id => ({ id, name: id.toUpperCase(), status: 'active', rating: 1500, rating_deviation: 90, initial_rating: 1500, volatility: 0, created_at: '' }))
   state.matches = [fixture('scheduled'), fixture('completed', { status: 'completed' }), fixture('other-season', { season_id: 's2', home_pool_player_ids: ['e', 'f'] })]
 })
@@ -94,5 +95,14 @@ describe('season participant filters', () => {
     legacy.home_team.players = legacy.home_team.players!.slice(0, 2)
     expect(seasonMatchPlayers([legacy], 's1', state.pool).map(player => player.id)).toEqual(['a', 'b', 'c', 'd'])
     expect(seasonMatchPlayers([legacy], undefined, state.pool)).toEqual([])
+  })
+  it('lets ranked players copy a recap without exposing rating or waiting for rating history', () => {
+    state.leagueId = rankedLeague
+    state.playerId = 'a'
+    state.matches = [fixture('completed', { status: 'completed', winner_team_id: 'home', home_score: 11, away_score: 8 })]
+    const home = render('Home')
+    expect(home.textContent).not.toContain(en.personal.ratingChange)
+    const copy = [...home.querySelectorAll('button')].find(button => button.textContent === en.personal.copyRecap)
+    expect(copy?.disabled).toBe(false)
   })
 })

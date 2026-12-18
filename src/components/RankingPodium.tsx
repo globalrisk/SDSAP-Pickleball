@@ -230,6 +230,10 @@ function PodiumCard({
           >
             {i18n.language.startsWith('vi') ? 'Phân hạng' : 'Placement'} {row.ranked?.placements?.length ?? 0}/{PLACEMENTS}
           </span>
+        ) : mode === 'ranked' ? (
+          <span className="text-[11px] text-slate-300/85">
+            {t('rankings.ratedMatches', { count: row.matchesPlayed })}
+          </span>
         ) : (
           <>
             <span

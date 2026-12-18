@@ -151,7 +151,7 @@ export function RatingHistoryChart({ points }: RatingHistoryChartProps) {
               {selected.point.seasonName ? ` · ${selected.point.seasonName}` : ''}
               {selectedDate ? ` · ${selectedDate}` : ''}
               {' · '}
-              {roundRating(selected.point.rating)}{selected.point.rankedQuarter ? ' RP' : ''}
+              {roundRating(selected.point.rating)}
               {selected.delta != null ? (
                 <span
                   className={`ml-1 font-semibold ${
@@ -168,7 +168,7 @@ export function RatingHistoryChart({ points }: RatingHistoryChartProps) {
               ) : null}
             </p>
           ) : (
-            <p>{selected.point.rankedQuarter ? roundRating(selected.point.rating) + ' RP' : t('profile.startingRating', { rating: roundRating(selected.point.rating) })}</p>
+            <p>{t('profile.startingRating', { rating: roundRating(selected.point.rating) })}</p>
           )}
         </div>
       )}

@@ -9,14 +9,14 @@ import { roundRating } from '../lib/ratings'
 import { ProfileMatchup } from './ProfileMatchup'
 import type { MatchWithTeams, PlayerProfile, Season } from '../types'
 
-export function MyProfileMatches({ profile, matches, season, names, preview = false }: {
-  profile: PlayerProfile; matches: MatchWithTeams[]; season: Season | null; names: Map<string, string>; preview?: boolean
+export function MyProfileMatches({ profile, matches, season, names, showRatings, preview = false }: {
+  profile: PlayerProfile; matches: MatchWithTeams[]; season: Season | null; names: Map<string, string>; showRatings: boolean; preview?: boolean
 }) {
   const { t, i18n } = useTranslation()
   const { leaguePath } = useLeague()
   if (!season) return <p className="rounded-xl border border-slate-700/80 bg-[#0b111e] p-5 text-sm text-slate-400">{t('me.noSeason')}</p>
   const summary = buildPersonalTournament(profile.id, season.id, matches, profile.history)
-  const changes = ratingChanges(profile.history)
+  const changes = showRatings ? ratingChanges(profile.history) : undefined
   const remaining = summary.remainingMatches.filter(match => match.id !== summary.playingMatch?.id && match.id !== summary.upNextMatch?.id)
   const groups = [
     { key: 'playing', matches: summary.playingMatch ? [summary.playingMatch] : [] },
@@ -37,7 +37,8 @@ export function MyProfileMatches({ profile, matches, season, names, preview = fa
         const result = match.status === 'scheduled' || match.status === 'cancelled' ? null : summary.won(match) ? 'W' : 'L'
         const score = match.status !== 'forfeit' && match.home_score != null && match.away_score != null
           ? { yours: home ? match.home_score : match.away_score, opponents: home ? match.away_score : match.home_score } : null
-        const change = changes.get(match.id)
+        const change = changes?.get(match.id)
+        const roundedChange = change == null ? null : roundRating(change)
         const live = group.key === 'playing' || group.key === 'upNext'
         const badge = match.status === 'cancelled' ? t('status.cancelled') : match.status === 'forfeit' ? `${t(result === 'W' ? 'personal.win' : 'personal.loss')} · ${t('personal.forfeit')}` : result ? t(result === 'W' ? 'personal.win' : 'personal.loss') : live ? t(`me.matchGroups.${group.key}`) : t('status.scheduled')
         const badgeClass = match.status === 'forfeit' ? 'border border-amber-400/35 bg-amber-950/50 text-amber-200' : result === 'L' ? 'border border-rose-500/35 bg-rose-950/50 text-rose-200' : result === 'W' || live ? 'border border-emerald-400/35 bg-emerald-950/50 text-emerald-200' : 'border border-slate-700 bg-slate-800/80 text-slate-300'
@@ -53,7 +54,11 @@ export function MyProfileMatches({ profile, matches, season, names, preview = fa
           /></div>
           {result || live ? <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-800/80 px-3 py-2.5 text-xs sm:px-4">
             <span className="text-slate-400">{result ? formatMatchDate(match.result_recorded_at, i18n.language) : group.key === 'playing' ? match.live_court_number ? t('me.court', { number: match.live_court_number }) : t('me.matchGroups.playing') : t('me.matchGroups.upNext')}</span>
-            {match.status === 'forfeit' ? <span className="text-amber-300">{t('me.unrated')}</span> : match.status === 'completed' ? <span title={change == null ? t('me.ratingUnavailable') : undefined} className={`font-semibold tabular-nums ${change != null && change > 0 ? 'text-emerald-300' : change != null && change < 0 ? 'text-rose-400' : 'text-slate-400'}`}>{change == null ? profile.ranked ? '—' : t('me.shortRatingUnavailable') : profile.ranked ? (roundRating(change) > 0 ? '+' : '') + roundRating(change) + ' RP' : t('me.matchRating', { delta: `${roundRating(change) > 0 ? '+' : ''}${roundRating(change)}` })}</span> : null}
+            {match.status === 'forfeit' ? <span className="text-amber-300">{t('me.unrated')}</span> : showRatings && match.status === 'completed' ? (
+              <span title={roundedChange == null ? t('me.ratingUnavailable') : undefined} className={`font-semibold tabular-nums ${change != null && change > 0 ? 'text-emerald-300' : change != null && change < 0 ? 'text-rose-400' : 'text-slate-400'}`}>
+                {roundedChange == null ? t('me.shortRatingUnavailable') : t('me.matchRating', { delta: `${roundedChange > 0 ? '+' : ''}${roundedChange}` })}
+              </span>
+            ) : null}
           </div>
           : null}
         </li>

@@ -14,6 +14,7 @@ import type { PlayerTitle } from '../types'
 import { ExecutionerBackdrop } from './ExecutionerBackdrop'
 import { PlayerAvatar } from './PlayerAvatar'
 import { PlayerTitleBadge } from './PlayerTitleBadge'
+import { RankProgress } from './RankProgress'
 import { finishes, RankedBadge } from './RankCrest'
 import { RankedFinish } from './Ranked'
 import {
@@ -150,32 +151,10 @@ function PlacementProgress({ ranked }: { ranked: Ranked }) {
 }
 
 function RatedProgress({ ranked, accentColor }: { ranked: Ranked; accentColor?: string }) {
-  const { i18n } = useTranslation()
-  const copy = useCopy()
-  const live = division(ranked.rp, i18n.language)
-  const ended = ranked.periods?.at(-1)?.ended_at
-  const next = division(live.next, i18n.language)
-  const target = next.label === live.label ? live.next + ' RP' : next.label
-  const progress = live.span + live.rp - live.next
+  if (ranked.periods?.at(-1)?.ended_at) return null
+  const live = division(ranked.rp)
   const [rim, , stone] = finishes[live.index]!
-  return (
-    <div className={ranked.finish?.reveal ? 'rank-rise' : undefined}>
-      <div className="flex flex-wrap items-center justify-between gap-x-2 text-sm font-semibold">
-        <strong className="text-lg tabular-nums" style={{ color: rim }}>{live.rp} RP</strong>
-        {!ended && <div className="flex items-center">
-          <span>{live.next - live.rp} RP → {target}</span>
-          <ProgressInfo label={copy('About rank points', 'Thông tin điểm xếp hạng')}>
-            {copy('RP and rank tier update after each rated match.', 'Điểm RP và bậc hạng cập nhật sau mỗi trận tính điểm.')}
-          </ProgressInfo>
-        </div>}
-      </div>
-      {!ended && <div role="progressbar" aria-label={target} aria-valuemin={0} aria-valuemax={live.span} aria-valuenow={progress}
-        className="mt-1 h-1.5 overflow-hidden rounded-full bg-white/20">
-        <div className={'h-full origin-left rounded-full ' + (ranked.finish?.reveal ? 'profile-rp-fill' : '')}
-          style={{ width: `${(progress / live.span) * 100}%`, background: `linear-gradient(90deg, ${accentColor ?? stone}, ${rim})` }} />
-      </div>}
-    </div>
-  )
+  return <RankProgress score={ranked.rp} accent={rim} fill={accentColor ?? stone} animate={ranked.finish?.reveal} />
 }
 
 function ProfileRankStats({ ranked, personalId }: { ranked: Ranked; personalId?: string }) {
@@ -183,18 +162,18 @@ function ProfileRankStats({ ranked, personalId }: { ranked: Ranked; personalId?:
   const copy = useCopy()
   const season = ranked.periods?.at(-1)
   const ended = season?.ended_at
-  const score = (value?: number) => value == null ? '—' : division(value, i18n.language).label + ' · ' + value + ' RP'
+  const tier = (value?: number) => value == null ? '—' : division(value, i18n.language).label
   return <div className="mb-5">
     <dl className="flex flex-wrap gap-x-5 gap-y-2 rounded-xl border border-slate-700/70 bg-[#0b111e] px-4 py-3 text-xs sm:text-sm">
-      {hasRank(ranked) && <div><dt className="text-slate-400">{copy('Season peak', 'Đỉnh mùa')}</dt><dd className="font-semibold">{score(ranked.peak)}</dd></div>}
-      <div><dt className="text-slate-400">{copy('Personal best', 'Kỷ lục cá nhân')}</dt><dd className="font-semibold">{score(ranked.best)}</dd></div>
+      {hasRank(ranked) && <div><dt className="text-slate-400">{copy('Season peak', 'Đỉnh mùa')}</dt><dd className="font-semibold">{tier(ranked.peak)}</dd></div>}
+      <div><dt className="text-slate-400">{copy('Personal best', 'Kỷ lục cá nhân')}</dt><dd className="font-semibold">{tier(ranked.best)}</dd></div>
       {hasRank(ranked) && !ended && season?.scoring_version === CLIMB_SCORING && ranked.climbBoost && <div>
-        <dt className="text-slate-400">{copy('RP boost', 'Tăng tốc RP')}</dt>
+        <dt className="text-slate-400">{copy('Climb boost', 'Tăng tốc leo hạng')}</dt>
         <dd className="font-semibold text-emerald-300">{copy('Climb boost active', 'Đang tăng tốc leo hạng')}</dd>
       </div>}
-      {hasRank(ranked) && !ended && season?.scoring_version !== CONVERGENCE_SCORING && season?.scoring_version !== CLIMB_SCORING && <div>
-        <dt className="text-slate-400">{copy('RP bonus', 'Thưởng RP')}</dt>
-        <dd className="font-semibold">{ranked.wins < 10 ? `${ranked.wins}/10 · +10 RP ${copy('per win', 'mỗi trận thắng')}` : '1.5× RP'}</dd>
+      {hasRank(ranked) && !ended && season?.scoring_version !== CONVERGENCE_SCORING && season?.scoring_version !== CLIMB_SCORING && ranked.wins < 10 && <div>
+        <dt className="text-slate-400">{copy('Recovery wins', 'Trận thắng hồi phục')}</dt>
+        <dd className="font-semibold">{ranked.wins}/10</dd>
       </div>}
     </dl>
     {hasRank(ranked) && personalId && !ended && <RankedFinish Badge={RankedBadge} s={ranked} player={personalId} />}

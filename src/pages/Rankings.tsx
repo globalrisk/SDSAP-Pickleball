@@ -41,6 +41,7 @@ function RatingRankings() {
 export function RankingsPage() {
   const { t } = useTranslation()
   const { league } = useLeague()
+  const isRanked = usesRanked(league.id)
   const [params, setParams] = useSearchParams()
   const selected = params.get('tab') === 'pickle' ? 'pickle' : 'rating'
   function selectTab(tab: 'rating' | 'pickle') {
@@ -53,7 +54,7 @@ export function RankingsPage() {
   }
   const subtitle = selected === 'pickle'
     ? t('pickle.leagueLeaderboard', { name: league.name })
-    : usesRanked(league.id)
+    : isRanked
       ? league.name
       : t('rankings.subtitle')
 
@@ -102,7 +103,7 @@ export function RankingsPage() {
                   : 'text-slate-300 hover:bg-slate-800 hover:text-white'
               }`}
             >
-              {tab === 'rating' && usesRanked(league.id) ? 'RP' : t(tab === 'rating' ? 'pickle.ratingTab' : 'pickle.pointsTab')}
+              {tab === 'pickle' ? t('pickle.pointsTab') : isRanked ? t('rankings.rankedTab') : t('pickle.ratingTab')}
             </button>
           ))}
         </div>

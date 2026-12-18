@@ -977,18 +977,10 @@ export async function fetchSeasonRecap(
     ratingHistory: historyResult.data as RatingHistoryRow[],
     nameById,
   })
-  // Preserve award selection, but never expose underlying skill deltas.
+  // Ranked recaps display the awards and rated-match records.
   if (usesRanked(leagueId)) {
-    const rows = await fetchPlayerRankings(leagueId)
     for (const award of [recap.mvp, recap.mostImproved]) {
-      if (!award) continue
-      const state = rows.find(r => r.id === award.playerId)?.ranked
-      const rated = matches.flatMap(m => {
-        const point = state?.points[m.id]
-        return point && (point.q !== state?.q || hasRank(state)) ? [point] : []
-      })
-      const change = Math.round(rated.reduce((sum,p) => sum+p.delta,0))
-      award.detailParams.delta = rated.length ? (change > 0 ? '+' : '') + change + ' RP' : '—'
+      if (award) delete award.detailParams.delta
     }
   }
   return recap

@@ -610,6 +610,7 @@
     "runnerUp": "Á quân",
     "mvp": "MVP mùa giải",
     "mvpDetail": "{{wins}} thắng / {{played}} trận ({{winRate}}%) · điểm {{delta}}",
+    "rankedMvpDetail": "{{wins}} thắng / {{played}} trận ({{winRate}}%)",
     "mvpChampBonus": "thưởng đội vô địch",
     "mvpMethod": "Cách tính MVP: 50% tỷ lệ thắng · 30% tăng điểm · 20% thưởng đội vô địch",
     "mostImproved": "Tiến bộ nhất",
@@ -818,6 +819,12 @@
     "viewRecap": "Xem tổng kết mùa"
   },
   "rankings": {
+    "rankedTab": "Xếp hạng",
+    "progress": {
+      "label": "Tiến độ xếp hạng",
+      "toNextRank": "Cần {{remaining}} RP để lên {{rank}}",
+      "highestRank": "Đã đạt hạng cao nhất"
+    },
     "title": "Xếp hạng người chơi",
     "subtitle": "Người chơi Active đã có ít nhất 5 trận tính điểm",
     "methodNote": "Người chơi được xếp hạng theo điểm kỹ năng. Hoàn thành 5 trận tính điểm để có thứ hạng. Cách biệt điểm không ảnh hưởng và trận bỏ cuộc không được tính. Khoảng ± thể hiện độ bất định, tăng nhẹ sau hơn một tuần không chơi trận tính điểm.",

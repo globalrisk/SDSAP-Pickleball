@@ -2,6 +2,7 @@ import { expect, it, vi } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { MemoryRouter } from 'react-router-dom'
 import { PlayerRankingsTable } from './PlayerRankingsTable'
+import { RankingPodium } from './RankingPodium'
 import type { PlayerRankingRow } from '../types'
 
 vi.mock('../context/LeagueContext', () => ({
@@ -125,4 +126,17 @@ it('renders player profile pictures on both honor and standard rows when set', (
   )
   expect(html).toContain('player-avatars/p1/avatar?v=1')
   expect(html).toContain('player-avatars/p4/avatar?v=2')
+})
+
+it('does not expose a raw score when a Ranked podium row has no rank state', () => {
+  const row = sampleRows[0]!
+  const html = renderToStaticMarkup(
+    <MemoryRouter>
+      <RankingPodium rows={[row]} mode="ranked" playerPath={(id) => `/players/${id}`} />
+    </MemoryRouter>,
+  )
+
+  expect(html).toContain(row.name)
+  expect(html).toContain('rankings.ratedMatches')
+  expect(html).not.toContain(`>${row.rating}<`)
 })

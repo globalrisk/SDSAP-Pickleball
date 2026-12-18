@@ -5,10 +5,11 @@ import { I18nextProvider } from 'react-i18next'
 import { createInstance } from 'i18next'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import en from '../i18n/locales/en.json'
+import { rankedLeague } from '../lib/ranked'
 import type { PlayerProfile, PoolPlayer } from '../types'
-const state = vi.hoisted(() => ({ user: { id: 'user', email: 'private@example.test' } as { id: string; email: string } | null, admin: false, account: null as { playerId: string; name: string; avatarUrl?: string | null } | null, players: [] as PoolPlayer[], profile: null as PlayerProfile | null, profileCalls: 0, pointsCalls: 0 }))
+const state = vi.hoisted(() => ({ leagueId: 'league', user: { id: 'user', email: 'private@example.test' } as { id: string; email: string } | null, admin: false, account: null as { playerId: string; name: string; avatarUrl?: string | null } | null, players: [] as PoolPlayer[], profile: null as PlayerProfile | null, profileCalls: 0, pointsCalls: 0 }))
 vi.mock('../context/AuthContext', () => ({ useAuth: () => ({ user: state.user, isAdmin: state.admin, isLoading: false, changePassword: vi.fn() }) }))
-vi.mock('../context/LeagueContext', () => ({ useLeague: () => ({ league: { id: 'league', name: 'Current league' }, leaguePath: (path = '') => `/leagues/current${path}` }) }))
+vi.mock('../context/LeagueContext', () => ({ useLeague: () => ({ league: { id: state.leagueId, name: 'Current league' }, leaguePath: (path = '') => `/leagues/current${path}` }) }))
 vi.mock('../context/SeasonContext', () => ({ useSeason: () => ({ selectedSeason: null, isLoading: false, isError: false }) }))
 vi.mock('../hooks/useBets', () => ({
   useMyPlayerAccount: () => ({ data: state.account, isSuccess: true, isLoading: false, isError: false }),
@@ -27,7 +28,7 @@ await i18n.init({ lng: 'en', resources: { en: { translation: en } }, interpolati
 const member: PoolPlayer = { id: 'player', name: 'Linked player', status: 'active', rating: 1500, initial_rating: 1500, rating_deviation: 275, volatility: 0, created_at: '' }
 const profile: PlayerProfile = { id: 'player', name: 'Linked player', rating: 1500, initialRating: 1500, ratingDeviation: 275, rank: null, provisional: true, played: 0, wins: 0, losses: 0, winRate: 0, form: [], ratingDelta: 0, history: [], title: null, funStats: { currentStreak: null, bestPartner: null, toughestOpponent: null, biggestSwing: null }, rivalries: { nemesis: null, favoriteOpponent: null, byOpponent: [] } }
 const render = (tab = 'overview', guarded = false) => renderToStaticMarkup(<QueryClientProvider client={new QueryClient()}><I18nextProvider i18n={i18n}><MemoryRouter initialEntries={[`/leagues/current/me?tab=${tab}`]}>{guarded ? <SignedInRoute><MyProfilePage /></SignedInRoute> : <MyProfilePage />}</MemoryRouter></I18nextProvider></QueryClientProvider>)
-beforeEach(() => { state.user = { id: 'user', email: 'private@example.test' }; state.admin = false; state.account = null; state.players = []; state.profile = profile; state.profileCalls = 0; state.pointsCalls = 0 })
+beforeEach(() => { state.leagueId = 'league'; state.user = { id: 'user', email: 'private@example.test' }; state.admin = false; state.account = null; state.players = []; state.profile = profile; state.profileCalls = 0; state.pointsCalls = 0 })
 describe('Personal hub identity and membership boundaries', () => {
   it('does not render the private hub for a signed-out visitor', () => {
     state.user = null
@@ -72,5 +73,16 @@ describe('Personal hub identity and membership boundaries', () => {
     expect(html).toContain('Manage administrator username')
     expect(html).toContain('/leagues/current/account')
     expect(state.profileCalls).toBe(0)
+  })
+  it('hides the ranked league’s rating values even before ranked progress is available', () => {
+    state.leagueId = rankedLeague
+    state.account = { playerId: member.id, name: member.name }
+    state.players = [member]
+    state.profile = { ...profile, rating: 9421, ratingDelta: 773, funStats: { ...profile.funStats, biggestSwing: { delta: 553, result: null, partnerName: null, opponentNames: [], scoreLabel: null, seasonName: null, resultRecordedAt: null } } }
+    const html = render('stats')
+    expect(html).toContain(en.me.matchesPlayed)
+    expect(html).not.toMatch(/9421|773|553|RP —/)
+    expect(html).not.toContain(en.profile.biggestSwingLabel)
+    expect(html).not.toContain(en.profile.historyTitle)
   })
 })

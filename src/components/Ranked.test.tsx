@@ -1,17 +1,22 @@
 import { expect, it, vi } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { MemoryRouter } from 'react-router-dom'
-import { LiveBoard, RankChart } from './Ranked'
+import { LiveBoard } from './Ranked'
 import { RankedBadge } from './RankCrest'
 import { ladder } from '../lib/ranked'
 import { rankedHistory } from '../lib/rankedHistory'
-import type { PlayerProfile, RatingHistoryPoint } from '../types'
+import type { RatingHistoryPoint } from '../types'
 
 vi.mock('../lib/supabase',()=>({supabase:{}}))
 const account=vi.hoisted(()=>({playerId:''}))
 vi.mock('../hooks/useBets',()=>({useMyPlayerAccount:()=>({data:account})}))
 vi.mock('../context/LeagueContext',()=>({useLeague:()=>({leaguePath:(path:string)=>path})}))
-vi.mock('react-i18next',()=>({useTranslation:()=>({i18n:{language:'en'}, t:(key:string)=>key})}))
+vi.mock('react-i18next',()=>({useTranslation:()=>({
+  i18n:{language:'en'},
+  t:(key:string, params?: { remaining: number; rank: string }) => key === 'rankings.progress.toNextRank'
+    ? `${params?.remaining} RP to ${params?.rank}`
+    : key,
+})}))
 const player = {id:'p',name:'Mai',status:'active' as const,initial_rating:1596,rating:1643,rating_deviation:80,volatility:0,created_at:''}
 const entries = Array.from({length:5},(_,i)=>({match_id:'old'+i,pool_player_id:'p',rating:1596}))
 const rows = ladder([player],[...entries,{match_id:'live',pool_player_id:'p',rating:1643}],
@@ -30,10 +35,12 @@ it('shows the current tier publicly while keeping RP in personal progress only',
   const personal=render()
   expect(personal).not.toContain('Projected')
   expect(personal).toContain('Platinum I')
-  expect(personal).toContain('1553 RP')
+  expect(personal).toContain('47 RP to Emerald IV')
+  expect(personal).toContain('3 / 50 RP')
+  expect(personal).not.toContain('1553 RP')
   expect(personal).toContain('Personal best')
 })
-it('reveals tier and RP after match five in an ongoing tournament',()=>{
+it('reveals the tier and next-rank progress after match five in an ongoing tournament',()=>{
   account.playerId='p'
   const games=entries.map(e=>({id:e.match_id,quarter:1,finished:false,winners:['p'],event:'opening'}))
   const pending=ladder([player],entries.slice(0,4),games.slice(0,4),1)
@@ -45,18 +52,16 @@ it('reveals tier and RP after match five in an ongoing tournament',()=>{
   const result=renderToStaticMarkup(<MemoryRouter><LiveBoard rows={placed}/></MemoryRouter>)
   expect(result).toContain('Rank revealed')
   expect(result).toContain('Platinum II')
-  expect(result).toContain('1546 RP')
+  expect(result).toContain('4 RP to Platinum I')
+  expect(result).not.toContain('1546 RP')
   expect(rankedHistory(placed[0]!.ranked!,[{matchId:'old4',rating:1596} as RatingHistoryPoint]).at(-1)).toMatchObject({legacy:false,rating:1546})
 })
-it('preserves historical results and excludes their ratings from the chart',()=>{
+it('preserves historical results for internal rank calculations',()=>{
   const ranked=rows[0]!.ranked!
   const raw=['legacy','live'].map((matchId,i)=>({id:matchId,matchId,result:'W',rating:1643,sequence:i+1})) as RatingHistoryPoint[]
   const history=rankedHistory(ranked,raw)
   expect(history[0]).toMatchObject({legacy:true,result:'W'})
   expect(history.map(p=>p.rating)).toEqual([0,1496,1553])
-  const chart=renderToStaticMarkup(<RankChart profile={{history,ranked} as PlayerProfile}/>)
-  expect(chart).toContain('Ranked season 1')
-  expect(chart).not.toContain('1643')
 })
 
 it('shows convergence guidance and uses rounded RP totals for match history', () => {
@@ -68,8 +73,9 @@ it('shows convergence guidance and uses rounded RP totals for match history', ()
     points: { ...row.ranked!.points, live: { q: 1, rp: 1553.6, delta: 57.2 } },
   }
   const html = renderToStaticMarkup(<MemoryRouter><LiveBoard rows={[{ ...row, ranked }]}/></MemoryRouter>)
-  expect(html).toContain('RP gains and losses adjust')
-  expect(html).toContain('1554 RP')
+  expect(html).toContain('Rank progression adjusts')
+  expect(html).toContain('46 RP to Emerald IV')
+  expect(html).not.toContain('1554 RP')
   expect(html).not.toContain('Recovery wins')
   expect(html).not.toContain('1.5× RP')
   const raw = [{ id: 'live', matchId: 'live', result: 'W', sequence: 1 }] as RatingHistoryPoint[]
@@ -85,9 +91,10 @@ it('shows climb guidance, rounded RP history, and the Climb Boost indicator when
     points: { ...row.ranked!.points, live: { q: 1, rp: 1453.6, delta: 57.2 } },
   }
   const activeHtml = renderToStaticMarkup(<MemoryRouter><LiveBoard rows={[{ ...row, ranked }]}/></MemoryRouter>)
-  expect(activeHtml).toContain('soft-compressed openings below your matchmaking skill')
+  expect(activeHtml).toContain('Each season starts below your estimated matchmaking skill')
   expect(activeHtml).toContain('Climb boost active')
-  expect(activeHtml).toContain('1454 RP')
+  expect(activeHtml).toContain('46 RP to Platinum II')
+  expect(activeHtml).not.toContain('1454 RP')
   expect(activeHtml).not.toContain('Recovery wins')
   const raw = [{ id: 'live', matchId: 'live', result: 'W', sequence: 1 }] as RatingHistoryPoint[]
   expect(rankedHistory(ranked, raw).map(point => point.rating)).toEqual([1396, 1454])
@@ -96,6 +103,19 @@ it('shows climb guidance, rounded RP history, and the Climb Boost indicator when
     <MemoryRouter><LiveBoard rows={[{ ...row, ranked: { ...ranked, climbBoost: false } }]}/></MemoryRouter>,
   )
   expect(caughtUpHtml).not.toContain('Climb boost active')
+})
+
+it('uses the actual next tier for Iron and shows completion for Challenger', () => {
+  account.playerId = 'p'
+  const row = rows[0]!
+  const view = (score: number) => renderToStaticMarkup(
+    <MemoryRouter><LiveBoard rows={[{ ...row, ranked: { ...row.ranked!, rp: score } }]}/></MemoryRouter>,
+  )
+  expect(view(745)).toContain('55 RP to Bronze IV')
+  const highest = view(2250)
+  expect(highest).toContain('rankings.progress.highestRank')
+  expect(highest).not.toContain('role="progressbar"')
+  expect(highest).not.toContain('2250 RP')
 })
 
 it('renders all ten LoL tier emblems and shows the current tier on the live row', () => {

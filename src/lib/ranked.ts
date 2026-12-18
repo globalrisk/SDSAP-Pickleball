@@ -61,12 +61,14 @@ const viTiers = [
   'Thách Đấu',
 ] as const
 
+const BRONZE_START = 800
+
 export function division(score: number, lang?: string) {
   const rp = Math.round(score)
-  const index = rp < 800
+  const index = rp < BRONZE_START
     ? 0
     : rp < 2000
-      ? 1 + Math.floor((rp - 800) / 200)
+      ? 1 + Math.floor((rp - BRONZE_START) / 200)
       : rp < 2100
         ? 7
         : rp < 2200
@@ -81,8 +83,23 @@ export function division(score: number, lang?: string) {
       : rp + 50 - ((rp % 50 + 50) % 50)
   const label = index === 0 || index >= 7
     ? name
-    : name + ' ' + ['IV', 'III', 'II', 'I'][Math.floor((rp - 800) / 50) % 4]
+    : name + ' ' + ['IV', 'III', 'II', 'I'][Math.floor((rp - BRONZE_START) / 50) % 4]
   return { index, name, label, next, span, rp }
+}
+
+export function getRankProgress(score: number, lang?: string) {
+  const current = division(score, lang)
+  if (current.index === tiers.length - 1) return null
+
+  const threshold = current.index === 0 ? BRONZE_START : current.next
+  const span = current.index === 0 ? BRONZE_START : current.span
+  const remaining = threshold - current.rp
+  return {
+    nextRank: division(threshold, lang).label,
+    earned: Math.max(0, span - remaining),
+    span,
+    remaining,
+  }
 }
 
 export interface Game {

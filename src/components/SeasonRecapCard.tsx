@@ -2,6 +2,7 @@ import { type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { formatMatchDate } from '../lib/formatDate'
+import { usesRanked } from '../lib/ranked'
 import type { SeasonRecap, SeasonRecapTeamAward } from '../types'
 import { useLeague } from '../context/LeagueContext'
 import { MixerStandings } from './MixerStandings'
@@ -12,8 +13,9 @@ interface SeasonRecapCardProps {
 
 export function SeasonRecapCard({ recap }: SeasonRecapCardProps) {
   const { t, i18n } = useTranslation()
-  const { leaguePath } = useLeague()
+  const { league, leaguePath } = useLeague()
   const { mixer } = recap
+  const ranked = usesRanked(league.id)
 
   return (
     <div className="overflow-hidden rounded-2xl border border-slate-700/80 bg-gradient-to-br from-[#0e1928] via-[#0b111e] to-[#17120a] p-5 shadow-xl sm:p-6">
@@ -65,7 +67,7 @@ export function SeasonRecapCard({ recap }: SeasonRecapCardProps) {
               </Link>
             }
             detail={[
-              t('recap.mvpDetail', recap.mvp.detailParams),
+              t(ranked ? 'recap.rankedMvpDetail' : 'recap.mvpDetail', recap.mvp.detailParams),
               recap.mvp.detailParams.championBonus
                 ? t(mixer ? 'mixerResults.bonus' : 'recap.mvpChampBonus')
                 : null,
@@ -89,7 +91,9 @@ export function SeasonRecapCard({ recap }: SeasonRecapCardProps) {
                 {recap.mostImproved.playerName}
               </Link>
             }
-            detail={t('recap.mostImprovedDetail', recap.mostImproved.detailParams)}
+            detail={ranked
+              ? t('rankings.ratedMatches', { count: Number(recap.mostImproved.detailParams.played) })
+              : t('recap.mostImprovedDetail', recap.mostImproved.detailParams)}
           />
         ) : (
           <AwardTile eyebrow={t('recap.mostImproved')} title={t('recap.none')} />
