@@ -99,6 +99,7 @@ export interface RatingHistoryPoint {
   partnerName: string | null
   opponentNames: string[]
   scoreLabel: string | null
+  matchScore?: { player: number; opponents: number } | null
 }
 
 export interface PlayerFunStats {

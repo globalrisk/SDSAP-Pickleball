@@ -87,6 +87,12 @@ describe('rated league duel through the application API and PostgreSQL', () => {
     expect(rankings.every((p) => p.matchesPlayed === 6 && !p.provisional)).toBe(true)
     const profile = await fetchPlayerProfile(leagueId, players[0]!.id)
     expect(profile?.played).toBe(6)
+    const awayProfile = await fetchPlayerProfile(leagueId, second.away_pool_player_ids![0]!)
+    expect(awayProfile.history.find((point) => point.matchId === second.id)).toMatchObject({
+      result: 'W',
+      matchScore: { player: 11, opponents: 6 },
+      scoreLabel: '6-11',
+    })
     const recap = await fetchSeasonRecap(seasonId, leagueId)
     expect(recap).toMatchObject({ format: 'team_duel', isPartial: false, bestPartnership: null })
     expect(recap.champions).toHaveLength(1)

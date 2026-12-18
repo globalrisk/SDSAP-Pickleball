@@ -6,10 +6,11 @@ import { buildPersonalTournament } from '../lib/personalTournament'
 import { resolveMatchLineups } from '../lib/playerMatches'
 import { ratingChanges } from '../lib/myProfile'
 import { formatMatchDate } from '../lib/formatDate'
-import { getRankedPlacementMatches } from '../lib/rankedMatchHistory'
+import { getRankedMatchResult, getRankedPlacementMatches } from '../lib/rankedMatchHistory'
 import { roundRating } from '../lib/ratings'
+import { MatchHistoryRow } from './MatchHistoryRow'
 import { ProfileMatchup } from './ProfileMatchup'
-import { RankedHistoryMatch, RankedMatchHistoryProgress } from './RankedMatchHistory'
+import { RankedMatchHistoryProgress } from './RankedMatchHistory'
 import type { MatchWithTeams, PlayerProfile, Season } from '../types'
 
 export function MyProfileMatches({ profile, matches, season, names, showRatings, preview = false }: {
@@ -50,17 +51,21 @@ export function MyProfileMatches({ profile, matches, season, names, showRatings,
           ? { yours: home ? match.home_score : match.away_score, opponents: home ? match.away_score : match.home_score } : null
         const roundLabel = match.duel_sequence_number != null ? t('leagueDuel.gameLabel', { game: match.duel_sequence_number, round: match.round_number }) : t('personal.round', { number: match.round_number })
         if (rankedHistory && group.key === 'results') {
-          return <RankedHistoryMatch
+          const outcome = match.status === 'forfeit' || match.status === 'cancelled' ? match.status : match.winner_team_id ? result : null
+          const rankedResult = match.status === 'completed' && match.winner_team_id
+            ? getRankedMatchResult(profile.ranked, match.id, i18n.language, placements?.has(match.id)) : null
+          return <MatchHistoryRow
             key={match.id}
-            match={match}
-            ranked={profile.ranked}
             accordionName={accordionName}
-            isPlacement={placements?.has(match.id) ?? false}
-            won={result === 'W'}
-            roundLabel={roundLabel}
+            outcome={outcome}
+            matchDate={match.result_recorded_at}
+            context={roundLabel}
+            playerName={profile.name}
             partnerNames={partnerIds.map(lookup)}
             opponentNames={opponentIds.map(lookup)}
-            score={match.status === 'cancelled' ? null : score}
+            score={match.status !== 'cancelled' && score ? { player: score.yours, opponents: score.opponents } : null}
+            isPersonal
+            rating={{ kind: 'ranked', result: rankedResult }}
           />
         }
         const change = changes?.get(match.id)

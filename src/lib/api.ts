@@ -320,6 +320,7 @@ export async function fetchPlayerProfile(
     {
       roundNumber: number
       scoreLabel: string | null
+      matchScore: RatingHistoryPoint['matchScore']
       seasonId: string
       seasonName: string | null
       seasonStartsAt: string | null
@@ -362,6 +363,13 @@ export async function fetchPlayerProfile(
         match.home_score != null && match.away_score != null
           ? `${match.home_score}-${match.away_score}`
           : null,
+      matchScore:
+        match.home_score != null && match.away_score != null
+          ? {
+              player: onHome ? match.home_score : match.away_score,
+              opponents: onHome ? match.away_score : match.home_score,
+            }
+          : null,
       seasonId: match.season_id,
       seasonName: season?.name ?? null,
       seasonStartsAt: season?.starts_at ?? null,
@@ -387,6 +395,7 @@ export async function fetchPlayerProfile(
       partnerName: row.match_id ? partnerByMatchId.get(row.match_id) ?? null : null,
       opponentNames: row.match_id ? opponentsByMatchId.get(row.match_id) ?? [] : [],
       scoreLabel: meta?.scoreLabel ?? null,
+      matchScore: meta?.matchScore ?? null,
     }
   })
 

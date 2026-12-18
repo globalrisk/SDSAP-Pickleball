@@ -1,3 +1,4 @@
+import { useId } from 'react'
 import { usesRanked } from '../lib/ranked'
 import { useTournamentRealtime } from '../hooks/useTournamentRealtime'
 import { useSeason } from '../context/SeasonContext'
@@ -10,10 +11,11 @@ import { ProfileRivalries } from '../components/ProfileRivalries'
 import { RatingHistoryChart } from '../components/RatingHistoryChart'
 import { ProfileStatCard as StatCard } from '../components/ProfileStatCard'
 import { usePlayerProfile } from '../hooks/usePlayerProfile'
-import { formatMatchDate } from '../lib/formatDate'
+import { getRankedMatchResult, getRankedPlacementMatches } from '../lib/rankedMatchHistory'
 import { roundRating } from '../lib/ratings'
 import { useLeague } from '../context/LeagueContext'
 import { PlayerBadgeEditor } from '../components/PlayerBadgeEditor'
+import { MatchHistoryRow } from '../components/MatchHistoryRow'
 
 function formatDelta(delta: number): string {
   const rounded = roundRating(delta)
@@ -28,6 +30,7 @@ export function PlayerProfilePage() {
   const { playerId } = useParams<{ playerId: string }>()
   const { league, leaguePath } = useLeague()
   const { data: profile, isError, error, isLoading } = usePlayerProfile(playerId)
+  const matchHistoryId = useId()
 
   if (isError) return <ErrorState message={(error as Error).message} />
 
@@ -47,7 +50,6 @@ export function PlayerProfilePage() {
 
   const matchPoints = profile.history
     .filter((point) => point.matchId)
-    .slice()
     .sort((a, b) => {
       const recordedDiff = (b.resultRecordedAt ?? '').localeCompare(
         a.resultRecordedAt ?? '',
@@ -62,6 +64,7 @@ export function PlayerProfilePage() {
       return a.id.localeCompare(b.id)
     })
   const deltasById = new Map<string, number>()
+  const placements = profile.ranked ? getRankedPlacementMatches(profile.history) : undefined
   for (let i = 1; showRatings && i < profile.history.length; i++) {
     const prev = profile.history[i - 1]!
     const curr = profile.history[i]!
@@ -152,58 +155,28 @@ export function PlayerProfilePage() {
         {matchPoints.length === 0 ? (
           <p className="text-sm text-slate-400">{t('profile.noMatches')}</p>
         ) : (
-          <ul className="divide-y divide-slate-800/80">
+          <ul className="grid gap-2">
             {matchPoints.map((point) => {
-              const deltaValue = deltasById.get(point.id)
-              const dateLabel = formatMatchDate(point.resultRecordedAt, i18n.language)
+              const matchDelta = deltasById.get(point.id)
+              const round = point.roundNumber != null ? t('personal.round', { number: point.roundNumber }) : null
+              const rankedResult = point.result && point.matchId
+                ? getRankedMatchResult(profile.ranked, point.matchId, i18n.language, placements?.has(point.matchId))
+                : null
               return (
-                <li
+                <MatchHistoryRow
                   key={point.id}
-                  className="flex flex-col gap-1 py-3 sm:flex-row sm:items-center sm:justify-between"
-                >
-                  <div className="min-w-0">
-                    <p className="text-sm font-medium text-slate-100">
-                      {point.seasonName ? (
-                        <span className="text-slate-400">{point.seasonName} · </span>
-                      ) : null}
-                      <span
-                        className={
-                          point.result === 'W' ? 'text-emerald-300' : 'text-rose-400'
-                        }
-                      >
-                        {point.result}
-                      </span>
-                      {point.scoreLabel ? ` · ${point.scoreLabel}` : ''}
-                      {dateLabel ? ` · ${dateLabel}` : ''}
-                    </p>
-                    <p className="truncate text-xs text-slate-400">
-                      {point.partnerName
-                        ? t('profile.withPartner', { name: point.partnerName })
-                        : null}
-                      {point.opponentNames.length > 0
-                        ? ` · ${t('profile.vsOpponents', { names: point.opponentNames.join(', ') })}`
-                        : null}
-                    </p>
-                  </div>
-                  {showRatings && <div className="shrink-0 text-right">
-                    <p className="text-sm font-semibold text-emerald-300">
-                      {point.legacy ? '—' : roundRating(point.rating)}
-                    </p>
-                    {deltaValue != null && (
-                      <p
-                        className={`text-xs font-semibold ${
-                          deltaValue > 0
-                            ? 'text-emerald-300'
-                            : deltaValue < 0
-                              ? 'text-rose-400'
-                              : 'text-slate-400'
-                        }`}
-                      >
-                        {formatDelta(deltaValue)}
-                      </p>
-                    )}
-                  </div>}
-                </li>
+                  accordionName={matchHistoryId}
+                  outcome={point.result}
+                  matchDate={point.resultRecordedAt}
+                  context={[point.seasonName, round].filter(Boolean).join(' · ')}
+                  score={point.matchScore ?? null}
+                  playerName={profile.name}
+                  partnerNames={point.partnerName ? [point.partnerName] : []}
+                  opponentNames={point.opponentNames}
+                  rating={showRatings
+                    ? { kind: 'rating', total: point.legacy ? null : point.rating, change: matchDelta ?? null }
+                    : { kind: 'ranked', result: rankedResult }}
+                />
               )
             })}
           </ul>
