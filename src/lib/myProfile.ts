@@ -2,13 +2,21 @@ import { computeCurrentStreak } from './engagement'
 import { buildPersonalTournament } from './personalTournament'
 import { buildPlayerMatchEvents } from './playerMatches'
 import { computePlayerRivalries } from './rivalries'
-import type { MatchWithTeams, PlayerProfile, RatingHistoryPoint } from '../types'
+import type { MatchWithTeams, PlayerMatchEvent, PlayerProfile, RatingHistoryPoint } from '../types'
 import type { PickleTransaction } from './betsApi'
 
 export const PROFILE_TABS = ['overview', 'stats', 'matches', 'points', 'settings'] as const
 export type ProfileTab = typeof PROFILE_TABS[number]
 export function profileTab(value: string | null): ProfileTab {
   return PROFILE_TABS.find(tab => tab === value) ?? 'overview'
+}
+
+export const STATS_SCOPES = ['all', 'ranked', 'season'] as const
+export type StatsScope = typeof STATS_SCOPES[number]
+export function statsScope(value: string | null, hasRankedSeason: boolean): StatsScope {
+  if (value === 'season') return 'season'
+  if (value === 'ranked' && hasRankedSeason) return 'ranked'
+  return 'all'
 }
 
 /** Login may return only to this league's personal hub, never an external URL. */
@@ -46,11 +54,7 @@ function seasonHistory(history: RatingHistoryPoint[], matchIds: Set<string>): Ra
       ? { ...point, matchId: null, result: null, partnerName: null, opponentNames: [] } : point)
 }
 
-export function selectedSeasonStats(profile: PlayerProfile, seasonId: string, matches: MatchWithTeams[], nameById: Map<string, string>, seasonName: string) {
-  const summary = buildPersonalTournament(profile.id, seasonId, matches, profile.history)
-  const events = buildPlayerMatchEvents({ poolPlayerId: profile.id, matches: matches.filter(match => match.season_id === seasonId), nameById, seasonNameById: new Map([[seasonId, seasonName]]) })
-  const matchIds = new Set(events.map(event => event.matchId))
-  const history = seasonHistory(profile.history, matchIds)
+function computeBestPartner(events: PlayerMatchEvent[]) {
   const partners = new Map<string, { name: string; wins: number; played: number }>()
   for (const event of events) {
     if (!event.partnerPoolId) continue
@@ -61,9 +65,42 @@ export function selectedSeasonStats(profile: PlayerProfile, seasonId: string, ma
   }
   const candidates = [...partners.values()]
   const qualified = candidates.filter(partner => partner.played >= 2)
-  const bestPartner = (qualified.length ? qualified : candidates).sort((a, b) =>
+  return (qualified.length ? qualified : candidates).sort((a, b) =>
     (qualified.length ? b.wins / b.played - a.wins / a.played : b.wins - a.wins)
     || b.played - a.played || a.name.localeCompare(b.name))[0] ?? null
+}
+
+export function rankedSeasonStats(profile: PlayerProfile, seasonNumber: number, nameById: Map<string, string>) {
+  const points = profile.ranked?.points ?? {}
+  const events = (profile.matchEvents ?? [])
+    .filter(event => points[event.matchId]?.q === seasonNumber)
+    .slice()
+    .sort((a, b) => (a.resultRecordedAt ?? '').localeCompare(b.resultRecordedAt ?? '') || a.matchId.localeCompare(b.matchId))
+  const played = events.length
+  const wins = events.filter(event => event.result === 'W').length
+  const losses = played - wins
+  return {
+    played, wins, losses,
+    winRate: played ? wins / played : 0,
+    form: events.slice(-5).map(event => event.result),
+    ratingDelta: null,
+    history: [] as RatingHistoryPoint[],
+    funStats: {
+      currentStreak: computeCurrentStreak(events.map(event => event.result)),
+      bestPartner: computeBestPartner(events),
+      toughestOpponent: null,
+      biggestSwing: null,
+    },
+    rivalries: computePlayerRivalries({ events, nameById }),
+  }
+}
+
+export function selectedSeasonStats(profile: PlayerProfile, seasonId: string, matches: MatchWithTeams[], nameById: Map<string, string>, seasonName: string) {
+  const summary = buildPersonalTournament(profile.id, seasonId, matches, profile.history)
+  const events = buildPlayerMatchEvents({ poolPlayerId: profile.id, matches: matches.filter(match => match.season_id === seasonId), nameById, seasonNameById: new Map([[seasonId, seasonName]]) })
+  const matchIds = new Set(events.map(event => event.matchId))
+  const history = seasonHistory(profile.history, matchIds)
+  const bestPartner = computeBestPartner(events)
   const changes = ratingChanges(profile.history)
   const biggest = events.filter(event => changes.has(event.matchId)).sort((a, b) => Math.abs(changes.get(b.matchId)!) - Math.abs(changes.get(a.matchId)!))[0]
   return {

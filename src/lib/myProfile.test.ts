@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { profileReturnTo, profileTab, ratingChanges, selectedSeasonStats, totalPrizes } from './myProfile'
-import type { MatchWithTeams, PlayerProfile, RatingHistoryPoint } from '../types'
+import { profileReturnTo, profileTab, rankedSeasonStats, ratingChanges, selectedSeasonStats, statsScope, totalPrizes } from './myProfile'
+import type { MatchWithTeams, PlayerMatchEvent, PlayerProfile, RatingHistoryPoint } from '../types'
 import type { PickleTransaction } from './betsApi'
 
 function match(id: string, overrides: Partial<MatchWithTeams> = {}): MatchWithTeams {
@@ -47,5 +47,48 @@ describe('Personal profile navigation and stats', () => {
     expect(totalPrizes(history)).toBe('9007199254740993.000001')
     expect(totalPrizes([{ kind: 'prize', amount: '-0.000001' }] as PickleTransaction[])).toBe('-0.000001')
     expect(totalPrizes([])).toBe('0.000000')
+  })
+  it('resolves stats scope based on ranked season availability', () => {
+    expect(statsScope('ranked', true)).toBe('ranked')
+    expect(statsScope('ranked', false)).toBe('all')
+    expect(statsScope('season', true)).toBe('season')
+    expect(statsScope('unknown', true)).toBe('all')
+    expect(statsScope(null, false)).toBe('all')
+  })
+  it('aggregates ranked season stats across multiple tournaments and excludes other seasons', () => {
+    const event = (id: string, seasonId: string, result: 'W' | 'L', recordedAt: string, partner = 'b', opp = 'c'): PlayerMatchEvent => ({
+      matchId: id, seasonId, seasonName: seasonId, result,
+      partnerPoolId: partner, partnerName: names.get(partner) ?? '?',
+      opponentPoolIds: [opp, 'd'], opponentNames: [names.get(opp) ?? '?', 'D'],
+      scoreLabel: result === 'W' ? '11-7' : '7-11', resultRecordedAt: recordedAt,
+      homeTeamId: 'h', awayTeamId: 'a', winnerTeamId: result === 'W' ? 'h' : 'a', onHome: true,
+    })
+    const rankedProfile: PlayerProfile = {
+      ...profile,
+      ranked: {
+        q: 2, rp: 1510, official: 1510, placements: ['W', 'W', 'L', 'W', 'W'], wins: 2, movement: 0, delta: 10,
+        openings: { 1: 1400, 2: 1450 },
+        points: {
+          q1m: { q: 1, rp: 1420, delta: 20 },
+          t1w: { q: 2, rp: 1470, delta: 20 },
+          t2l: { q: 2, rp: 1455, delta: -15 },
+          t2w: { q: 2, rp: 1510, delta: 55 },
+        },
+      },
+      matchEvents: [
+        event('q1m', 's0', 'L', '2026-09-01T10:00:00Z'),
+        event('t2w', 's2', 'W', '2026-12-10T10:00:00Z'),
+        event('t1w', 's1', 'W', '2026-11-01T10:00:00Z'),
+        event('t2l', 's2', 'L', '2026-12-05T10:00:00Z'),
+        event('untracked', 's2', 'L', '2026-12-12T10:00:00Z'),
+      ],
+    }
+    const stats = rankedSeasonStats(rankedProfile, 2, names)
+    expect(stats).toMatchObject({ played: 3, wins: 2, losses: 1, form: ['W', 'L', 'W'], ratingDelta: null })
+    expect(stats.winRate).toBeCloseTo(2 / 3)
+    expect(stats.funStats.currentStreak).toEqual({ result: 'W', count: 1 })
+    expect(stats.funStats.bestPartner).toEqual({ name: 'B', played: 3, wins: 2 })
+    expect(stats.rivalries.byOpponent[0]).toMatchObject({ opponentId: 'c', wins: 2, losses: 1, played: 3 })
+    expect(rankedSeasonStats(profile, 2, names)).toMatchObject({ played: 0, wins: 0, losses: 0, form: [] })
   })
 })

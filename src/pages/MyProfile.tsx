@@ -10,7 +10,7 @@ import { usePlayerPool } from '../hooks/usePlayerPool'
 import { usePlayerProfile } from '../hooks/usePlayerProfile'
 import { useMatches } from '../hooks/useMatches'
 import { useTournamentRealtime } from '../hooks/useTournamentRealtime'
-import { PROFILE_TABS, profileTab, selectedSeasonStats, type ProfileTab } from '../lib/myProfile'
+import { PROFILE_TABS, profileTab, rankedSeasonStats, selectedSeasonStats, statsScope, type ProfileTab, type StatsScope } from '../lib/myProfile'
 import { roundRating } from '../lib/ratings'
 import { MyAccountSettings } from '../components/MyAccountSettings'
 import { MyProfileMatches } from '../components/MyProfileMatches'
@@ -105,27 +105,44 @@ function MemberProfile({ member, players, tab }: { member: PoolPlayer; players: 
   useTournamentRealtime(selectedSeason?.id)
   useTournamentRealtime(activeSeason?.id !== selectedSeason?.id && usesRanked(league.id) ? activeSeason?.id : undefined)
   const [params, setParams] = useSearchParams()
-  const seasonal = params.get('scope') === 'season'
   const names = useMemo(() => new Map(players.map(player => [player.id, player.name])), [players])
   const seasonStats = useMemo(() => profile.data && selectedSeason && matches.data
     ? selectedSeasonStats(profile.data, selectedSeason.id, matches.data, names, selectedSeason.name) : null,
   [profile.data, selectedSeason, matches.data, names])
+  const rankedStats = useMemo(() => profile.data?.ranked
+    ? rankedSeasonStats(profile.data, profile.data.ranked.q, names) : null,
+  [profile.data, names])
   if (tab === 'points') return <MyProfilePoints />
   if (profile.isLoading) return <LoadingState />
   if (profile.isError) return <Retry message={t('me.statsError')} onRetry={() => void profile.refetch()} />
   if (!profile.data) return null
   const data = profile.data
-  const showRatings = !data.ranked && !usesRanked(league.id)
+  const isRankedLeague = usesRanked(league.id)
+  const hasRankedSeason = isRankedLeague && Boolean(data.ranked)
+  const scope = statsScope(params.get('scope'), hasRankedSeason)
+  const seasonal = scope === 'season'
+  const showRatings = !data.ranked && !isRankedLeague
   const matchesView = (preview = false) => seasonsLoading || matches.isLoading ? <LoadingState /> : seasonsError ? <ErrorState message={t('me.seasonError')} /> : matches.isError ? <Retry message={t('me.matchesError')} onRetry={() => void matches.refetch()} /> : <MyProfileMatches profile={data} matches={matches.data ?? []} season={selectedSeason} names={names} preview={preview} showRatings={showRatings} />
   if (tab === 'matches') return matchesView()
-  const stats = seasonal ? seasonStats : data
+  const stats = scope === 'season' ? seasonStats : scope === 'ranked' ? rankedStats : data
+  const scopes: StatsScope[] = hasRankedSeason ? ['all', 'ranked', 'season'] : ['all', 'season']
+  const scopeLabel = (item: StatsScope) => item === 'all'
+    ? t('me.allTime')
+    : item === 'ranked'
+      ? t('me.rankedSeason')
+      : t(isRankedLeague ? 'me.selectedTournament' : 'me.selectedSeason')
+  const scopeDescription = scope === 'all'
+    ? t('me.allTimeLeague')
+    : scope === 'ranked'
+      ? t('me.rankedSeasonNumber', { number: data.ranked!.q })
+      : selectedSeason?.name
   return <div className="space-y-5">
     {member.status === 'inactive' ? <IdentityNotice message={t('me.inactive')} /> : null}
     {showRatings && <section className="rounded-xl border border-slate-700/80 bg-[#0b111e] p-5 shadow-md">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3"><h2 className="font-bold text-white">{t('me.currentStanding')}</h2>{data.title ? <PlayerTitleBadge title={data.title} size="md" /> : null}</div>
       <div className="grid grid-cols-2 gap-3"><ProfileStatCard label={t('me.currentRating')} value={String(roundRating(data.rating))} /><ProfileStatCard label={t('me.currentRank')} value={data.rank == null ? t(data.provisional ? 'me.provisional' : 'me.unranked') : `#${data.rank}`} /></div>
     </section>}
-    {tab === 'stats' ? <div className="flex flex-wrap items-center justify-between gap-3"><div role="group" aria-label={t('me.statsPeriod')} className="flex gap-2">{['all', 'season'].map(scope => <button key={scope} type="button" aria-pressed={seasonal === (scope === 'season')} onClick={() => setParams(previous => { const next = new URLSearchParams(previous); next.set('scope', scope); return next })} className={`min-h-11 rounded-lg px-4 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 ${seasonal === (scope === 'season') ? 'bg-emerald-600 text-white' : 'border border-slate-700/80 bg-[#0b111e] text-slate-300 hover:bg-slate-800 hover:text-white'}`}>{t(scope === 'all' ? 'me.allTime' : 'me.selectedSeason')}</button>)}</div><p className="text-sm text-slate-400">{seasonal ? selectedSeason?.name : t('me.allTimeLeague')}</p></div> : <p className="text-sm font-semibold text-slate-400">{t('me.allTimeLeague')}</p>}
+    {tab === 'stats' ? <div className="flex flex-wrap items-center justify-between gap-3"><div role="group" aria-label={t('me.statsPeriod')} className="flex flex-wrap gap-2">{scopes.map(item => <button key={item} type="button" aria-pressed={scope === item} onClick={() => setParams(previous => { const next = new URLSearchParams(previous); next.set('scope', item); return next })} className={`min-h-11 rounded-lg px-3.5 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 ${scope === item ? 'bg-emerald-600 text-white' : 'border border-slate-700/80 bg-[#0b111e] text-slate-300 hover:bg-slate-800 hover:text-white'}`}>{scopeLabel(item)}</button>)}</div><p className="text-sm text-slate-400">{scopeDescription}</p></div> : <p className="text-sm font-semibold text-slate-400">{t('me.allTimeLeague')}</p>}
     {tab === 'stats' && seasonal && (!stats || matches.isError || seasonsError) ? matchesView() : <>
       <RecordStats showRatings={showRatings} stats={tab === 'overview' ? data : stats ?? data} seasonal={tab === 'stats' && seasonal} />
       {tab === 'stats' && stats ? <>

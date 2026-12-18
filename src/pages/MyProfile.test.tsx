@@ -26,7 +26,7 @@ const i18n = createInstance()
 await i18n.init({ lng: 'en', resources: { en: { translation: en } }, interpolation: { escapeValue: false } })
 const member: PoolPlayer = { id: 'player', name: 'Linked player', status: 'active', rating: 1500, initial_rating: 1500, rating_deviation: 275, volatility: 0, created_at: '' }
 const profile: PlayerProfile = { id: 'player', name: 'Linked player', rating: 1500, initialRating: 1500, ratingDeviation: 275, rank: null, provisional: true, played: 0, wins: 0, losses: 0, winRate: 0, form: [], ratingDelta: 0, history: [], title: null, funStats: { currentStreak: null, bestPartner: null, toughestOpponent: null, biggestSwing: null }, rivalries: { nemesis: null, favoriteOpponent: null, byOpponent: [] } }
-const render = (tab = 'overview', guarded = false) => renderToStaticMarkup(<QueryClientProvider client={new QueryClient()}><I18nextProvider i18n={i18n}><MemoryRouter initialEntries={[`/leagues/current/me?tab=${tab}`]}>{guarded ? <SignedInRoute><MyProfilePage /></SignedInRoute> : <MyProfilePage />}</MemoryRouter></I18nextProvider></QueryClientProvider>)
+const render = (tab = 'overview', guarded = false, scope?: string) => renderToStaticMarkup(<QueryClientProvider client={new QueryClient()}><I18nextProvider i18n={i18n}><MemoryRouter initialEntries={[`/leagues/current/me?tab=${tab}${scope ? `&scope=${scope}` : ''}`]}>{guarded ? <SignedInRoute><MyProfilePage /></SignedInRoute> : <MyProfilePage />}</MemoryRouter></I18nextProvider></QueryClientProvider>)
 beforeEach(() => { state.leagueId = 'league'; state.user = { id: 'user', email: 'private@example.test' }; state.admin = false; state.account = null; state.players = []; state.profile = profile; state.season = null; state.matches = []; state.profileCalls = 0; state.pointsCalls = 0 })
 describe('Personal hub identity and membership boundaries', () => {
   it('does not render the private hub for a signed-out visitor', () => {
@@ -129,5 +129,38 @@ describe('Personal hub identity and membership boundaries', () => {
     expect(html).toContain(en.me.rankedHistory.unrated)
     expect(html).not.toMatch(/(?:74|77|99|1477) RP/)
     expect(render('overview')).not.toContain('+19 RP')
+  })
+
+  it('offers Ranked season and Selected tournament scopes in ranked leagues and aggregates ranked season stats', () => {
+    state.leagueId = rankedLeague
+    state.account = { playerId: member.id, name: member.name }
+    state.players = [member, { ...member, id: 'partner', name: 'An' }, { ...member, id: 'minh', name: 'Minh' }, { ...member, id: 'bao', name: 'Bao' }]
+    state.season = { id: 'tournament-2', league_id: rankedLeague, name: 'Tournament 2', status: 'active', starts_at: '', ends_at: null, created_at: '', live_court_count: 1 }
+    state.profile = {
+      ...profile,
+      ranked: {
+        q: 2, rp: 1510, official: 1510, placements: ['W', 'W', 'L', 'W', 'W'], placementRp: 1480, wins: 2,
+        movement: 0, delta: 10, openings: { 1: 1400, 2: 1450 },
+        points: {
+          old: { q: 1, rp: 1420, delta: 20 },
+          t1: { q: 2, rp: 1475, delta: 25 },
+          t2: { q: 2, rp: 1510, delta: 35 },
+        },
+      },
+      matchEvents: [
+        { matchId: 'old', seasonId: 't0', seasonName: 'Old', result: 'L', partnerPoolId: 'partner', partnerName: 'An', opponentPoolIds: ['minh', 'bao'], opponentNames: ['Minh', 'Bao'], scoreLabel: '7-11', resultRecordedAt: '2026-09-01T10:00:00Z', homeTeamId: 'h', awayTeamId: 'a', winnerTeamId: 'a', onHome: true },
+        { matchId: 't1', seasonId: 'tournament-1', seasonName: 'Tournament 1', result: 'W', partnerPoolId: 'partner', partnerName: 'An', opponentPoolIds: ['minh', 'bao'], opponentNames: ['Minh', 'Bao'], scoreLabel: '11-8', resultRecordedAt: '2026-11-01T10:00:00Z', homeTeamId: 'h', awayTeamId: 'a', winnerTeamId: 'h', onHome: true },
+        { matchId: 't2', seasonId: 'tournament-2', seasonName: 'Tournament 2', result: 'W', partnerPoolId: 'partner', partnerName: 'An', opponentPoolIds: ['minh', 'bao'], opponentNames: ['Minh', 'Bao'], scoreLabel: '11-6', resultRecordedAt: '2026-12-01T10:00:00Z', homeTeamId: 'h', awayTeamId: 'a', winnerTeamId: 'h', onHome: true },
+      ],
+    }
+    const rankedHtml = render('stats', false, 'ranked')
+    expect(rankedHtml).toContain(en.me.allTime)
+    expect(rankedHtml).toContain(en.me.rankedSeason)
+    expect(rankedHtml).toContain(en.me.selectedTournament)
+    expect(rankedHtml).not.toContain(en.me.selectedSeason)
+    expect(rankedHtml).toContain('Ranked Season 2')
+    expect(rankedHtml).toContain('2–0')
+    expect(rankedHtml).toContain('100%')
+    expect(render('overview')).toContain(en.me.tournamentMatches)
   })
 })

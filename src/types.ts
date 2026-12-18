@@ -230,6 +230,7 @@ export interface PlayerProfile {
   funStats: PlayerFunStats
   title: PlayerTitle | null
   rivalries: PlayerRivalries
+  matchEvents?: PlayerMatchEvent[]
 }
 
 export interface Player {

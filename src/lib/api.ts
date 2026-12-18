@@ -494,6 +494,7 @@ export async function fetchPlayerProfile(
     funStats: computePlayerFunStats(history),
     title,
     rivalries,
+    matchEvents: rivalryEvents,
   }
 }
 
