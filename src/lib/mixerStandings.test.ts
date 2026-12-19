@@ -3,7 +3,6 @@ import type { MatchWithTeams, Season, TeamWithPlayers } from '../types'
 import { rankAvailableMatches } from './matchRecommendation'
 import { computeMixerStandings } from './mixerStandings'
 import { toDoublesMatchPlayers } from './ratingReplay'
-import { computeSeasonRecap } from './seasonRecap'
 
 const season: Season = {
   id: 'season', name: 'Free Style', league_id: 'league', status: 'archived', format: 'mixer',
@@ -32,13 +31,6 @@ function game(sequence: number, lineup: string, home = 11, away = 7): MatchWithT
   }
 }
 
-function recap(matches: MatchWithTeams[]) {
-  return computeSeasonRecap({
-    season, teams, matches, nameById: new Map(players.map(p => [p.id, p.name])),
-    ratingHistory: [{ pool_player_id: 'B', match_id: '1', sequence: 1, rating: 1520, rating_deviation: 100 }],
-  })
-}
-
 describe('Free Style results', () => {
   it('ranks 4–1 ahead of 4–2, then compares per-game margins and points before rounding', () => {
     const results = [1, 2, 3, 4].map(i => game(i, 'ABCD'))
@@ -54,19 +46,10 @@ describe('Free Style results', () => {
   it('shares podium places, excludes forfeits and keeps idle players unranked', () => {
     const matches = [game(1, 'ABCD'), { ...game(2, 'EFGH'), status: 'forfeit' as const }]
     expect(computeMixerStandings(teams, matches).map(row => row.rank)).toEqual([1, 1, 3, 3, null, null, null, null])
-    const result = recap(matches)
-    expect(result.mixer?.podium.map(row => row.name)).toEqual(['A', 'B', 'C', 'D'])
-    expect(result.mixer).toMatchObject({ bestPair: null, playerCount: 8, totalPoints: 18, completedCount: 1 })
-    expect(result.mvp?.playerId).toBe('B')
-    expect(result.mostImproved?.playerId).toBe('B')
-    expect(result.champions).toEqual([])
   })
 
-  it('uses actual pairs for awards, closest game and replay even after a substitution', () => {
+  it('uses actual pairs for replay after a substitution', () => {
     const match = game(2, 'BAEF', 11, 9)
-    const result = recap([game(1, 'ABCD'), match])
-    expect(result.mixer?.bestPair).toMatchObject({ names: 'A + B', wins: 2, losses: 0 })
-    expect(result.mixer?.closestMatch).toEqual({ home: 'B + A', away: 'E + F', score: '11–9' })
     expect(toDoublesMatchPlayers({
       ...match, winner_team_id: 'home', season_starts_at: season.starts_at, home_players: players, away_players: [],
     })).toMatchObject({ winnerPoolIds: ['B', 'A'], loserPoolIds: ['E', 'F'] })

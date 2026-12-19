@@ -162,54 +162,6 @@ export interface PlayerRivalries {
   byOpponent: PlayerRivalry[]
 }
 
-export interface SeasonRecapTeamAward {
-  teamId: string
-  teamName: string
-  color: string
-  rank: number
-  wins: number
-  losses: number
-  points: number
-  playerNames: string[]
-  players: { name: string; poolPlayerId: string }[]
-}
-
-export interface SeasonRecapPlayerAward {
-  playerId: string
-  playerName: string
-  detailParams: Record<string, string | number>
-}
-
-export interface SeasonRecapUpset {
-  matchId: string
-  winnerTeamName: string
-  loserTeamName: string
-  scoreLabel: string | null
-  winnerPercent: number
-  resultRecordedAt: string | null
-}
-
-export interface SeasonRecap {
-  mixer?: {
-    podium: import('./lib/mixerStandings').MixerStanding[]
-    playerCount: number
-    completedCount: number
-    totalPoints: number
-    closestMatch: { home: string; away: string; score: string } | null
-    bestPair: { names: string; wins: number; losses: number } | null
-  }
-  format?: SeasonFormat
-  seasonId: string
-  seasonName: string
-  isPartial: boolean
-  champions: SeasonRecapTeamAward[]
-  runnersUp: SeasonRecapTeamAward[]
-  biggestUpset: SeasonRecapUpset | null
-  mostImproved: SeasonRecapPlayerAward | null
-  bestPartnership: SeasonRecapTeamAward | null
-  mvp: SeasonRecapPlayerAward | null
-}
-
 export interface PlayerProfile {
   ranked?: import('./lib/ranked').Ranked
   id: string

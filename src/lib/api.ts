@@ -17,7 +17,6 @@ import { validateForfeitTeam, validateMatchResult } from './matchResultValidatio
 import { computePlayerFunStats } from './engagement'
 import { buildPlayerMatchEvents } from './playerMatches'
 import { computePlayerRivalries } from './rivalries'
-import { computeSeasonRecap, type RatingHistoryRow } from './seasonRecap'
 import type { MatchResultSnapshot } from './matchSaveRecovery'
 import type { BetCorrection } from './betsApi'
 import type {
@@ -30,7 +29,6 @@ import type {
   RatingHistoryPoint,
   Season,
   SeasonFormat,
-  SeasonRecap,
   Team,
   TeamWithPlayers,
 } from '../types'
@@ -950,50 +948,6 @@ export async function fetchMatches(
       },
     }
   })
-}
-
-export async function fetchSeasonRecap(
-  seasonId: string,
-  leagueId: string,
-): Promise<SeasonRecap> {
-  const { data: season, error: seasonError } = await supabase
-    .from('seasons')
-    .select('*')
-    .eq('id', seasonId)
-    .eq('league_id', leagueId)
-    .single()
-  if (seasonError) throw seasonError
-
-  const [teams, matches, poolNames, historyResult] = await Promise.all([
-    fetchTeamsWithPlayers(seasonId),
-    fetchMatches(seasonId, leagueId),
-    fetchAllPages((from, to) => supabase.from('player_pool').select('id, name').order('id').range(from, to)),
-    fetchAllPages((from, to) => supabase
-      .from('rating_history')
-      .select('pool_player_id, match_id, rating, rating_deviation, sequence')
-      .eq('league_id', leagueId)
-      .order('sequence').order('id').range(from, to)),
-  ])
-
-  if (poolNames.error) throw poolNames.error
-  if (historyResult.error) throw historyResult.error
-
-  const nameById = new Map((poolNames.data ?? []).map((row) => [row.id, row.name]))
-
-  const recap = computeSeasonRecap({
-    season,
-    teams,
-    matches,
-    ratingHistory: historyResult.data as RatingHistoryRow[],
-    nameById,
-  })
-  // Ranked recaps display the awards and rated-match records.
-  if (usesRanked(leagueId)) {
-    for (const award of [recap.mvp, recap.mostImproved]) {
-      if (award) delete award.detailParams.delta
-    }
-  }
-  return recap
 }
 
 export async function createSeasonMatches(seasonId: string): Promise<number> {

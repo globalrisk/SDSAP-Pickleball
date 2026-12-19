@@ -101,7 +101,7 @@ The authorization check uses `app_metadata`, not user-editable metadata. Databas
 
 ## Player tournament view
 
-On Home or a tournament recap, players can select their name to see
+On Home, players can select their name to see
 their fixtures, rated win–loss record, and rating change for that tournament.
 Remaining matchups include rivalry records and have no fixed playing order;
 only actual court and queue assignments receive Playing now or Up next labels.

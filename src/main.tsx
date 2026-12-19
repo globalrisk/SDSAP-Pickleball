@@ -17,7 +17,6 @@ import { PlayerProfilePage } from './pages/PlayerProfile'
 import { MyProfilePage } from './pages/MyProfile'
 import { SignedInRoute } from './components/SignedInRoute'
 import { PlayersPage } from './pages/Players'
-import { SeasonRecapPage } from './pages/SeasonRecap'
 import { SetupPage } from './pages/Setup'
 import { LiveTournamentPage } from './pages/LiveTournament'
 import { MatchPlannerPage } from './pages/MatchPlanner'
@@ -66,7 +65,6 @@ const router = createBrowserRouter(createRoutesFromElements(
         <Route path="players" element={<AdminRoute><PlayersPage /></AdminRoute>} />
         <Route path="players/:playerId" element={<PlayerProfilePage />} />
         <Route path="me" element={<SignedInRoute><MyProfilePage /></SignedInRoute>} />
-        <Route path="seasons/:seasonId/recap" element={<SeasonRecapPage />} />
         <Route path="login" element={<AdminLoginPage />} />
         <Route path="signup" element={<PlayerSignupPage />} />
         <Route path="setup" element={<AdminRoute><SetupPage /></AdminRoute>} />

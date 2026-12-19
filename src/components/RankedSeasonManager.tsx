@@ -33,7 +33,7 @@ export function RankedSeasonManager({playing}:{playing:boolean}) {
     await confirmSeason(id,d)
   },onSuccess:async()=>{
     setDecision(undefined)
-    await Promise.all(['ranked-seasons','player-rankings','player-profile','season-recap'].map(key=>client.invalidateQueries({queryKey:[key]})))
+    await Promise.all(['ranked-seasons','player-rankings','player-profile'].map(key=>client.invalidateQueries({queryKey:[key]})))
   }})
   const date=(value:string)=>new Date(value).toLocaleDateString(i18n.language,{timeZone:'Asia/Bangkok',dateStyle:'medium'})
   const label=copy('Ranked Season','Mùa xếp hạng')

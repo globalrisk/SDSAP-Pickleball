@@ -284,7 +284,6 @@ export function LiveTournamentPage() {
         <section className="mb-5 rounded-2xl border border-amber-400/40 bg-gradient-to-r from-amber-950/50 via-[#1b1608] to-amber-950/40 p-5 text-center shadow-lg">
           <div className="text-4xl" aria-hidden="true">🏆</div>
           <h2 className="mt-2 text-xl font-black text-amber-200">{t('live.tournamentComplete')}</h2>
-          {selectedSeason ? <Link to={leaguePath(`/seasons/${selectedSeason.id}/recap`)} className="mt-3 inline-flex min-h-11 items-center rounded-xl bg-amber-500 px-5 py-2 text-sm font-bold text-slate-950 hover:bg-amber-400">{t('live.viewRecap')}</Link> : null}
         </section>
       ) : null}
 

@@ -52,12 +52,7 @@
     "help": "Ranked by win percentage, then point difference per game, then points scored per game. Only completed games count. Exact ties share a rank.",
     "unranked": "Unranked",
     "margin": "Diff/game {{value}}",
-    "scored": "Points/game {{value}}",
-    "podium": "Individual podium",
-    "totals": "{{players}} players · {{games}} completed games · {{points}} points scored",
-    "bonus": "champion bonus",
-    "mvpMethod": "50% win rate · 30% rating gain · 20% champion bonus",
-    "closest": "Closest game"
+    "scored": "Points/game {{value}}"
   },
   "lineups": {
     "view": "View squad lineups",
@@ -279,7 +274,6 @@
     "progress": "{{completed}} / {{total}} games resolved",
     "gameWins": "Game wins / squad points",
     "jointChampions": "Joint squad champions",
-    "squadChampions": "Squad champions",
     "champion": "{{name}} are the squad champions.",
     "clinched": "{{name}} have clinched victory. Play the remaining {{count}} games to complete the season.",
     "inProgress": "{{count}} games remain. Every result counts toward squad standings and individual records.",
@@ -521,33 +515,6 @@
     "archivedBannerTitle": "Archived season",
     "archivedBannerMessage": "{{name}} is archived. Results are read-only."
   },
-  "recap": {
-    "title": "Season Recap",
-    "subtitle": "Awards, upsets, and bragging rights for {{season}}",
-    "eyebrow": "Season wrap-up",
-    "footer": "SDSAP Pickleball League",
-    "backHome": "Back to dashboard",
-    "bannerLink": "View season recap →",
-    "dashboardTitle": "Season recap is ready",
-    "dashboardMessage": "Champions, awards, and the biggest plot twists from the season.",
-    "dashboardLink": "Open season recap →",
-    "partialNotice": "Partial recap: this archived season still has unplayed fixtures.",
-    "champion": "Champions",
-    "runnerUp": "Runner-up",
-    "mvp": "Season MVP",
-    "mvpDetail": "{{wins}} wins in {{played}} ({{winRate}}%) · rating {{delta}}",
-    "rankedMvpDetail": "{{wins}} wins in {{played}} ({{winRate}}%)",
-    "mvpChampBonus": "champ-team bonus",
-    "mvpMethod": "MVP mix: 50% win rate · 30% rating climb · 20% champion-team bonus",
-    "mostImproved": "Most improved",
-    "mostImprovedDetail": "{{delta}} rating across {{played}} matches",
-    "bestPartnership": "Best partnership",
-    "bestPartnershipDetail": "{{players}} · {{wins}}–{{losses}}",
-    "biggestUpset": "Biggest upset",
-    "upsetTitle": "{{winner}} stunned {{loser}}",
-    "upsetDetail": "Only a {{percent}}% chance · {{score}}{{date}}",
-    "none": "Still brewing…"
-  },
   "rivalries": {
     "title": "Rivalries",
     "subtitle": "Doubles head-to-head — each opposing player counts as one meeting",
@@ -742,8 +709,7 @@
     "noMatchesTitle": "No tournament schedule yet",
     "noMatchesBody": "Create the fixtures first, then return here on match day to run the tournament.",
     "createSchedule": "Create schedule",
-    "tournamentComplete": "Tournament complete!",
-    "viewRecap": "View season recap"
+    "tournamentComplete": "Tournament complete!"
   },
   "rankings": {
     "rankedTab": "Ranked",

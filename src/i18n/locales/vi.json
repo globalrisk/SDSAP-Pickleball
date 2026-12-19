@@ -52,12 +52,7 @@
     "help": "Xếp hạng theo tỷ lệ thắng, sau đó xét hiệu số điểm trung bình mỗi trận, rồi số điểm ghi được trung bình mỗi trận. Chỉ tính các trận đã thi đấu xong. Nếu bằng nhau ở cả ba tiêu chí thì đồng hạng.",
     "unranked": "Chưa xếp hạng",
     "margin": "Hiệu số/trận {{value}}",
-    "scored": "Điểm ghi/trận {{value}}",
-    "podium": "Ba hạng đầu cá nhân",
-    "totals": "{{players}} người chơi · {{games}} trận đã đấu · {{points}} điểm ghi được",
-    "bonus": "thưởng vô địch",
-    "mvpMethod": "50% tỷ lệ thắng · 30% mức tăng điểm trình · 20% thưởng vô địch",
-    "closest": "Trận đấu sít sao nhất"
+    "scored": "Điểm ghi/trận {{value}}"
   },
   "lineups": {
     "view": "Xem đội hình",
@@ -279,7 +274,6 @@
     "progress": "Đã giải quyết {{completed}} / {{total}} trận",
     "gameWins": "Trận thắng / điểm của đội",
     "jointChampions": "Hai đội đồng vô địch",
-    "squadChampions": "Đội vô địch",
     "champion": "{{name}} là đội vô địch.",
     "clinched": "{{name}} đã chắc chắn thắng. Hãy chơi {{count}} trận còn lại để hoàn thành mùa giải.",
     "inProgress": "Còn {{count}} trận. Mỗi kết quả đều tính cho bảng điểm đội và thành tích cá nhân.",
@@ -520,33 +514,6 @@
     "archivedBannerTitle": "Mùa giải đã kết thúc",
     "archivedBannerMessage": "{{name}} đã được lưu trữ. Kết quả chỉ xem, không chỉnh sửa."
   },
-  "recap": {
-    "title": "Tổng kết mùa",
-    "subtitle": "Giải thưởng, ngựa ô và quyền khoe khoang cho {{season}}",
-    "eyebrow": "Gói tổng kết",
-    "footer": "Giải Pickleball SDSAP",
-    "backHome": "Về trang chủ",
-    "bannerLink": "Xem tổng kết mùa →",
-    "dashboardTitle": "Tổng kết mùa đã sẵn sàng",
-    "dashboardMessage": "Nhà vô địch, giải thưởng và những cú twist đáng nhớ của mùa giải.",
-    "dashboardLink": "Mở tổng kết mùa →",
-    "partialNotice": "Tổng kết chưa đủ: mùa đã lưu trữ vẫn còn trận chưa đấu.",
-    "champion": "Vô địch",
-    "runnerUp": "Á quân",
-    "mvp": "MVP mùa giải",
-    "mvpDetail": "{{wins}} thắng / {{played}} trận ({{winRate}}%) · điểm {{delta}}",
-    "rankedMvpDetail": "{{wins}} thắng / {{played}} trận ({{winRate}}%)",
-    "mvpChampBonus": "thưởng đội vô địch",
-    "mvpMethod": "Cách tính MVP: 50% tỷ lệ thắng · 30% tăng điểm · 20% thưởng đội vô địch",
-    "mostImproved": "Tiến bộ nhất",
-    "mostImprovedDetail": "{{delta}} điểm sau {{played}} trận",
-    "bestPartnership": "Cặp đôi hay nhất",
-    "bestPartnershipDetail": "{{players}} · {{wins}}–{{losses}}",
-    "biggestUpset": "Ngựa ô lớn nhất",
-    "upsetTitle": "{{winner}} hạ đẹp {{loser}}",
-    "upsetDetail": "Cửa chỉ {{percent}}% · {{score}}{{date}}",
-    "none": "Chưa có…"
-  },
   "rivalries": {
     "title": "Đối đầu",
     "subtitle": "Đối đầu đôi — mỗi đối thủ trong trận tính một lần gặp",
@@ -740,8 +707,7 @@
     "noMatchesTitle": "Chưa có lịch thi đấu",
     "noMatchesBody": "Hãy tạo lịch trước, rồi quay lại đây vào ngày thi đấu để điều hành giải.",
     "createSchedule": "Tạo lịch thi đấu",
-    "tournamentComplete": "Giải đấu đã hoàn tất!",
-    "viewRecap": "Xem tổng kết mùa"
+    "tournamentComplete": "Giải đấu đã hoàn tất!"
   },
   "rankings": {
     "rankedTab": "Xếp hạng",

@@ -50,12 +50,6 @@ export function Dashboard() {
     .filter((m) => m.status === 'completed' || m.status === 'forfeit')
     .slice(0, 3)
 
-  const seasonComplete =
-    allMatches.length > 0 &&
-    allMatches.every((m) => m.status !== 'scheduled')
-  const showRecap =
-    Boolean(selectedSeason) && (!isSelectedSeasonActive || seasonComplete)
-
   return (
     <div>
       <SetupBanner />
@@ -113,19 +107,6 @@ export function Dashboard() {
             />
           </ol>
         </section>
-      ) : null}
-
-      {showRecap && selectedSeason ? (
-        <div className="mb-6 rounded-xl border border-emerald-400/35 bg-emerald-950/35 px-4 py-3 text-sm text-emerald-100">
-          <p className="font-semibold text-white">{t('recap.dashboardTitle')}</p>
-          <p className="mt-1 text-slate-300">{t('recap.dashboardMessage')}</p>
-          <Link
-            to={leaguePath(`/seasons/${selectedSeason.id}/recap`)}
-            className="mt-2 inline-flex font-semibold text-emerald-300 underline-offset-2 hover:text-emerald-200 hover:underline"
-          >
-            {t('recap.dashboardLink')}
-          </Link>
-        </div>
       ) : null}
 
       <DashboardHighlights highlights={highlights} />

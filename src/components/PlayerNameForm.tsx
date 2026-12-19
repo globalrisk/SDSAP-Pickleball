@@ -34,7 +34,7 @@ export function PlayerNameForm({ playerId, playerName }: { playerId: string; pla
       client.setQueryData(['player-account', user.id], account)
       await Promise.all([
         'player-account', 'player-pool', 'shared-player-identities', 'player-rankings',
-        'player-profile', 'teams-with-players', 'matches', 'season-recap',
+        'player-profile', 'teams-with-players', 'matches',
         'bets', 'pickle-points', 'pickle-preview', 'team-duel', 'league-duel-draft',
       ].map(key => client.invalidateQueries({ queryKey: [key] })))
     } catch (failure) {

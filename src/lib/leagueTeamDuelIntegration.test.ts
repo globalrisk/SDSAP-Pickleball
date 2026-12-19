@@ -7,7 +7,7 @@ vi.mock('./supabase', () => ({ supabase: {
   from(table: string) { return state.client!.from(table) },
   rpc(name: string, args: Record<string, unknown>) { return state.client!.rpc(name, args) },
 } }))
-import { archiveSeason, createSeason, createSeasonMatches, fetchMatches, fetchPlayerProfile, fetchPlayerRankings, fetchSeasonRecap, recomputeAllRatings, recordForfeit, recordResult, revertMatchToScheduled } from './api'
+import { archiveSeason, createSeason, createSeasonMatches, fetchMatches, fetchPlayerProfile, fetchPlayerRankings, recomputeAllRatings, recordForfeit, recordResult, revertMatchToScheduled } from './api'
 import { fetchLeagueDuelDraftPreview, saveLeagueDuelDraft, setSeasonFormat } from './leagueTeamDuelApi'
 import { replayRatings, type FinishedMatchForRatings } from './ratingReplay'
 import { saveSeasonRoster } from './seasonRosterApi'
@@ -93,10 +93,6 @@ describe('rated league duel through the application API and PostgreSQL', () => {
       matchScore: { player: 11, opponents: 6 },
       scoreLabel: '6-11',
     })
-    const recap = await fetchSeasonRecap(seasonId, leagueId)
-    expect(recap).toMatchObject({ format: 'team_duel', isPartial: false, bestPartnership: null })
-    expect(recap.champions).toHaveLength(1)
-    expect(recap.mostImproved).not.toBeNull()
   }, 30000)
 
   it('finishes equal game wins as joint champions despite unequal point differential', async () => {
@@ -116,13 +112,13 @@ describe('rated league duel through the application API and PostgreSQL', () => {
         ? { winnerTeamId: match.home_team_id, homeScore: 11, awayScore: 0 }
         : { winnerTeamId: match.away_team_id, homeScore: 9, awayScore: 11 })
     }
+    await savePickleSettings('season', season.id, { matchPrize: '0', championPrize: '0' })
+    const archived = await archiveSeason(season.id, (await fetchPicklePreview(season.id)).fingerprint)
+    expect(archived.status).toBe('archived')
     const finished = await fetchMatches(season.id, leagueId)
     const teams = (await state.client!.from('teams').select('*, players(*)').eq('season_id', season.id)).data!
-    expect(computeStandings(teams, finished, 'team_duel').map((row) => row.rank)).toEqual([1, 1])
-    await savePickleSettings('season', season.id, { matchPrize: '0', championPrize: '0' })
-    await archiveSeason(season.id, (await fetchPicklePreview(season.id)).fingerprint)
-    const recap = await fetchSeasonRecap(season.id, leagueId)
-    expect(recap.champions.map((champion) => champion.teamName).sort()).toEqual(['Joint A', 'Joint B'])
-    expect(recap).toMatchObject({ format: 'team_duel', isPartial: false, bestPartnership: null })
+    const standings = computeStandings(teams, finished, 'team_duel')
+    expect(standings.map((row) => row.rank)).toEqual([1, 1])
+    expect(standings.map((row) => row.team.name).sort()).toEqual(['Joint A', 'Joint B'])
   }, 20000)
 })

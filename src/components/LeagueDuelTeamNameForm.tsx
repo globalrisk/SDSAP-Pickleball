@@ -19,7 +19,7 @@ export function LeagueDuelTeamNameForm({ team, disabled }: { team: Team; disable
     onSuccess: async () => {
       await Promise.all([
         ['teams', team.season_id], ['teams-with-players', team.season_id], ['matches', team.season_id],
-        ['season-recap'], ['player-profile'],
+        ['player-profile'],
       ].map((queryKey) => client.invalidateQueries({ queryKey })))
       setDraft(null)
     },

@@ -14,14 +14,13 @@ import { usesRanked } from '../lib/ranked'
 import { roundRating } from '../lib/ratings'
 import type { MatchWithTeams } from '../types'
 
-export function PersonalTournamentCard({ seasonId: seasonIdOverride }: { seasonId?: string }) {
+export function PersonalTournamentCard() {
   const { t, i18n } = useTranslation()
   const { league, leaguePath } = useLeague()
-  const { selectedSeason, seasons } = useSeason()
-  const season = seasonIdOverride ? seasons.find((item) => item.id === seasonIdOverride) : selectedSeason
+  const { selectedSeason: season } = useSeason()
   const preference = usePlayerPreference()
   const pool = usePlayerPool()
-  const matches = useMatches(seasonIdOverride)
+  const matches = useMatches()
   const players = useMemo(
     () => seasonMatchPlayers(matches.data ?? [], season?.id, pool.data ?? [], i18n.language),
     [matches.data, season?.id, pool.data, i18n.language],
@@ -72,7 +71,6 @@ export function PersonalTournamentCard({ seasonId: seasonIdOverride }: { seasonI
     showRatings && delta != null ? t('personal.recapRating', { delta: signed(delta) }) : null,
     showRatings && summary.endingRating != null ? t('personal.recapEnding', { rating: roundRating(summary.endingRating) }) : null,
     summary.forfeits ? t('personal.forfeits', { count: summary.forfeits }) : null,
-    `${window.location.origin}${leaguePath(`/seasons/${season.id}/recap`)}`,
   ].filter(Boolean).join('\n') : ''
   const copyStatus = copyResult?.text === recapText ? copyResult.status : 'idle'
 
