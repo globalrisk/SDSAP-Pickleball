@@ -111,6 +111,19 @@ describe('season participant filters', () => {
     expect(home.textContent).toContain(en.home.showMyMatches)
     expect(home.textContent).not.toContain(en.personal.upNext)
   })
+  it.each([null, 5])('puts the selected player first on the left with the correct score (mixer sequence %s)', mixerSequence => {
+    state.playerId = 'd'
+    state.matches = [fixture('completed', {
+      status: 'completed', winner_team_id: 'home', home_score: 11, away_score: 7, mixer_sequence_number: mixerSequence,
+    })]
+    const home = render('Home')
+    const left = home.querySelector('[data-home-match-side="left"]')
+    const right = home.querySelector('[data-home-match-side="right"]')
+    expect(left?.textContent).toContain(en.personal.yourPair)
+    expect(left?.querySelector('li')?.textContent).toContain('D')
+    expect(left?.querySelector('[aria-label="Away, score 7"]')?.textContent).toBe('7')
+    expect(right?.querySelector('[aria-label="Home, score 11"]')?.textContent).toBe('11')
+  })
   it('lets ranked players copy a recap without exposing rating or waiting for rating history', () => {
     state.leagueId = rankedLeague
     state.playerId = 'a'

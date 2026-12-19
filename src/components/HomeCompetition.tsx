@@ -9,6 +9,7 @@ import { useStandings } from '../hooks/useStandings'
 import { division, hasRank, usesRanked } from '../lib/ranked'
 import { roundRating } from '../lib/ratings'
 import { PlayerAvatar } from './PlayerAvatar'
+import { RankCrest, finishes } from './RankCrest'
 
 type View = 'standings' | 'ranked'
 
@@ -16,7 +17,7 @@ interface BoardRow {
   id: string
   rank: number | null
   label: string
-  value: string | number
+  value: ReactNode
   selected: boolean
   avatar?: ReactNode
   route?: string
@@ -99,18 +100,25 @@ function HomeRankings({ playerId }: { playerId: string | null }) {
   if (rankings.isLoading) return <BoardMessage>{t('common.loading')}</BoardMessage>
   if (rankings.isError) return <BoardMessage>{t('error.title')} <button type="button" onClick={() => void rankings.refetch()} className="min-h-11 font-semibold text-emerald-300 underline">{t('personal.retry')}</button></BoardMessage>
 
-  const rows: BoardRow[] = (rankings.data ?? []).filter(row => row.status === 'active' && (row.rank != null || row.id === playerId)).map(row => ({
-    id: row.id,
-    rank: row.rank,
-    label: row.name,
-    selected: row.id === playerId,
-    route: leaguePath(`/players/${row.id}`),
-    avatar: <PlayerAvatar name={row.name} avatarUrl={row.avatarUrl} size="sm" />,
-    value: row.rank == null ? '—' : ranked && row.ranked && hasRank(row.ranked)
-      ? number.format(division(row.ranked.rp).rp) : !ranked ? number.format(roundRating(row.rating)) : '—',
-  }))
+  const rows: BoardRow[] = (rankings.data ?? []).filter(row => row.status === 'active' && (row.rank != null || row.id === playerId)).map(row => {
+    const progress = row.rank != null && ranked && hasRank(row.ranked) ? row.ranked : undefined
+    const tier = progress ? division(progress.rp, i18n.language) : undefined
+    return {
+      id: row.id,
+      rank: row.rank,
+      label: row.name,
+      selected: row.id === playerId,
+      route: leaguePath(`/players/${row.id}`),
+      avatar: <PlayerAvatar name={row.name} avatarUrl={row.avatarUrl} size="sm" />,
+      value: tier && progress ? <span data-home-rank-crest className="flex flex-col items-center gap-0.5">
+        <RankCrest score={progress.rp} className="size-10 drop-shadow-[0_1px_4px_rgba(0,0,0,0.7)]" />
+        <span className="text-[11px] leading-tight font-bold" style={{ color: finishes[tier.index][0] }}>{tier.label}</span>
+      </span> : ranked ? <span className="text-xs font-medium text-slate-400">{t('me.unranked')}</span>
+        : row.rank == null ? '—' : number.format(roundRating(row.rating)),
+    }
+  })
   if (!rows.length) return <BoardMessage>{t('home.noRankings')}</BoardMessage>
-  return <HomeBoard rows={rows} firstColumn={t('rankings.player')} valueColumn={ranked ? 'RP' : t('rankings.rating')} limit={3}
+  return <HomeBoard rows={rows} firstColumn={t('rankings.player')} valueColumn={t(ranked ? 'home.rankTier' : 'rankings.rating')} centerValue={ranked} limit={3}
     expandLabel={t('home.showRankings')} moreLink={<Link to={leaguePath('/rankings')} className="inline-flex min-h-11 items-center text-sm font-semibold text-emerald-300 hover:underline">{t('rankings.title')} ›</Link>} />
 }
 
@@ -118,10 +126,11 @@ function BoardMessage({ children }: { children: ReactNode }) {
   return <p role="status" className="px-1 py-4 text-sm text-slate-400">{children}</p>
 }
 
-function HomeBoard({ rows, firstColumn, valueColumn, limit, expandLabel, moreLink }: {
+function HomeBoard({ rows, firstColumn, valueColumn, centerValue = false, limit, expandLabel, moreLink }: {
   rows: BoardRow[]
   firstColumn: string
   valueColumn: string
+  centerValue?: boolean
   limit: number
   expandLabel: string
   moreLink?: ReactNode
@@ -130,13 +139,14 @@ function HomeBoard({ rows, firstColumn, valueColumn, limit, expandLabel, moreLin
   const [expanded, setExpanded] = useState(false)
   const tableId = useId()
   const visible = expanded ? rows : rows.filter((row, index) => index < limit || row.selected)
+  const valueAlign = centerValue ? 'text-center' : 'text-right'
   return <>
     <table id={tableId} className="mt-2 w-full table-fixed border-separate border-spacing-0 text-left text-sm">
       <thead className="text-xs text-slate-400">
         <tr>
           <th scope="col" className="w-9 px-1 py-2 text-center"><span aria-hidden="true">#</span><span className="sr-only">{t('rankings.rank')}</span></th>
           <th scope="col" className="px-2 py-2 font-semibold">{firstColumn}</th>
-          <th scope="col" className="w-20 break-words px-2 py-2 text-right font-semibold">{valueColumn}</th>
+          <th scope="col" className={`${centerValue ? 'w-24' : 'w-20'} break-words px-2 py-2 font-semibold ${valueAlign}`}>{valueColumn}</th>
         </tr>
       </thead>
       <tbody>
@@ -148,7 +158,7 @@ function HomeBoard({ rows, firstColumn, valueColumn, limit, expandLabel, moreLin
               {row.selected ? <span className="sr-only"> · {t('personal.you')}</span> : null}
             </div>
           </th>
-          <td className="border-t border-slate-800/80 px-2 py-3 text-right font-bold text-emerald-300 tabular-nums">{row.value}</td>
+          <td className={`border-t border-slate-800/80 px-2 py-2 font-bold text-emerald-300 tabular-nums ${valueAlign}`}>{row.value}</td>
         </tr>)}
       </tbody>
     </table>

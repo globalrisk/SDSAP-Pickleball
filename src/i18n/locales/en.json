@@ -548,6 +548,7 @@
     "openStandings": "Open standings",
     "showStandings": "Show full standings",
     "showRankings": "Show full leaderboard",
+    "rankTier": "Tier",
     "noRankings": "No ranked players yet."
   },
   "dashboard": {

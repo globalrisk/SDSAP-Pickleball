@@ -43,6 +43,7 @@ export function PersonalTournamentCard() {
   const scheduleScope = `${season?.id}:${player?.id}`
   const expanded = Boolean(player && openSchedule === scheduleScope && displayOrder.length > 1)
   const names = new Map(players.map(item => [item.id, item.name]))
+  const playerDetails = new Map(pool.data?.map(item => [item.id, item]))
   const loading = seasonLoading || fixtures.isLoading
   const browseMatches = <Link to={leaguePath('/matches')} className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-emerald-300 hover:underline">{t('home.allMatches')} <span aria-hidden="true">›</span></Link>
 
@@ -69,7 +70,7 @@ export function PersonalTournamentCard() {
           <p role="alert">{t('personal.matchesError')}</p>
           <button type="button" onClick={() => void fixtures.refetch()} className="min-h-11 font-semibold underline">{t('personal.retry')}</button>
         </div>
-        : featured ? <HomeFixtureCard key={featured.id} match={featured} names={names} playing={featured.id === playing?.id} queued={featured.id === upNext?.id} showLineups={expanded} actions={browseMatches} />
+        : featured ? <HomeFixtureCard key={featured.id} match={featured} names={names} players={playerDetails} playerId={player?.id} playing={featured.id === playing?.id} queued={featured.id === upNext?.id} actions={browseMatches} />
         : <div className="rounded-xl border border-slate-700/80 bg-[#0b111e] p-4 text-sm text-slate-400">
           <p>{t(player ? 'personal.noFixtures' : 'live.noMatchesTitle')}</p>
           {browseMatches}
@@ -82,7 +83,7 @@ export function PersonalTournamentCard() {
         <div id={`${selectId}-schedule`} hidden={!expanded} className="space-y-2 pt-2">
           {expanded ? <>
             {displayOrder.some(match => match.id !== playing?.id && match.id !== upNext?.id) ? <p className="pb-1 text-xs text-slate-400">{t('personal.flexibleOrder')}</p> : null}
-            {displayOrder.slice(1).map(match => <HomeFixtureCard key={match.id} match={match} names={names} playing={match.id === playing?.id} queued={match.id === upNext?.id} showLineups />)}
+            {displayOrder.slice(1).map(match => <HomeFixtureCard key={match.id} match={match} names={names} players={playerDetails} playerId={player.id} playing={match.id === playing?.id} queued={match.id === upNext?.id} />)}
           </> : null}
         </div>
       </div> : null}
