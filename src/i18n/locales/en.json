@@ -534,6 +534,22 @@
     "meetings_other": "{{count}} matches",
     "latestMeeting": "Latest meeting"
   },
+  "home": {
+    "myMatches": "My matches",
+    "allMatches": "All matches",
+    "remaining_one": "{{count}} match left",
+    "remaining_other": "{{count}} matches left",
+    "showMyMatches": "Show all my matches",
+    "hideMyMatches": "Hide full schedule",
+    "playerDetails": "Player details",
+    "scheduled": "Scheduled",
+    "competition": "Competition tables",
+    "showLess": "Show less",
+    "openStandings": "Open standings",
+    "showStandings": "Show full standings",
+    "showRankings": "Show full leaderboard",
+    "noRankings": "No ranked players yet."
+  },
   "dashboard": {
     "title": "SDSAP League",
     "subtitle": "6 teams · 12 players · Round robin",

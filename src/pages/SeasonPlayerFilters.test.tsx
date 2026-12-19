@@ -96,6 +96,21 @@ describe('season participant filters', () => {
     expect(seasonMatchPlayers([legacy], 's1', state.pool).map(player => player.id)).toEqual(['a', 'b', 'c', 'd'])
     expect(seasonMatchPlayers([legacy], undefined, state.pool)).toEqual([])
   })
+  it('offers the full personal schedule before play without labelling a fixture Up next', () => {
+    state.playerId = 'a'
+    state.matches = [
+      fixture('later', { round_number: 3 }),
+      fixture('first', { round_number: 1 }),
+      fixture('other-player', { home_pool_player_ids: ['e', 'f'] }),
+      fixture('other-season', { season_id: 's2' }),
+    ]
+    const home = render('Home')
+    expect(home.querySelector('[data-home-match]')?.getAttribute('data-home-match')).toBe('first')
+    expect(home.querySelectorAll('[data-home-match]')).toHaveLength(1)
+    expect(home.textContent).toContain('2 matches left')
+    expect(home.textContent).toContain(en.home.showMyMatches)
+    expect(home.textContent).not.toContain(en.personal.upNext)
+  })
   it('lets ranked players copy a recap without exposing rating or waiting for rating history', () => {
     state.leagueId = rankedLeague
     state.playerId = 'a'

@@ -101,14 +101,13 @@ The authorization check uses `app_metadata`, not user-editable metadata. Databas
 
 ## Player tournament view
 
-On Home, players can select their name to see
-their fixtures, rated win–loss record, and rating change for that tournament.
-Remaining matchups include rivalry records and have no fixed playing order;
-only actual court and queue assignments receive Playing now or Up next labels.
-The optional **Remember on this device** setting stores the choice separately
-for each league in the current browser. **Clear selection** removes it; no
-account or extra permissions are created. Completed personal recaps can be
-copied into a group chat.
+On Home, select a player to see their live or queued match and count of remaining
+fixtures. **Show all my matches** expands the schedule with partners and opponents
+as soon as fixtures are generated. Unassigned fixtures have no fixed playing order.
+The standings and rankings share one panel. Eligible featured fixtures link to
+Trust Me Bro offers. Player details include completed results and the optional
+**Remember on this device** setting, which stores the choice per league in the
+current browser. Completed personal recaps can be copied into a group chat.
 
 ## Player badges
 
