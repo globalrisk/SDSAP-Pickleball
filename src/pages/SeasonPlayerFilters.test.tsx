@@ -106,10 +106,24 @@ describe('season participant filters', () => {
     ]
     const home = render('Home')
     expect(home.querySelector('[data-home-match]')?.getAttribute('data-home-match')).toBe('first')
-    expect(home.querySelectorAll('[data-home-match]')).toHaveLength(1)
+    expect(home.querySelectorAll('[data-home-match]')).toHaveLength(2)
+    expect(home.querySelectorAll('a[href="/login"]')).toHaveLength(1)
     expect(home.textContent).toContain('2 matches left')
-    expect(home.textContent).toContain(en.home.showMyMatches)
+    expect(home.textContent).toContain(en.personal.flexibleOrder)
+    expect(home.querySelectorAll('[data-home-match]')[1].getAttribute('data-home-match')).toBe('later')
     expect(home.textContent).not.toContain(en.personal.upNext)
+  })
+  it('prioritizes a live court and keeps completed games below the schedule', () => {
+    state.playerId = 'a'
+    state.matches = [
+      fixture('done', { status: 'completed', home_score: 11, away_score: 9, winner_team_id: 'home' }),
+      fixture('later'),
+      fixture('live', { live_status: 'playing', live_court_number: 2, round_number: 3 }),
+    ]
+    const home = render('Home')
+    expect([...home.querySelectorAll('[data-home-match]')].map(card => card.getAttribute('data-home-match'))).toEqual(['live', 'later', 'done'])
+    expect(home.querySelector('[data-home-match="live"]')?.textContent).toContain('Court 2')
+    expect(home.querySelector('[data-home-match="done"]')?.textContent).toContain(en.personal.win)
   })
   it.each([null, 5])('puts the selected player first on the left with the correct score (mixer sequence %s)', mixerSequence => {
     state.playerId = 'd'
