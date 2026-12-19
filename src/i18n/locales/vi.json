@@ -91,7 +91,7 @@
     },
     "betting": {
       "title": "Thần Dự Đoán",
-      "detail": "Lãi cược cao nhất · {{season}}"
+      "detail": "Điểm ròng từ dự đoán cao nhất · {{season}}"
     },
     "streak": {
       "title": "Đang Thăng Hoa",
@@ -403,7 +403,7 @@
     "amount": "Số điểm chi trả",
     "reason": "Lý do (không bắt buộc)",
     "reviewTitle": "Kiểm tra khoản chi trả",
-    "review": "Trừ {{amount}} của {{player}} trong giải {{league}}?\nSố dư hiện tại {{before}}\nĐiểm đang giữ cho cược {{reserved}}\nSố dư sau chi trả {{after}}",
+    "review": "Trừ {{amount}} của {{player}} trong giải {{league}}?\nSố dư hiện tại {{before}}\nĐiểm đang giữ cho lời mời dự đoán {{reserved}}\nSố dư sau chi trả {{after}}",
     "confirm": "Xác nhận chi trả",
     "working": "Đang xử lý…",
     "retry": "Thử lại",
@@ -539,8 +539,7 @@
     "roster": "Danh sách thi đấu",
     "choose": "Chọn tên để xem lịch đấu của bạn",
     "record": "T–B",
-    "loginBet": "Đăng nhập để cược",
-    "bet": "Cược",
+    "loginTrustMeBro": "Đăng nhập chơi Trust Me Bro",
     "options": "Tùy chọn người chơi",
     "jump": "Đến vị trí của tôi",
     "myMatches": "Trận của tôi",
@@ -590,7 +589,7 @@
     "incoming": "Đồng đội thay thế",
     "selectPlayer": "Chọn người chơi",
     "noTeammates": "Không có đồng đội đủ điều kiện thay người trong trận này.",
-    "confirm": "Thay {{outgoing}} bằng {{incoming}} trong trận này? Các đề nghị cược hiện có của trận này sẽ bị hủy và điểm đang giữ sẽ được giải phóng.",
+    "confirm": "Thay {{outgoing}} bằng {{incoming}} trong trận này? Các lời mời dự đoán hiện có của trận này sẽ bị hủy và điểm đang giữ sẽ được giải phóng.",
     "saving": "Đang lưu…",
     "saved": "Đã cập nhật đội hình trận đấu.",
     "errors": {
@@ -654,9 +653,9 @@
     "undoing": "Đang hoàn tác…",
     "undoFailed": "Không thể hoàn tác kết quả. Hãy sửa lại trận đấu.",
     "cancelMatch": "Hủy trận đấu",
-    "cancelHelp": "Không tính điểm, thắng, thua hoặc thay đổi rating. Điểm cược đã giữ sẽ được giải phóng.",
-    "cancelConfirm": "Hủy trận chưa có kết quả này? Cả hai bên không nhận điểm, thắng hoặc thua; rating giữ nguyên và điểm cược đã giữ được giải phóng. Trận vẫn hiển thị với trạng thái Đã hủy.",
-    "cancelledMatchNote": "Không tính điểm, thắng, thua hoặc thay đổi rating. Điểm cược đã giữ sẽ được giải phóng."
+    "cancelHelp": "Không tính điểm, thắng, thua hoặc thay đổi rating. Điểm tham gia đã giữ sẽ được giải phóng.",
+    "cancelConfirm": "Hủy trận chưa có kết quả này? Cả hai bên không nhận điểm, thắng hoặc thua; rating giữ nguyên và điểm tham gia đã giữ được giải phóng. Trận vẫn hiển thị với trạng thái Đã hủy.",
+    "cancelledMatchNote": "Không tính điểm, thắng, thua hoặc thay đổi rating. Điểm tham gia đã giữ sẽ được giải phóng."
   },
   "live": {
     "badge": "NGÀY THI ĐẤU",
@@ -1357,7 +1356,7 @@
     "void": "Đã vô hiệu · không mất điểm",
     "unavailable": "Chưa có thông tin kết quả",
     "backed": "Bạn chọn {{pair}} thắng",
-    "betAgainst": "Bạn đặt cược với {{name}}",
+    "betAgainst": "Bạn và {{name}} chọn hai cặp khác nhau",
     "netChange": "Điểm thực nhận hoặc mất: {{amount}}",
     "empty": "Chưa có lời mời nào kết thúc."
   },

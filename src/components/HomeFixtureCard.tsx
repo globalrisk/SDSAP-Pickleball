@@ -90,10 +90,10 @@ export function HomeFixtureCard({ match, names, players, playerId, playing = fal
         <span className={playing || result === 'personal.loss' ? 'text-rose-300' : queued ? 'text-amber-200' : 'text-emerald-300'}>{t(result)}</span>
         <span className="font-medium text-slate-300">{playing && match.live_court_number ? t('live.court', { number: match.live_court_number }) : label}</span>
       </div>
-      {offersAvailable && !authLoading && (user || showLogin) && (!user ? <Link to={leaguePath('/login')} className={actionClass}>{t('home.loginBet')} ›</Link>
+      {offersAvailable && !authLoading && (user || showLogin) && (!user ? <Link to={leaguePath('/login')} className={actionClass}>{t('home.loginTrustMeBro')} ›</Link>
         : <button type="button" aria-expanded={view !== null} aria-controls={view ? panelId : undefined}
           onClick={() => { setCreated(false); setView(view ? null : offers.length > 0 ? 'offers' : 'offer') }}
-          className={actionClass}>{offers.length ? t('matchBets.offers', { count: offers.length }) : t('home.bet')} {view ? '−' : '+'}</button>)}
+          className={actionClass}>{offers.length ? t('matchBets.offers', { count: offers.length }) : t('bets.title')} {view ? '−' : '+'}</button>)}
     </div>
     <div className="relative isolate grid grid-cols-2 overflow-hidden">
       {sides.map((side, index) => {

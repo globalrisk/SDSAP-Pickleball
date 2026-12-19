@@ -47,7 +47,7 @@ describe('Simple personal bet history', () => {
     expect(html).toContain('You won')
     expect(html).toContain('+5.000 🥒')
     expect(html).toContain('You backed Alex + Bo')
-    expect(html).toContain('You bet against Opponent')
+    expect(html).toContain('You and Opponent picked different pairs')
     expect(html).not.toContain(en.betSlip.profitIfWon)
     expect(html).not.toContain(en.betSlip.totalReturn)
     expect(html).not.toContain(en.matchBets.startTitle)
@@ -62,7 +62,7 @@ describe('Simple personal bet history', () => {
     expect(html).toContain('You lost')
     expect(html).toContain('-5.000 🥒')
     expect(html).toContain('You backed Cam + Drew')
-    expect(html).toContain('You bet against Opponent')
+    expect(html).toContain('You and Opponent picked different pairs')
   })
 
   it('omits the other bettor when nobody accepted the offer', () => {
@@ -113,7 +113,7 @@ describe('Simple personal bet history', () => {
     const html = render('history', 'vi')
     expect(html).toContain(viLocale.betHistory.won)
     expect(html).toContain('Bạn chọn Alex + Bo thắng')
-    expect(html).toContain('Bạn đặt cược với Opponent')
+    expect(html).toContain('Bạn và Opponent chọn hai cặp khác nhau')
     expect(html).not.toContain('betHistory.')
   })
 
