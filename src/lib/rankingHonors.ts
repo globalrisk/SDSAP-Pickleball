@@ -83,7 +83,7 @@ export const EMPTY_RANKING_HONORS: RankingHonors = {
   frostbite: null,
 }
 
-export const MIN_WIN_STREAK = 3
+export const MIN_WIN_STREAK = 4
 export const MIN_PODIUM_FINISHES = 1
 export const MIN_CONSECUTIVE_BET_WINS = 1
 export const MIN_GIANT_SLAYER_KILLS = 2
@@ -350,7 +350,7 @@ export function giantSlayerStageForCount(kills: number): HonorStage | null {
   return Math.min(5, Math.floor(kills / 2)) as HonorStage
 }
 
-/** Maps Frostbite >=3W streak shutdowns to progressive tiers: 1..5+ -> I..V. */
+/** Maps Frostbite >=4W streak shutdowns to progressive tiers: 1..5+ -> I..V. */
 export function frostbiteStageForCount(shutdowns: number): HonorStage | null {
   if (shutdowns < MIN_FROSTBITE_SHUTDOWNS) return null
   return Math.min(5, Math.floor(shutdowns)) as HonorStage
@@ -729,9 +729,9 @@ export function computeGiantSlayerStats({
 }
 
 /**
- * Counts shutdowns of opponents entering a match on an active win streak >= MIN_WIN_STREAK (3W).
+ * Counts shutdowns of opponents entering a match on an active win streak >= 4W.
  * Tracks streaks chronologically across all completed matches and credits +1 shutdown to each
- * winner per >=3W losing opponent when the match falls within `allowedMatchIds` (season-scoped).
+ * winner per >=4W losing opponent when the match falls within `allowedMatchIds` (season-scoped).
  */
 export function computeFrostbiteStats({
   completedMatchesChronological,
@@ -809,7 +809,7 @@ function compareRowRankOrder(
 /**
  * Resolves Podium honors (Top 1 consecutive 1x-5x, Top 2, Top 3 — strictly ranked players only,
  * decided by RP on Ranked boards and Rating on standard boards; never given to unranked/provisional rows)
- * and the exclusive Active Win Streak (3W-7W+, ties broken by higher rank).
+ * and On Fire for every active player with four or more consecutive wins.
  * Anyone active — including Top 1, Top 2, or Top 3 — may hold the Win Streak title (2 animations overlap).
  */
 export function resolveRankingHonors({
@@ -854,12 +854,15 @@ export function resolveRankingHonors({
   const top2 = top2Id && top2Id !== top1Id ? { playerId: top2Id } : null
   const top3 = top3Id && top3Id !== top1Id && top3Id !== top2Id ? { playerId: top3Id } : null
 
-  // Win Streak: ANY active player (>= 3W), including Top 1/2/3 (2 animations can overlap).
+  // Keep the best streak for the summary, including rank tie-breaking.
+  const fireByPlayer = new Map<string, StreakHonor>()
   let streakRow: PlayerRankingRow | null = null
   let bestStreak = 0
   for (const row of activeRows) {
     const count = activeStreaks.get(row.id) ?? 0
-    if (count < MIN_WIN_STREAK) continue
+    const stage = streakStageForCount(count)
+    if (!stage) continue
+    fireByPlayer.set(row.id, { count, stage })
     if (
       !streakRow ||
       count > bestStreak ||
@@ -1013,7 +1016,7 @@ export function resolveRankingHonors({
     const stage = podiumStageForCount(count) ?? 1
     ensure(current.playerId).podium = { kind: position === 1 ? 'top2' : 'top3', count, stage }
   }
-  if (streak) ensure(streak.playerId).streak = { count: streak.count, stage: streak.stage }
+  for (const [id, fire] of fireByPlayer) ensure(id).streak = fire
   if (betting) {
     ensure(betting.playerId).betting = {
       count: betting.count,
@@ -1137,8 +1140,7 @@ function deterministicShuffle<T>(items: readonly T[], seedKey: string): T[] {
 /**
  * Temporarily assigns every portrait/video honor animation (Top 1/2/3, Giant Slayer, Frostbite,
  * Oracle, Executioner) to distinct random active players for the 48-hour showcase window so
- * everyone can see all animations live. Keeps real On Fire (`streak`) strictly on its genuine
- * current holder and never grants On Fire to anyone else. Reverts automatically after 48 hours.
+ * everyone can see all animations live. Preserves all earned On Fire honors.
  */
 export function applyHonorShowcase({
   honors,
@@ -1219,10 +1221,9 @@ export function applyHonorShowcase({
     }
   }
 
-  // Strictly preserve On Fire ONLY on the player who genuinely currently holds it.
   const streak = honors.streak
-  if (streak) {
-    ensure(streak.playerId).streak = { count: streak.count, stage: streak.stage }
+  for (const [id, entry] of Object.entries(honors.byPlayerId)) {
+    if (entry.streak) ensure(id).streak = entry.streak
   }
 
   // Pick a distinct player without another honor for Executioner so their profile plays it directly.

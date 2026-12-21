@@ -83,7 +83,8 @@ export function HomeFixtureCard({ match, names, players, playerId, playing = fal
   }
 
   const result = scored && personal && match.winner_team_id ? sides[0].team.id === match.winner_team_id ? 'personal.win' : 'personal.loss' : status
-  const highlight = playing || queued
+  const upcoming = match.status === 'scheduled'
+  const highlight = upcoming && (playing || queued || match.live_status === 'playing')
   return <article data-home-match={match.id} className={`min-w-0 overflow-hidden rounded-xl border bg-[#0b1120] ${playing ? 'border-rose-400/80' : queued ? 'border-amber-300/80' : 'border-slate-700/80'}`}>
     <div className={`flex min-h-8 flex-wrap items-center justify-between gap-x-1 pl-3 text-xs font-bold ${playing ? 'bg-rose-950/70' : queued ? 'bg-amber-950/60' : ''}`}>
       <div className="flex flex-wrap items-center gap-x-2 py-1 pr-1">
@@ -105,7 +106,14 @@ export function HomeFixtureCard({ match, names, players, playerId, playing = fal
           className={`relative isolate flex min-w-0 flex-col justify-center gap-1.5 overflow-hidden border-t py-3 ${right ? 'border-sky-400/40 bg-linear-to-l from-sky-950 to-slate-950 pr-2.5 pl-5 text-right' : 'border-emerald-400/40 bg-linear-to-r from-emerald-950 to-slate-950 pr-5 pl-2.5'} ${highlight ? 'min-h-28' : ''}`}>
           <div className="pointer-events-none absolute inset-0 -z-10" aria-hidden="true">
             {highlight ? <HonorAnimation portrait={portrait} fire={honor.fireStage || null} variant={right ? 'away' : 'home'} />
-              : portrait ? <img src={portraitArt[portrait.kind]} alt="" loading="lazy" className="size-full object-cover object-[center_20%]" /> : null}
+              : <>
+                {portrait && <img src={portraitArt[portrait.kind]} alt="" loading="lazy" className="size-full object-cover object-[center_20%]" />}
+                {honor.fireStage > 0 && (upcoming
+                  ? <div data-fire-mode="subtle" className="absolute inset-0 opacity-45">
+                      <HonorAnimation fire={honor.fireStage || null} overPortrait={Boolean(portrait)} variant={right ? 'away' : 'home'} />
+                    </div>
+                  : match.status === 'completed' && <div data-fire-mode="glow" className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_100%,#fb923ccc,transparent_78%)]" />)}
+              </>}
             <div className="absolute inset-0 bg-linear-to-t from-slate-950/75 via-slate-950/35 to-transparent" />
           </div>
           {personal ? <span className="sr-only">{t(right ? 'personal.opponents' : 'personal.yourPair')}</span> : null}

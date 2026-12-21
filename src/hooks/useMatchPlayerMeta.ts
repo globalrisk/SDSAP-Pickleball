@@ -21,11 +21,11 @@ export interface SideHonorSummary {
   /** True when two distinct podium teammates trigger the diagonal rift split on this side */
   hasSplit: boolean
   podiumStage: number
-  /** 0 = none, 1..5 = 3W..7W+ fire */
+  /** 0 = none, 1..5 = 4W..8W+ fire */
   fireStage: 0 | HonorStage
   /** 0 = none, 1..5 = Giant Slayer Grim Reaper (2/4/6/8/10+ Top-3 kills) */
   giantSlayerStage: number
-  /** 0 = none, 1..5 = Frostbite Lich King (1..5+ >=3W streak shutdowns) */
+  /** 0 = none, 1..5 = Frostbite Lich King (1..5+ >=4W streak shutdowns) */
   frostbiteStage: number
   /** 0 = none, 1..5 = Executioner (11-0 shutout wins) */
   executionerStage: 0 | HonorStage

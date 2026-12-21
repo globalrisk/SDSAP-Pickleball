@@ -5,6 +5,7 @@ import { useLeague } from '../context/LeagueContext'
 import { useSeason } from '../context/SeasonContext'
 import { usePlayerPreference } from '../hooks/usePlayerPreference'
 import { usePlayerRankings } from '../hooks/usePlayerRankings'
+import { useMatchPlayerMeta } from '../hooks/useMatchPlayerMeta'
 import { usePlayerPool } from '../hooks/usePlayerPool'
 import { useStandings } from '../hooks/useStandings'
 import { division, hasRank, usesRanked } from '../lib/ranked'
@@ -144,6 +145,7 @@ function HomeBoard({ rows, firstColumn, valueColumn, centerValue = false, roster
 }) {
   const { t } = useTranslation()
   const selectedId = useId()
+  const { honors } = useMatchPlayerMeta()
   const showRecord = !roster && rows[0]?.record != null
   const valueAlign = centerValue ? 'text-center' : 'text-right'
   return <>
@@ -166,6 +168,9 @@ function HomeBoard({ rows, firstColumn, valueColumn, centerValue = false, roster
           <th scope="row" className="border-t border-slate-800/80 px-2 py-2 font-semibold text-white">
             <div className="flex min-w-0 items-center gap-2">{row.avatar}
               {row.route ? <Link to={row.route} className="inline-flex min-h-11 min-w-0 items-center wrap-anywhere hover:text-emerald-300">{row.label}</Link> : <span className="min-w-0 wrap-anywhere">{row.label}</span>}
+              {row.route && honors.byPlayerId[row.id]?.streak && (
+                <span role="img" aria-label={t('matchHonors.streak.detail', { count: honors.byPlayerId[row.id].streak?.count })} className="shrink-0">🔥</span>
+              )}
               {row.selected ? <span className="sr-only"> · {t('personal.you')}</span> : null}
             </div>
           </th>

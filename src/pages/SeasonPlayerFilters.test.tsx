@@ -10,6 +10,10 @@ import type { MatchWithTeams, PoolPlayer } from '../types'
 import en from '../i18n/locales/en.json'
 import { seasonMatchPlayers } from '../lib/playerMatches'
 import { rankedLeague } from '../lib/ranked'
+import { useRankingHonors } from '../hooks/useRankingHonors'
+import { EMPTY_RANKING_HONORS } from '../lib/rankingHonors'
+
+vi.mock('../hooks/useRankingHonors', () => ({ useRankingHonors: vi.fn() }))
 
 const state = vi.hoisted(() => ({ leagueId: 'league', matches: [] as MatchWithTeams[], pool: [] as PoolPlayer[], seasonId: 's1', playerId: null as string | null }))
 vi.mock('../context/AuthContext', () => ({ useAuth: () => ({ user: null, isAdmin: false }) }))
@@ -96,6 +100,24 @@ describe('season participant filters', () => {
     expect(seasonMatchPlayers([legacy], 's1', state.pool).map(player => player.id)).toEqual(['a', 'b', 'c', 'd'])
     expect(seasonMatchPlayers([legacy], undefined, state.pool)).toEqual([])
   })
+  it('shows both sides on fire even before a fixture is up next', () => {
+    state.playerId = 'a'
+    vi.mocked(useRankingHonors).mockReturnValueOnce({
+      ...EMPTY_RANKING_HONORS,
+      byPlayerId: {
+        a: { podium: null, streak: { count: 6, stage: 3 } },
+        c: { podium: null, streak: { count: 4, stage: 1 } },
+      },
+    })
+    const home = render('Home')
+    const match = home.querySelector('[data-home-match="scheduled"]')
+    expect(match?.querySelector('[data-on-fire-stage="3"] canvas')).toBeTruthy()
+    expect(match?.querySelector('[data-on-fire-stage="1"] canvas')).toBeTruthy()
+    expect(match?.querySelectorAll('[data-fire-mode="subtle"]')).toHaveLength(2)
+    const completed = home.querySelector('[data-home-match="completed"]')
+    expect(completed?.querySelectorAll('[data-fire-mode="glow"]')).toHaveLength(2)
+    expect(completed?.querySelector('canvas')).toBeNull()
+  })
   it('offers the full personal schedule before play without labelling a fixture Up next', () => {
     state.playerId = 'a'
     state.matches = [
@@ -114,6 +136,10 @@ describe('season participant filters', () => {
     expect(home.textContent).not.toContain(en.personal.upNext)
   })
   it('prioritizes a live court and keeps completed games below the schedule', () => {
+    vi.mocked(useRankingHonors).mockReturnValueOnce({
+      ...EMPTY_RANKING_HONORS,
+      byPlayerId: { a: { podium: null, streak: { count: 6, stage: 3 } } },
+    })
     state.playerId = 'a'
     state.matches = [
       fixture('done', { status: 'completed', home_score: 11, away_score: 9, winner_team_id: 'home' }),
@@ -123,6 +149,8 @@ describe('season participant filters', () => {
     const home = render('Home')
     expect([...home.querySelectorAll('[data-home-match]')].map(card => card.getAttribute('data-home-match'))).toEqual(['live', 'later', 'done'])
     expect(home.querySelector('[data-home-match="live"]')?.textContent).toContain('Court 2')
+    expect(home.querySelector('[data-home-match="live"] [data-on-fire-stage="3"]')).toBeTruthy()
+    expect(home.querySelector('[data-home-match="live"] [data-fire-mode="subtle"]')).toBeNull()
     expect(home.querySelector('[data-home-match="done"]')?.textContent).toContain(en.personal.win)
   })
   it.each([null, 5])('puts the selected player first on the left with the correct score (mixer sequence %s)', mixerSequence => {

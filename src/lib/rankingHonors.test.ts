@@ -75,13 +75,14 @@ describe('rankingHonors stages', () => {
     expect(podiumStageForCount(8)).toBe(5)
   })
 
-  it('maps win streak counts starting at 3 and caps at stage 5 (7+)', () => {
+  it('maps win streak counts starting at 4 and caps at stage 5 (8+)', () => {
     expect(streakStageForCount(2)).toBeNull()
-    expect(streakStageForCount(3)).toBe(1)
-    expect(streakStageForCount(4)).toBe(2)
-    expect(streakStageForCount(5)).toBe(3)
-    expect(streakStageForCount(6)).toBe(4)
-    expect(streakStageForCount(7)).toBe(5)
+    expect(streakStageForCount(3)).toBeNull()
+    expect(streakStageForCount(4)).toBe(1)
+    expect(streakStageForCount(5)).toBe(2)
+    expect(streakStageForCount(6)).toBe(3)
+    expect(streakStageForCount(7)).toBe(4)
+    expect(streakStageForCount(8)).toBe(5)
     expect(streakStageForCount(12)).toBe(5)
   })
 
@@ -230,10 +231,10 @@ describe('resolveRankingHonors', () => {
     expect(honors.top1).toEqual({ playerId: 'p1', count: 4, stage: 4 })
     expect(honors.top2).toEqual({ playerId: 'p2' })
     expect(honors.top3).toEqual({ playerId: 'p3' })
-    expect(honors.streak).toEqual({ playerId: 'p1', count: 7, stage: 5 })
+    expect(honors.streak).toEqual({ playerId: 'p1', count: 7, stage: 4 })
     expect(honors.byPlayerId.p1).toEqual({
       podium: { kind: 'top1', count: 4, stage: 4 },
-      streak: { count: 7, stage: 5 },
+      streak: { count: 7, stage: 4 },
     })
   })
 
@@ -252,7 +253,7 @@ describe('resolveRankingHonors', () => {
     expect(knight.byPlayerId.p2?.podium).toEqual({ kind: 'top2', count: 4, stage: 4 })
   })
 
-  it('allows a non-podium player (#4) to hold the exclusive Win Streak alongside Top 1/2/3', () => {
+  it('allows a non-podium player (#4) to hold a Win Streak alongside Top 1/2/3', () => {
     const honors = resolveRankingHonors({
       rows,
       tournamentPodiums: Array.from({ length: 2 }, () => ['p1']),
@@ -267,11 +268,11 @@ describe('resolveRankingHonors', () => {
     })
     expect(honors.byPlayerId.p4).toEqual({
       podium: null,
-      streak: { count: 5, stage: 3 },
+      streak: { count: 5, stage: 2 },
     })
   })
 
-  it('breaks win streak ties by higher rank (smaller rank number)', () => {
+  it('animates tied players and uses higher rank for the summary', () => {
     const honors = resolveRankingHonors({
       rows,
       activeStreaks: new Map([
@@ -279,10 +280,11 @@ describe('resolveRankingHonors', () => {
         ['p2', 5],
       ]),
     })
-    expect(honors.streak).toEqual({ playerId: 'p2', count: 5, stage: 3 })
+    expect(honors.streak).toEqual({ playerId: 'p2', count: 5, stage: 2 })
+    expect(honors.byPlayerId.p4.streak).toEqual({ count: 5, stage: 2 })
     expect(honors.byPlayerId.p2).toEqual({
       podium: { kind: 'top2', count: 0, stage: 1 },
-      streak: { count: 5, stage: 3 },
+      streak: { count: 5, stage: 2 },
     })
   })
 
@@ -304,7 +306,7 @@ describe('resolveRankingHonors', () => {
     expect(honors.top1).toBeNull()
     expect(honors.top2).toBeNull()
     expect(honors.top3).toBeNull()
-    expect(honors.streak).toEqual({ playerId: 'p3', count: 4, stage: 2 })
+    expect(honors.streak).toEqual({ playerId: 'p3', count: 4, stage: 1 })
     expect(honors.byPlayerId.p1).toBeUndefined()
     expect(honors.byPlayerId.p5).toBeUndefined()
   })
@@ -557,7 +559,7 @@ describe('Executioner selection', () => {
   })
 })
 
-describe('Frostbite honor (shutting down >= 3W streaks)', () => {
+describe('Frostbite honor (shutting down >= 4W streaks)', () => {
   it('maps shutdown counts 1..5+ to Stages I..V', () => {
     expect(frostbiteStageForCount(0)).toBeNull()
     expect(frostbiteStageForCount(1)).toBe(1)
@@ -568,24 +570,30 @@ describe('Frostbite honor (shutting down >= 3W streaks)', () => {
     expect(frostbiteStageForCount(9)).toBe(5)
   })
 
-  it('tracks live >=3W streaks chronologically and scopes shutdown credits to allowedMatchIds', () => {
-    // p1 & p2 build a 3W streak in s1, then carry it into s2 where p4 & p5 snap BOTH of them (+2 each).
+  it('tracks live >=4W streaks chronologically and scopes shutdown credits to allowedMatchIds', () => {
+    // p1 & p2 build a 4W streak in s1, then carry it into s2 where p4 & p5 snap BOTH of them (+2 each).
     const matches = [
       makeMatch('m1', ['p1', 'p2'], ['p6', 'p7'], 's1'),
       makeMatch('m2', ['p1', 'p2'], ['p6', 'p7'], 's1'),
       makeMatch('m3', ['p1', 'p2'], ['p6', 'p7'], 's1'),
-      // p4 & p5 snap p1 (3W) and p2 (3W) in s2
+      makeMatch('extra', ['p1', 'p2'], ['p6', 'p7'], 's1'),
+      // p4 & p5 snap p1 (4W) and p2 (4W) in s2
       makeMatch('m4', ['p4', 'p5'], ['p1', 'p2'], 's2'),
       // p4 & p5 beat p1 (0W) again — should NOT credit another shutdown
       makeMatch('m5', ['p4', 'p5'], ['p1', 'p6'], 's2'),
     ]
 
+    expect(computeFrostbiteStats({
+      completedMatchesChronological: matches.filter(match => match.id !== 'extra'),
+      allowedMatchIds: new Set(['m4']),
+    }).size).toBe(0)
+
     const s2Only = computeFrostbiteStats({
       completedMatchesChronological: matches,
       allowedMatchIds: new Set(['m4', 'm5']),
     })
-    expect(s2Only.get('p4')).toEqual({ shutdowns: 2, maxStreakSnapped: 3, lastShutdownIndex: 3 })
-    expect(s2Only.get('p5')).toEqual({ shutdowns: 2, maxStreakSnapped: 3, lastShutdownIndex: 3 })
+    expect(s2Only.get('p4')).toEqual({ shutdowns: 2, maxStreakSnapped: 4, lastShutdownIndex: 4 })
+    expect(s2Only.get('p5')).toEqual({ shutdowns: 2, maxStreakSnapped: 4, lastShutdownIndex: 4 })
     expect(s2Only.get('p1')).toBeUndefined()
 
     // Excluding m4 from allowedMatchIds yields zero shutdowns
@@ -657,7 +665,7 @@ describe('48-hour honor showcase override', () => {
   )
   const baseHonors = resolveRankingHonors({
     rows,
-    activeStreaks: new Map([['p8', 5]]),
+    activeStreaks: new Map([['p8', 5], ['p2', 4], ['p3', 3]]),
   })
 
   it('assigns all 7 portrait/video honors to distinct random active players while keeping On Fire strictly on its real holder', () => {
@@ -680,12 +688,11 @@ describe('48-hour honor showcase override', () => {
     expect(assignedIds.every(Boolean)).toBe(true)
     expect(new Set(assignedIds).size).toBe(7)
 
-    // Strictly preserve On Fire ONLY on p8 — no one else gets a streak animation.
-    expect(active.streak).toEqual({ playerId: 'p8', count: 5, stage: 3 })
+    expect(active.streak).toEqual({ playerId: 'p8', count: 5, stage: 2 })
     const streakHolders = Object.entries(active.byPlayerId)
       .filter(([, entry]) => Boolean(entry.streak))
       .map(([id]) => id)
-    expect(streakHolders).toEqual(['p8'])
+    expect(streakHolders.sort()).toEqual(['p2', 'p8'])
 
     // Deterministic across calls for the same league
     const repeated = applyHonorShowcase({
