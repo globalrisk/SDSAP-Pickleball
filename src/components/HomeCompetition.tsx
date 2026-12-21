@@ -5,7 +5,8 @@ import { useLeague } from '../context/LeagueContext'
 import { useSeason } from '../context/SeasonContext'
 import { usePlayerPreference } from '../hooks/usePlayerPreference'
 import { usePlayerRankings } from '../hooks/usePlayerRankings'
-import { useMatchPlayerMeta } from '../hooks/useMatchPlayerMeta'
+import { resolveSideHonor, useMatchPlayerMeta } from '../hooks/useMatchPlayerMeta'
+import { HonorAnimation } from './HonorAnimation'
 import { usePlayerPool } from '../hooks/usePlayerPool'
 import { useStandings } from '../hooks/useStandings'
 import { division, hasRank, usesRanked } from '../lib/ranked'
@@ -17,6 +18,7 @@ type View = 'standings' | 'ranked'
 
 interface BoardRow {
   id: string
+  memberIds?: string[]
   rank: number | null
   label: string
   record?: string
@@ -85,6 +87,7 @@ function HomeStandings({ playerId }: { playerId: string | null }) {
     }))
     : query.standings.map(row => ({
       id: row.team.id,
+      memberIds: row.players.map(player => player.poolPlayerId),
       rank: row.rank,
       label: row.team.name,
       record: `${row.wins}–${row.losses}`,
@@ -163,20 +166,29 @@ function HomeBoard({ rows, firstColumn, valueColumn, centerValue = false, roster
         </tr>
       </thead>
       <tbody>
-        {rows.map(row => <tr key={row.id} id={row.selected ? selectedId : undefined} style={{ scrollMarginTop: 140 }} className={row.selected ? 'bg-emerald-500/10' : ''}>
-          <td hidden={roster} className="border-t border-slate-800/80 px-1 py-3 text-center font-semibold text-slate-300 tabular-nums">{row.rank ?? '—'}</td>
-          <th scope="row" className="border-t border-slate-800/80 px-2 py-2 font-semibold text-white">
-            <div className="flex min-w-0 items-center gap-2">{row.avatar}
-              {row.route ? <Link to={row.route} className="inline-flex min-h-11 min-w-0 items-center wrap-anywhere hover:text-emerald-300">{row.label}</Link> : <span className="min-w-0 wrap-anywhere">{row.label}</span>}
-              {row.route && honors.byPlayerId[row.id]?.streak && (
-                <span role="img" aria-label={t('matchHonors.streak.detail', { count: honors.byPlayerId[row.id].streak?.count })} className="shrink-0">🔥</span>
-              )}
-              {row.selected ? <span className="sr-only"> · {t('personal.you')}</span> : null}
-            </div>
-          </th>
-          {showRecord ? <td className="border-t border-slate-800 text-center text-xs text-slate-300 tabular-nums">{row.record}</td> : null}
-          <td hidden={roster} className={`border-t border-slate-800/80 px-2 py-2 font-bold text-emerald-300 tabular-nums ${valueAlign}`}>{row.value}</td>
-        </tr>)}
+        {rows.map(row => {
+          const { portraits, fireStage } = resolveSideHonor(row.memberIds ?? [row.id], honors)
+          return <tr key={row.id} id={row.selected ? selectedId : undefined} style={{ scrollMarginTop: 140 }} className={row.selected ? 'bg-emerald-500/10' : ''}>
+            <td hidden={roster} className="border-t border-slate-800/80 px-1 py-3 text-center font-semibold text-slate-300 tabular-nums">{row.rank ?? '—'}</td>
+            <th scope="row" className="relative isolate overflow-hidden border-t border-slate-800/80 px-2 py-2 font-semibold text-white">
+              {portraits.length > 0 && <div aria-hidden="true" className="pointer-events-none absolute inset-0 flex opacity-75">
+                {portraits.map(portrait => <div key={portrait.kind} className="relative flex-1 overflow-hidden">
+                  <HonorAnimation portrait={portrait} />
+                </div>)}
+              </div>}
+              {fireStage !== 0 && <HonorAnimation fire={fireStage} overPortrait={portraits.length > 0} />}
+              <div className="relative z-20 flex min-w-0 items-center gap-2 text-shadow-md text-shadow-black">{row.avatar}
+                {row.route ? <Link to={row.route} className="inline-flex min-h-11 min-w-0 items-center wrap-anywhere hover:text-emerald-300">{row.label}</Link> : <span className="min-w-0 wrap-anywhere">{row.label}</span>}
+                {row.route && honors.byPlayerId[row.id]?.streak && (
+                  <span className="sr-only">{t('matchHonors.streak.detail', { count: honors.byPlayerId[row.id].streak?.count })}</span>
+                )}
+                {row.selected ? <span className="sr-only"> · {t('personal.you')}</span> : null}
+              </div>
+            </th>
+            {showRecord ? <td className="border-t border-slate-800 text-center text-xs text-slate-300 tabular-nums">{row.record}</td> : null}
+            <td hidden={roster} className={`border-t border-slate-800/80 px-2 py-2 font-bold text-emerald-300 tabular-nums ${valueAlign}`}>{row.value}</td>
+          </tr>
+        })}
       </tbody>
     </table>
     {moreLink}
