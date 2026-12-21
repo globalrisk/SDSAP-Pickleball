@@ -87,7 +87,7 @@ describe('Personal hub identity and membership boundaries', () => {
     expect(html).not.toContain(en.profile.historyTitle)
   })
 
-  it('shows match RP for the selected season and keeps forfeits and other seasons out of rated history', () => {
+  it('uses expandable rows for every match status on both tabs and limits RP to rated results', () => {
     state.leagueId = rankedLeague
     state.account = { playerId: member.id, name: member.name }
     state.players = [member]
@@ -133,6 +133,27 @@ describe('Personal hub identity and membership boundaries', () => {
     expect(summaries(overview)).toHaveLength(2)
     expect(summaries(overview)).toEqual(summaries(html).slice(0, 2))
     expect(overview).toContain(en.me.allMyMatches)
+    expect(summaries(html)).toHaveLength(4)
+    expect(html).toContain(en.status.cancelled)
+    expect(html).toContain(en.personal.forfeit)
+
+    const scheduled: MatchWithTeams = {
+      ...win, status: 'scheduled', winner: null, winner_team_id: null,
+      home_score: null, away_score: null, result_recorded_at: null,
+    }
+    for (const [live_status, label] of [
+      ['available', en.home.scheduled], ['playing', en.me.matchGroups.playing], ['up_next', en.me.matchGroups.upNext],
+    ] as const) {
+      state.matches = [{ ...scheduled, live_status, live_court_number: live_status === 'playing' ? 2 : null }]
+      for (const tab of ['overview', 'matches']) {
+        const card = render(tab).match(/<details\b.*?<\/details>/s)?.[0] ?? ''
+        expect(card).toContain(label)
+        expect(card).toContain('Minh &amp; Bao')
+        expect(card).toContain('An')
+        expect(card).not.toContain('RP')
+        if (live_status === 'playing') expect(card).toContain('Court 2')
+      }
+    }
   })
 
   it('offers Ranked season and Selected tournament scopes in ranked leagues and aggregates ranked season stats', () => {

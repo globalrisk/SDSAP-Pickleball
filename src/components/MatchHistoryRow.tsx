@@ -5,7 +5,7 @@ import { roundRating } from '../lib/ratings'
 
 interface MatchHistoryRowProps {
   accordionName: string
-  outcome: 'W' | 'L' | 'forfeit' | 'cancelled' | null
+  outcome: 'W' | 'L' | 'forfeit' | 'cancelled' | 'playing' | 'upNext' | 'scheduled' | null
   matchDate: string | null
   context: string
   score: { player: number; opponents: number } | null
@@ -18,6 +18,18 @@ interface MatchHistoryRowProps {
 }
 
 const outcomes = {
+  playing: {
+    label: 'me.matchGroups.playing',
+    tint: 'border-l-emerald-400/85 from-emerald-400/10 text-emerald-300',
+  },
+  upNext: {
+    label: 'me.matchGroups.upNext',
+    tint: 'border-l-amber-400/85 from-amber-400/10 text-amber-200',
+  },
+  scheduled: {
+    label: 'home.scheduled',
+    tint: 'border-l-sky-400/85 from-sky-400/10 text-sky-200',
+  },
   W: {
     label: 'me.rankedHistory.victory',
     tint: 'border-l-emerald-400/85 from-emerald-400/10 text-emerald-300',
@@ -56,6 +68,7 @@ export function MatchHistoryRow({
   const { label, tint } = outcomes[outcome ?? 'unknown']
   const dateLabel = formatMatchDate(matchDate, i18n.language)
   const opponents = opponentNames.join(' & ')
+  const pending = outcome === 'playing' || outcome === 'upNext' || outcome === 'scheduled'
   const unrated = outcome === 'forfeit' || outcome === 'cancelled'
   const result = rating.kind === 'ranked' && !unrated ? rating.result : null
   const total = rating.kind === 'rating' && !unrated && rating.total !== null ? roundRating(rating.total) : null
@@ -75,14 +88,14 @@ export function MatchHistoryRow({
     <li className="min-w-0">
       <details name={accordionName} className="group rounded-lg border border-slate-700/80 bg-slate-900">
         <summary className={`grid min-h-14 cursor-pointer list-none grid-cols-[minmax(0,1fr)_auto_minmax(3.5rem,auto)_0.75rem] items-center gap-x-2 gap-y-1.5 rounded-lg border-l-[3px] bg-linear-to-r to-transparent to-45% px-2.5 py-2.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400 sm:grid-cols-[minmax(6.25rem,1fr)_minmax(4rem,0.65fr)_minmax(0,1.45fr)_minmax(4.5rem,auto)_0.75rem] sm:gap-x-4 sm:px-4 [&::-webkit-details-marker]:hidden ${tint}`}>
-          <span className="min-w-0">
+          <span className={pending ? 'col-span-3 min-w-0 sm:col-span-2' : 'min-w-0'}>
             <span className="block text-sm leading-tight font-bold tracking-wide">{t(label)}</span>
             {(dateLabel || context) && <span className="mt-0.5 block text-[11px] wrap-anywhere text-slate-400">
               {dateLabel && <time dateTime={matchDate ?? undefined}>{dateLabel}</time>}
               {dateLabel && context && ' · '}{context}
             </span>}
           </span>
-          <span className="text-lg leading-tight font-bold whitespace-nowrap text-slate-100 tabular-nums sm:text-xl">
+          {!pending && <span className="text-lg leading-tight font-bold whitespace-nowrap text-slate-100 tabular-nums sm:text-xl">
             {score ? <>
               <span className="sr-only">{isPersonal
                 ? t('me.rankedHistory.scoreLabel', { yours: score.player, theirs: score.opponents })
@@ -90,11 +103,11 @@ export function MatchHistoryRow({
               </span>
               <span aria-hidden="true">{score.player} <span className="text-slate-400">–</span> {score.opponents}</span>
             </> : <span className="text-slate-400">—</span>}
-          </span>
-          {opponents && <span className="col-span-4 row-start-2 min-w-0 text-xs wrap-anywhere text-slate-300 sm:col-span-1 sm:row-start-auto sm:text-sm">
+          </span>}
+          {opponents && <span className={`col-span-4 row-start-2 min-w-0 text-xs wrap-anywhere text-slate-300 sm:row-start-auto sm:text-sm ${pending ? 'sm:col-span-2' : 'sm:col-span-1'}`}>
             {t('me.rankedHistory.versus', { names: opponents })}
           </span>}
-          <span className={`col-start-3 row-start-1 text-right font-bold tabular-nums sm:col-start-4 ${changeColor}`}>
+          {!pending && <span className={`col-start-3 row-start-1 text-right font-bold tabular-nums sm:col-start-4 ${changeColor}`}>
             {delta !== null ? (
               <>
                 {rating.kind === 'rating' && <span className="block text-[11px] font-medium text-slate-400">{t('profile.rating')}</span>}
@@ -104,7 +117,7 @@ export function MatchHistoryRow({
               </>
             ) : unrated ? <span className="text-xs">{t(unratedLabel)}</span>
               : <><span aria-hidden="true">—</span><span className="sr-only">{t(unavailable)}</span></>}
-          </span>
+          </span>}
           <span aria-hidden="true" className="col-start-4 row-start-1 h-1.5 w-1.5 rotate-45 justify-self-center border-r border-b border-slate-400 group-open:rotate-[225deg] sm:col-start-5" />
         </summary>
         <div className="flex flex-wrap items-start justify-between gap-x-5 gap-y-2 rounded-b-lg border-t border-slate-700/70 bg-slate-950/35 px-3 py-2.5 sm:px-4">
@@ -118,7 +131,7 @@ export function MatchHistoryRow({
               <dd className="text-sm font-semibold wrap-anywhere text-slate-200">{opponents}</dd>
             </div>}
           </dl>
-          {detailValue !== null ? <dl>
+          {pending ? null : detailValue !== null ? <dl>
             <dt className="text-xs text-slate-400">{t(detailLabel)}</dt>
             <dd className="text-sm font-semibold text-sky-200 tabular-nums">{detailValue}</dd>
           </dl> : delta === null && <p className="self-center text-xs font-semibold text-slate-400">
