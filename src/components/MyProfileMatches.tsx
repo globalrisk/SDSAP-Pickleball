@@ -22,7 +22,8 @@ export function MyProfileMatches({ profile, matches, season, names, showRatings,
   if (!season) return <p className="rounded-xl border border-slate-700/80 bg-[#0b111e] p-5 text-sm text-slate-400">{t('me.noSeason')}</p>
   const summary = buildPersonalTournament(profile.id, season.id, matches, profile.history)
   const changes = showRatings ? ratingChanges(profile.history) : undefined
-  const rankedHistory = !preview && !showRatings
+  const rankedHistory = !showRatings
+  const fullHistory = rankedHistory && !preview
   const placements = rankedHistory && profile.ranked ? getRankedPlacementMatches(profile.history) : undefined
   const remaining = summary.remainingMatches.filter(match => match.id !== summary.playingMatch?.id && match.id !== summary.upNextMatch?.id)
   const groups = [
@@ -32,11 +33,11 @@ export function MyProfileMatches({ profile, matches, season, names, showRatings,
     { key: 'results', matches: summary.results },
   ]
   return <section className="space-y-4">
-    {rankedHistory ? <header>
+    {fullHistory ? <header>
       <h2 className="text-2xl leading-tight font-bold tracking-tight text-white sm:text-3xl">{t('me.rankedHistory.title')}</h2>
       <p className="mt-1 text-sm text-slate-400">{season.name}</p>
     </header> : <div><h2 className="text-lg font-bold text-white">{season.name}</h2><p className="mt-1 text-sm text-slate-400">{t(showRatings ? 'me.seasonMatches' : 'me.tournamentMatches')}</p></div>}
-    {rankedHistory && summary.results.length > 0 && <RankedMatchHistoryProgress ranked={profile.ranked} />}
+    {fullHistory && summary.results.length > 0 && <RankedMatchHistoryProgress ranked={profile.ranked} />}
     {!summary.hasFixtures ? <p className="rounded-xl border border-slate-700/80 bg-[#0b111e] p-5 text-sm text-slate-400">{t(showRatings ? 'me.noFixtures' : 'me.noTournamentFixtures')}</p> : groups.map(group => group.matches.length ? <section key={group.key} className="space-y-3">
       <div className="flex items-center gap-2"><h3 className="font-bold text-white">{t(rankedHistory && group.key === 'results' ? 'me.rankedHistory.completed' : `me.matchGroups.${group.key}`)}</h3><span className="rounded-full border border-slate-700 bg-slate-900 px-2 py-0.5 text-xs font-bold tabular-nums text-emerald-300">{group.matches.length}</span></div>
       {group.key === 'remaining' && !preview ? <p className="text-xs text-slate-400">{t('personal.flexibleOrder')}</p> : null}

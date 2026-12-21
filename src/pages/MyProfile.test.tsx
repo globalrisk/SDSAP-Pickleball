@@ -128,7 +128,11 @@ describe('Personal hub identity and membership boundaries', () => {
     expect(html).toMatch(/[−-]12 RP/)
     expect(html).toContain(en.me.rankedHistory.unrated)
     expect(html).not.toMatch(/(?:74|77|99|1477) RP/)
-    expect(render('overview')).not.toContain('+19 RP')
+    const overview = render('overview')
+    const summaries = (markup: string) => markup.match(/<summary\b.*?<\/summary>/gs) ?? []
+    expect(summaries(overview)).toHaveLength(2)
+    expect(summaries(overview)).toEqual(summaries(html).slice(0, 2))
+    expect(overview).toContain(en.me.allMyMatches)
   })
 
   it('offers Ranked season and Selected tournament scopes in ranked leagues and aggregates ranked season stats', () => {
