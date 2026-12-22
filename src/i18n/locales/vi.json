@@ -410,12 +410,48 @@
     "retryHelp": "Chưa xác nhận được trạng thái giao dịch. Thử lại tại đây để kiểm tra cùng khoản chi trả.",
     "walletError": "Không tải được ví của người chơi.",
     "recorded": "Đã ghi nhận chi trả · {{amount}}",
+    "undoAction": "Hoàn tác",
+    "undoReason": "Lý do hoàn tác (không bắt buộc)",
+    "undoReasonPlaceholder": "VD: Nhập nhầm số điểm",
+    "undoReviewTitle": "Hoàn tác chi trả",
+    "undoReview": "Hoàn lại {{amount}} cho {{player}} trong giải {{league}}?",
+    "undoConfirm": "Xác nhận hoàn tác",
+    "undoRetry": "Thử lại hoàn tác",
+    "undoRetryHelp": "Chưa xác nhận được trạng thái hoàn tác. Thử lại tại đây để kiểm tra cùng yêu cầu hoàn tác.",
+    "undoneBanner": "Đã hoàn tác chi trả · +{{amount}} trả lại cho {{player}}",
+    "history": {
+      "adminViews": "Chế độ xem Pickle Points",
+      "leaderboardTab": "Bảng xếp hạng",
+      "title": "Lịch sử chi trả",
+      "playerTitle": "Lịch sử chi trả gần đây",
+      "netPaidOut": "Tổng đã chi trả",
+      "netPaidInline": "Đã chi trả {{amount}}",
+      "activeCount": "Lần chi trả",
+      "undoneCount": "Đã hoàn tác",
+      "playerFilter": "Người chơi",
+      "allPlayers": "Tất cả người chơi",
+      "statusFilter": "Trạng thái chi trả",
+      "status": {
+        "all": "Tất cả",
+        "active": "Đang áp dụng",
+        "undone": "Đã hoàn tác"
+      },
+      "undoneBadge": "Đã hoàn tác",
+      "byAdmin": "Bởi {{admin}}",
+      "balanceTransition": "Số dư {{before}} → {{after}}",
+      "undoneDetail": "Hoàn tác lúc {{date}} bởi {{admin}} · Số dư sau hoàn {{balanceAfter}}",
+      "loadMore": "Tải thêm",
+      "loadError": "Không tải được lịch sử chi trả.",
+      "empty": "Chưa có khoản chi trả nào."
+    },
     "errors": {
       "PAYOUT_FUNDS": "Số điểm chi trả vượt quá số điểm khả dụng.",
       "PAYOUT_MEMBER": "Người chơi này không thuộc giải đã chọn.",
       "PAYOUT_REQUEST": "Mã yêu cầu này đã dùng cho khoản chi trả khác.",
       "PAYOUT_AMOUNT": "Nhập số điểm lớn hơn 0 với tối đa sáu chữ số thập phân.",
       "PAYOUT_REASON": "Nhập lý do dài tối đa 240 ký tự.",
+      "PAYOUT_NOT_FOUND": "Không tìm thấy khoản chi trả này trong giải đã chọn.",
+      "PAYOUT_REVERSED": "Khoản chi trả này đã được hoàn tác trước đó.",
       "BET_ADMIN": "Chỉ quản trị viên có quyền thực hiện."
     }
   },
@@ -1461,7 +1497,8 @@
       "prize": "Giải thưởng mùa",
       "bet": "Quyết toán Trust Me Bro",
       "reversal": "Đảo giao dịch trả điểm cũ",
-      "payout": "Chi trả Pickle Points"
+      "payout": "Chi trả Pickle Points",
+      "payout_reversal": "Hoàn tác chi trả Pickle Points"
     },
     "adminReview": "Quản trị duyệt trả điểm",
     "reviewHelp": "Kiểm tra kết quả trước khi trả điểm. Kết quả đã xác nhận phải dùng chức năng sửa bên dưới; mùa lưu trữ là kết quả cuối cùng.",

@@ -64,6 +64,7 @@ it('renders plain obsidian rows when no betting honor exists', () => {
 
   expect(html).not.toContain('data-betting-honor=')
   expect(html).not.toContain('honor-crest-jade')
+  expect(html).not.toContain('picklePayout.history.title')
   expect(html).toContain('Kizaru')
   expect(html).toContain('Duc Anh')
 })

@@ -22,6 +22,7 @@ import { PlayerAvatar } from './PlayerAvatar'
 import { useLeague } from '../context/LeagueContext'
 import { useAuth } from '../context/AuthContext'
 import { PicklePayoutForm } from './PicklePayoutForm'
+import { PicklePayoutHistory } from './PicklePayoutHistory'
 
 function PlayerContributions({ playerId }: { playerId: string }) {
   const { t } = useTranslation()
@@ -151,6 +152,8 @@ export function PicklePointsRankings() {
   const avatarById = new Map((pool.data ?? []).map((p) => [p.id, p.avatar_url ?? null]))
   const [expanded, setExpanded] = useState<string | null>(null)
   const [payoutPlayer, setPayoutPlayer] = useState<string | null>(null)
+  const [adminView, setAdminView] = useState<'leaderboard' | 'payouts'>('leaderboard')
+  const activeView = isAdmin && user ? adminView : 'leaderboard'
 
   const bettingRecord = bettingHonorQuery.data ?? null
   const bettingStage = bettingRecord ? bettingStageForCount(bettingRecord.consecutiveCount) : null
@@ -167,53 +170,89 @@ export function PicklePointsRankings() {
   if (rankings.isLoading) return <p className="text-sm text-slate-300">{t('common.loading')}</p>
   if (rankings.error) return <ErrorState message={rankings.error.message} />
   return <div>
-    <p className="mb-4 rounded-xl border border-emerald-400/25 bg-emerald-950/40 px-3.5 py-2.5 text-sm text-emerald-100">{t('pickle.leagueHelp')}</p>
-    {!rankings.data?.length ? <p className="text-sm text-slate-400">{t('rankings.empty')}</p> : <ol className="overflow-hidden rounded-xl border border-slate-700/75 bg-[#0b111e] text-slate-100 shadow-lg">
-      {rankings.data.map((player) => {
-        const isExpanded = expanded === player.id
-        const details = (
-          <>
-            {isExpanded ? <PlayerContributions playerId={player.id} /> : null}
-            {isAdmin && user && (isExpanded || payoutPlayer === player.id) ? <>
-              <button type="button" aria-expanded={payoutPlayer === player.id} aria-controls={`pickle-payout-${player.id}`}
-                onClick={() => setPayoutPlayer((prev) => prev === player.id ? null : player.id)}
-                className="mt-2 min-h-11 rounded-lg border border-emerald-400/40 bg-emerald-950/50 px-3 text-sm font-bold text-emerald-200 hover:bg-emerald-900/50">
-                {t('picklePayout.title')}
-              </button>
-              <div id={`pickle-payout-${player.id}`} hidden={payoutPlayer !== player.id} className="mt-2 rounded-xl border border-slate-800 bg-[#070a12]/80 p-3">
-                {payoutPlayer === player.id ? <PicklePayoutForm key={`${league.id}:${user.id}:${player.id}`} player={player} adminId={user.id} /> : null}
-              </div>
-            </> : null}
-          </>
-        )
-
-        if (bettingRecord && bettingHonor && player.id === bettingRecord.playerId && player.status === 'active') {
-          return (
-            <BettingKingPickleRow
-              key={player.id}
-              player={player}
-              avatarUrl={avatarById.get(player.id)}
-              betting={bettingHonor}
-              expanded={isExpanded}
-              onToggle={() => setExpanded((prev) => (prev === player.id ? null : player.id))}
-              details={details}
-            />
-          )
-        }
-
-        return <li key={player.id} className="border-b border-slate-800/80 p-4 last:border-0">
-          <button type="button" aria-expanded={isExpanded} aria-controls={`pickle-history-${player.id}`} onClick={() => setExpanded((prev) => prev === player.id ? null : player.id)} className="flex min-h-11 w-full items-center gap-3 rounded-lg text-left transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400">
-            <span className="min-w-8 text-sm font-bold text-emerald-400">#{player.rank}</span>
-            <PlayerAvatar name={player.name} avatarUrl={avatarById.get(player.id)} size="sm" tone="dark" />
-            <span className="min-w-0 flex-1 break-words text-sm font-semibold text-slate-100">{player.name}{player.status === 'inactive' ? <span className="ml-2 text-xs font-normal text-slate-400">{t('rankings.inactive')}</span> : null}<span className="block text-xs font-normal text-slate-400">{t('pickle.viewContributions')}</span></span>
-            <span className="shrink-0 text-sm font-bold tabular-nums text-emerald-300 sm:text-base">{formatPicklePoints(player.balance)}</span>
+    {isAdmin && user ? (
+      <div className="mb-4 flex flex-wrap gap-2" role="group" aria-label={t('picklePayout.history.adminViews')}>
+        {(['leaderboard', 'payouts'] as const).map((view) => (
+          <button
+            key={view}
+            type="button"
+            aria-pressed={activeView === view}
+            onClick={() => setAdminView(view)}
+            className={`min-h-11 rounded-lg px-4 text-sm font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 ${
+              activeView === view
+                ? 'bg-emerald-600 text-white shadow-[0_2px_10px_rgba(16,185,129,0.28)]'
+                : 'border border-slate-700/80 bg-[#0b111e] text-slate-300 hover:bg-slate-800 hover:text-white'
+            }`}
+          >
+            {t(view === 'leaderboard' ? 'picklePayout.history.leaderboardTab' : 'picklePayout.history.title')}
           </button>
-          <div id={`pickle-history-${player.id}`} hidden={!isExpanded}>
-            {details}
-          </div>
-        </li>
-      })}
-    </ol>}
-    <p className="mt-3 text-xs text-slate-400">{t('pickle.displayHelp')}</p>
+        ))}
+      </div>
+    ) : null}
+
+    {activeView === 'payouts' && user ? (
+      <PicklePayoutHistory
+        key={`${league.id}:${user.id}`}
+        mode="league"
+        adminId={user.id}
+        players={rankings.data ?? []}
+      />
+    ) : (
+      <>
+        <p className="mb-4 rounded-xl border border-emerald-400/25 bg-emerald-950/40 px-3.5 py-2.5 text-sm text-emerald-100">{t('pickle.leagueHelp')}</p>
+        {!rankings.data?.length ? <p className="text-sm text-slate-400">{t('rankings.empty')}</p> : <ol className="overflow-hidden rounded-xl border border-slate-700/75 bg-[#0b111e] text-slate-100 shadow-lg">
+          {rankings.data.map((player) => {
+            const isExpanded = expanded === player.id
+            const details = (
+              <>
+                {isExpanded ? <PlayerContributions playerId={player.id} /> : null}
+                {isAdmin && user && (isExpanded || payoutPlayer === player.id) ? <>
+                  <button type="button" aria-expanded={payoutPlayer === player.id} aria-controls={`pickle-payout-${player.id}`}
+                    onClick={() => setPayoutPlayer((prev) => prev === player.id ? null : player.id)}
+                    className="mt-2 min-h-11 rounded-lg border border-emerald-400/40 bg-emerald-950/50 px-3 text-sm font-bold text-emerald-200 hover:bg-emerald-900/50">
+                    {t('picklePayout.title')}
+                  </button>
+                  <div id={`pickle-payout-${player.id}`} hidden={payoutPlayer !== player.id} className="mt-2 rounded-xl border border-slate-800 bg-[#070a12]/80 p-3">
+                    {payoutPlayer === player.id ? (
+                      <>
+                        <PicklePayoutForm key={`${league.id}:${user.id}:${player.id}`} player={player} adminId={user.id} />
+                        <PicklePayoutHistory key={`player:${league.id}:${user.id}:${player.id}`} mode="player" adminId={user.id} playerId={player.id} />
+                      </>
+                    ) : null}
+                  </div>
+                </> : null}
+              </>
+            )
+
+            if (bettingRecord && bettingHonor && player.id === bettingRecord.playerId && player.status === 'active') {
+              return (
+                <BettingKingPickleRow
+                  key={player.id}
+                  player={player}
+                  avatarUrl={avatarById.get(player.id)}
+                  betting={bettingHonor}
+                  expanded={isExpanded}
+                  onToggle={() => setExpanded((prev) => (prev === player.id ? null : player.id))}
+                  details={details}
+                />
+              )
+            }
+
+            return <li key={player.id} className="border-b border-slate-800/80 p-4 last:border-0">
+              <button type="button" aria-expanded={isExpanded} aria-controls={`pickle-history-${player.id}`} onClick={() => setExpanded((prev) => prev === player.id ? null : player.id)} className="flex min-h-11 w-full items-center gap-3 rounded-lg text-left transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400">
+                <span className="min-w-8 text-sm font-bold text-emerald-400">#{player.rank}</span>
+                <PlayerAvatar name={player.name} avatarUrl={avatarById.get(player.id)} size="sm" tone="dark" />
+                <span className="min-w-0 flex-1 break-words text-sm font-semibold text-slate-100">{player.name}{player.status === 'inactive' ? <span className="ml-2 text-xs font-normal text-slate-400">{t('rankings.inactive')}</span> : null}<span className="block text-xs font-normal text-slate-400">{t('pickle.viewContributions')}</span></span>
+                <span className="shrink-0 text-sm font-bold tabular-nums text-emerald-300 sm:text-base">{formatPicklePoints(player.balance)}</span>
+              </button>
+              <div id={`pickle-history-${player.id}`} hidden={!isExpanded}>
+                {details}
+              </div>
+            </li>
+          })}
+        </ol>}
+        <p className="mt-3 text-xs text-slate-400">{t('pickle.displayHelp')}</p>
+      </>
+    )}
   </div>
 }

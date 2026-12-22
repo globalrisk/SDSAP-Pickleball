@@ -411,12 +411,48 @@
     "retryHelp": "The payout status could not be confirmed. Retry here to check the same payout.",
     "walletError": "Could not load the player's wallet.",
     "recorded": "Payout recorded · {{amount}}",
+    "undoAction": "Undo",
+    "undoReason": "Undo reason (optional)",
+    "undoReasonPlaceholder": "e.g. Wrong amount",
+    "undoReviewTitle": "Undo payout",
+    "undoReview": "Refund {{amount}} back to {{player}} in {{league}}?",
+    "undoConfirm": "Confirm undo",
+    "undoRetry": "Retry undo",
+    "undoRetryHelp": "The undo status could not be confirmed. Retry here to check the same undo request.",
+    "undoneBanner": "Payout undone · +{{amount}} refunded to {{player}}",
+    "history": {
+      "adminViews": "Pickle Points views",
+      "leaderboardTab": "Leaderboard",
+      "title": "Payout history",
+      "playerTitle": "Recent payouts",
+      "netPaidOut": "Net paid out",
+      "netPaidInline": "Paid out {{amount}}",
+      "activeCount": "Active payouts",
+      "undoneCount": "Undone",
+      "playerFilter": "Player",
+      "allPlayers": "All players",
+      "statusFilter": "Payout status",
+      "status": {
+        "all": "All",
+        "active": "Active",
+        "undone": "Undone"
+      },
+      "undoneBadge": "Undone",
+      "byAdmin": "By {{admin}}",
+      "balanceTransition": "Balance {{before}} → {{after}}",
+      "undoneDetail": "Undone {{date}} by {{admin}} · Balance after refund {{balanceAfter}}",
+      "loadMore": "Load more",
+      "loadError": "Could not load payout history.",
+      "empty": "No payouts recorded yet."
+    },
     "errors": {
       "PAYOUT_FUNDS": "The payout exceeds the available points.",
       "PAYOUT_MEMBER": "This player does not belong to the selected league.",
       "PAYOUT_REQUEST": "This request was used for another payout.",
       "PAYOUT_AMOUNT": "Enter a positive amount with up to six decimal places.",
       "PAYOUT_REASON": "Enter a reason of up to 240 characters.",
+      "PAYOUT_NOT_FOUND": "This payout could not be found in the selected league.",
+      "PAYOUT_REVERSED": "This payout has already been undone.",
       "BET_ADMIN": "Administrator access is required."
     }
   },
@@ -1465,7 +1501,8 @@
       "prize": "Season prize",
       "bet": "Trust Me Bro settlement",
       "reversal": "Previous settlement reversed",
-      "payout": "Pickle Points payout"
+      "payout": "Pickle Points payout",
+      "payout_reversal": "Pickle Points payout undone"
     },
     "adminReview": "Administrator payout review",
     "reviewHelp": "Check recorded results before paying out points. Confirmed results require the correction flow below; archived seasons are final.",

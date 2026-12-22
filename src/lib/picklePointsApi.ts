@@ -88,6 +88,50 @@ export async function fetchPickleContributions(leagueId: string, playerId: strin
 
 export interface PicklePayoutWallet { balance: string; reserved: string; available: string }
 export interface PicklePayoutReceipt { id: string; amount: string; balanceAfter: string; createdAt: string }
+export type PicklePayoutStatusFilter = 'all' | 'active' | 'undone'
+export interface PicklePayoutCursor { createdAt: string; id: string }
+export interface PicklePayoutReversal {
+  id: string
+  reason: string | null
+  adminId: string
+  adminName: string
+  balanceAfter: string
+  createdAt: string
+}
+export interface PicklePayoutHistoryItem {
+  id: string
+  playerId: string
+  playerName: string
+  playerStatus: string
+  amount: string
+  balanceBefore: string
+  balanceAfter: string
+  reason: string | null
+  adminId: string
+  adminName: string
+  createdAt: string
+  reversal: PicklePayoutReversal | null
+}
+export interface PicklePayoutHistorySummary {
+  netPaidOut: string
+  activeCount: number
+  undoneCount: number
+}
+export interface PicklePayoutHistoryPage {
+  summary: PicklePayoutHistorySummary
+  items: PicklePayoutHistoryItem[]
+  hasMore: boolean
+  nextCursor: PicklePayoutCursor | null
+}
+export interface PicklePayoutUndoReceipt {
+  id: string
+  payoutId: string
+  playerId: string
+  amount: string
+  balanceAfter: string
+  reason: string | null
+  createdAt: string
+}
 
 export async function fetchPicklePayoutWallet(leagueId: string, playerId: string): Promise<PicklePayoutWallet> {
   const { data, error } = await supabase.rpc('pickle_payout_wallet', { p_league_id: leagueId, p_player_id: playerId })
@@ -103,4 +147,35 @@ export async function recordPicklePayout(
   })
   if (error) throw error
   return data as PicklePayoutReceipt
+}
+
+export async function fetchPicklePayoutHistory(
+  leagueId: string,
+  options: {
+    playerId?: string | null
+    status?: PicklePayoutStatusFilter
+    limit?: number
+    cursor?: PicklePayoutCursor | null
+  } = {},
+): Promise<PicklePayoutHistoryPage> {
+  const { data, error } = await supabase.rpc('pickle_payout_history', {
+    p_league_id: leagueId,
+    p_player_id: options.playerId ?? null,
+    p_status: options.status ?? 'all',
+    p_limit: options.limit ?? 25,
+    p_before_created_at: options.cursor?.createdAt ?? null,
+    p_before_id: options.cursor?.id ?? null,
+  })
+  if (error) throw error
+  return data as PicklePayoutHistoryPage
+}
+
+export async function undoPicklePayout(
+  leagueId: string, payoutId: string, reason: string | null, requestId: string,
+): Promise<PicklePayoutUndoReceipt> {
+  const { data, error } = await supabase.rpc('undo_pickle_payout', {
+    p_league_id: leagueId, p_payout_id: payoutId, p_reason: reason, p_request_id: requestId,
+  })
+  if (error) throw error
+  return data as PicklePayoutUndoReceipt
 }

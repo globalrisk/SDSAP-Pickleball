@@ -13,6 +13,12 @@ DECLARE
   match_id uuid;
   offer uuid;
   receipt jsonb;
+  receipt2 jsonb;
+  undo_receipt jsonb;
+  undo_request uuid := gen_random_uuid();
+  payout_history jsonb;
+  payout_page1 jsonb;
+  payout_page2 jsonb;
   wallet jsonb;
   history jsonb;
   invalid_amount numeric;
@@ -20,6 +26,7 @@ BEGIN
   INSERT INTO auth.users(id,email,raw_app_meta_data) VALUES
     (admin,'payout-admin@test.local','{"role":"admin"}'),
     (player_user,'payout-player@test.local','{}');
+  INSERT INTO public.admin_usernames(user_id, username) VALUES (admin, 'club.admin');
   PERFORM set_config('request.jwt.claims', jsonb_build_object('sub',admin,'app_metadata',jsonb_build_object('role','admin'))::text, true);
   SELECT array_agg(id ORDER BY n), jsonb_agg(jsonb_build_object('id',id,'name','Payout player '||n,'is_new',true,'initial_rating',1500))
   INTO ids,seeds FROM (SELECT n,gen_random_uuid() id FROM generate_series(1,5) n) q;
@@ -44,6 +51,17 @@ BEGIN
     RAISE EXCEPTION 'Anonymous payout allowed';
   EXCEPTION WHEN insufficient_privilege THEN NULL;
   END;
+  BEGIN
+    PERFORM public.pickle_payout_history(league);
+    RAISE EXCEPTION 'Anonymous payout history allowed';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
+  BEGIN
+    PERFORM public.undo_pickle_payout(league,gen_random_uuid(),NULL,undo_request);
+    RAISE EXCEPTION 'Anonymous payout undo allowed';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
+
   EXECUTE 'SET LOCAL ROLE authenticated';
   PERFORM set_config('request.jwt.claims', jsonb_build_object('sub',player_user,'user_metadata',jsonb_build_object('role','admin'))::text, true);
   BEGIN
@@ -54,6 +72,16 @@ BEGIN
   BEGIN
     PERFORM public.pickle_payout_wallet(league,ids[5]);
     RAISE EXCEPTION 'Non-admin wallet preview allowed';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
+  BEGIN
+    PERFORM public.pickle_payout_history(league);
+    RAISE EXCEPTION 'Non-admin payout history allowed';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
+  BEGIN
+    PERFORM public.undo_pickle_payout(league,gen_random_uuid(),NULL,undo_request);
+    RAISE EXCEPTION 'Non-admin payout undo allowed';
   EXCEPTION WHEN insufficient_privilege THEN NULL;
   END;
   offer := public.create_pickle_bet(match_id,home,2000,1000,gen_random_uuid());
@@ -104,7 +132,7 @@ BEGIN
   END;
   PERFORM public.cancel_pickle_bet(offer);
   PERFORM set_config('request.jwt.claims', jsonb_build_object('sub',admin,'app_metadata',jsonb_build_object('role','admin'))::text, true);
-  PERFORM public.record_pickle_payout(league,ids[5],2000,'  Club payout  ',gen_random_uuid());
+  receipt2 := public.record_pickle_payout(league,ids[5],2000,'  Club payout  ',gen_random_uuid());
   IF (SELECT balance::numeric FROM public.pickle_leaderboard(league) WHERE id=ids[5]) <> 0 THEN
     RAISE EXCEPTION 'Leaderboard missed the deduction';
   END IF;
@@ -112,17 +140,104 @@ BEGIN
     RAISE EXCEPTION 'Retry returned a later balance';
   END IF;
 
+  -- Verify admin payout history, summary, admin username attribution, and cursor pagination.
+  payout_history := public.pickle_payout_history(league);
+  IF (payout_history->'summary'->>'netPaidOut')::numeric <> 5000.125001
+    OR (payout_history->'summary'->>'activeCount')::int <> 2
+    OR (payout_history->'summary'->>'undoneCount')::int <> 0
+    OR jsonb_array_length(payout_history->'items') <> 2
+    OR (payout_history->'items'->0->>'adminName') <> 'club.admin'
+    OR (payout_history->'items'->0->>'playerName') <> 'Payout player 5'
+    OR (payout_history->'hasMore')::boolean <> false THEN
+    RAISE EXCEPTION 'Unexpected payout history before undo: %', payout_history;
+  END IF;
+
+  payout_page1 := public.pickle_payout_history(league, ids[5], 'all', 1);
+  IF jsonb_array_length(payout_page1->'items') <> 1 OR NOT (payout_page1->'hasMore')::boolean
+    OR payout_page1->'nextCursor' IS NULL THEN
+    RAISE EXCEPTION 'Pagination page 1 failed: %', payout_page1;
+  END IF;
+  payout_page2 := public.pickle_payout_history(
+    league, ids[5], 'all', 1,
+    (payout_page1->'nextCursor'->>'createdAt')::timestamptz,
+    (payout_page1->'nextCursor'->>'id')::uuid
+  );
+  IF jsonb_array_length(payout_page2->'items') <> 1 OR (payout_page2->'hasMore')::boolean
+    OR (payout_page2->'items'->0->>'id') = (payout_page1->'items'->0->>'id') THEN
+    RAISE EXCEPTION 'Pagination page 2 failed: %', payout_page2;
+  END IF;
+
+  -- Verify undo validation and cross-league isolation.
+  BEGIN
+    PERFORM public.undo_pickle_payout('11111111-1111-4111-8111-111111111111', (receipt2->>'id')::uuid, NULL, undo_request);
+    RAISE EXCEPTION 'Cross-league undo allowed';
+  EXCEPTION WHEN raise_exception THEN IF SQLERRM NOT LIKE 'PAYOUT_NOT_FOUND:%' THEN RAISE; END IF;
+  END;
+  BEGIN
+    PERFORM public.undo_pickle_payout(league, (receipt2->>'id')::uuid, repeat('x', 241), undo_request);
+    RAISE EXCEPTION 'Overlong undo reason allowed';
+  EXCEPTION WHEN raise_exception THEN IF SQLERRM NOT LIKE 'PAYOUT_REASON:%' THEN RAISE; END IF;
+  END;
+
+  -- Undo second payout (2000), verify idempotent retry, double-undo rejection, and balance restoration.
+  undo_receipt := public.undo_pickle_payout(league, (receipt2->>'id')::uuid, '  Wrong amount  ', undo_request);
+  IF (undo_receipt->>'amount')::numeric <> 2000
+    OR (undo_receipt->>'balanceAfter')::numeric <> 2000
+    OR (undo_receipt->>'payoutId')::uuid <> (receipt2->>'id')::uuid
+    OR (undo_receipt->>'reason') <> 'Wrong amount' THEN
+    RAISE EXCEPTION 'Unexpected undo receipt: %', undo_receipt;
+  END IF;
+  IF public.undo_pickle_payout(league, (receipt2->>'id')::uuid, 'Wrong amount', undo_request) IS DISTINCT FROM undo_receipt THEN
+    RAISE EXCEPTION 'Undo retry did not return the original reversal';
+  END IF;
+  BEGIN
+    PERFORM public.undo_pickle_payout(league, (receipt->>'id')::uuid, NULL, undo_request);
+    RAISE EXCEPTION 'Reused undo request for different payout was accepted';
+  EXCEPTION WHEN raise_exception THEN IF SQLERRM NOT LIKE 'PAYOUT_REQUEST:%' THEN RAISE; END IF;
+  END;
+  BEGIN
+    PERFORM public.undo_pickle_payout(league, (receipt2->>'id')::uuid, NULL, gen_random_uuid());
+    RAISE EXCEPTION 'Double undo was accepted';
+  EXCEPTION WHEN raise_exception THEN IF SQLERRM NOT LIKE 'PAYOUT_REVERSED:%' THEN RAISE; END IF;
+  END;
+  IF (SELECT balance::numeric FROM public.pickle_leaderboard(league) WHERE id=ids[5]) <> 2000 THEN
+    RAISE EXCEPTION 'Leaderboard did not restore refunded balance';
+  END IF;
+
+  -- Verify payout history filters and summary after undo.
+  payout_history := public.pickle_payout_history(league, NULL, 'undone', 25);
+  IF (payout_history->'summary'->>'netPaidOut')::numeric <> 3000.125001
+    OR (payout_history->'summary'->>'activeCount')::int <> 1
+    OR (payout_history->'summary'->>'undoneCount')::int <> 1
+    OR jsonb_array_length(payout_history->'items') <> 1
+    OR (payout_history->'items'->0->'reversal'->>'reason') <> 'Wrong amount'
+    OR (payout_history->'items'->0->'reversal'->>'adminName') <> 'club.admin'
+    OR (payout_history->'items'->0->'reversal'->>'balanceAfter')::numeric <> 2000 THEN
+    RAISE EXCEPTION 'Unexpected undone payout history: %', payout_history;
+  END IF;
+
+  payout_history := public.pickle_payout_history(league, NULL, 'active', 25);
+  IF jsonb_array_length(payout_history->'items') <> 1
+    OR (payout_history->'items'->0->>'id')::uuid <> (receipt->>'id')::uuid
+    OR (payout_history->'items'->0->'reversal') IS DISTINCT FROM 'null'::jsonb THEN
+    RAISE EXCEPTION 'Unexpected active payout history: %', payout_history;
+  END IF;
+
+  -- Verify player sees the payout reversal in their own wallet history.
   PERFORM set_config('request.jwt.claims', jsonb_build_object('sub',player_user)::text, true);
   wallet := public.pickle_wallet(league);
   history := public.pickle_wallet_history(league);
-  IF (wallet->>'balance')::numeric <> 0 OR (wallet->>'reserved')::numeric <> 0 OR
-    jsonb_array_length(history) <> 3 OR NOT EXISTS (
+  IF (wallet->>'balance')::numeric <> 2000 OR (wallet->>'reserved')::numeric <> 0 OR
+    jsonb_array_length(history) <> 4 OR NOT EXISTS (
       SELECT 1 FROM jsonb_array_elements(history) t WHERE t->>'kind'='payout' AND t->>'seasonName' IS NULL
         AND (t->>'amount')::numeric = -2000 AND t->>'reason' = 'Club payout'
     ) OR NOT EXISTS (
+      SELECT 1 FROM jsonb_array_elements(history) t WHERE t->>'kind'='payout_reversal' AND t->>'seasonName' IS NULL
+        AND (t->>'amount')::numeric = 2000 AND t->>'reason' = 'Wrong amount'
+    ) OR NOT EXISTS (
       SELECT 1 FROM jsonb_array_elements(history) t WHERE t->>'kind'='prize' AND t->>'seasonName'='Payout season'
     ) THEN
-    RAISE EXCEPTION 'Player wallet or transaction history incorrect';
+    RAISE EXCEPTION 'Player wallet or transaction history incorrect: %', history;
   END IF;
 END $$;
 ROLLBACK;
