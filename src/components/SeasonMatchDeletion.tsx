@@ -40,7 +40,7 @@ export function SeasonMatchDeletion({ season, fixtures, busy = false, onCleared 
     onSuccess: async result => {
       if (!result) return
       onCleared?.()
-      await Promise.all(['matches', 'bets', 'pickle-points', 'seasons', 'teams', 'teams-with-players', 'league-duel-draft']
+      await Promise.all(['matches', 'bets', 'pickle-points', 'seasons', 'teams', 'teams-with-players', 'assigned-pool-players', 'league-duel-draft']
         .map(key => client.invalidateQueries({ queryKey: [key] })))
     },
     onError: () => { void client.invalidateQueries({ queryKey: ['matches'] }) },

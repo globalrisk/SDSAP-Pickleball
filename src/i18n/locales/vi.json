@@ -1,4 +1,10 @@
 {
+  "fixtureProgress": {
+    "estimate": "Ước tính",
+    "value": "Khoảng {{percent}}%",
+    "ready": "Lịch thi đấu đã sẵn sàng",
+    "saving": "Đang tạo trận đấu…"
+  },
   "mixer": {
     "title": "Lịch đấu Free Style",
     "roster": "Chọn và lưu 5–16 người chơi đang hoạt động. Đổi đồng đội sau mỗi trận.",

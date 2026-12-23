@@ -1,4 +1,10 @@
 {
+  "fixtureProgress": {
+    "estimate": "Estimated",
+    "value": "About {{percent}}%",
+    "ready": "Schedule ready",
+    "saving": "Creating fixtures…"
+  },
   "mixer": {
     "title": "Free Style schedule",
     "roster": "Select and save 5–16 active players. Partners rotate each game.",

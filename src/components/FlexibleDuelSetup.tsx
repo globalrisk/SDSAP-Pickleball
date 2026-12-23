@@ -1,3 +1,4 @@
+import { FixtureProgress } from './FixtureProgress'
 import { usesRanked } from '../lib/ranked'
 import { useEffect, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -168,7 +169,7 @@ export function FlexibleDuelSetup({ season, rosterIds, teams, fixtures, hasFixtu
     abort.current = controller
     const id = ++requestId.current
     persist.reset()
-    setBusy(true); setCheckingBalance(true); setAlternativeBalance(alternative); setBalanceCap(null); setBalance(undefined); setError('')
+    setNotice(''); setBusy(true); setCheckingBalance(true); setAlternativeBalance(alternative); setBalanceCap(null); setBalance(undefined); setError('')
     try {
       const fresh = await fetchFlexibleDuelContext(league.id, season.id)
       if (id !== requestId.current) return
@@ -305,12 +306,17 @@ export function FlexibleDuelSetup({ season, rosterIds, teams, fixtures, hasFixtu
             {t('flexibleDuel.cancel')}
           </button> : null}
         </div>
-        {busy ? <p role="status" className="text-sm text-slate-300">{checkingBalance
+        {busy ? <FixtureProgress key="search"
+          milestone={checkingBalance ? 0 : livePreview ? 85 : squadProgress?.phase === 'optimizing' ? 60
+            : squadProgress?.total ? 55 * squadProgress.checked / squadProgress.total : 0}
+          label={checkingBalance
           ? t(balanceCap === null ? 'flexibleDuel.balanceStarting' : 'flexibleDuel.balanceProgress', { cap: (100 * (balanceCap ?? 0)).toFixed(2), seconds: elapsed })
           : livePreview ? t('flexibleDuel.optimizingPreview', { seconds: elapsed })
           : refining ? t('flexibleDuel.refiningProgress', { seconds: elapsed })
           : squadProgress?.phase === 'optimizing' ? t('flexibleDuel.fastProgress', { seconds: elapsed })
-          : t('flexibleDuel.checkingConditions', { checked: squadProgress?.checked ?? 0, total: squadProgress?.total ?? '…', seconds: elapsed })}</p> : null}
+          : t('flexibleDuel.checkingConditions', { checked: squadProgress?.checked ?? 0, total: squadProgress?.total ?? '…', seconds: elapsed })}
+        /> : preview && persist.isIdle && ['conditionsMet', 'improvedSchedule', 'optimalSchedule'].includes(notice)
+          ? <FixtureProgress complete label="" /> : null}
         {balance && <div className="rounded-xl border border-emerald-400/35 bg-emerald-950/35 p-4 text-sm text-emerald-100">
           <p role="status">{t(`flexibleDuel.${alternativeBalance ? 'alternativeBalanceResult' : 'balanceResult'}.${balance.status}`, { cap: (100 * (balance.cap ?? 0)).toFixed(2) })}</p>
           {balance.ruledOutThrough !== null && balance.status !== 'proved' && balance.status !== 'impossible' && <p className="mt-1">
@@ -332,7 +338,7 @@ export function FlexibleDuelSetup({ season, rosterIds, teams, fixtures, hasFixtu
         {split ? <div className="grid gap-4 sm:grid-cols-2">{split.squads.map((s, side) => <div key={side}><label className="text-sm font-bold text-slate-200">{t(side ? 'leagueDuel.nameB' : 'leagueDuel.nameA')}<input className="mt-1 block min-h-11 w-full rounded-lg border border-slate-700 bg-[#070a12] px-3 text-white" value={names[side]} maxLength={120} disabled={persist.isPending} onChange={e => { named.current = true; setNames(ns => side === 0 ? [e.target.value, ns[1]] : [ns[0], e.target.value]) }} /></label><div className="mt-3"><TeamColorField value={colors[side]!} disabled={persist.isPending} onChange={color => { setColors(side === 0 ? [color, colors[1]] : [colors[0], color]); persist.reset() }} /></div><ul className="mt-2 text-sm text-slate-200">{s.map(id => <li key={id}>{playerName(id)} <span className="text-slate-400">{!usesRanked(league.id) && pool.get(id) ? Math.round(pool.get(id)!.rating) : ''}</span></li>)}</ul></div>)}</div> : null}
         {selected && metrics && hardest ? <section aria-label={t('flexibleDuel.preview')} className="rounded-lg border border-emerald-400/40 bg-emerald-950/30 p-4 text-slate-200">
             {livePreview ? <button type="button" className={button} onClick={() => {
-              stop(); accept(livePreview); setNotice('keptSchedule')
+              stop(); accept(livePreview); setNotice('conditionsMet')
             }}>{t('flexibleDuel.useCurrentPreview')}</button> : null}
             {selected.solver ? <p className="text-xs font-semibold text-emerald-300">{t(selected.solver.coverageProof === 'roster' ? 'flexibleDuel.solverCoverageRoster' : selected.solver.coverageProof === 'squads' ? 'flexibleDuel.solverCoverageSquads' : 'flexibleDuel.solverFeasible')}</p> : null}
             <p className="mt-2">{t('flexibleDuel.matchMetrics', { worst: (100 * metrics.worstFavorite).toFixed(1), within: metrics.within60 * gamesPerFixture, total: selected.games.length * gamesPerFixture, average: (100 * metrics.averageFavorite).toFixed(1) })}</p>
@@ -354,6 +360,7 @@ export function FlexibleDuelSetup({ season, rosterIds, teams, fixtures, hasFixtu
           <p className="mt-3 text-sm">{t('flexibleDuel.missing')} {split.squads[0].flatMap((a, i) => split.squads[1].flatMap((b, j) => selected.metrics.opponentCounts[i]![j] === 0 ? [`${playerName(a)} / ${playerName(b)}`] : [])).join('; ') || t('flexibleDuel.none')}</p>
           <p className="mt-2 text-sm">{t(gamesPerFixture === 2 ? 'flexibleDuel.fixtureRest' : 'flexibleDuel.rest', { consecutive: selected.metrics.backToBack, idle: selected.metrics.maxIdleGames })}</p>
         </details> : null}
+        {persist.isPending && persist.variables && <FixtureProgress saving label={t('fixtureProgress.saving')} />}
         <div className="flex flex-wrap gap-3"><button type="button" className={button} disabled={disabled} onClick={() => persist.mutate(false)}>{t('flexibleDuel.saveDraft')}</button><button type="button" className="min-h-11 rounded-lg bg-emerald-600 px-4 py-2 font-semibold text-white hover:bg-emerald-500 disabled:opacity-50" disabled={disabled} onClick={() => persist.mutate(true)}>{t('flexibleDuel.generate')}</button></div>
       </>}
     </> : <p>{t('flexibleDuel.adminOnly')}</p>}

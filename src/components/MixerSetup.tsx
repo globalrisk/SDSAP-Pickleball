@@ -1,3 +1,4 @@
+import { FixtureProgress } from './FixtureProgress'
 import { useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
@@ -146,6 +147,8 @@ export function MixerSetup({ season, rosterIds, pool, editable, refresh }: Props
         </button>
       </fieldset>
     </form>
+    {(generate.isPending || (preview && save.isIdle)) && <FixtureProgress key={generate.submittedAt}
+      label={t('mixer.searching')} complete={!!preview} />}
     {errorKey && <p role="alert" className="text-amber-300">{t(errorKey)}</p>}
     {result && result.status !== 'OPTIMAL' && <p role="status" className="text-amber-300">{t('mixer.' + result.status)}</p>}
     {result?.suggestions && <div>
@@ -158,6 +161,7 @@ export function MixerSetup({ season, rosterIds, pool, editable, refresh }: Props
     </div>}
     {preview && <>
       <Schedule plan={preview.plan} pool={pool} preview={preview} />
+      {save.isPending && <FixtureProgress saving label={t('fixtureProgress.saving')} />}
       <button className={action} disabled={busy || save.isError || save.isSuccess} onClick={() => save.mutate(preview)}>
         {t(save.isPending ? 'common.loading' : 'mixer.save')}
       </button>

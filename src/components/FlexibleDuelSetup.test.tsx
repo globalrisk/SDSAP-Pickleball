@@ -69,6 +69,7 @@ describe('Team Duel empty search feedback', () => {
     })
     await render()
     await act(async () => searchButton().click())
+    expect(container.querySelector('[role="progressbar"]')?.getAttribute('aria-valuenow')).toBe('85')
     expect(previewCard()).not.toBeNull()
     expect(generationButton().disabled).toBe(true)
     await act(async () => buttons().find(b => b.textContent === en.flexibleDuel.useCurrentPreview)!.click())

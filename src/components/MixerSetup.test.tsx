@@ -124,6 +124,23 @@ describe('MixerSetup', () => {
     expect(container.textContent).toContain('6 players × 5 games · 5 players × 6 games')
   })
 
+  it('shows estimated progress only while the solver is running on timeout', async () => {
+    let finish!: () => void
+    mocks.generateMixer.mockImplementationOnce(() => new Promise(resolve => {
+      finish = () => resolve({ status: 'UNKNOWN' })
+    }))
+    await renderSetup()
+    const submit = [...container.querySelectorAll('button')].find(b => b.textContent === en.mixer.generate)!
+    await act(async () => submit.click())
+    await flush()
+    const bar = container.querySelector('[role="progressbar"]')
+    expect(bar?.getAttribute('aria-valuetext')).toContain('%')
+    expect(Number(bar?.getAttribute('aria-valuenow'))).toBeLessThan(100)
+    await act(async () => finish())
+    await flush()
+    expect(container.querySelector('[role="progressbar"]')).toBeNull()
+  })
+
   it('requires explicit confirmation on infeasible suggestions and handles timeout status', async () => {
     mocks.generateMixer.mockResolvedValueOnce({
       status: 'INFEASIBLE',
@@ -186,6 +203,7 @@ describe('MixerSetup', () => {
     await flush()
 
     expect(container.textContent).toContain(en.mixer.preview)
+    expect(container.querySelector('[role="progressbar"]')?.getAttribute('aria-valuenow')).toBe('100')
     expect(container.textContent).toContain(en.mixer.FEASIBLE)
 
     const saveButton = [...container.querySelectorAll('button')].find(b => b.textContent === en.mixer.save)!

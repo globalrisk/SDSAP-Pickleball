@@ -214,3 +214,13 @@ html:has([data-roster-actions]) {
   }
   .profile-rp-fill { animation: profile-rp-fill .8s ease-out; }
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  .fixture-sheen {
+    animation: fixture-sweep 1.8s ease-in-out infinite;
+  }
+  @keyframes fixture-sweep {
+    from { transform: translateX(-100%); }
+    to { transform: translateX(100%); }
+  }
+}
