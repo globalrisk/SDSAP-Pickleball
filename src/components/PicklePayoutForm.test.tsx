@@ -47,7 +47,7 @@ it('reviews a payout without a reason and retries the confirmed request after re
     expect(container.textContent).toContain(en.picklePayout.errors.PAYOUT_FUNDS)
     await changeAmount('3000')
     await act(async () => submit().click())
-    expect(confirm).toHaveBeenCalledWith(expect.stringContaining('Reserved for bets 2.000'), expect.anything())
+    expect(confirm).toHaveBeenCalledWith(expect.stringContaining('Reserved for prediction offers 2.000'), expect.anything())
     expect(api.payout).toHaveBeenCalledWith('league', 'player', '3000', null, expect.any(String))
     expect(submit().textContent).toBe(en.picklePayout.retry)
 
