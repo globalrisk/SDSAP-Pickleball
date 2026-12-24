@@ -5,6 +5,24 @@ import type { NamedPoolPlayer } from '../lib/playerMatches'
 
 import { searchable } from '../lib/playerSearch'
 
+// Mobile keyboards can shrink the visual viewport without changing dvh.
+function trackVisibleArea(sheet: HTMLDivElement | null) {
+  const viewport = window.visualViewport
+  if (!sheet || !viewport) return
+  const resize = () => {
+    const { height, offsetTop } = viewport
+    sheet.style.setProperty('--picker-bottom', Math.max(0, window.innerHeight - offsetTop - height) + 'px')
+    sheet.style.setProperty('--picker-height', Math.max(0, height - 8) + 'px')
+  }
+  resize()
+  viewport.addEventListener('resize', resize)
+  viewport.addEventListener('scroll', resize)
+  return () => {
+    viewport.removeEventListener('resize', resize)
+    viewport.removeEventListener('scroll', resize)
+  }
+}
+
 interface Props {
   id: string
   players: NamedPoolPlayer[]
@@ -18,6 +36,7 @@ export function PlayerPicker({ id, players, personal, value, disabled, onValueCh
   const { t } = useTranslation()
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
+  const title = useRef<HTMLHeadingElement>(null)
   const input = useRef<HTMLInputElement>(null)
   const trigger = useRef<HTMLButtonElement>(null)
   const selected = players.find((p) => p.id === value)
@@ -59,10 +78,13 @@ export function PlayerPicker({ id, players, personal, value, disabled, onValueCh
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-40 bg-black/60 md:bg-black/20" />
         <Dialog.Content
+          ref={trackVisibleArea}
           aria-describedby={undefined}
           onOpenAutoFocus={(e) => {
             e.preventDefault()
-            input.current?.focus()
+            const browseFirst = window.matchMedia('(pointer: coarse), (max-width: 767px)').matches
+            const initial = browseFirst ? title : input
+            initial.current?.focus({ preventScroll: true })
           }}
           style={
             rect
@@ -72,7 +94,7 @@ export function PlayerPicker({ id, players, personal, value, disabled, onValueCh
                 } as React.CSSProperties)
               : undefined
           }
-          className="fixed inset-x-0 bottom-0 z-50 flex max-h-[85dvh] flex-col rounded-t-2xl border border-slate-700 bg-[#0d1424] p-3 pb-[max(1rem,env(safe-area-inset-bottom))] text-slate-100 shadow-2xl md:inset-auto md:top-[var(--picker-y)] md:left-[var(--picker-x)] md:max-h-[62dvh] md:w-96 md:rounded-2xl"
+          className="fixed inset-x-0 bottom-[var(--picker-bottom,0px)] z-50 flex max-h-[min(85dvh,var(--picker-height,100dvh))] flex-col rounded-t-2xl border border-slate-700 bg-[#0d1424] p-3 pb-[max(1rem,env(safe-area-inset-bottom))] text-slate-100 shadow-2xl md:pointer-fine:inset-auto md:pointer-fine:top-[var(--picker-y)] md:pointer-fine:left-[var(--picker-x)] md:pointer-fine:max-h-[62dvh] md:w-96 md:mx-auto md:pointer-fine:mx-0 md:rounded-2xl"
           onKeyDown={(event) => {
             if (!['ArrowDown', 'ArrowUp'].includes(event.key)) return
             event.preventDefault()
@@ -81,13 +103,13 @@ export function PlayerPicker({ id, players, personal, value, disabled, onValueCh
             items[(index + (event.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length]?.focus()
           }}
         >
-          <div className="flex items-center justify-between">
-            <Dialog.Title className="font-bold">{t('personal.selectName')}</Dialog.Title>
+          <div className="flex shrink-0 items-center justify-between">
+            <Dialog.Title ref={title} tabIndex={-1} className="font-bold outline-none">{t('personal.selectName')}</Dialog.Title>
             <Dialog.Close aria-label={t('common.close')} className="size-11 text-xl">
               ×
             </Dialog.Close>
           </div>
-          <div className="flex rounded-xl bg-slate-950">
+          <div className="flex shrink-0 rounded-xl bg-slate-950">
             <input
               ref={input}
               className="min-h-11 min-w-0 flex-1 px-3"
@@ -114,7 +136,7 @@ export function PlayerPicker({ id, players, personal, value, disabled, onValueCh
               </button>
             )}
           </div>
-          <div className="mt-2 overflow-y-auto overscroll-contain">
+          <div className="mt-2 min-h-0 overflow-y-auto overscroll-contain">
             {!ordered.length && (
               <p role="status" className="p-3">
                 {t('ux.empty')}
