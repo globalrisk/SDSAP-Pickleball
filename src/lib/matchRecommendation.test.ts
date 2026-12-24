@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { rankAvailableMatches, recommendNextMatch } from './matchRecommendation'
+import { liveMixerPlayers } from './mixerPlayers'
+import { buildTournamentView } from './tournamentMode'
+import { mixerRecommendations, rankAvailableMatches, recommendNextMatch } from './matchRecommendation'
 import type { MatchLiveStatus, MatchStatus, MatchWithTeams, StandingRow, Team } from '../types'
 
 function match(
@@ -159,5 +161,65 @@ describe('recommendNextMatch', () => {
     ]
 
     expect(recommendNextMatch(matches, [])).toBeNull()
+  })
+})
+
+describe('Free Style courts and player counts', () => {
+  function fixture(sequence: number, ids: string, options: Parameters<typeof match>[3] = {}) {
+    return {
+      ...match(String(sequence), ids.slice(0, 2), ids.slice(2), options),
+      mixer_sequence_number: sequence,
+      home_pool_player_ids: [...ids.slice(0, 2)],
+      away_pool_player_ids: [...ids.slice(2)],
+    }
+  }
+
+  it('skips a blocking match to fill both courts and honors a manual queue', () => {
+    const first = fixture(1, 'abcd')
+    const left = fixture(2, 'abef', { round: 2 })
+    const right = fixture(3, 'cdgh', { round: 3 })
+    const view = () => buildTournamentView([first, left, right])
+    expect(mixerRecommendations(view(), 2)).toEqual([left, right])
+    first.live_status = 'up_next'
+    expect(mixerRecommendations(view(), 2)).toEqual([first])
+    first.live_status = 'playing'
+    expect(mixerRecommendations(view(), 2)).toEqual([])
+    first.status = 'completed'
+    expect(mixerRecommendations(view(), 2)).toEqual([left, right])
+  })
+
+  it('prioritizes new encounters and excludes absent players', () => {
+    const played = fixture(1, 'abcd', { status: 'completed' })
+    const repeat = fixture(2, 'abcd')
+    const fresh = fixture(3, 'aefg')
+    const absent = fixture(4, 'ijkl', { absentHome: true })
+    expect(mixerRecommendations(buildTournamentView([played, repeat, fresh, absent]), 2)).toEqual([fresh])
+  })
+
+  it('uses skill balance and then sequence as tie-breakers', () => {
+    const uneven = fixture(1, 'abcd')
+    const even = fixture(2, 'abef')
+    const later = fixture(3, 'abgh')
+    for (const game of [uneven, even, later]) {
+      for (const player of game.home_team.players!) player.rating = 1500
+      for (const player of game.away_team.players!) player.rating = game === uneven ? 1100 : 1500
+    }
+    expect(mixerRecommendations(buildTournamentView([later, even, uneven]), 1)).toEqual([even])
+  })
+
+  it('counts current lineups by ID, skips forfeits and includes restored games only in the full schedule', () => {
+    const games = ['abcd', 'aecd', 'afcg'].map((ids, i) => fixture(i, ids, { status: 'completed' }))
+    const restored = fixture(4, 'ahij', { status: 'cancelled' })
+    games.push(restored, fixture(5, 'ajkl', { status: 'forfeit' }))
+    const row = (full: boolean) => liveMixerPlayers(['a'], games, full)[0]!
+    expect(row(true).games).toBe(3)
+    expect(row(false).opponents.get('c')).toBe(3)
+    expect(row(false).opponents.size).toBe(3)
+    expect(row(false).teammates.size).toBe(3)
+    restored.status = 'scheduled'
+    expect(row(false).games).toBe(3)
+    expect(row(true).games).toBe(4)
+    restored.home_pool_player_ids = ['a', 'b']
+    expect(row(true).teammates.get('b')).toBe(2)
   })
 })

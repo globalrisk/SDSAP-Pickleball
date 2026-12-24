@@ -95,12 +95,14 @@ describe('mixer scheduling helpers', () => {
     expect(metrics.maxOpponentMeetings).toBe(2)
     expect(metrics.maxMatchProbability).toBeCloseTo(0.5, 6)
     expect(metrics.maxRatingDifference).toBe(0)
-    expect(metrics.players.map(p => [p.id, p.games, p.idle])).toEqual([
-      ['p1', 2, 0],
-      ['p2', 2, 0],
-      ['p3', 2, 0],
-      ['p4', 1, 1],
-      ['p5', 1, 1],
+    expect(metrics.utilization).toBe(1)
+    expect(metrics.unused).toBe(0)
+    expect(metrics.players.map(p => [p.id, p.games, p.teammates.size, p.opponents.size])).toEqual([
+      ['p1', 2, 2, 4],
+      ['p2', 2, 2, 3],
+      ['p3', 2, 2, 3],
+      ['p4', 1, 1, 2],
+      ['p5', 1, 1, 2],
     ])
   })
 

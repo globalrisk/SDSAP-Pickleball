@@ -203,6 +203,11 @@ describe('MixerSetup', () => {
     await flush()
 
     expect(container.textContent).toContain(en.mixer.preview)
+    expect(container.textContent).toContain(en.mixer.utilization)
+    expect(container.textContent).toContain('100.0%')
+    expect(container.textContent).toContain(en.mixer.partnerHelp)
+    expect(container.textContent).toContain(en.mixer.opponentHelp)
+    expect(container.textContent).toContain('Teammates: 2 · Opponents: 4')
     expect(container.querySelector('[role="progressbar"]')?.getAttribute('aria-valuenow')).toBe('100')
     expect(container.textContent).toContain(en.mixer.FEASIBLE)
 

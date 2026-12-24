@@ -1,3 +1,4 @@
+import { LiveMixerPlayers } from '../components/MixerPlayers'
 import { Select } from '../components/Select'
 import { useConfirm } from '../lib/confirmation'
 import { useMemo, useState } from 'react'
@@ -22,7 +23,7 @@ import {
   setMatchLiveStatus,
   setPlayerPresence,
 } from '../lib/api'
-import { rankAvailableMatches } from '../lib/matchRecommendation'
+import { mixerRecommendations, rankAvailableMatches } from '../lib/matchRecommendation'
 import { blockedDuelGameIds } from '../lib/duelFixtureGames'
 import { buildTournamentView, shouldReleaseQueuedMatch } from '../lib/tournamentMode'
 import type { MatchLiveStatus, MatchWithTeams } from '../types'
@@ -67,8 +68,12 @@ export function LiveTournamentPage() {
   )
   const blockedGames = useMemo(() => blockedDuelGameIds(matchesQuery.data ?? [], gamesPerFixture), [matchesQuery.data, gamesPerFixture])
   const waitingForPlayers = tournament.waiting.filter(match => !blockedGames.has(match.id))
-  const upNextMatch = tournament.upNext ?? rankedMatches[0] ?? null
-  const availableMatches = rankedMatches.filter((match) => match.id !== upNextMatch?.id)
+  const suggestions = useMemo(() => mixer ? mixerRecommendations(tournament, courtCount) : [],
+    [mixer, tournament, courtCount])
+  const openCourts = Array.from({ length: courtCount }, (_, i) => i + 1)
+    .filter(number => !tournament.playing.some(match => match.live_court_number === number))
+  const upNextMatch = mixer && openCourts.length ? null : tournament.upNext ?? rankedMatches[0] ?? null
+  const availableMatches = rankedMatches.filter(match => match.id !== upNextMatch?.id && !suggestions.includes(match))
 
   const queueMutation = useMutation({
     mutationFn: async ({ matchId, liveStatus }: { matchId: string; liveStatus: MatchLiveStatus }) => {
@@ -277,16 +282,29 @@ export function LiveTournamentPage() {
         </Card>
       ) : null}
 
+      {mixer && tournament.totalCount > 0 && (
+        <LiveMixerPlayers key={selectedSeason?.id} matches={tournament.matches}
+          names={new Map(attendancePlayers.map(p => [p.pool_player_id, p.name]))} />
+      )}
+
       {tournament.totalCount > 0 && !tournament.isComplete ? (
         <div className={`grid gap-6 ${selectedSeason?.format === 'team_duel' ? '' : 'lg:grid-cols-[minmax(0,1fr)_19rem]'}`}>
           <div className="min-w-0 space-y-6">
             <section>
-              <h2 className="ds-section-title mb-3 text-[#F8FAFC]">{t('live.playingNow')}</h2>
+              <h2 className="ds-section-title mb-3 text-[#F8FAFC]">{t(mixer ? 'mixer.courtList' : 'live.playingNow')}</h2>
               <div className="grid gap-4 xl:grid-cols-2">
                 {Array.from({ length: courtCount }, (_, index) => index + 1).map((courtNumber) => {
                   const playingMatch = tournament.playing.find(
                     (match) => match.live_court_number === courtNumber,
                   )
+                  const suggestion = suggestions[openCourts.indexOf(courtNumber)]
+                  if (suggestion) {
+                    const queued = suggestion.id === tournament.upNext?.id
+                    return <LiveMatchCard key={suggestion.id} match={suggestion}
+                      label={t(queued ? 'live.queuedNext' : 'mixer.ready')}
+                      tone="next" allowPlayerReplacement={canManage}
+                      actions={canManage ? (queued ? upNextActions(suggestion) : queueActions(suggestion)) : null} />
+                  }
                   return playingMatch ? (
                     <LiveMatchCard
                       key={playingMatch.id}
@@ -313,7 +331,9 @@ export function LiveTournamentPage() {
                     <div key={courtNumber} className="rounded-2xl border-2 border-dashed border-[#64748B]/60 bg-[#111C2E]/70 p-6 text-center">
                       <p className="text-xs font-bold uppercase tracking-wider text-[#34D399]">{t('live.court', { number: courtNumber })}</p>
                       <p className="mt-1 font-bold text-[#F8FAFC]">{t('live.courtEmpty')}</p>
-                      <p className="mt-1 text-sm text-[#B6C2D4]">{t('live.chooseAvailable')}</p>
+                      <p className="mt-1 text-sm text-[#B6C2D4]">{mixer
+                        ? t(waitingForPlayers.length ? 'mixer.absent' : 'mixer.busy')
+                        : t('live.chooseAvailable')}</p>
                     </div>
                   )
                 })}
@@ -370,7 +390,7 @@ export function LiveTournamentPage() {
               </details>
             ) : null}
 
-            <section>
+            {(!mixer || !openCourts.length) && <section>
               <h2 className="ds-section-title mb-3 text-[#F8FAFC]">{t('live.upNext')}</h2>
               {upNextMatch ? (
                 <LiveMatchCard
@@ -383,7 +403,7 @@ export function LiveTournamentPage() {
               ) : (
                 <NoticeBanner tone="warning">{t('live.noUpNext')}</NoticeBanner>
               )}
-            </section>
+            </section>}
 
             <section>
               <div className="mb-3 flex items-end justify-between gap-3">

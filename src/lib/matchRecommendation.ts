@@ -1,3 +1,6 @@
+import { currentLineup, liveMixerPlayers } from './mixerPlayers'
+import { calculateMatchProbability } from './matchProbability'
+import type { TournamentView } from './tournamentMode'
 import { areAllMatchPlayersPresent, buildTournamentView, matchesShareTeam } from './tournamentMode'
 import { blockedDuelGameIds, isSecondDuelGame } from './duelFixtureGames'
 import type { DuelGamesPerFixture, MatchWithTeams, StandingRow } from '../types'
@@ -60,17 +63,63 @@ function compareScores(a: CandidateScore, b: CandidateScore) {
   )
 }
 
+// Search entire compatible groups. The first ready fixture can block two others.
+export function mixerRecommendations(view: TournamentView<MatchWithTeams>, courts: number) {
+  const capacity = courts - view.playing.length
+  if (capacity <= 0) return []
+  const history = new Map(liveMixerPlayers([], view.matches).map(p => [p.id, p]))
+  const selected = view.upNext ? [view.upNext] : []
+  const candidates = view.available.slice().sort(byMixerOrder).map(match => {
+    const { homePoolPlayerIds: home, awayPoolPlayerIds: away } = currentLineup(match)
+    const meetings = [
+      history.get(home[0]!)?.teammates.get(home[1]!) ?? 0,
+      history.get(away[0]!)?.teammates.get(away[1]!) ?? 0,
+      ...home.flatMap(a => away.map(b => history.get(a)?.opponents.get(b) ?? 0)),
+    ]
+    const probability = calculateMatchProbability(match.home_team, match.away_team)
+    return {
+      match,
+      repeats: meetings.filter(n => n > 0).length,
+      frequency: meetings.reduce((sum, n) => sum + n, 0),
+      imbalance: probability ? Math.abs(probability.home - 0.5) : 0.5,
+    }
+  })
+  let best = selected.slice()
+  let score = [0, 0, 0]
+  function search(start: number, repeats: number, frequency: number, imbalance: number) {
+    const next = [repeats, frequency, imbalance]
+    const difference = next.findIndex((value, i) => value !== score[i])
+    if (selected.length > best.length ||
+      (selected.length === best.length && difference >= 0 && next[difference]! < score[difference]!)) {
+      best = selected.slice()
+      score = next
+    }
+    if (selected.length === capacity) return
+    for (let i = start; i < candidates.length; i++) {
+      if (selected.length + candidates.length - i < best.length) break
+      const candidate = candidates[i]!
+      if (selected.some(other => matchesShareTeam(candidate.match, other))) continue
+      selected.push(candidate.match)
+      search(i + 1, repeats + candidate.repeats, frequency + candidate.frequency, imbalance + candidate.imbalance)
+      selected.pop()
+    }
+  }
+  search(0, 0, 0, 0)
+  return best
+}
+
+function byMixerOrder(a: MatchWithTeams, b: MatchWithTeams) {
+  return a.round_number - b.round_number || (a.mixer_sequence_number ?? 0) - (b.mixer_sequence_number ?? 0)
+}
+
 export function rankAvailableMatches(
   matches: MatchWithTeams[],
   standings: StandingRow[],
   gamesPerFixture?: DuelGamesPerFixture,
 ): MatchWithTeams[] {
-  // Free Style rounds already account for rest. Keep their order, skipping
-  // unavailable players and conflicts with the actual lineups on court.
+  // Keep the manual list in schedule order. Court suggestions are computed as a group.
   if (matches.some(match => match.mixer_sequence_number != null)) {
-    return buildTournamentView(matches).available.sort((a, b) =>
-      a.round_number - b.round_number || (a.mixer_sequence_number ?? 0) - (b.mixer_sequence_number ?? 0),
-    )
+    return buildTournamentView(matches).available.sort(byMixerOrder)
   }
   if (matches.some((match) => match.duel_sequence_number != null)) return rankDuelMatches(matches, gamesPerFixture)
   const completed = matches

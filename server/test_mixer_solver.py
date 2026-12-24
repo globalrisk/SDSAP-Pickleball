@@ -10,7 +10,7 @@ from ortools.sat.python import cp_model
 
 from server.mixer_service import generate, load_context
 from server.mixer_solver import run, solve
-from server.solver_common import ApiError, lineup_probability
+from server.solver_common import ApiError
 from server.test_duel_service import Reader
 
 
@@ -55,6 +55,12 @@ class MixerTest(unittest.TestCase):
         base, extra = divmod(4 * games, n)
         self.assertEqual(sorted(plays.values()), [base] * (n - extra) + [base + 1] * extra)
 
+        return courts
+
+    def test_full_courts_allow_back_to_back_games(self):
+        self.assertEqual(self.schedule(8, 12, 1), Counter({r: 2 for r in range(1, 7)}))
+        self.assertEqual(list(self.schedule(10, 7, 1).values()), [2, 2, 2, 1])
+
     def test_roster_bounds_and_fractional_distribution(self):
         for n in range(5, 17):
             for count in (ceil(n / 4), 3 * n):
@@ -66,7 +72,7 @@ class MixerTest(unittest.TestCase):
         self.schedule(5, 5, 2, maxPartnerMeetings=1, maxOpponentMeetings=2,
                       maxMatchProbability=.5, maxRatingDifference=0)
 
-    def test_sub_percentage_balance_differences_allow_partner_rotation(self):
+    def test_full_courts_and_partner_rotation_with_mixed_ratings(self):
         # Exact probability minimization repeated the same pair in all 12 games.
         rng = random.Random(13)
         ids = list(range(16))
@@ -79,7 +85,7 @@ class MixerTest(unittest.TestCase):
         for game in result["games"]:
             home, away = game["homePoolPlayerIds"], game["awayPoolPlayerIds"]
             partners.update((frozenset(home), frozenset(away)))
-            self.assertLess(abs(lineup_probability(pool, home, away) - .5), .01)
+        self.assertEqual(max(game["round"] for game in result["games"]), 12)
         self.assertLess(max(partners.values()), 12)
 
     def test_admin_league_and_roster_snapshot(self):

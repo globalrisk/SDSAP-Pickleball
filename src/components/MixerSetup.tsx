@@ -1,3 +1,4 @@
+import { MixerPlayers } from './MixerPlayers'
 import { FixtureProgress } from './FixtureProgress'
 import { useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
@@ -22,9 +23,12 @@ function Schedule({ plan, pool, preview }: { plan: MixerPlan; pool: PoolPlayer[]
     <h3 className="ds-section-title text-[#F8FAFC]">{t(preview ? 'mixer.preview' : 'mixer.original')}</h3>
     {metrics && <>
       <dl className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
-        {Object.entries({ average: percent(metrics.average), worst: percent(metrics.maxMatchProbability),
-          maxPartnerMeetings: metrics.maxPartnerMeetings, maxOpponentMeetings: metrics.maxOpponentMeetings,
-          idle: metrics.maxIdle, rounds: metrics.rounds }).map(([key, value]) =>
+        {Object.entries({
+          totalGames: plan.games.length, rounds: metrics.rounds,
+          utilization: percent(metrics.utilization), unused: metrics.unused,
+          avgTeammates: metrics.avgTeammates.toFixed(1), avgOpponents: metrics.avgOpponents.toFixed(1),
+          average: percent(metrics.average), worst: percent(metrics.maxMatchProbability),
+        }).map(([key, value]) =>
           <div key={key} className="rounded-xl border border-[#2B3D58] bg-[#0B1422] p-3">
             <dt className="text-xs font-medium text-[#B6C2D4]">{t('mixer.' + key)}</dt>
             <dd className="mt-1 text-lg font-bold tabular-nums text-[#F8FAFC]">{value}</dd>
@@ -32,9 +36,7 @@ function Schedule({ plan, pool, preview }: { plan: MixerPlan; pool: PoolPlayer[]
       </dl>
       <details className="rounded-xl border border-[#2B3D58] bg-[#0B1422] px-3.5 py-1">
         <summary className="min-h-11 cursor-pointer content-center font-semibold text-[#34D399]">{t('mixer.players')}</summary>
-        <div className="pb-2 text-[#F8FAFC]">
-          {metrics.players.map(p => <p key={p.id} className="break-words py-1">{names.get(p.id)} · {t('mixer.playerStats', p)}</p>)}
-        </div>
+        <MixerPlayers players={metrics.players} names={names} />
       </details>
     </>}
     <ol className="divide-y divide-[#2B3D58]/70 rounded-xl border border-[#2B3D58] bg-[#0B1422] px-3.5">
@@ -135,13 +137,17 @@ export function MixerSetup({ season, rosterIds, pool, editable, refresh }: Props
           <div className="grid gap-3 pb-2 pt-2 sm:grid-cols-2">{mixerLimits.map(key => {
             const probability = key === 'maxMatchProbability'
             const value = settings[key]
+            const help = key === 'maxPartnerMeetings' ? t('mixer.partnerHelp')
+              : key === 'maxOpponentMeetings' ? t('mixer.opponentHelp') : null
             return <div key={key}>
               <label htmlFor={`mixer-limit-${key}`} className="block font-medium text-[#F8FAFC]">{t('mixer.' + key)}</label>
               <input id={`mixer-limit-${key}`} type="number" className={field} placeholder={t('mixer.auto')}
+                aria-describedby={help ? `help-${key}` : undefined}
                 min={probability ? 50 : key === 'maxRatingDifference' ? 0 : 1}
                 max={probability ? 100 : undefined} step={key.endsWith('Meetings') ? 1 : 'any'}
                 value={value == null ? '' : probability ? Number((value * 100).toFixed(6)) : value}
                 onChange={e => change({ [key]: e.target.value === '' ? null : Number(e.target.value) / (probability ? 100 : 1) })} />
+              {help && <p id={`help-${key}`} className="mt-1 text-xs text-[#B6C2D4]">{help}</p>}
             </div>
           })}</div>
         </details>

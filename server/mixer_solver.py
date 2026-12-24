@@ -22,12 +22,6 @@ class Game:
     def players(self):
         return self.home + self.away
 
-    @property
-    def balance_band(self):
-        # Sub-percentage differences must not force identical partnerships
-        # all season. Hard probability limits always use the unrounded value.
-        return math.floor(self.imbalance * 100)
-
     def payload(self, game_id, number):
         return {"id": game_id, "round": number, "homePoolPlayerIds": list(self.home), "awayPoolPlayerIds": list(self.away)}
 
@@ -69,8 +63,8 @@ def add_counts(model, roster, settings, counts, quality=False):
         model.add_linear_constraint(sum(appearances[player]), base, base + bool(extra))
 
     penalties = []
-    for pairs, key, weight in ((partnerships, "maxPartnerMeetings", 12),
-                               (opponents, "maxOpponentMeetings", 3)):
+    for pairs, key in ((partnerships, "maxPartnerMeetings"),
+                       (opponents, "maxOpponentMeetings")):
         maximum = min(settings.get(key) or 12, base + bool(extra))
         for occurrences in pairs.values():
             meetings = sum(occurrences)
@@ -80,7 +74,9 @@ def add_counts(model, roster, settings, counts, quality=False):
                 cost = model.new_int_var(0, maximum * (maximum - 1) // 2, "")
                 for n in range(1, maximum):
                     model.add(cost >= n * meetings - n * (n + 1) // 2)
-                penalties.append(weight * cost)
+                repeat = model.new_int_var(0, maximum - 1, "")
+                model.add_max_equality(repeat, [0, meetings - 1])
+                penalties.append((repeat, cost))
     return penalties
 
 
@@ -100,36 +96,15 @@ def run(model, deadline, seed, *, first_solution=False):
 
 
 def select_games(roster, settings, options, deadline, seed):
-    """Find a feasible ceiling, then tighten it using monotone feasibility probes.
-
-    Each game can always have its own round, so this smaller model decides
-    true feasibility independently of the court and rest objective.
-    """
-    total = settings["matchCount"]
-    maximum = math.ceil(total * 4 / len(roster))
-    low, high = 0, len(options)
-    end = min(high, 4 * len(roster))
-    best = None
-    while low < high and time.perf_counter() < deadline:
-        model = cp_model.CpModel()
-        counts = {game: model.new_int_var(0, maximum, "") for game in options[:end]}
-        add_counts(model, roster, settings, counts)
-        status, solver = run(model, deadline, seed, first_solution=True)
-        if status == cp_model.INFEASIBLE:
-            low = end
-            if low == len(options):
-                return "INFEASIBLE", None
-        elif status in (cp_model.FEASIBLE, cp_model.OPTIMAL):
-            best = [game for game, count in counts.items() for _ in range(solver.value(count))]
-            worst = max(game.balance_band for game in best)
-            high = next(i for i, game in enumerate(options) if game.balance_band >= worst)
-        else:
-            break
-        end = (low + high + 1) // 2 if best else min(end * 2, high)
-
-    if best is None:
-        return "UNKNOWN", None
-    return "OPTIMAL" if low >= high else "FEASIBLE", best
+    """Fallback when a full packing was not found. Only hard limits apply."""
+    maximum = math.ceil(settings["matchCount"] * 4 / len(roster))
+    model = cp_model.CpModel()
+    counts = {game: model.new_int_var(0, maximum, "") for game in options}
+    add_counts(model, roster, settings, counts)
+    status, solver = run(model, deadline, seed, first_solution=True)
+    if status in (cp_model.FEASIBLE, cp_model.OPTIMAL):
+        return "FEASIBLE", [game for game, count in counts.items() for _ in range(solver.value(count))]
+    return ("INFEASIBLE" if status == cp_model.INFEASIBLE else "UNKNOWN"), None
 
 
 def pack(games, courts):
@@ -149,11 +124,7 @@ def pack(games, courts):
 
 
 def packed_seed(roster, settings, eligible, randomizer, deadline):
-    """Prefer full courts when many games share the same balance score.
-
-    Pick the least-used players first, then cover each round with disjoint
-    games. A failed greedy attempt says nothing about feasibility.
-    """
+    """Build full rounds while keeping appearance counts within one game."""
     appearances = Counter()
     partners = Counter()
     opponents = Counter()
@@ -163,9 +134,9 @@ def packed_seed(roster, settings, eligible, randomizer, deadline):
             by_player[player].append(game)
 
     def rank(game):
-        partner_cost = partners[game.home] + partners[game.away]
-        opponent_cost = sum(opponents[frozenset(edge)] for edge in product(game.home, game.away))
-        return 4 * partner_cost + opponent_cost, game.history
+        meetings = [partners[game.home], partners[game.away]]
+        meetings.extend(opponents[frozenset(edge)] for edge in product(game.home, game.away))
+        return sum(n > 0 for n in meetings), sum(meetings), game.imbalance, game.history
 
     def cover(available):
         if not available:
@@ -203,34 +174,26 @@ def packed_seed(roster, settings, eligible, randomizer, deadline):
             opponents.update(frozenset(edge) for edge in product(game.home, game.away))
     return schedule
 
-def rest_penalties(model, roster, rounds, appearances, used):
-    longest = model.new_int_var(0, rounds, "longest_wait")
-    penalties = [8 * longest]
-    for player in roster:
-        previous, wait = 0, 0
-        for r in range(rounds):
-            playing = model.new_bool_var("")
-            model.add(playing == sum(appearances[player, r]))
-            if r:
-                consecutive = model.new_bool_var("")
-                model.add(consecutive >= previous + playing - 1)
-                penalties.append(2 * consecutive)
-            idle = model.new_int_var(0, r + 1, "")
-            model.add(idle == 0).only_enforce_if(playing)
-            model.add(idle == wait + 1).only_enforce_if([playing.Not(), used[r]])
-            model.add(idle == 0).only_enforce_if(used[r].Not())
-            model.add(longest >= idle)
-            wait, previous = idle, playing
-    return penalties
+
+def schedule_score(schedule):
+    """Compare greedy and solver results in the same order, including timeouts."""
+    pairs = Counter()
+    balance = history = 0
+    for slot in schedule:
+        for game in slot:
+            pairs.update([("team", game.home), ("team", game.away)])
+            pairs.update(("against", frozenset(pair)) for pair in product(game.home, game.away))
+            balance += round(game.imbalance * 200)
+            history += game.history
+    return (len(schedule), -len(pairs), sum(n * (n - 1) // 2 for n in pairs.values()), balance, history)
 
 
 def refine(roster, settings, eligible, incumbent, deadline, seed):
-    """Optimize rotation, balance and court use together under the incumbent ceiling."""
+    """Improve the best valid packing within the remaining search budget."""
     total = settings["matchCount"]
     rounds = len(incumbent)
     courts = settings["courtCount"]
-    # Bound the Boolean matrix for large ties, especially all-new rosters with
-    # identical ratings. A restricted search can never certify global optimality.
+    # Bound the assignment matrix on large rosters. Keep all incumbent games.
     chosen = {game for slot in incumbent for game in slot}
     limit = max(4 * len(roster), 4500 // rounds)
     for game in eligible:
@@ -261,19 +224,29 @@ def refine(roster, settings, eligible, incumbent, deadline, seed):
         model.add(size >= used[r])
         if r:
             model.add(used[r] <= used[r - 1])
+    for slots in appearances.values():
+        model.add_at_most_one(slots)
     penalties = add_counts(model, roster, settings, counts, quality=True)
-    penalties.extend(rest_penalties(model, roster, rounds, appearances, used))
-    penalties.extend(round_used * 16 for round_used in used)
-    penalties.extend(round(game.imbalance * 200) * count for game, count in counts.items())
-    # Two partnerships per game, each with at most three previous seasons.
+    # Each tier dominates all lower tiers combined. Six pairs per game,
+    # at most 12 appearances per player, and three historical seasons.
+    repeats = sum(repeat for repeat, _ in penalties)
+    concentration = sum(cost for _, cost in penalties)
+    balance = sum(round(game.imbalance * 200) * count for game, count in counts.items())
     history = sum(game.history * count for game, count in counts.items())
-    model.minimize(sum(penalties) * (6 * total + 1) + history)
+    objective = sum(used)
+    for term, bound in ((repeats, 6 * total), (concentration, 33 * total),
+                        (balance, 100 * total), (history, 6 * total)):
+        objective = objective * (bound + 1) + term
+    model.minimize(objective)
     status, solver = run(model, deadline, seed)
     if status not in (cp_model.OPTIMAL, cp_model.FEASIBLE):
         return incumbent, False
     schedule = [[game for game, slots in assignments.items() if solver.value(slots[r])]
                 for r in range(rounds) if solver.value(used[r])]
-    complete = len(chosen) == len(eligible) and rounds == total
+    # More rounds than the incumbent cannot improve the primary objective.
+    complete = len(chosen) == len(eligible)
+    if schedule_score(incumbent) < schedule_score(schedule):
+        return incumbent, False
     return schedule, status == cp_model.OPTIMAL and complete
 
 
@@ -286,25 +259,28 @@ def solve(roster, pool, settings, history, *, seed, deadline):
     if not options:
         return {"status": "INFEASIBLE", "games": []}
     randomizer.shuffle(options)
-    options.sort(key=lambda game: game.imbalance)
-    status, games = select_games(roster, settings, options, deadline - remaining * .45, seed)
-    if not games:
-        return {"status": status, "games": []}
-
-    worst = max(game.balance_band for game in games)
-    eligible = [game for game in options if game.balance_band <= worst]
-    randomizer.shuffle(eligible)
-    randomizer.shuffle(games)
-    schedule = packed_seed(roster, settings, eligible, randomizer,
-                           min(deadline, time.perf_counter() + .3))
+    # Try multiple full packings before falling back to a feasibility model.
+    seed_deadline = min(deadline - remaining * .8, time.perf_counter() + .3)
+    schedule = None
+    for _ in range(8):
+        if time.perf_counter() >= seed_deadline:
+            break
+        candidate = packed_seed(roster, settings, options, randomizer, seed_deadline)
+        if candidate and (not schedule or schedule_score(candidate) < schedule_score(schedule)):
+            schedule = candidate
+        randomizer.shuffle(options)
     if not schedule:
+        status, games = select_games(roster, settings, options, deadline, seed)
+        if not games:
+            return {"status": status, "games": []}
         schedule = pack(games, settings["courtCount"])
-    schedule, proven = refine(roster, settings, eligible, schedule, deadline, seed)
+    schedule, proven = refine(roster, settings, options, schedule, deadline, seed)
+    schedule.sort(key=len, reverse=True)
     games_payload = []
     game_id = 1
     for r, slot in enumerate(schedule, 1):
         for game in slot:
             games_payload.append(game.payload(game_id, r))
             game_id += 1
-    return {"status": "OPTIMAL" if proven and status == "OPTIMAL" else "FEASIBLE",
+    return {"status": "OPTIMAL" if proven else "FEASIBLE",
             "games": games_payload}

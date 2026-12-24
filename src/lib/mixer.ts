@@ -1,3 +1,4 @@
+import { mixerPlayers } from './mixerPlayers'
 import type { PoolPlayer } from '../types'
 import { teamWinProbability } from './ratings'
 
@@ -75,15 +76,17 @@ export function mixerMetrics(plan: MixerPlan, pool: PoolPlayer[]) {
     for (const a of home) for (const b of away) meeting(opponents, a, b)
   }
   const rounds = Math.max(0, ...courts.keys())
-  const players = [...appearances].map(([id, played]) => {
-    const timeline = [0, ...[...played].sort((a, b) => a - b), rounds + 1]
-    const idle = Math.max(...timeline.slice(1).map((round, index) => round - timeline[index]! - 1))
-    return { id, games: played.size, idle }
-  })
+  const players = mixerPlayers(plan.rosterIds, plan.games)
+  const slots = rounds * plan.settings.courtCount
+  const mean = (key: 'teammates' | 'opponents') =>
+    players.reduce((sum, player) => sum + player[key].size, 0) / Math.max(1, players.length)
   return {
     players, rounds, favorites, spreads, partners, opponents,
     maxCourts: Math.max(0, ...courts.values()),
-    maxIdle: Math.max(0, ...players.map(player => player.idle)),
+    utilization: slots ? plan.games.length / slots : 0,
+    unused: slots - plan.games.length,
+    avgTeammates: mean('teammates'),
+    avgOpponents: mean('opponents'),
     average: favorites.reduce((sum, value) => sum + value, 0) / favorites.length,
     maxPartnerMeetings: Math.max(0, ...partners.values()),
     maxOpponentMeetings: Math.max(0, ...opponents.values()),
