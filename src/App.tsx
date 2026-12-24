@@ -1,3 +1,5 @@
+import { useLeagueScroll } from './hooks/useLeagueScroll'
+import * as Dialog from '@radix-ui/react-dialog'
 import { useEffect, useLayoutEffect, useRef, useState, type FocusEvent, type KeyboardEvent } from 'react'
 import { Link, NavLink, Outlet, useLocation, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
@@ -36,6 +38,9 @@ export function AppLayout() {
   const { league, leaguePath } = useLeague()
   const { user, isAdmin, signOut } = useAuth()
   const { selectedSeason } = useSeason()
+  useLeagueScroll(league.id, selectedSeason?.id)
+  const [switching, setSwitching] = useState(false)
+  useEffect(() => setSwitching(false), [league.id, selectedSeason?.id])
   const [moreOpen, setMoreOpen] = useState(false)
   const [manageOpen, setManageOpen] = useState(false)
   const [mobileManageOpen, setMobileManageOpen] = useState(false)
@@ -49,13 +54,13 @@ export function AppLayout() {
   const currentPath = useRef(location.pathname)
   const navItems = visiblePrimaryNavItems(selectedSeason?.format === 'team_duel')
   const mobilePrimaryItems = navItems.slice(0, 4)
-  const mobileMoreItems = navItems.slice(4)
-  const itemPath = (item: (typeof navItems)[number]) => leaguePath(item.to)
+  const mobileMoreItems = [{ to: '/bets', labelKey: 'bets.title' } ] as const
+  const itemPath = (item: {to:string}) => leaguePath(item.to === '/' ? '' : item.to)
   const globalManagement = globalManageItems.some(item => location.pathname === leaguePath(item.to))
   const manageActive = globalManagement || location.pathname === leaguePath('/setup')
   const showLogoWarning = isAdmin && params.get('logoWarning') === '1' && !league.logo_url
   const showRosterShortcut = league.status === 'active' && !!selectedSeason
-  const moreActive = mobileMoreItems.some((item) => location.pathname.startsWith(itemPath(item))) || (isAdmin && manageActive)
+  const moreActive = ['/login','/me'].some(path => location.pathname === leaguePath(path)) || mobileMoreItems.some((item) => location.pathname.startsWith(itemPath(item))) || (isAdmin && manageActive)
 
   useLayoutEffect(() => {
     const root = document.documentElement
@@ -81,7 +86,6 @@ export function AppLayout() {
     setManageOpen(false)
     setMobileManageOpen(false)
     if (!location.hash) {
-      window.scrollTo(0, 0)
       const heading = main.current?.querySelector('h1') ?? main.current
       heading?.focus({ preventScroll: true })
     }
@@ -147,21 +151,36 @@ export function AppLayout() {
                   {league.name.slice(0, 2).toUpperCase()}
                 </span>
               )}
-              <span className="truncate text-base font-extrabold tracking-tight text-white sm:text-lg">{league.name}</span>
+              <Dialog.Root open={switching} onOpenChange={setSwitching}>
+                <Dialog.Trigger className="flex min-h-11 min-w-0 items-center gap-1 text-sm font-bold lg:hidden">
+                  <span className="truncate">{league.name}</span> · <span className="truncate text-emerald-200">{selectedSeason?.name ?? t('season.label')}</span> ▾
+                </Dialog.Trigger>
+                <Dialog.Portal>
+                  <Dialog.Overlay className="fixed inset-0 z-40 bg-black/60" />
+                  <Dialog.Content aria-describedby={undefined} className="fixed inset-x-0 bottom-0 z-50 grid gap-4 rounded-t-2xl bg-slate-950 p-5 pb-[calc(1.5rem+env(safe-area-inset-bottom))] text-white">
+                    <Dialog.Title className="wrap-anywhere pr-12 font-bold">{league.name}</Dialog.Title>
+                    <Dialog.Close aria-label={t('common.close')} className="absolute right-2 top-2 size-11">×</Dialog.Close>
+                    <LeagueSelector />
+                    {!globalManagement && <SeasonSelector />}
+                  </Dialog.Content>
+                </Dialog.Portal>
+              </Dialog.Root>
+              <span className="hidden lg:block truncate text-base font-extrabold tracking-tight text-white sm:text-lg">{league.name}</span>
             </div>
-            <div className="order-3 col-span-2 flex min-w-0 gap-2 lg:order-2 lg:ml-auto">
+            <div className="order-3 col-span-2 hidden lg:flex min-w-0 gap-2 lg:order-2 lg:ml-auto">
               <LeagueSelector />
               {globalManagement
                 ? <span className="inline-flex min-h-9 items-center rounded-lg border border-slate-700/80 bg-slate-900/90 px-3 text-sm font-semibold text-emerald-300">{t('workspace.globalGroup')}</span>
                 : <SeasonSelector />}
             </div>
             <div className="order-2 flex shrink-0 items-center gap-1.5 lg:order-3 lg:gap-2">
-              <LanguageSwitcher />
+              <div className="hidden lg:block"><LanguageSwitcher /></div>
               {user ? (
                 <ProfileMenu />
               ) : (
-                <NavLink to={leaguePath('/login')} className="hidden min-h-9 items-center rounded-lg border border-slate-700 bg-slate-900/90 px-2.5 text-xs font-bold text-slate-200 hover:border-emerald-500/50 hover:text-white sm:inline-flex">
-                  {t('auth.signIn')}
+                <NavLink to={leaguePath('/login')} className="inline-flex min-h-11 min-w-11 justify-center items-center rounded-lg border border-slate-700 bg-slate-900/90 px-2.5 text-xs font-bold text-slate-200 hover:border-emerald-500/50 hover:text-white sm:inline-flex">
+                  <span className="sr-only sm:not-sr-only">{t('auth.signIn')}</span>
+                  <svg aria-hidden className="sm:hidden" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="7" r="4"/><path d="M4 22v-2a8 7 0 0 1 16 0v2"/></svg>
                 </NavLink>
               )}
             </div>
@@ -172,11 +191,12 @@ export function AppLayout() {
                 key={item.to}
                 to={itemPath(item)}
                 end={'end' in item ? item.end : undefined}
-                className={({ isActive }) => navClassName(isActive)}
+                className={({ isActive }) => navClassName(isActive || (item.to === '/standings' && location.pathname === leaguePath('/rankings')))}
               >
                 {t(item.desktopKey)}
               </NavLink>
             ))}
+            <button onClickCapture={e => { moreTrigger.current = e.currentTarget }} className={navClassName(moreOpen || moreActive)} aria-expanded={moreOpen} onClick={() => setMoreOpen(!moreOpen)}>{t('nav.more')}</button>
             {isAdmin ? (
               <button
                 ref={manageTrigger}
@@ -228,14 +248,14 @@ export function AppLayout() {
               key={item.to}
               to={itemPath(item)}
               end={'end' in item ? item.end : undefined}
-              className={({ isActive }) => navClassName(isActive, true)}
+              className={({ isActive }) => navClassName(isActive || (item.to === '/standings' && location.pathname === leaguePath('/rankings')), true)}
             >
               <NavIcon to={item.to} />
               <span className="max-w-full [overflow-wrap:anywhere]">{t(item.labelKey)}</span>
             </NavLink>
           ))}
           <button
-            ref={moreTrigger}
+            onClickCapture={e => { moreTrigger.current = e.currentTarget }}
             type="button"
             className={navClassName(moreActive || moreOpen, true)}
             aria-expanded={moreOpen}
@@ -254,39 +274,21 @@ export function AppLayout() {
 
       {moreOpen ? (
         <>
-          <div aria-hidden="true" className="fixed inset-0 z-20 bg-black/55 backdrop-blur-[2px] lg:hidden" onClick={closeMore} />
+          <div aria-hidden="true" className="fixed inset-0 z-20 bg-black/55 backdrop-blur-[2px]" onClick={closeMore} />
           <div
             id="mobile-more-menu"
             ref={morePanel}
             onKeyDown={event => closeOnEscape(event, closeMore)}
             onBlur={event => { if (leavesPanel(event, moreTrigger.current)) setMoreOpen(false) }}
-            className="fixed inset-x-3 bottom-[calc(var(--league-nav-height,4rem)+0.5rem)] z-30 mx-auto max-h-[calc(100dvh-var(--league-nav-height,4rem)-1rem)] max-w-sm overflow-y-auto overscroll-contain rounded-2xl border border-slate-700/90 bg-[#0d1424] p-2 text-slate-100 shadow-2xl shadow-black/70 lg:hidden"
+            className="fixed inset-x-3 bottom-[calc(var(--league-nav-height,4rem)+0.5rem)] z-30 mx-auto max-h-[calc(100dvh-var(--league-nav-height,4rem)-1rem)] max-w-sm overflow-y-auto overscroll-contain rounded-2xl border border-slate-700/90 bg-[#0d1424] p-2 text-slate-100 shadow-2xl shadow-black/70 lg:bottom-auto lg:top-[var(--league-header-height)]"
           >
-            {isAdmin && (
-              <div className="mb-1 border-b border-slate-800 pb-1">
-                  <button
-                    type="button"
-                    className={`flex min-h-12 w-full items-center gap-3 rounded-xl px-4 py-3 text-left text-sm font-semibold ${manageActive || mobileManageOpen ? 'bg-emerald-500/15 text-emerald-300' : 'text-slate-200 hover:bg-slate-800/70'}`}
-                    aria-expanded={mobileManageOpen}
-                    aria-controls="mobile-manage-menu"
-                    onClick={() => setMobileManageOpen((open) => !open)}
-                  >
-                    <NavIcon to="/setup" />
-                    <span className="flex-1">{t('nav.manage')}</span>
-                    <span aria-hidden="true">{mobileManageOpen ? '▴' : '▾'}</span>
-                  </button>
-                  {mobileManageOpen ? (
-                    <div id="mobile-manage-menu" className="border-l-2 border-slate-700 pl-2">
-                      <ManageLinks onNavigate={closeMore} />
-                    </div>
-                  ) : showRosterShortcut ? (
+            {user ? <div className="mb-1 border-b border-slate-800 pb-1"><NavLink to={leaguePath('/me?tab=overview')} onClick={closeMore} className="flex min-h-12 items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold text-slate-100 hover:bg-slate-800/70 focus-visible:ring-2 focus-visible:ring-emerald-400"><NavIcon to="/account" />{t('me.title')}</NavLink></div> :
+              <NavLink to={leaguePath('/login')} onClick={closeMore} className="flex min-h-12 items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold text-slate-200 hover:bg-slate-800/70"><span aria-hidden="true">↳</span>{t('auth.signIn')}</NavLink>}
+            {isAdmin && showRosterShortcut && (
                     <Link to={leaguePath('/setup?section=roster')} onClick={closeMore} className="flex min-h-11 items-center gap-2 px-4 text-sm font-semibold text-emerald-300 underline">
                       <SetupSectionIcon section="roster" />{t('workspace.sections.roster')}
                     </Link>
-                  ) : null}
-                </div>
-            )}
-            {user ? <div className="mb-1 border-b border-slate-800 pb-1"><NavLink to={leaguePath('/me?tab=overview')} onClick={closeMore} className="flex min-h-12 items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold text-slate-100 hover:bg-slate-800/70 focus-visible:ring-2 focus-visible:ring-emerald-400"><NavIcon to="/account" />{t('me.title')}</NavLink></div> : null}
+                  )}
             {mobileMoreItems.map((item) => (
               <NavLink
                 key={item.to}
@@ -304,16 +306,28 @@ export function AppLayout() {
                 {t(item.labelKey)}
               </NavLink>
             ))}
-            {isAdmin ? (
-              <>
-                <button type="button" onClick={() => void signOut()} className="flex min-h-12 w-full items-center gap-3 rounded-xl px-4 py-3 text-left text-sm font-semibold text-rose-400 hover:bg-rose-950/40">
-                  <span aria-hidden="true">↪</span>{t('auth.signOut')}
-                </button>
-              </>
-            ) : (
-              user ? <button type="button" onClick={() => void signOut()} className="flex min-h-12 w-full items-center gap-3 rounded-xl px-4 py-3 text-left text-sm font-semibold text-rose-400 hover:bg-rose-950/40"><span aria-hidden="true">↪</span>{t('auth.signOut')}</button>
-              : <NavLink to={leaguePath('/login')} className="flex min-h-12 items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold text-slate-200 hover:bg-slate-800/70"><span aria-hidden="true">↳</span>{t('auth.signIn')}</NavLink>
+            <div className="flex items-center justify-between px-4 py-2 text-sm">{t('language.label')}<LanguageSwitcher /></div>
+            {isAdmin && (
+              <div className="mb-1 border-b border-slate-800 pb-1">
+                  <button
+                    type="button"
+                    className={`flex min-h-12 w-full items-center gap-3 rounded-xl px-4 py-3 text-left text-sm font-semibold ${manageActive || mobileManageOpen ? 'bg-emerald-500/15 text-emerald-300' : 'text-slate-200 hover:bg-slate-800/70'}`}
+                    aria-expanded={mobileManageOpen}
+                    aria-controls="mobile-manage-menu"
+                    onClick={() => setMobileManageOpen((open) => !open)}
+                  >
+                    <NavIcon to="/setup" />
+                    <span className="flex-1">{t('nav.manage')}</span>
+                    <span aria-hidden="true">{mobileManageOpen ? '▴' : '▾'}</span>
+                  </button>
+                  {mobileManageOpen ? (
+                    <div id="mobile-manage-menu" className="border-l-2 border-slate-700 pl-2">
+                      <ManageLinks onNavigate={closeMore} />
+                    </div>
+                  ) : null}
+                </div>
             )}
+            {user && <button type="button" onClick={() => void signOut()} className="flex min-h-12 w-full items-center gap-3 rounded-xl px-4 py-3 text-left text-sm font-semibold text-rose-400 hover:bg-rose-950/40"><span aria-hidden="true">↪</span>{t('auth.signOut')}</button>}
           </div>
         </>
       ) : null}

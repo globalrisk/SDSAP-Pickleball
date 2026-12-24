@@ -188,7 +188,7 @@ function ExclusiveRankedRow({
 
   return (
     <Link
-      ref={rowRef}
+      data-scroll-row={p.id} data-members={p.id} ref={rowRef}
       to={to}
       data-podium-honor={entry.podium?.kind}
       data-giant-slayer-honor={entry.giantSlayer?.stage}
@@ -297,7 +297,7 @@ function ExclusivePlacementRow({
 
   return (
     <Link
-      ref={rowRef}
+      data-scroll-row={p.id} data-members={p.id} ref={rowRef}
       to={to}
       data-podium-honor={entry.podium?.kind}
       data-giant-slayer-honor={entry.giantSlayer?.stage}
@@ -392,7 +392,7 @@ export function LiveBoard({rows, honors}:{rows:PlayerRankingRow[]; honors?:Ranki
             const first=!last || last.status!==p.status || (!inactive && !last.provisional)
             const placementHonor = !inactive ? honors?.byPlayerId[p.id] : undefined
             const placementExec = !inactive && honors?.executioner?.playerId === p.id ? honors.executioner : undefined
-            return <div key={p.id}>
+            return <div key={p.id} data-scroll-row={p.id} data-members={p.id}>
               {first && <h3 className="border-y border-slate-800 bg-slate-900/90 px-4 py-2 text-xs font-bold tracking-wider text-slate-400 uppercase first:border-t-0">{heading}</h3>}
               {placementHonor || placementExec ? (
                 <ExclusivePlacementRow
@@ -429,7 +429,7 @@ export function LiveBoard({rows, honors}:{rows:PlayerRankingRow[]; honors?:Ranki
             )
           }
           const s=p.ranked!
-          return <Link key={p.id} to={leaguePath('/players/'+p.id)} className={'flex items-center gap-1.5 min-[420px]:gap-3 border-b border-slate-800/80 px-2 min-[420px]:px-3 py-3 text-sm tabular-nums transition-colors last:border-0 hover:bg-slate-800/55 '+(me===p?'bg-emerald-500/12 shadow-[inset_3px_0_0_#10b981]':'')}>
+          return <Link key={p.id} data-scroll-row={p.id} data-members={p.id} to={leaguePath('/players/'+p.id)} className={'flex items-center gap-1.5 min-[420px]:gap-3 border-b border-slate-800/80 px-2 min-[420px]:px-3 py-3 text-sm tabular-nums transition-colors last:border-0 hover:bg-slate-800/55 '+(me===p?'bg-emerald-500/12 shadow-[inset_3px_0_0_#10b981]':'')}>
             <div className="w-6 shrink-0 text-center font-bold text-slate-400">{p.rank ?? '—'}{s.movement!==0 && <div className={'text-xs '+(s.movement>0?'text-emerald-400':'text-rose-400')}>{s.movement>0?'↑':'↓'}{Math.abs(s.movement)}</div>}</div>
             {p.rank !== null && <RankedBadge className="w-11 min-[420px]:w-14" score={s.rp}/>}
             <PlayerAvatar name={p.name} avatarUrl={p.avatarUrl} size="md" tone="dark" />

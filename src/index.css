@@ -93,7 +93,7 @@ body {
 }
 
 html:has(.league-app) {
-  scroll-padding-block-start: calc(var(--league-header-height, 0px) + 0.75rem);
+  scroll-padding-block-start: calc(var(--league-header-height, 0px) + var(--match-controls, 0px) + 0.75rem);
   scroll-padding-block-end: calc(var(--league-nav-height, 0px) + 0.75rem);
 }
 
@@ -224,3 +224,6 @@ html:has([data-roster-actions]) {
     to { transform: translateX(100%); }
   }
 }
+
+.league-app :focus-visible { outline: 2px solid #6ee7b7; outline-offset: -2px; }
+.league-app main { overflow-wrap: anywhere; }

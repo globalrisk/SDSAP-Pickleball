@@ -13,7 +13,7 @@ export function MixerStandings({ rows }: { rows: MixerStanding[] }) {
   return (
     <ol className="divide-y divide-slate-800 rounded-xl border border-slate-800 bg-[#0b111e]">
       {rows.map(row => (
-        <li key={row.playerId}>
+        <li data-scroll-row={row.playerId} data-members={row.playerId} key={row.playerId}>
           <Link
             to={leaguePath(`/players/${row.playerId}`)}
             className="grid min-h-11 grid-cols-[2rem_minmax(0,1fr)_auto] items-center gap-x-2 px-3 py-3 text-sm hover:bg-slate-800"

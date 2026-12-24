@@ -67,7 +67,7 @@ function BettingKingPickleRow({
           : 'ring-1 ring-emerald-300/80 shadow-[0_0_10px_rgba(16,185,129,0.45)]'
 
   return (
-    <li
+    <li data-scroll-row={player.id} data-members={player.id}
       ref={rowRef}
       data-betting-honor={betting.stage}
       className={`relative isolate overflow-hidden border-b border-black/80 bg-[#070c0d] px-4 last:border-0 ${theme.padYClass}`}
@@ -238,7 +238,7 @@ export function PicklePointsRankings() {
               )
             }
 
-            return <li key={player.id} className="border-b border-slate-800/80 p-4 last:border-0">
+            return <li data-scroll-row={player.id} data-members={player.id} key={player.id} className="border-b border-slate-800/80 p-4 last:border-0">
               <button type="button" aria-expanded={isExpanded} aria-controls={`pickle-history-${player.id}`} onClick={() => setExpanded((prev) => prev === player.id ? null : player.id)} className="flex min-h-11 w-full items-center gap-3 rounded-lg text-left transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400">
                 <span className="min-w-8 text-sm font-bold text-emerald-400">#{player.rank}</span>
                 <PlayerAvatar name={player.name} avatarUrl={avatarById.get(player.id)} size="sm" tone="dark" />

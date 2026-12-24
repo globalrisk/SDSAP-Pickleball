@@ -54,7 +54,7 @@ function ExclusiveTableRow({
   const isQuiet = theme.frameLevel === 'quiet'
 
   return (
-    <tr className="border-b border-black/80 last:border-0">
+    <tr data-scroll-row={row.id} data-members={row.id} className="border-b border-black/80 last:border-0">
       <td className="p-0" colSpan={5}>
         <Link
           ref={rowRef}
@@ -208,7 +208,7 @@ export function PlayerRankingsTable({ rows, honors }: PlayerRankingsTableProps) 
                         executionerCount={honors?.executioner?.playerId === row.id ? honors.executioner.count : undefined}
                       />
                     ) : (
-                      <tr
+                      <tr data-scroll-row={row.id} data-members={row.id}
                         className={`border-b border-slate-800/80 last:border-0 transition-colors hover:bg-slate-800/50 ${
                           isInactive ? 'opacity-65' : ''
                         }`}

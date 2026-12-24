@@ -27,6 +27,7 @@ vi.mock('../hooks/usePlayerProfile', () => ({ usePlayerProfile: () => ({ data: {
 vi.mock('../hooks/useTournamentRealtime', () => ({ useTournamentRealtime: vi.fn() }))
 vi.mock('../hooks/useBets', () => ({ useBetData: () => ({ account: {}, wallet: {}, bets: { data: [] } }) }))
 vi.mock('../lib/confirmation', () => ({ useConfirm: () => async () => false }))
+vi.mock('../components/PlayerPicker', () => ({ PlayerPicker: ({players,value}:{players:{id:string,name:string}[],value:string}) => <select value={value} onChange={()=>{}}><option value="" />{players.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select> }))
 vi.mock('../components/Select', () => ({ Select: ({ children, onValueChange, ...props }: ComponentProps<'select'> & { onValueChange: (value: string) => void }) => <select {...props} onChange={e => onValueChange(e.target.value)}>{children}</select> }))
 vi.mock('../components/MatchCard', () => ({ MatchCard: ({ match }: { match: MatchWithTeams }) => <article data-match-id={match.id} /> }))
 vi.mock('../components/LeagueTeamDuelScoreboard', () => ({ LeagueTeamDuelScoreboard: () => null }))
@@ -48,12 +49,12 @@ function fixture(id: string, overrides: Partial<MatchWithTeams> = {}): MatchWith
   }
 }
 
-function render(page: 'Home' | 'Matches') {
+function render(page: 'Home' | 'Matches', path = '/') {
   const i18n = createInstance()
   void i18n.init({ lng: 'en', initAsync: false, resources: { en: { translation: en } } })
   const client = new QueryClient()
   const container = document.createElement('div')
-  container.innerHTML = renderToStaticMarkup(<QueryClientProvider client={client}><I18nextProvider i18n={i18n}><MemoryRouter>{page === 'Home' ? <PersonalTournamentCard /> : <MatchesPage />}</MemoryRouter></I18nextProvider></QueryClientProvider>)
+  container.innerHTML = renderToStaticMarkup(<QueryClientProvider client={client}><I18nextProvider i18n={i18n}><MemoryRouter initialEntries={[path]}>{page === 'Home' ? <PersonalTournamentCard /> : <MatchesPage />}</MemoryRouter></I18nextProvider></QueryClientProvider>)
   client.clear()
   return container
 }
@@ -77,6 +78,28 @@ describe('season participant filters', () => {
       expect(optionIds(render(page))).toEqual([])
     })
   }
+  it('scopes results to the lookup without replacing the personal schedule', () => {
+    state.playerId = 'a'
+    state.matches = [
+      fixture('mine'), fixture('win', { status:'completed' }),
+      fixture('other', { status:'forfeit', home_pool_player_ids:['e','f'] }),
+    ]
+    const results = render('Matches','/matches?player=e&status=results')
+    expect([...results.querySelectorAll('[data-match-id]')].map(el=>el.getAttribute('data-match-id'))).toEqual(['other'])
+    expect(render('Home').querySelector('[data-home-match]')?.getAttribute('data-home-match')).toBe('mine')
+    expect(render('Matches','/matches?scope=mine&status=results').querySelector('[data-match-id]')?.getAttribute('data-match-id')).toBe('win')
+  })
+  it('limits the dashboard while keeping direct fixture and filtered links', () => {
+    state.playerId = 'a'
+    state.matches = Array.from({length:10},(_,index)=>fixture('game'+index, {
+      round_number:index, status:index<5?'completed':'scheduled',
+    }))
+    const home = render('Home')
+    expect(home.querySelectorAll('[data-home-match]')).toHaveLength(6)
+    expect(home.querySelector('a[href*="match=game5"]')).toBeTruthy()
+    expect(home.querySelector('a[href*="status=results"]')).toBeTruthy()
+    expect(home.querySelector('a[href*="status=upcoming"]')).toBeTruthy()
+  })
   it('Home ignores a remembered nonparticipant and restores them in their season', () => {
     state.playerId = 'e'
     const home = render('Home')

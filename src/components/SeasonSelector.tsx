@@ -20,7 +20,7 @@ export function SeasonSelector() {
         {seasons.map((season) => (
           <option key={season.id} value={season.id}>
             {season.name}
-            {season.status === 'archived' ? ` (${t('season.archived')})` : ''}
+            {season.status === 'archived' ? ` (${t('season.archived')})` : ` (${t('ux.active')})`}
           </option>
         ))}
       </Select>
