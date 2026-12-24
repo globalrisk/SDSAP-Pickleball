@@ -1,4 +1,12 @@
 {
+  "ux": {
+    "tables": "Bảng hạng",
+    "mine": "Trận của tôi",
+    "all": "Tất cả trận",
+    "upcoming": "Sắp tới",
+    "results": "Kết quả",
+    "search": "Tìm người chơi"
+  },
   "fixtureProgress": {
     "estimate": "Ước tính",
     "value": "Khoảng {{percent}}%",
@@ -387,7 +395,7 @@
     "primary": "Điều hướng chính",
     "home": "Trang chủ",
     "dashboard": "Tổng quan",
-    "live": "Ngày thi đấu",
+    "live": "Trực tiếp",
     "standings": "Bảng xếp hạng",
     "matches": "Trận đấu",
     "rankings": "Xếp hạng",

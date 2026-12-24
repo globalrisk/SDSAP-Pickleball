@@ -8,7 +8,7 @@ import { useMatchPlayerMeta } from '../hooks/useMatchPlayerMeta'
 import type { MatchWithTeams } from '../types'
 import { useMatches } from '../hooks/useMatches'
 import { usePlayerPool } from '../hooks/usePlayerPool'
-import { usePlayerPreference } from '../hooks/usePlayerPreference'
+import { usePersonalPlayer } from '../hooks/usePersonalPlayer'
 import { matchBettingStatus } from '../lib/matchBetting'
 import { buildPersonalTournament } from '../lib/personalTournament'
 import { seasonMatchPlayers } from '../lib/playerMatches'
@@ -21,7 +21,6 @@ export function PersonalTournamentCard() {
   const { t, i18n } = useTranslation()
   const { leaguePath } = useLeague()
   const { selectedSeason: season, isLoading: seasonLoading, isSelectedSeasonActive } = useSeason()
-  const preference = usePlayerPreference()
   const pool = usePlayerPool()
   const fixtures = useMatches()
   const selectId = useId()
@@ -32,7 +31,8 @@ export function PersonalTournamentCard() {
     () => seasonMatchPlayers(fixtures.data ?? [], season?.id, pool.data ?? [], i18n.language),
     [fixtures.data, season?.id, pool.data, i18n.language],
   )
-  const player = players.find((item) => item.id === preference.playerId)
+  const preference = usePersonalPlayer(players, betData.account.data?.playerId)
+  const { player } = preference
   const matchList = fixtures.data ?? []
   const summary = player && season ? buildPersonalTournament(player.id, season.id, matchList, []) : null
   const tournament = buildTournamentView(matchList)

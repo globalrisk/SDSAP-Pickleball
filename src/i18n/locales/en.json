@@ -1,4 +1,12 @@
 {
+  "ux": {
+    "tables": "Tables",
+    "mine": "My matches",
+    "all": "All matches",
+    "upcoming": "Upcoming",
+    "results": "Results",
+    "search": "Search player"
+  },
   "fixtureProgress": {
     "estimate": "Estimated",
     "value": "About {{percent}}%",
@@ -388,7 +396,7 @@
     "primary": "Main navigation",
     "home": "Home",
     "dashboard": "Dashboard",
-    "live": "Match Day",
+    "live": "Live",
     "standings": "Standings",
     "matches": "Matches",
     "rankings": "Rankings",

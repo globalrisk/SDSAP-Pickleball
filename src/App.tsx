@@ -49,7 +49,7 @@ export function AppLayout() {
   const currentPath = useRef(location.pathname)
   const navItems = visiblePrimaryNavItems(selectedSeason?.format === 'team_duel')
   const mobilePrimaryItems = navItems.slice(0, 4)
-  const mobileMoreItems = navItems.slice(4)
+  const mobileMoreItems = [{ to: '/bets', labelKey: 'bets.title' } ] as const
   const itemPath = (item: (typeof navItems)[number]) => leaguePath(item.to)
   const globalManagement = globalManageItems.some(item => location.pathname === leaguePath(item.to))
   const manageActive = globalManagement || location.pathname === leaguePath('/setup')
@@ -172,11 +172,12 @@ export function AppLayout() {
                 key={item.to}
                 to={itemPath(item)}
                 end={'end' in item ? item.end : undefined}
-                className={({ isActive }) => navClassName(isActive)}
+                className={({ isActive }) => navClassName(isActive || (item.to === '/standings' && location.pathname === leaguePath('/rankings')))}
               >
                 {t(item.desktopKey)}
               </NavLink>
             ))}
+            <button className={navClassName(moreOpen || moreActive)} aria-expanded={moreOpen} onClick={() => setMoreOpen(!moreOpen)}>{t('nav.more')}</button>
             {isAdmin ? (
               <button
                 ref={manageTrigger}
@@ -228,7 +229,7 @@ export function AppLayout() {
               key={item.to}
               to={itemPath(item)}
               end={'end' in item ? item.end : undefined}
-              className={({ isActive }) => navClassName(isActive, true)}
+              className={({ isActive }) => navClassName(isActive || (item.to === '/standings' && location.pathname === leaguePath('/rankings')), true)}
             >
               <NavIcon to={item.to} />
               <span className="max-w-full [overflow-wrap:anywhere]">{t(item.labelKey)}</span>
@@ -254,13 +255,13 @@ export function AppLayout() {
 
       {moreOpen ? (
         <>
-          <div aria-hidden="true" className="fixed inset-0 z-20 bg-black/55 backdrop-blur-[2px] lg:hidden" onClick={closeMore} />
+          <div aria-hidden="true" className="fixed inset-0 z-20 bg-black/55 backdrop-blur-[2px]" onClick={closeMore} />
           <div
             id="mobile-more-menu"
             ref={morePanel}
             onKeyDown={event => closeOnEscape(event, closeMore)}
             onBlur={event => { if (leavesPanel(event, moreTrigger.current)) setMoreOpen(false) }}
-            className="fixed inset-x-3 bottom-[calc(var(--league-nav-height,4rem)+0.5rem)] z-30 mx-auto max-h-[calc(100dvh-var(--league-nav-height,4rem)-1rem)] max-w-sm overflow-y-auto overscroll-contain rounded-2xl border border-slate-700/90 bg-[#0d1424] p-2 text-slate-100 shadow-2xl shadow-black/70 lg:hidden"
+            className="fixed inset-x-3 bottom-[calc(var(--league-nav-height,4rem)+0.5rem)] z-30 mx-auto max-h-[calc(100dvh-var(--league-nav-height,4rem)-1rem)] max-w-sm overflow-y-auto overscroll-contain rounded-2xl border border-slate-700/90 bg-[#0d1424] p-2 text-slate-100 shadow-2xl shadow-black/70 lg:bottom-auto lg:top-[var(--league-header-height)]"
           >
             {isAdmin && (
               <div className="mb-1 border-b border-slate-800 pb-1">

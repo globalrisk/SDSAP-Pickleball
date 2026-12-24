@@ -6,15 +6,12 @@ export interface PrimaryNavItem {
 }
 
 export const PRIMARY_NAV_ITEMS: readonly PrimaryNavItem[] = [
-  { to: '/', labelKey: 'nav.home', desktopKey: 'nav.dashboard', end: true },
+  { to: '/', labelKey: 'nav.home', desktopKey: 'nav.home', end: true },
   { to: '/live', labelKey: 'nav.live', desktopKey: 'nav.live' },
-  { to: '/standings', labelKey: 'nav.standings', desktopKey: 'nav.standings' },
   { to: '/matches', labelKey: 'nav.matches', desktopKey: 'nav.matches' },
-  { to: '/rankings', labelKey: 'nav.rankings', desktopKey: 'nav.rankings' },
-  { to: '/bets', labelKey: 'bets.title', desktopKey: 'bets.title' },
+  { to: '/standings', labelKey: 'ux.tables', desktopKey: 'ux.tables' },
 ]
 
-export function visiblePrimaryNavItems(isTeamDuelSeason: boolean): readonly PrimaryNavItem[] {
-  if (!isTeamDuelSeason) return PRIMARY_NAV_ITEMS
-  return PRIMARY_NAV_ITEMS.filter((item) => item.to !== '/standings')
+export function visiblePrimaryNavItems(_isTeamDuelSeason: boolean): readonly PrimaryNavItem[] {
+  return PRIMARY_NAV_ITEMS
 }
