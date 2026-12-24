@@ -28,7 +28,7 @@ interface BoardRow {
   route?: string
 }
 
-export function HomeCompetition() {
+export function HomeCompetition({compact=false}: {compact?:boolean} = {}) {
   const { t } = useTranslation()
   const { league } = useLeague()
   const { selectedSeason } = useSeason()
@@ -45,7 +45,12 @@ export function HomeCompetition() {
     document.getElementById(`${id}-${next}`)?.focus()
   }
 
-  return <section id="home-tables" tabIndex={-1} className="scroll-mt-32 min-w-0 rounded-2xl border border-slate-700/80 bg-[#0b111e] p-3" aria-label={t('home.competition')}>
+  const {leaguePath} = useLeague()
+  if (compact) return <section className="min-w-0 rounded-xl border border-slate-800 p-3">
+    <Link to={leaguePath('/standings')} className="flex min-h-11 items-center font-bold text-emerald-300">{t('home.openStandings')} ›</Link>
+    <HomeStandings compact playerId={null} />
+  </section>
+  return <section id="home-tables"  tabIndex={-1} className="scroll-mt-32 min-w-0 rounded-2xl border border-slate-700/80 bg-[#0b111e] p-3" aria-label={t('home.competition')}>
     <div role="tablist" aria-label={t('home.competition')} className="grid grid-cols-2 gap-1 rounded-xl border border-slate-700/80 bg-slate-900/85 p-1">
       {(['standings', 'ranked'] as const).map(tab => <button key={tab} type="button" role="tab" id={`${id}-${tab}`}
         aria-selected={tab === view} aria-controls={`${id}-${tab}-panel`} tabIndex={tab === view ? 0 : -1}
@@ -63,7 +68,7 @@ export function HomeCompetition() {
   </section>
 }
 
-function HomeStandings({ playerId }: { playerId: string | null }) {
+function HomeStandings({ playerId, compact }: { playerId: string | null; compact?: boolean }) {
   const { t, i18n } = useTranslation()
   const { selectedSeason } = useSeason()
   const { leaguePath } = useLeague()
@@ -99,7 +104,7 @@ function HomeStandings({ playerId }: { playerId: string | null }) {
   if (query.isLoading) return <BoardMessage>{t('common.loading')}</BoardMessage>
   if (query.isError) return <BoardMessage>{t('error.title')} <Link className="inline-flex min-h-11 items-center text-emerald-300 underline" to={leaguePath(duel ? '/live' : '/standings')}>{t('home.openStandings')}</Link></BoardMessage>
   if (!rows.length) return <BoardMessage>{t('standings.empty')}</BoardMessage>
-  return <HomeBoard rows={rows} firstColumn={t(mixer ? 'rankings.player' : 'standings.team')} valueColumn={t(mixer ? 'profile.winRate' : duel ? 'leagueDuel.gameWins' : 'standings.points')}
+  return <HomeBoard rows={compact ? rows.slice(0,3) : rows} firstColumn={t(mixer ? 'rankings.player' : 'standings.team')} valueColumn={t(mixer ? 'profile.winRate' : duel ? 'leagueDuel.gameWins' : 'standings.points')}
     roster={roster} moreLink={duel ? <Link to={leaguePath('/live')} className="inline-flex min-h-11 items-center text-sm font-semibold text-emerald-300 hover:underline">{t('leagueDuel.scoreboard')} ›</Link> : undefined} />
 }
 

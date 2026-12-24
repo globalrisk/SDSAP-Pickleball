@@ -5,7 +5,17 @@
     "all": "Tất cả trận",
     "upcoming": "Sắp tới",
     "results": "Kết quả",
-    "search": "Tìm người chơi"
+    "search": "Tìm người chơi",
+    "hello": "Chào {{name}}",
+    "played": "Đã đấu",
+    "wins": "Thắng",
+    "remaining": "Còn lại",
+    "view": "Xem trận",
+    "more": "Xem tất cả",
+    "standing": "Vị trí của tôi",
+    "history": "Kết quả mùa giải",
+    "finished": "Bạn đã thi đấu xong",
+    "prepare": "Chuẩn bị thi đấu"
   },
   "fixtureProgress": {
     "estimate": "Ước tính",

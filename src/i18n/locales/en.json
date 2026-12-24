@@ -5,7 +5,17 @@
     "all": "All matches",
     "upcoming": "Upcoming",
     "results": "Results",
-    "search": "Search player"
+    "search": "Search player",
+    "hello": "Hello, {{name}}",
+    "played": "Played",
+    "wins": "Won",
+    "remaining": "Remaining",
+    "view": "View match",
+    "more": "View all",
+    "standing": "My standing",
+    "history": "Season results",
+    "finished": "Your matches are complete",
+    "prepare": "Get ready to play"
   },
   "fixtureProgress": {
     "estimate": "Estimated",
