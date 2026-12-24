@@ -34,8 +34,8 @@ export function Select({ children, value, defaultValue, onValueChange, disabled,
       <SelectPrimitive.Content position="popper" sideOffset={6} collisionPadding={12}
         className="themed-popover z-[80] max-h-[min(22rem,var(--radix-select-content-available-height))] min-w-[var(--radix-select-trigger-width)] max-w-[calc(100vw-1.5rem)] overflow-hidden rounded-2xl border border-slate-700/90 bg-[#0d1424] p-1.5 text-slate-100 shadow-2xl shadow-black/70"
       >
-        <SelectPrimitive.ScrollUpButton className="flex h-6 items-center justify-center text-slate-400">▴</SelectPrimitive.ScrollUpButton>
-        <SelectPrimitive.Viewport>
+        {/* Mounting Radix scroll buttons scrolls the focused option back into view mid-swipe. */}
+        <SelectPrimitive.Viewport className="overscroll-y-contain">
           {options.map((option) => <SelectPrimitive.Item key={option.value} value={option.value || '__empty__'} disabled={option.disabled}
             className="relative flex min-h-11 cursor-pointer select-none items-center rounded-xl py-2.5 pr-10 pl-3 text-sm font-medium text-slate-200 [overflow-wrap:anywhere] outline-none data-[highlighted]:bg-slate-800 data-[highlighted]:text-white data-[state=checked]:bg-emerald-500/18 data-[state=checked]:font-bold data-[state=checked]:text-emerald-300 data-[disabled]:pointer-events-none data-[disabled]:opacity-40"
           >
@@ -45,7 +45,6 @@ export function Select({ children, value, defaultValue, onValueChange, disabled,
             </SelectPrimitive.ItemIndicator>
           </SelectPrimitive.Item>)}
         </SelectPrimitive.Viewport>
-        <SelectPrimitive.ScrollDownButton className="flex h-6 items-center justify-center text-slate-400">▾</SelectPrimitive.ScrollDownButton>
       </SelectPrimitive.Content>
     </SelectPrimitive.Portal>
   </SelectPrimitive.Root>
