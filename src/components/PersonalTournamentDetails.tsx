@@ -6,6 +6,7 @@ import { buildPersonalTournament } from '../lib/personalTournament'
 import { usesRanked } from '../lib/ranked'
 import { roundRating } from '../lib/ratings'
 import type { MatchWithTeams, Season } from '../types'
+import { Button, Card, TextArea } from './ui'
 
 export function PersonalTournamentDetails({ player, season, matches }: {
   player: { id: string; name: string }
@@ -39,16 +40,43 @@ export function PersonalTournamentDetails({ player, season, matches }: {
     }
   }
 
-  return <div className="my-3 space-y-1">
-    <h3 className="text-base font-bold text-white">{t('personal.results', { count: summary.results.length })}</h3>
-    <p className="text-sm text-slate-300">{t('personal.recapRecord', { wins: summary.wins, losses: summary.losses })}</p>
-    {showRatings && (profile.isError ? <p className="text-xs text-amber-200">{t('personal.ratingError')} <button type="button" onClick={() => void profile.refetch()} className="min-h-11 font-semibold underline">{t('personal.retry')}</button></p>
-      : <p className="text-xs text-slate-400">{delta == null ? t(profile.isLoading ? 'common.loading' : 'personal.ratingPending') : t('personal.recapRating', { delta: signedDelta })}</p>)}
-    {summary.forfeits > 0 ? <p className="text-xs text-slate-400">{t('personal.forfeits', { count: summary.forfeits })}</p> : null}
-    {isComplete ? <div>
-      <button type="button" disabled={showRatings && summary.played > 0 && delta == null} onClick={() => void copyRecap()} className="min-h-11 rounded-lg border border-slate-700 px-3 text-sm font-semibold text-emerald-300 disabled:opacity-50">{t('personal.copyRecap')}</button>
-      {copyStatus ? <p role="status" className="mt-2 text-xs text-emerald-300">{t(`personal.${copyStatus}`)}</p> : null}
-      {copyStatus === 'failed' ? <textarea readOnly value={recapText} aria-label={t('personal.copyRecap')} className="mt-2 h-32 w-full rounded-lg border border-slate-700 bg-[#070a12] p-3 text-sm" /> : null}
-    </div> : null}
-  </div>
+  return (
+    <Card tone="default" className="space-y-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="ds-card-title">{t('personal.results', { count: summary.results.length })}</h3>
+        <p className="text-sm font-semibold text-[#F8FAFC]">{t('personal.recapRecord', { wins: summary.wins, losses: summary.losses })}</p>
+      </div>
+      {showRatings && (
+        profile.isError ? (
+          <div className="flex flex-wrap items-center gap-2 text-xs text-amber-200">
+            <span>{t('personal.ratingError')}</span>
+            <Button variant="tertiary" size="md" onClick={() => void profile.refetch()} className="px-2 text-xs">
+              {t('personal.retry')}
+            </Button>
+          </div>
+        ) : (
+          <p className="text-xs text-[#B6C2D4]">
+            {delta == null ? t(profile.isLoading ? 'common.loading' : 'personal.ratingPending') : t('personal.recapRating', { delta: signedDelta })}
+          </p>
+        )
+      )}
+      {summary.forfeits > 0 ? <p className="text-xs text-[#B6C2D4]">{t('personal.forfeits', { count: summary.forfeits })}</p> : null}
+      {isComplete ? (
+        <div className="pt-2">
+          <Button
+            variant="secondary"
+            size="md"
+            disabled={showRatings && summary.played > 0 && delta == null}
+            onClick={() => void copyRecap()}
+          >
+            {t('personal.copyRecap')}
+          </Button>
+          {copyStatus ? <p role="status" className="mt-2 text-xs font-semibold text-[#34D399]">{t(`personal.${copyStatus}`)}</p> : null}
+          {copyStatus === 'failed' ? (
+            <TextArea readOnly value={recapText} aria-label={t('personal.copyRecap')} className="mt-2 h-32" />
+          ) : null}
+        </div>
+      ) : null}
+    </Card>
+  )
 }

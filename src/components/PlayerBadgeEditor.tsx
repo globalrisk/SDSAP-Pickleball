@@ -5,6 +5,7 @@ import { useAuth } from '../context/AuthContext'
 import { useLeague } from '../context/LeagueContext'
 import { updatePlayerBadge } from '../lib/api'
 import { useMyPlayerAccount } from '../hooks/useBets'
+import { Button, TextInput } from './ui'
 
 export function PlayerBadgeEditor({ playerId, badge }: { playerId: string; badge: string }) {
   const { t } = useTranslation()
@@ -32,27 +33,26 @@ export function PlayerBadgeEditor({ playerId, badge }: { playerId: string; badge
   return (
     <div className="mb-6">
       {editing ? (
-        <form aria-label={t('badges.edit')} className="max-w-lg space-y-3 rounded-xl border border-slate-700/80 bg-[#0b111e] p-4 shadow-md" onSubmit={event => {
+        <form aria-label={t('badges.edit')} className="max-w-lg space-y-3 rounded-2xl border border-[#2B3D58] bg-[#111C2E] p-4 shadow-[0_8px_24px_-12px_rgba(2,6,23,0.72)] sm:p-5" onSubmit={event => {
           event.preventDefault()
           if (!tooLong) mutation.mutate()
         }}>
-          <label className="block text-sm font-semibold text-slate-200">
+          <label className="block text-sm font-semibold text-[#F8FAFC]">
             {t('badges.label')}
-            <input value={draft} onChange={event => setDraft(event.target.value)} disabled={mutation.isPending} aria-describedby={helpId} aria-invalid={tooLong}
-              className="mt-1 min-h-11 w-full rounded-lg border border-slate-700 bg-[#070a12] px-3 text-base text-white placeholder:text-slate-500" />
+            <TextInput value={draft} onChange={event => setDraft(event.target.value)} disabled={mutation.isPending} aria-describedby={helpId} invalid={tooLong} className="mt-1.5" />
           </label>
-          <p id={helpId} className="text-sm text-slate-400">{t(isAdmin ? 'badges.help' : 'badges.ownHelp')}</p>
-          {tooLong ? <p role="alert" className="text-sm text-rose-400">{t('badges.tooLong')}</p> : null}
-          {mutation.isError ? <p role="alert" className="text-sm text-rose-400">{t('badges.error')}</p> : null}
+          <p id={helpId} className="text-sm text-[#B6C2D4]">{t(isAdmin ? 'badges.help' : 'badges.ownHelp')}</p>
+          {tooLong ? <p role="alert" className="text-sm font-medium text-[#FCA5A5]">{t('badges.tooLong')}</p> : null}
+          {mutation.isError ? <p role="alert" className="text-sm font-medium text-[#FCA5A5]">{t('badges.error')}</p> : null}
           <div className="flex flex-wrap gap-2">
-            <button disabled={mutation.isPending || tooLong || draft.trim() === badge} className="min-h-11 rounded-lg bg-emerald-600 px-4 py-2 font-semibold text-white hover:bg-emerald-500 disabled:opacity-50">
+            <Button type="submit" variant="primary" disabled={mutation.isPending || tooLong || draft.trim() === badge}>
               {t(mutation.isPending ? 'badges.saving' : 'badges.save')}
-            </button>
-            <button type="button" disabled={mutation.isPending} onClick={() => { setEditing(false); mutation.reset() }} className="min-h-11 rounded-lg border border-slate-700 bg-slate-900 px-4 py-2 text-slate-200 hover:bg-slate-800 hover:text-white">{t('common.cancel')}</button>
+            </Button>
+            <Button type="button" variant="secondary" disabled={mutation.isPending} onClick={() => { setEditing(false); mutation.reset() }}>{t('common.cancel')}</Button>
           </div>
         </form>
-      ) : <button type="button" onClick={() => { setDraft(badge); mutation.reset(); setEditing(true) }} className="min-h-11 rounded-lg border border-slate-700 bg-slate-900 px-4 py-2 text-sm font-semibold text-emerald-300 transition-colors hover:bg-slate-800 hover:text-emerald-200">{t('badges.edit')}</button>}
-      {mutation.isSuccess ? <p role="status" className="mt-2 text-sm text-emerald-300">{t('badges.saved')}</p> : null}
+      ) : <Button type="button" variant="secondary" onClick={() => { setDraft(badge); mutation.reset(); setEditing(true) }}>{t('badges.edit')}</Button>}
+      {mutation.isSuccess ? <p role="status" className="mt-2 text-sm font-semibold text-[#34D399]">{t('badges.saved')}</p> : null}
     </div>
   )
 }

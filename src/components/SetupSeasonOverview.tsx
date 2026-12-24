@@ -1,4 +1,3 @@
-import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import type { PicklePreview } from '../lib/picklePoints'
 import type { Season, TeamWithPlayers } from '../types'
@@ -6,6 +5,7 @@ import type { SetupSection } from '../lib/setupWorkspace'
 import type { summarizeSeasonResults } from '../lib/seasonResults'
 import { SeasonResultsProgress } from './SeasonResultsProgress'
 import { SetupSectionIcon } from './SetupWorkspace'
+import { Button, ButtonLink, Card, StatusBadge } from './ui'
 
 export function SetupSeasonOverview({ season, rosterCount, teams, results, preview, isLoading, onSectionChange, leaguePath, canCreateSeason, onCreateSeason }: {
   season: Season
@@ -33,27 +33,27 @@ export function SetupSeasonOverview({ season, rosterCount, teams, results, previ
     { section: 'finish', detail: archived ? t('workspace.seasonFinal') : <SeasonResultsProgress results={results} />, done: archived },
   ]
   return <>
-    <div className="mb-6 flex flex-wrap items-center gap-2 text-sm text-emerald-300">
-      <span>{mixer ? 'Free Style' : t(isDuel ? 'leagueDuel.title' : 'leagueDuel.roundRobin')}</span><span aria-hidden="true">·</span>
-      <span className={`rounded-md px-2 py-1 text-xs font-semibold ${archived ? 'border border-slate-700 bg-slate-800 text-slate-300' : 'border border-emerald-400/35 bg-emerald-950/50 text-emerald-200'}`}>{t(archived ? 'workspace.archived' : 'workspace.active')}</span>
+    <div className="mb-6 flex flex-wrap items-center gap-2 text-sm text-[#B6C2D4]">
+      <span className="font-semibold text-[#F8FAFC]">{mixer ? 'Free Style' : t(isDuel ? 'leagueDuel.title' : 'leagueDuel.roundRobin')}</span><span aria-hidden="true">·</span>
+      <StatusBadge tone={archived ? 'neutral' : 'success'}>{t(archived ? 'workspace.archived' : 'workspace.active')}</StatusBadge>
     </div>
-    {isLoading ? <p role="status" className="mb-6 text-sm text-slate-400">{t('common.loading')}</p> : <section className="mb-6 rounded-xl border border-slate-700/80 bg-[#0b111e] p-4 shadow-md sm:flex sm:items-center sm:justify-between sm:gap-5 sm:p-5">
-      <div className="min-w-0"><h2 className="font-bold text-white">{t(mixer && !archived && nextSection === 'teams' ? 'mixer.title' : archived ? 'workspace.archivedOverviewTitle' : nextSection ? `workspace.next.${nextSection}.title` : fixtureCount === 0 ? 'workspace.next.schedule.title' : 'workspace.next.play.title')}</h2>
-        <p className="mt-1 text-sm text-slate-400">{t(mixer && !archived && nextSection === 'teams' ? 'mixer.roster' : archived ? 'workspace.archivedOverviewHelp' : nextSection ? `workspace.next.${nextSection}.help` : fixtureCount === 0 ? 'workspace.next.schedule.help' : 'workspace.next.play.help')}</p></div>
-      {archived ? <button type="button" onClick={() => onSectionChange('teams')} className="mt-4 inline-flex min-h-11 w-full shrink-0 items-center justify-center rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-500 sm:mt-0 sm:w-auto">{t('workspace.viewSeason')}</button>
-        : nextSection ? <button type="button" onClick={() => onSectionChange(nextSection)} className="mt-4 inline-flex min-h-11 w-full shrink-0 items-center justify-center rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-500 sm:mt-0 sm:w-auto">{t(mixer && nextSection === 'teams' ? 'mixer.title' : `workspace.next.${nextSection}.action`)}</button>
-          : <Link to={leaguePath(fixtureCount === 0 ? '/matches' : '/live')} className="mt-4 inline-flex min-h-11 w-full shrink-0 items-center justify-center rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-500 sm:mt-0 sm:w-auto">{t(fixtureCount === 0 ? 'workspace.next.schedule.action' : 'workspace.next.play.action')}</Link>}
-    </section>}
-    <h2 className="mb-2 text-base font-bold text-white">{t('workspace.seasonGroup')}</h2>
-    <ul className="divide-y divide-slate-800/80">{tasks.map(task => <li key={task.section} className="flex items-center gap-3 py-4">
-      <span className={`flex size-9 shrink-0 items-center justify-center rounded-full ${task.done ? 'border border-emerald-400/35 bg-emerald-950/50 text-emerald-300' : 'border border-slate-700 bg-slate-800/80 text-slate-400'}`}><SetupSectionIcon section={task.section} /></span>
-      <div className="min-w-0 flex-1"><h3 className="font-semibold text-slate-100">{t(mixer && task.section === 'teams' ? 'mixer.title' : `workspace.sections.${task.section}`)}</h3><p className="mt-0.5 text-xs text-slate-400">{isLoading ? t('common.loading') : task.detail}</p></div>
-      <button type="button" aria-label={t('workspace.openSection', { section: t(mixer && task.section === 'teams' ? 'mixer.title' : `workspace.sections.${task.section}`) })} onClick={() => onSectionChange(task.section)} className="min-h-11 shrink-0 rounded-lg px-2 text-sm font-semibold text-emerald-300 hover:bg-slate-800 hover:text-emerald-200">{t(task.done || archived ? 'workspace.view' : 'workspace.review')} <span aria-hidden="true">›</span></button>
+    {isLoading ? <p role="status" className="mb-6 text-sm text-[#B6C2D4]">{t('common.loading')}</p> : <Card as="section" tone="accent" className="mb-6 sm:flex sm:items-center sm:justify-between sm:gap-5">
+      <div className="min-w-0"><h2 className="ds-card-title text-[#F8FAFC]">{t(mixer && !archived && nextSection === 'teams' ? 'mixer.title' : archived ? 'workspace.archivedOverviewTitle' : nextSection ? `workspace.next.${nextSection}.title` : fixtureCount === 0 ? 'workspace.next.schedule.title' : 'workspace.next.play.title')}</h2>
+        <p className="mt-1 text-sm text-[#B6C2D4]">{t(mixer && !archived && nextSection === 'teams' ? 'mixer.roster' : archived ? 'workspace.archivedOverviewHelp' : nextSection ? `workspace.next.${nextSection}.help` : fixtureCount === 0 ? 'workspace.next.schedule.help' : 'workspace.next.play.help')}</p></div>
+      {archived ? <Button type="button" variant="primary" size="lg" onClick={() => onSectionChange('teams')} className="mt-4 w-full shrink-0 sm:mt-0 sm:w-auto">{t('workspace.viewSeason')}</Button>
+        : nextSection ? <Button type="button" variant="primary" size="lg" onClick={() => onSectionChange(nextSection)} className="mt-4 w-full shrink-0 sm:mt-0 sm:w-auto">{t(mixer && nextSection === 'teams' ? 'mixer.title' : `workspace.next.${nextSection}.action`)}</Button>
+          : <ButtonLink to={leaguePath(fixtureCount === 0 ? '/matches' : '/live')} variant="primary" size="lg" className="mt-4 w-full shrink-0 sm:mt-0 sm:w-auto">{t(fixtureCount === 0 ? 'workspace.next.schedule.action' : 'workspace.next.play.action')}</ButtonLink>}
+    </Card>}
+    <h2 className="ds-section-title mb-2 text-[#F8FAFC]">{t('workspace.seasonGroup')}</h2>
+    <ul className="divide-y divide-[#2B3D58] rounded-2xl border border-[#2B3D58] bg-[#111C2E] px-4">{tasks.map(task => <li key={task.section} className="flex items-center gap-3 py-4">
+      <span className={`flex size-10 shrink-0 items-center justify-center rounded-xl border ${task.done ? 'border-[#34D399]/50 bg-[#0B2320] text-[#34D399]' : 'border-[#2B3D58] bg-[#19283D] text-[#B6C2D4]'}`}><SetupSectionIcon section={task.section} /></span>
+      <div className="min-w-0 flex-1"><h3 className="font-semibold text-[#F8FAFC]">{t(mixer && task.section === 'teams' ? 'mixer.title' : `workspace.sections.${task.section}`)}</h3><p className="mt-0.5 text-xs text-[#B6C2D4]">{isLoading ? t('common.loading') : task.detail}</p></div>
+      <Button type="button" variant="secondary" aria-label={t('workspace.openSection', { section: t(mixer && task.section === 'teams' ? 'mixer.title' : `workspace.sections.${task.section}`) })} onClick={() => onSectionChange(task.section)} className="shrink-0">{t(task.done || archived ? 'workspace.view' : 'workspace.review')} <span aria-hidden="true">›</span></Button>
     </li>)}</ul>
-    <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-slate-800 pt-4">
-      <button type="button" onClick={onCreateSeason} disabled={!canCreateSeason} className="min-h-11 rounded-lg px-2 text-sm font-semibold text-emerald-300 hover:bg-slate-800 disabled:opacity-50">{t('workspace.createSeason')}</button>
-      <button type="button" onClick={() => onSectionChange('members')} className="min-h-11 rounded-lg px-2 text-sm font-semibold text-emerald-300 hover:bg-slate-800">{t('workspace.sections.members')} ›</button>
+    <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-[#2B3D58] pt-4">
+      <Button type="button" variant="secondary" onClick={onCreateSeason} disabled={!canCreateSeason}>{t('workspace.createSeason')}</Button>
+      <Button type="button" variant="tertiary" onClick={() => onSectionChange('members')} trailingIcon={<span aria-hidden="true">›</span>}>{t('workspace.sections.members')}</Button>
     </div>
-    {!canCreateSeason ? <p className="mt-1 text-xs text-slate-400">{t('workspace.archiveBeforeCreate')}</p> : null}
+    {!canCreateSeason ? <p className="mt-2 text-xs text-[#B6C2D4]">{t('workspace.archiveBeforeCreate')}</p> : null}
   </>
 }

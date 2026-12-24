@@ -48,7 +48,7 @@ export function RatingHistoryChart({ points }: RatingHistoryChartProps) {
 
   if (!chart || points.length === 0) {
     return (
-      <p className="py-8 text-center text-sm text-slate-400">{t('profile.noHistory')}</p>
+      <p className="py-8 text-center text-sm text-[#B6C2D4]">{t('profile.noHistory')}</p>
     )
   }
 
@@ -60,7 +60,7 @@ export function RatingHistoryChart({ points }: RatingHistoryChartProps) {
 
   return (
     <div className="w-full">
-      <p className="mb-2 text-xs text-slate-400 sm:hidden">{t('profile.chartTapHint')}</p>
+      <p className="mb-2 text-xs text-[#B6C2D4] sm:hidden">{t('profile.chartTapHint')}</p>
       <div className="overflow-x-auto">
         <svg
           viewBox={`0 0 ${chart.width} ${chart.height}`}
@@ -70,8 +70,8 @@ export function RatingHistoryChart({ points }: RatingHistoryChartProps) {
         >
           <defs>
             <linearGradient id="ratingFill" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#34d399" stopOpacity="0.28" />
-              <stop offset="100%" stopColor="#34d399" stopOpacity="0.02" />
+              <stop offset="0%" stopColor="#34D399" stopOpacity="0.28" />
+              <stop offset="100%" stopColor="#34D399" stopOpacity="0.02" />
             </linearGradient>
           </defs>
 
@@ -85,10 +85,10 @@ export function RatingHistoryChart({ points }: RatingHistoryChartProps) {
                   x2={chart.width - 12}
                   y1={y}
                   y2={y}
-                  stroke="#1e293b"
+                  stroke="#2B3D58"
                   strokeWidth="1"
                 />
-                <text x="4" y={y + 4} className="fill-slate-400 text-[10px]">
+                <text x="4" y={y + 4} className="fill-[#B6C2D4] text-[10px]">
                   {roundRating(rating)}
                 </text>
               </g>
@@ -99,7 +99,7 @@ export function RatingHistoryChart({ points }: RatingHistoryChartProps) {
           <path
             d={chart.line}
             fill="none"
-            stroke="#34d399"
+            stroke="#34D399"
             strokeWidth="2.5"
             strokeLinejoin="round"
           />
@@ -122,12 +122,12 @@ export function RatingHistoryChart({ points }: RatingHistoryChartProps) {
                   r={active ? 6 : 4.5}
                   fill={
                     point.result === 'W'
-                      ? '#34d399'
+                      ? '#34D399'
                       : point.result === 'L'
-                        ? '#f87171'
-                        : '#94a3b8'
+                        ? '#F87171'
+                        : '#B6C2D4'
                   }
-                  stroke="#0b111e"
+                  stroke="#111C2E"
                   strokeWidth="2"
                   className="pointer-events-none"
                 />
@@ -138,12 +138,12 @@ export function RatingHistoryChart({ points }: RatingHistoryChartProps) {
       </div>
 
       {selected && (
-        <div className="mt-3 rounded-lg border border-slate-800 bg-[#070a12]/80 px-3 py-2 text-sm text-slate-200">
+        <div className="mt-3 rounded-xl border border-[#2B3D58] bg-[#0B1422] px-3.5 py-2.5 text-sm text-[#F8FAFC]">
           {selected.point.result ? (
             <p>
               <span
                 className={`font-bold ${
-                  selected.point.result === 'W' ? 'text-emerald-300' : 'text-rose-400'
+                  selected.point.result === 'W' ? 'text-[#34D399]' : 'text-[#FCA5A5]'
                 }`}
               >
                 {selected.point.result}
@@ -156,10 +156,10 @@ export function RatingHistoryChart({ points }: RatingHistoryChartProps) {
                 <span
                   className={`ml-1 font-semibold ${
                     selected.delta > 0
-                      ? 'text-emerald-300'
+                      ? 'text-[#34D399]'
                       : selected.delta < 0
-                        ? 'text-rose-400'
-                        : 'text-slate-400'
+                        ? 'text-[#FCA5A5]'
+                        : 'text-[#B6C2D4]'
                   }`}
                 >
                   ({selected.delta > 0 ? '+' : ''}
@@ -173,15 +173,15 @@ export function RatingHistoryChart({ points }: RatingHistoryChartProps) {
         </div>
       )}
 
-      <div className="mt-2 flex flex-wrap gap-3 text-xs text-slate-400">
+      <div className="mt-2.5 flex flex-wrap gap-3 text-xs text-[#B6C2D4]">
         <span className="inline-flex items-center gap-1.5">
-          <span className="h-2.5 w-2.5 rounded-full bg-emerald-400" /> {t('profile.legendWin')}
+          <span className="h-2.5 w-2.5 rounded-full bg-[#34D399]" /> {t('profile.legendWin')}
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <span className="h-2.5 w-2.5 rounded-full bg-rose-400" /> {t('profile.legendLoss')}
+          <span className="h-2.5 w-2.5 rounded-full bg-[#F87171]" /> {t('profile.legendLoss')}
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <span className="h-2.5 w-2.5 rounded-full bg-slate-400" /> {t('profile.legendStart')}
+          <span className="h-2.5 w-2.5 rounded-full bg-[#B6C2D4]" /> {t('profile.legendStart')}
         </span>
       </div>
     </div>

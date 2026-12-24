@@ -297,8 +297,8 @@ export function RankingPodium({
           mode={mode}
           isMe={Boolean(meId && row.id === meId)}
           honor={honors?.byPlayerId[row.id]}
-          executionerStage={honors?.executioner?.playerId === row.id ? honors.executioner.stage : undefined}
-          executionerCount={honors?.executioner?.playerId === row.id ? honors.executioner.count : undefined}
+          executionerStage={honors?.executioner && honors.executioner.playerId === row.id ? honors.executioner.stage : undefined}
+          executionerCount={honors?.executioner && honors.executioner.playerId === row.id ? honors.executioner.count : undefined}
           totalPodium={rows.length}
         />
       ))}

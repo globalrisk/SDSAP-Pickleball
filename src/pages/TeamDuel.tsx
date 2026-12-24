@@ -45,13 +45,10 @@ import type {
   TeamDuelSnapshot,
   TeamDuelSquad,
 } from '../lib/teamDuelTypes'
+import { Button, ButtonLink, SegmentedControl, StatusBadge } from '../components/ui'
 
 const inputClass =
-  'min-h-11 w-full rounded-xl border border-slate-700 bg-[#070a12] px-3 py-2 text-base text-white placeholder:text-slate-500 focus:border-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-400/30 sm:text-sm'
-const primaryButton =
-  'inline-flex min-h-11 items-center justify-center rounded-xl bg-emerald-600 px-4 py-2 text-sm font-black text-white hover:bg-emerald-500 disabled:cursor-not-allowed disabled:opacity-50'
-const secondaryButton =
-  'inline-flex min-h-11 items-center justify-center rounded-xl border border-slate-700 bg-slate-900 px-4 py-2 text-sm font-bold text-slate-200 hover:bg-slate-800 hover:text-white disabled:cursor-not-allowed disabled:opacity-50'
+  'min-h-11 w-full rounded-xl border border-[#64748B] bg-[#0B1422] px-3 py-2 text-base text-[#F8FAFC] placeholder:text-[#94A3B8] outline-none focus-visible:border-[#34D399] focus-visible:ring-2 focus-visible:ring-[#34D399]/35 sm:text-sm'
 
 function localDateInputValue() {
   const now = new Date()
@@ -64,30 +61,30 @@ function TeamDuelShell({ children }: { children: React.ReactNode }) {
   const { t } = useTranslation()
   const { isAdmin, signOut } = useAuth()
   return (
-    <div className="min-h-dvh bg-[#070a12] bg-[radial-gradient(ellipse_at_top,_rgba(99,102,241,0.14),_transparent_58%)] text-slate-100">
-      <header className="border-b border-slate-800 bg-[#090e1b]/92 backdrop-blur">
+    <div className="min-h-dvh bg-[#080D16] text-[#F8FAFC]">
+      <header className="border-b border-[#2B3D58] bg-[#0B1422]/95 backdrop-blur">
         <div className="mx-auto flex min-h-16 max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-2 sm:px-6">
           <div className="flex min-w-0 items-center gap-3">
-            <Link to="/" className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-indigo-600 font-black text-white shadow-md shadow-indigo-950/50" aria-label={t('teamDuel.backToLeagues')}>
+            <Link to="/" className="ds-interactive flex size-11 shrink-0 items-center justify-center rounded-xl bg-[#34D399] font-black text-[#052E24] shadow-md hover:bg-[#4ADEAC]" aria-label={t('teamDuel.backToLeagues')}>
               TD
             </Link>
             <div className="min-w-0">
-              <p className="truncate text-lg font-black text-white">{t('teamDuel.title')}</p>
-              <p className="hidden text-xs font-semibold text-indigo-300 sm:block">{t('teamDuel.subtitle')}</p>
+              <p className="truncate text-lg font-bold text-[#F8FAFC]">{t('teamDuel.title')}</p>
+              <p className="hidden text-xs font-medium text-[#B6C2D4] sm:block">{t('teamDuel.subtitle')}</p>
             </div>
           </div>
-          <div className="flex items-center gap-2">
-            {isAdmin ? <Link to="/players" className={secondaryButton}>{t('nav.players')}</Link> : null}
-            <Link to="/" className={secondaryButton}>
+          <div className="flex flex-wrap items-center gap-2">
+            {isAdmin ? <ButtonLink to="/players" variant="secondary">{t('nav.players')}</ButtonLink> : null}
+            <ButtonLink to="/" variant="secondary">
               <span aria-hidden="true">←</span> {t('teamDuel.backToLeagues')}
-            </Link>
+            </ButtonLink>
             <LanguageSwitcher />
             {isAdmin ? (
-              <button type="button" onClick={() => void signOut()} className={secondaryButton}>
+              <Button type="button" variant="secondary" onClick={() => void signOut()}>
                 {t('auth.signOut')}
-              </button>
+              </Button>
             ) : (
-              <Link to="/team-duel/login" className={secondaryButton}>{t('auth.admin')}</Link>
+              <ButtonLink to="/team-duel/login" variant="secondary">{t('auth.admin')}</ButtonLink>
             )}
           </div>
         </div>
@@ -107,8 +104,8 @@ export function TeamDuelLoginPage() {
   return (
     <TeamDuelShell>
       {isAdmin ? (
-        <div className="mx-auto max-w-md rounded-2xl border border-slate-700/80 bg-[#0b111e] p-6 text-center shadow-xl">
-          <Link to="/team-duel" className={primaryButton}>{t('teamDuel.title')}</Link>
+        <div className="mx-auto max-w-md rounded-2xl border border-[#2B3D58] bg-[#111C2E] p-6 text-center shadow-xl">
+          <ButtonLink to="/team-duel" variant="primary">{t('teamDuel.title')}</ButtonLink>
         </div>
       ) : (
         <AdminLoginForm onSuccess={() => navigate('/team-duel', { replace: true })} />
@@ -136,29 +133,33 @@ function EventCard({
 }) {
   const { t, i18n } = useTranslation()
   const date = formatMatchDate(event.event_date, i18n.language)
+  const badgeTone = event.status === 'completed' ? 'success' : event.status === 'draft' ? 'neutral' : 'info'
   return (
-    <article className="rounded-2xl border border-slate-700/80 bg-[#0b111e] p-4 shadow-md">
-      <Link to={`/team-duel/events/${event.id}`} className="block rounded-xl transition hover:bg-slate-800/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400">
-        <div className="flex flex-wrap items-start justify-between gap-2 p-1">
-          <div>
-            <h3 className="font-black text-white"><EventName event={event} squads={squads} /></h3>
-            <p className="mt-1 text-sm text-slate-400">{date}</p>
+    <article className="rounded-2xl border border-[#2B3D58] bg-[#111C2E] p-4 shadow-md">
+      <Link to={`/team-duel/events/${event.id}`} className="ds-interactive group block rounded-xl p-1.5 hover:bg-[#19283D] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#34D399]">
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <div className="min-w-0 flex-1">
+            <h3 className="flex items-center gap-1.5 font-bold text-[#F8FAFC] group-hover:text-[#34D399]">
+              <span className="truncate"><EventName event={event} squads={squads} /></span>
+              <span aria-hidden="true" className="text-[#34D399]">›</span>
+            </h3>
+            <p className="mt-1 text-sm text-[#B6C2D4]">{date}</p>
           </div>
-          <span className={`rounded-full px-3 py-1 text-xs font-black ${event.status === 'completed' ? 'border border-emerald-400/35 bg-emerald-950/50 text-emerald-200' : event.status === 'draft' ? 'border border-slate-700 bg-slate-800 text-slate-300' : 'border border-indigo-400/35 bg-indigo-950/50 text-indigo-200'}`}>
+          <StatusBadge tone={badgeTone}>
             {t(`teamDuel.status.${event.status}`)}
-          </span>
+          </StatusBadge>
         </div>
       </Link>
       {onDelete ? (
-        <div className="mt-3 flex justify-end border-t border-slate-800 pt-3">
-          <button
+        <div className="mt-3 flex justify-end border-t border-[#2B3D58] pt-3">
+          <Button
             type="button"
+            variant="danger"
             disabled={deleting}
             onClick={() => onDelete(event)}
-            className="inline-flex min-h-10 items-center justify-center rounded-xl border border-rose-500/40 bg-rose-950/40 px-3 py-2 text-sm font-bold text-rose-200 hover:bg-rose-900/50 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {deleting ? t('teamDuel.deletingHistory') : t('teamDuel.deleteHistory')}
-          </button>
+          </Button>
         </div>
       ) : null}
     </article>
@@ -197,19 +198,19 @@ function SquadEditor({
 
   return (
     <form
-      className="rounded-3xl border border-indigo-400/30 bg-[#0b111e] p-5 shadow-md"
+      className="rounded-2xl border border-[#2B3D58] bg-[#19283D] p-5 shadow-md"
       onSubmit={(event) => {
         event.preventDefault()
         if (complete) onSave({ name: name.trim(), playerIds })
       }}
     >
-      <h3 className="text-lg font-black text-white">{squad ? t('teamDuel.editSquad') : t('teamDuel.newSquad')}</h3>
+      <h3 className="ds-section-title text-[#F8FAFC]">{squad ? t('teamDuel.editSquad') : t('teamDuel.newSquad')}</h3>
       <div className="mt-4 grid gap-4 sm:grid-cols-2">
-        <label className="text-sm font-bold text-slate-200">
+        <label className="text-sm font-semibold text-[#F8FAFC]">
           {t('teamDuel.squadName')}
           <input value={name} onChange={(event) => setName(event.target.value)} maxLength={120} className={`${inputClass} mt-1`} />
         </label>
-        <label className="text-sm font-bold text-slate-200">
+        <label className="text-sm font-semibold text-[#F8FAFC]">
           {t('teamDuel.rosterSize')}
           <Select value={size} onValueChange={(value) => changeSize(Number(value))} className={`${inputClass} mt-1`}>
             {[4, 5, 6].map((value) => <option key={value} value={value}>{value}</option>)}
@@ -218,7 +219,7 @@ function SquadEditor({
       </div>
       <div className="mt-5 space-y-3">
         {playerIds.map((playerId, index) => (
-          <label key={index} className="grid items-center gap-2 text-sm font-bold text-slate-200 sm:grid-cols-[8rem_1fr]">
+          <label key={index} className="grid items-center gap-2 text-sm font-semibold text-[#F8FAFC] sm:grid-cols-[8rem_1fr]">
             <span>{t('teamDuel.rankLabel', { rank: index + 1 })}</span>
             <Select
               value={playerId}
@@ -235,13 +236,13 @@ function SquadEditor({
           </label>
         ))}
       </div>
-      <p className="mt-3 text-xs text-slate-400">{t('teamDuel.rankHelp')}</p>
-      <Link to="/players" target="_blank" rel="noopener noreferrer" className="mt-2 inline-block text-sm font-bold text-emerald-300 underline underline-offset-2 hover:text-emerald-200">
+      <p className="mt-3 text-xs text-[#B6C2D4]">{t('teamDuel.rankHelp')}</p>
+      <Link to="/players" target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex min-h-11 items-center text-sm font-semibold text-[#34D399] underline underline-offset-2 hover:text-emerald-200">
         {t('teamDuel.addMissingPlayer')}
       </Link>
-      <div className="mt-5 flex flex-wrap gap-2">
-        <button type="submit" disabled={!complete || saving} className={primaryButton}>{t('common.save')}</button>
-        <button type="button" onClick={onCancel} className={secondaryButton}>{t('common.cancel')}</button>
+      <div className="mt-4 flex flex-wrap gap-2">
+        <Button type="submit" variant="primary" disabled={!complete || saving}>{t('common.save')}</Button>
+        <Button type="button" variant="secondary" onClick={onCancel}>{t('common.cancel')}</Button>
       </div>
     </form>
   )
@@ -285,8 +286,8 @@ function SquadManager({
   return (
     <section>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div><h2 className="text-2xl font-black text-white">{t('teamDuel.squads')}</h2><p className="text-sm text-slate-400">{t('teamDuel.squadsHelp')}</p></div>
-        {editing === undefined ? <button type="button" onClick={() => setEditing(null)} className={primaryButton}>{t('teamDuel.newSquad')}</button> : null}
+        <div><h2 className="ds-section-title text-[#F8FAFC]">{t('teamDuel.squads')}</h2><p className="text-sm text-[#B6C2D4]">{t('teamDuel.squadsHelp')}</p></div>
+        {editing === undefined ? <Button type="button" variant="primary" onClick={() => setEditing(null)}>{t('teamDuel.newSquad')}</Button> : null}
       </div>
       {editing !== undefined ? (
         <div className="mt-5">
@@ -300,37 +301,37 @@ function SquadManager({
             event.squad_a_id === squad.id || event.squad_b_id === squad.id,
           )
           return (
-          <article key={squad.id} className={`rounded-3xl border bg-[#0b111e] p-5 shadow-md ${squad.status === 'archived' ? 'border-slate-800 opacity-70' : 'border-slate-700/80'}`}>
+          <article key={squad.id} className={`rounded-2xl border bg-[#111C2E] p-5 shadow-md ${squad.status === 'archived' ? 'border-[#2B3D58]/60 opacity-75' : 'border-[#2B3D58]'}`}>
             <div className="flex items-start justify-between gap-3">
-              <div><h3 className="text-lg font-black text-white">{squad.name}</h3><p className="text-xs font-bold uppercase tracking-wide text-indigo-300">{t(`teamDuel.squadStatus.${squad.status}`)}</p></div>
-              <span className="rounded-full border border-indigo-400/35 bg-indigo-950/50 px-3 py-1 text-xs font-black text-indigo-200">{t('teamDuel.playerCount', { count: squad.members.length })}</span>
+              <div><h3 className="ds-card-title text-[#F8FAFC]">{squad.name}</h3><p className="mt-1 text-xs font-bold uppercase tracking-wide text-[#B6C2D4]">{t(`teamDuel.squadStatus.${squad.status}`)}</p></div>
+              <StatusBadge tone={squad.status === 'archived' ? 'neutral' : 'success'}>{t('teamDuel.playerCount', { count: squad.members.length })}</StatusBadge>
             </div>
             <ol className="mt-4 space-y-2">
-              {squad.members.map((member) => <li key={member.rank_position} className="flex gap-3 rounded-xl border border-slate-800 bg-[#070a12]/80 px-3 py-2 text-sm"><span className="font-black text-indigo-300">#{member.rank_position}</span><span className="font-semibold text-slate-200">{member.player_name}</span></li>)}
+              {squad.members.map((member) => <li key={member.rank_position} className="flex gap-3 rounded-xl border border-[#2B3D58] bg-[#0B1422] px-3 py-2 text-sm"><span className="font-bold tabular-nums text-[#34D399]">#{member.rank_position}</span><span className="font-semibold text-[#F8FAFC]">{member.player_name}</span></li>)}
             </ol>
             <div className="mt-4 flex flex-wrap gap-2">
-              <button type="button" onClick={() => setEditing(squad)} className={secondaryButton}>{t('common.edit')}</button>
-              <button type="button" disabled={archiveMutation.isPending} onClick={() => archiveMutation.mutate({ squad, archived: squad.status === 'active' })} className={secondaryButton}>
+              <Button type="button" variant="secondary" onClick={() => setEditing(squad)}>{t('common.edit')}</Button>
+              <Button type="button" variant="secondary" disabled={archiveMutation.isPending} onClick={() => archiveMutation.mutate({ squad, archived: squad.status === 'active' })}>
                 {squad.status === 'active' ? t('teamDuel.archive') : t('teamDuel.restore')}
-              </button>
+              </Button>
               {!isUsed ? (
-                <button
+                <Button
                   type="button"
+                  variant="danger"
                   disabled={deleteMutation.isPending}
                   onClick={async () => {
                     if (await confirm(t('teamDuel.confirmDeleteSquad', { name: squad.name }), { tone: 'danger' })) {
                       deleteMutation.mutate(squad)
                     }
                   }}
-                  className="inline-flex min-h-11 items-center justify-center rounded-xl border border-rose-500/40 bg-rose-950/40 px-4 py-2 text-sm font-bold text-rose-200 hover:bg-rose-900/50 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {deleteMutation.isPending && deleteMutation.variables?.id === squad.id
                     ? t('teamDuel.deletingSquad')
                     : t('teamDuel.deleteSquad')}
-                </button>
+                </Button>
               ) : null}
             </div>
-            {isUsed ? <p className="mt-3 text-xs font-semibold text-slate-400">{t('teamDuel.usedSquadArchiveOnly')}</p> : null}
+            {isUsed ? <p className="mt-3 text-xs font-medium text-[#B6C2D4]">{t('teamDuel.usedSquadArchiveOnly')}</p> : null}
           </article>
           )
         })}
@@ -409,32 +410,32 @@ function DraftManager({ squads, events, liveEvent }: { squads: TeamDuelSquad[]; 
   const drafts = events.filter((event) => event.status === 'draft')
 
   return (
-    <section className="mt-7 rounded-3xl border border-slate-700/80 bg-[#0b111e] p-5 shadow-md">
+    <section className="mt-7 rounded-2xl border border-[#2B3D58] bg-[#111C2E] p-5 shadow-md">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div><h2 className="text-xl font-black text-white">{t('teamDuel.drafts')}</h2><p className="text-sm text-slate-400">{t('teamDuel.draftsHelp')}</p></div>
-        <button type="button" onClick={() => { if (showForm) resetForm(); else setShowForm(true) }} className={primaryButton}>{t('teamDuel.createDuel')}</button>
+        <div><h2 className="ds-section-title text-[#F8FAFC]">{t('teamDuel.drafts')}</h2><p className="text-sm text-[#B6C2D4]">{t('teamDuel.draftsHelp')}</p></div>
+        <Button type="button" variant={showForm ? 'secondary' : 'primary'} onClick={() => { if (showForm) resetForm(); else setShowForm(true) }}>{t('teamDuel.createDuel')}</Button>
       </div>
       {showForm ? (
-        <form className="mt-5 grid gap-4 rounded-2xl border border-slate-800 bg-[#070a12]/80 p-4 sm:grid-cols-2" onSubmit={(event) => { event.preventDefault(); if (canSave) saveMutation.mutate() }}>
-          <label className="text-sm font-bold text-slate-200">{t('teamDuel.eventDate')}<input type="date" required value={eventDate} onChange={(event) => setEventDate(event.target.value)} className={`${inputClass} mt-1`} /></label>
-          <label className="text-sm font-bold text-slate-200">{t('teamDuel.optionalTitle')}<input value={title} maxLength={120} onChange={(event) => setTitle(event.target.value)} className={`${inputClass} mt-1`} /></label>
-          <label className="text-sm font-bold text-slate-200">{t('teamDuel.teamA')}<Select required value={squadAId} onValueChange={(value) => { setSquadAId(value); setSquadBId(''); setCourtCount(1) }} className={`${inputClass} mt-1`}><option value="">{t('teamDuel.chooseSquad')}</option>{activeSquads.map((squad) => <option key={squad.id} value={squad.id}>{squad.name} ({squad.members.length})</option>)}</Select></label>
-          <label className="text-sm font-bold text-slate-200">{t('teamDuel.teamB')}<Select required value={squadBId} onValueChange={(value) => setSquadBId(value)} className={`${inputClass} mt-1`}><option value="">{t('teamDuel.chooseSquad')}</option>{compatibleB.map((squad) => <option key={squad.id} value={squad.id}>{squad.name} ({squad.members.length})</option>)}</Select></label>
-          <label className="text-sm font-bold text-slate-200">{t('teamDuel.courts')}<Select value={courtCount} onValueChange={(value) => setCourtCount(Number(value))} className={`${inputClass} mt-1`}>{Array.from({ length: maxCourts }, (_, index) => index + 1).map((count) => <option key={count} value={count}>{count}</option>)}</Select></label>
-          <div className="flex items-end gap-2"><button type="submit" disabled={!canSave || saveMutation.isPending} className={primaryButton}>{t('teamDuel.saveDraft')}</button><button type="button" onClick={resetForm} className={secondaryButton}>{t('common.cancel')}</button></div>
+        <form className="mt-5 grid gap-4 rounded-2xl border border-[#2B3D58] bg-[#19283D] p-4 sm:grid-cols-2" onSubmit={(event) => { event.preventDefault(); if (canSave) saveMutation.mutate() }}>
+          <label className="text-sm font-semibold text-[#F8FAFC]">{t('teamDuel.eventDate')}<input type="date" required value={eventDate} onChange={(event) => setEventDate(event.target.value)} className={`${inputClass} mt-1`} /></label>
+          <label className="text-sm font-semibold text-[#F8FAFC]">{t('teamDuel.optionalTitle')}<input value={title} maxLength={120} onChange={(event) => setTitle(event.target.value)} className={`${inputClass} mt-1`} /></label>
+          <label className="text-sm font-semibold text-[#F8FAFC]">{t('teamDuel.teamA')}<Select required value={squadAId} onValueChange={(value) => { setSquadAId(value); setSquadBId(''); setCourtCount(1) }} className={`${inputClass} mt-1`}><option value="">{t('teamDuel.chooseSquad')}</option>{activeSquads.map((squad) => <option key={squad.id} value={squad.id}>{squad.name} ({squad.members.length})</option>)}</Select></label>
+          <label className="text-sm font-semibold text-[#F8FAFC]">{t('teamDuel.teamB')}<Select required value={squadBId} onValueChange={(value) => setSquadBId(value)} className={`${inputClass} mt-1`}><option value="">{t('teamDuel.chooseSquad')}</option>{compatibleB.map((squad) => <option key={squad.id} value={squad.id}>{squad.name} ({squad.members.length})</option>)}</Select></label>
+          <label className="text-sm font-semibold text-[#F8FAFC]">{t('teamDuel.courts')}<Select value={courtCount} onValueChange={(value) => setCourtCount(Number(value))} className={`${inputClass} mt-1`}>{Array.from({ length: maxCourts }, (_, index) => index + 1).map((count) => <option key={count} value={count}>{count}</option>)}</Select></label>
+          <div className="flex items-end gap-2"><Button type="submit" variant="primary" disabled={!canSave || saveMutation.isPending}>{t('teamDuel.saveDraft')}</Button><Button type="button" variant="secondary" onClick={resetForm}>{t('common.cancel')}</Button></div>
         </form>
       ) : null}
       {saveMutation.error ? <div className="mt-3"><ErrorState message={(saveMutation.error as Error).message} /></div> : null}
       <div className="mt-5 space-y-3">
-        {drafts.length === 0 ? <p className="text-sm text-slate-400">{t('teamDuel.noDrafts')}</p> : drafts.map((event) => {
+        {drafts.length === 0 ? <p className="text-sm text-[#B6C2D4]">{t('teamDuel.noDrafts')}</p> : drafts.map((event) => {
           const size = squads.find((squad) => squad.id === event.squad_a_id)?.members.length ?? 0
           return (
-            <article key={event.id} className="flex flex-col gap-3 rounded-2xl border border-slate-800 bg-[#070a12]/80 p-4 sm:flex-row sm:items-center sm:justify-between">
-              <div><h3 className="font-black text-white"><EventName event={event} squads={squads} /></h3><p className="text-sm text-slate-400">{event.event_date}</p></div>
+            <article key={event.id} className="flex flex-col gap-3 rounded-2xl border border-[#2B3D58] bg-[#0B1422] p-4 sm:flex-row sm:items-center sm:justify-between">
+              <div><h3 className="font-bold text-[#F8FAFC]"><EventName event={event} squads={squads} /></h3><p className="text-sm text-[#B6C2D4]">{event.event_date}</p></div>
               <div className="flex flex-wrap gap-2">
-                <button type="button" disabled={Boolean(liveEvent) || size < 4 || activateMutation.isPending} onClick={async () => { if (await confirm(t('teamDuel.confirmActivate'))) activateMutation.mutate({ event, size }) }} className={primaryButton}>{t('teamDuel.activate')}</button>
-                <button type="button" onClick={() => editDraft(event)} className={secondaryButton}>{t('common.edit')}</button>
-                <button type="button" disabled={deleteMutation.isPending} onClick={async () => { if (await confirm(t('teamDuel.confirmDeleteDraft'), { tone: 'danger' })) deleteMutation.mutate(event.id) }} className={secondaryButton}>{t('common.delete')}</button>
+                <Button type="button" variant="primary" disabled={Boolean(liveEvent) || size < 4 || activateMutation.isPending} onClick={async () => { if (await confirm(t('teamDuel.confirmActivate'))) activateMutation.mutate({ event, size }) }}>{t('teamDuel.activate')}</Button>
+                <Button type="button" variant="secondary" onClick={() => editDraft(event)}>{t('common.edit')}</Button>
+                <Button type="button" variant="danger" disabled={deleteMutation.isPending} onClick={async () => { if (await confirm(t('teamDuel.confirmDeleteDraft'), { tone: 'danger' })) deleteMutation.mutate(event.id) }}>{t('common.delete')}</Button>
               </div>
             </article>
           )
@@ -471,29 +472,39 @@ function TeamDuelHub() {
   const squads = squadsQuery.data ?? []
   const liveEvent = events.find((event) => event.status === 'active' || event.status === 'tiebreak_required')
   const history = events.filter((event) => event.status === 'completed')
-  const tabs: Array<[HubTab, string]> = [["current", t('teamDuel.current')], ["history", t('teamDuel.history')]]
-  if (isAdmin) tabs.push(['squads', t('teamDuel.squads')])
+  const tabOptions: Array<{ value: HubTab; label: string }> = [
+    { value: 'current', label: t('teamDuel.current') },
+    { value: 'history', label: t('teamDuel.history') },
+    ...(isAdmin ? [{ value: 'squads' as const, label: t('teamDuel.squads') }] : []),
+  ]
 
   return (
     <>
-      <section className="overflow-hidden rounded-3xl bg-gradient-to-br from-indigo-950 via-indigo-800 to-violet-700 p-6 text-white shadow-xl sm:p-8">
-        <p className="text-xs font-black uppercase tracking-[0.25em] text-indigo-200">{t('teamDuel.eyebrow')}</p>
-        <h1 className="mt-2 text-3xl font-black sm:text-4xl">{t('teamDuel.heroTitle')}</h1>
-        <p className="mt-2 max-w-2xl text-sm text-indigo-100 sm:text-base">{t('teamDuel.heroBody')}</p>
+      <section className="overflow-hidden rounded-2xl border border-[#34D399]/30 bg-gradient-to-br from-[#111C2E] via-[#132539] to-[#0D2B27] p-6 text-[#F8FAFC] shadow-xl sm:p-8">
+        <p className="text-xs font-bold uppercase tracking-[0.22em] text-[#34D399]">{t('teamDuel.eyebrow')}</p>
+        <h1 className="mt-2 ds-page-title text-[#F8FAFC]">{t('teamDuel.heroTitle')}</h1>
+        <p className="mt-2 max-w-2xl text-sm text-[#B6C2D4] sm:text-base">{t('teamDuel.heroBody')}</p>
       </section>
-      <nav className="mt-5 flex gap-1 overflow-x-auto rounded-2xl border border-slate-700/80 bg-[#0b111e] p-1.5 shadow-md" aria-label={t('teamDuel.sections')}>
-        {tabs.map(([value, label]) => <button key={value} type="button" onClick={() => setTab(value)} className={`min-h-11 flex-1 rounded-xl px-4 text-sm font-black transition-colors ${tab === value ? 'bg-emerald-600 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white'}`}>{label}</button>)}
-      </nav>
+      <div className="mt-5">
+        <SegmentedControl
+          mode="tabs"
+          ariaLabel={t('teamDuel.sections')}
+          value={tab}
+          onValueChange={setTab}
+          fullWidth
+          options={tabOptions}
+        />
+      </div>
       <div className="mt-5">
         {tab === 'current' ? (
           <>
-            {liveEvent ? <EventCard event={liveEvent} squads={squads} /> : <div className="rounded-3xl border-2 border-dashed border-slate-700 bg-[#0b111e] p-8 text-center"><h2 className="text-xl font-black text-white">{t('teamDuel.noLiveTitle')}</h2><p className="mt-2 text-sm text-slate-400">{t('teamDuel.noLiveBody')}</p></div>}
+            {liveEvent ? <EventCard event={liveEvent} squads={squads} /> : <div className="rounded-2xl border-2 border-dashed border-[#2B3D58] bg-[#111C2E] p-8 text-center"><h2 className="ds-section-title text-[#F8FAFC]">{t('teamDuel.noLiveTitle')}</h2><p className="mt-2 text-sm text-[#B6C2D4]">{t('teamDuel.noLiveBody')}</p></div>}
             {isAdmin ? <DraftManager squads={squads} events={events} liveEvent={liveEvent} /> : null}
           </>
         ) : null}
         {tab === 'history' ? (
           <section>
-            <h2 className="mb-4 text-2xl font-black text-white">{t('teamDuel.history')}</h2>
+            <h2 className="ds-section-title mb-4 text-[#F8FAFC]">{t('teamDuel.history')}</h2>
             <div className="grid gap-4 md:grid-cols-2">
               {history.map((event) => (
                 <EventCard
@@ -508,7 +519,7 @@ function TeamDuelHub() {
                   } : undefined}
                 />
               ))}
-              {history.length === 0 ? <p className="text-sm text-slate-400">{t('teamDuel.noHistory')}</p> : null}
+              {history.length === 0 ? <p className="text-sm text-[#B6C2D4]">{t('teamDuel.noHistory')}</p> : null}
             </div>
             {deleteHistoryMutation.error ? (
               <div className="mt-4"><ErrorState message={(deleteHistoryMutation.error as Error).message} /></div>
@@ -529,9 +540,9 @@ function MatchLineup({ match, names }: { match: TeamDuelMatch; names: ReadonlyMa
   const { t } = useTranslation()
   return (
     <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 text-sm">
-      <div className="rounded-xl border border-indigo-400/30 bg-indigo-950/45 px-3 py-3 text-center font-black text-indigo-100">{teamDuelPlayerName(names, 'a', match.team_a_rank_1)} <span className="text-indigo-400">+</span> {teamDuelPlayerName(names, 'a', match.team_a_rank_2)}</div>
-      <span className="text-xs font-black uppercase text-slate-500">{t('common.vs')}</span>
-      <div className="rounded-xl border border-violet-400/30 bg-violet-950/45 px-3 py-3 text-center font-black text-violet-100">{teamDuelPlayerName(names, 'b', match.team_b_rank_1)} <span className="text-violet-400">+</span> {teamDuelPlayerName(names, 'b', match.team_b_rank_2)}</div>
+      <div className="rounded-xl border border-[#2B3D58] bg-[#111C2E] px-3 py-3 text-center font-bold text-[#F8FAFC]">{teamDuelPlayerName(names, 'a', match.team_a_rank_1)} <span className="text-[#34D399]">+</span> {teamDuelPlayerName(names, 'a', match.team_a_rank_2)}</div>
+      <span className="text-xs font-bold uppercase text-[#B6C2D4]">{t('common.vs')}</span>
+      <div className="rounded-xl border border-[#2B3D58] bg-[#111C2E] px-3 py-3 text-center font-bold text-[#F8FAFC]">{teamDuelPlayerName(names, 'b', match.team_b_rank_1)} <span className="text-[#34D399]">+</span> {teamDuelPlayerName(names, 'b', match.team_b_rank_2)}</div>
     </div>
   )
 }
@@ -557,12 +568,12 @@ function MatchScoreForm({ saving, onSave }: { match: TeamDuelMatch; saving: bool
   return (
     <form onSubmit={submit} className="mt-4">
       <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
-        <input aria-label={t('teamDuel.teamAScore')} type="number" min="0" inputMode="numeric" value={teamA} onChange={(event) => setTeamA(event.target.value)} className={`${inputClass} text-center text-xl font-black`} />
-        <span className="font-black text-slate-400">–</span>
-        <input aria-label={t('teamDuel.teamBScore')} type="number" min="0" inputMode="numeric" value={teamB} onChange={(event) => setTeamB(event.target.value)} className={`${inputClass} text-center text-xl font-black`} />
+        <input aria-label={t('teamDuel.teamAScore')} type="number" min="0" inputMode="numeric" value={teamA} onChange={(event) => setTeamA(event.target.value)} className={`${inputClass} min-h-12 text-center text-2xl font-bold tabular-nums`} />
+        <span className="font-bold text-[#B6C2D4]">–</span>
+        <input aria-label={t('teamDuel.teamBScore')} type="number" min="0" inputMode="numeric" value={teamB} onChange={(event) => setTeamB(event.target.value)} className={`${inputClass} min-h-12 text-center text-2xl font-bold tabular-nums`} />
       </div>
-      {error ? <p className="mt-2 text-xs font-bold text-rose-400">{error}</p> : null}
-      <button type="submit" disabled={saving || !teamA || !teamB} className={`${primaryButton} mt-3 w-full`}>{t('teamDuel.saveScore')}</button>
+      {error ? <p className="mt-2 text-xs font-bold text-[#F87171]">{error}</p> : null}
+      <Button type="submit" variant="primary" fullWidth className="mt-3" disabled={saving || !teamA || !teamB}>{t('teamDuel.saveScore')}</Button>
     </form>
   )
 }
@@ -578,13 +589,13 @@ function TiebreakForm({ snapshot, onCreate, saving }: { snapshot: TeamDuelSnapsh
     </div>
   )
   return (
-    <section className="mt-6 rounded-3xl border border-amber-400/35 bg-amber-950/35 p-5">
-      <h2 className="text-xl font-black text-amber-200">{t('teamDuel.tiebreakTitle')}</h2><p className="mt-1 text-sm text-amber-200/80">{t('teamDuel.tiebreakHelp')}</p>
+    <section className="mt-6 rounded-2xl border border-amber-400/40 bg-amber-500/10 p-5">
+      <h2 className="ds-section-title text-amber-200">{t('teamDuel.tiebreakTitle')}</h2><p className="mt-1 text-sm text-amber-100">{t('teamDuel.tiebreakHelp')}</p>
       <div className="mt-4 grid gap-4 md:grid-cols-2">
-        <fieldset><legend className="mb-1 text-sm font-black text-indigo-200">{snapshot.event.squad_a_name}</legend>{selectPair('a', aRanks, setARanks)}</fieldset>
-        <fieldset><legend className="mb-1 text-sm font-black text-violet-200">{snapshot.event.squad_b_name}</legend>{selectPair('b', bRanks, setBRanks)}</fieldset>
+        <fieldset><legend className="mb-1.5 text-sm font-bold text-[#F8FAFC]">{snapshot.event.squad_a_name}</legend>{selectPair('a', aRanks, setARanks)}</fieldset>
+        <fieldset><legend className="mb-1.5 text-sm font-bold text-[#F8FAFC]">{snapshot.event.squad_b_name}</legend>{selectPair('b', bRanks, setBRanks)}</fieldset>
       </div>
-      <button type="button" disabled={saving || aRanks[0] === aRanks[1] || bRanks[0] === bRanks[1]} onClick={() => onCreate(aRanks, bRanks)} className={`${primaryButton} mt-4`}>{t('teamDuel.createTiebreak')}</button>
+      <Button type="button" variant="primary" className="mt-4" disabled={saving || aRanks[0] === aRanks[1] || bRanks[0] === bRanks[1]} onClick={() => onCreate(aRanks, bRanks)}>{t('teamDuel.createTiebreak')}</Button>
     </section>
   )
 }
@@ -622,29 +633,48 @@ function TeamDuelEventDetail({ eventId }: { eventId: string }) {
 
   return (
     <>
-      <Link to="/team-duel" className="inline-flex min-h-11 items-center text-sm font-black text-emerald-300 hover:text-emerald-200 hover:underline">← {t('teamDuel.backToHub')}</Link>
-      <section className="mt-2 overflow-hidden rounded-3xl border border-indigo-400/25 bg-gradient-to-br from-[#0e1030] via-[#1a1447] to-[#130d30] p-6 text-white shadow-2xl">
-        <div className="flex flex-wrap items-start justify-between gap-4"><div><p className="text-xs font-black uppercase tracking-wider text-indigo-200">{date} · {t(`teamDuel.status.${event.status}`)}</p><h1 className="mt-2 text-2xl font-black sm:text-3xl"><EventName event={event} /></h1><p className="mt-1 text-xs text-indigo-200">{t(`rotation.connection.${connection}`)}</p></div><div className="rounded-2xl border border-white/15 bg-white/10 px-5 py-3 text-center"><p className="text-3xl font-black tabular-nums">{score.teamA}–{score.teamB}</p><p className="text-xs font-bold text-indigo-100">{t('teamDuel.teamPoints')}</p></div></div>
-        <div className="mt-5 grid grid-cols-[1fr_auto_1fr] items-center gap-3"><div className="text-center text-lg font-black">{event.squad_a_name}</div><span className="text-xs font-black text-indigo-200">{t('common.vs')}</span><div className="text-center text-lg font-black">{event.squad_b_name}</div></div>
+      <ButtonLink to="/team-duel" variant="tertiary">← {t('teamDuel.backToHub')}</ButtonLink>
+      <section className="mt-2 overflow-hidden rounded-2xl border border-[#34D399]/30 bg-gradient-to-br from-[#111C2E] via-[#132539] to-[#0D2B27] p-6 text-[#F8FAFC] shadow-2xl">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <div className="flex flex-wrap items-center gap-2">
+              <StatusBadge tone={event.status === 'completed' ? 'success' : 'info'} pulse={event.status === 'active'}>
+                {t(`teamDuel.status.${event.status}`)}
+              </StatusBadge>
+              <span className="text-xs font-semibold text-[#B6C2D4]">{date}</span>
+              <span className="text-xs text-[#B6C2D4]">· {t(`rotation.connection.${connection}`)}</span>
+            </div>
+            <h1 className="mt-2 ds-page-title text-[#F8FAFC]"><EventName event={event} /></h1>
+          </div>
+          <div className="rounded-2xl border border-[#2B3D58] bg-[#0B1422]/85 px-5 py-3 text-center">
+            <p className="ds-score tabular-nums text-[#34D399]">{score.teamA}–{score.teamB}</p>
+            <p className="text-xs font-semibold text-[#B6C2D4]">{t('teamDuel.teamPoints')}</p>
+          </div>
+        </div>
+        <div className="mt-5 grid grid-cols-[1fr_auto_1fr] items-center gap-3">
+          <div className="text-center text-lg font-bold text-[#F8FAFC]">{event.squad_a_name}</div>
+          <span className="text-xs font-bold uppercase text-[#B6C2D4]">{t('common.vs')}</span>
+          <div className="text-center text-lg font-bold text-[#F8FAFC]">{event.squad_b_name}</div>
+        </div>
       </section>
 
       <section className="mt-5 grid gap-4 md:grid-cols-2">
-        {(['a', 'b'] as const).map((side) => <article key={side} className="rounded-3xl border border-slate-700/80 bg-[#0b111e] p-5 shadow-md"><h2 className={`text-lg font-black ${side === 'a' ? 'text-indigo-200' : 'text-violet-200'}`}>{side === 'a' ? event.squad_a_name : event.squad_b_name}</h2><ol className="mt-3 grid gap-2 sm:grid-cols-2">{players.filter((player) => player.side === side).toSorted((a, b) => a.rank_position - b.rank_position).map((player) => <li key={player.id} className="rounded-xl border border-slate-800 bg-[#070a12]/80 px-3 py-2 text-sm text-slate-200"><span className="mr-2 font-black text-indigo-300">#{player.rank_position}</span><span className="font-semibold">{player.display_name}</span></li>)}</ol></article>)}
+        {(['a', 'b'] as const).map((side) => <article key={side} className="rounded-2xl border border-[#2B3D58] bg-[#111C2E] p-5 shadow-md"><h2 className="ds-card-title text-[#F8FAFC]">{side === 'a' ? event.squad_a_name : event.squad_b_name}</h2><ol className="mt-3 grid gap-2 sm:grid-cols-2">{players.filter((player) => player.side === side).toSorted((a, b) => a.rank_position - b.rank_position).map((player) => <li key={player.id} className="rounded-xl border border-[#2B3D58] bg-[#0B1422] px-3 py-2 text-sm text-[#F8FAFC]"><span className="mr-2 font-bold tabular-nums text-[#34D399]">#{player.rank_position}</span><span className="font-semibold">{player.display_name}</span></li>)}</ol></article>)}
       </section>
 
       {event.status !== 'completed' ? (
         <section className="mt-5">
-          <h2 className="text-2xl font-black text-white">{t('teamDuel.liveCourts')}</h2>
-          <div className="mt-4 grid gap-4 lg:grid-cols-3">{Array.from({ length: event.court_count }, (_, index) => index + 1).map((court) => { const match = playing.find((item) => item.court_number === court); return <article key={court} className={`min-h-56 rounded-3xl p-5 ${match ? 'border border-indigo-400/40 bg-[#131438] text-white shadow-xl' : 'border-2 border-dashed border-slate-700 bg-[#0b111e]/70'}`}><h3 className={`text-sm font-black uppercase tracking-wider ${match ? 'text-indigo-200' : 'text-slate-400'}`}>{t('teamDuel.courtNumber', { number: court })}</h3>{match ? <><div className="mt-4 rounded-2xl border border-slate-800 bg-[#070a12]/80 p-3"><MatchLineup match={match} names={names} /></div>{isAdmin ? <><MatchScoreForm key={match.id} match={match} saving={scoreMutation.isPending} onSave={(a, b) => scoreMutation.mutate({ match, a, b })} /><button type="button" disabled={returnMutation.isPending} onClick={() => returnMutation.mutate(match)} className="mt-2 w-full text-xs font-bold text-indigo-200 underline">{t('teamDuel.returnQueue')}</button></> : null}</> : <div className="flex min-h-40 items-center justify-center text-sm text-slate-500">{t('teamDuel.courtOpen')}</div>}</article> })}</div>
+          <h2 className="ds-section-title text-[#F8FAFC]">{t('teamDuel.liveCourts')}</h2>
+          <div className="mt-4 grid gap-4 lg:grid-cols-3">{Array.from({ length: event.court_count }, (_, index) => index + 1).map((court) => { const match = playing.find((item) => item.court_number === court); return <article key={court} className={`min-h-56 rounded-2xl p-5 ${match ? 'border border-[#34D399]/50 bg-[#19283D] text-[#F8FAFC] shadow-xl' : 'border-2 border-dashed border-[#2B3D58] bg-[#111C2E]/70'}`}><h3 className={`text-sm font-bold uppercase tracking-wider ${match ? 'text-[#34D399]' : 'text-[#B6C2D4]'}`}>{t('teamDuel.courtNumber', { number: court })}</h3>{match ? <><div className="mt-4 rounded-xl border border-[#2B3D58] bg-[#0B1422] p-3"><MatchLineup match={match} names={names} /></div>{isAdmin ? <><MatchScoreForm key={match.id} match={match} saving={scoreMutation.isPending} onSave={(a, b) => scoreMutation.mutate({ match, a, b })} /><Button type="button" variant="tertiary" fullWidth className="mt-2" disabled={returnMutation.isPending} onClick={() => returnMutation.mutate(match)}>{t('teamDuel.returnQueue')}</Button></> : null}</> : <div className="flex min-h-40 items-center justify-center text-sm text-[#B6C2D4]">{t('teamDuel.courtOpen')}</div>}</article> })}</div>
         </section>
       ) : null}
 
-      {available.length > 0 ? <section className="mt-6 rounded-3xl border border-slate-700/80 bg-[#0b111e] p-5 shadow-md"><h2 className="text-2xl font-black text-white">{t('teamDuel.queue')}</h2><div className="mt-4 space-y-4">{available.map((match) => { const blocked = busy(match); const bye = match.kind === 'standard' ? rounds[match.round_number - 1]?.byeRank : null; return <article key={match.id} className="rounded-2xl border border-slate-800 bg-[#070a12]/80 p-4"><div className="mb-3 flex flex-wrap items-center justify-between gap-2"><span className="text-xs font-black uppercase tracking-wider text-slate-400">{match.kind === 'tiebreak' ? t('teamDuel.tiebreak') : t('teamDuel.roundMatch', { round: match.round_number, match: match.sequence_number })}</span>{bye ? <span className="text-xs font-bold text-slate-400">{t('teamDuel.mirroredRest', { rank: bye })}</span> : null}</div><MatchLineup match={match} names={names} />{isAdmin ? <div className="mt-3 flex flex-wrap gap-2">{openCourts.map((court) => <button key={court} type="button" disabled={blocked || startMutation.isPending} onClick={() => startMutation.mutate({ match, court })} className={secondaryButton}>{t('teamDuel.startCourt', { court })}</button>)}{blocked ? <span className="self-center text-xs font-bold text-amber-300">{t('teamDuel.playersBusy')}</span> : null}</div> : null}</article>})}</div></section> : null}
+      {available.length > 0 ? <section className="mt-6 rounded-2xl border border-[#2B3D58] bg-[#111C2E] p-5 shadow-md"><h2 className="ds-section-title text-[#F8FAFC]">{t('teamDuel.queue')}</h2><div className="mt-4 space-y-4">{available.map((match) => { const blocked = busy(match); const bye = match.kind === 'standard' ? rounds[match.round_number - 1]?.byeRank : null; return <article key={match.id} className="rounded-2xl border border-[#2B3D58] bg-[#0B1422] p-4"><div className="mb-3 flex flex-wrap items-center justify-between gap-2"><span className="text-xs font-bold uppercase tracking-wider text-[#B6C2D4]">{match.kind === 'tiebreak' ? t('teamDuel.tiebreak') : t('teamDuel.roundMatch', { round: match.round_number, match: match.sequence_number })}</span>{bye ? <span className="text-xs font-semibold text-[#B6C2D4]">{t('teamDuel.mirroredRest', { rank: bye })}</span> : null}</div><MatchLineup match={match} names={names} />{isAdmin ? <div className="mt-3 flex flex-wrap gap-2">{openCourts.map((court) => <Button key={court} type="button" variant="secondary" disabled={blocked || startMutation.isPending} onClick={() => startMutation.mutate({ match, court })}>{t('teamDuel.startCourt', { court })}</Button>)}{blocked ? <span className="self-center text-xs font-bold text-amber-300">{t('teamDuel.playersBusy')}</span> : null}</div> : null}</article>})}</div></section> : null}
 
       {event.status === 'tiebreak_required' && !hasTiebreak && isAdmin ? <TiebreakForm snapshot={snapshot} saving={tiebreakMutation.isPending} onCreate={(a, b) => tiebreakMutation.mutate({ snapshot, a, b })} /> : null}
-      {event.status === 'tiebreak_required' && !hasTiebreak && !isAdmin ? <div className="mt-6 rounded-3xl border border-amber-400/35 bg-amber-950/35 p-5 text-center font-bold text-amber-200">{t('teamDuel.awaitingTiebreak')}</div> : null}
+      {event.status === 'tiebreak_required' && !hasTiebreak && !isAdmin ? <div className="mt-6 rounded-2xl border border-amber-400/40 bg-amber-500/10 p-5 text-center font-bold text-amber-200">{t('teamDuel.awaitingTiebreak')}</div> : null}
 
-      {completed.length > 0 ? <details className="mt-6 rounded-3xl border border-slate-700/80 bg-[#0b111e] p-5 shadow-md" open={event.status === 'completed'}><summary className="cursor-pointer text-xl font-black text-white">{t('teamDuel.completedMatches', { count: completed.length })}</summary><div className="mt-4 space-y-3">{completed.map((match) => <article key={match.id} className="rounded-2xl border border-slate-800 bg-[#070a12]/80 p-4"><div className="mb-2 flex items-center justify-between"><span className="text-xs font-black text-slate-400">{match.kind === 'tiebreak' ? t('teamDuel.tiebreak') : t('teamDuel.roundLabel', { round: match.round_number })}</span><span className="text-lg font-black tabular-nums text-white">{match.team_a_score}–{match.team_b_score}</span></div><MatchLineup match={match} names={names} /></article>)}</div></details> : null}
+      {completed.length > 0 ? <details className="mt-6 rounded-2xl border border-[#2B3D58] bg-[#111C2E] p-5 shadow-md" open={event.status === 'completed'}><summary className="min-h-11 cursor-pointer content-center text-lg font-bold text-[#F8FAFC]">{t('teamDuel.completedMatches', { count: completed.length })}</summary><div className="mt-4 space-y-3">{completed.map((match) => <article key={match.id} className="rounded-2xl border border-[#2B3D58] bg-[#0B1422] p-4"><div className="mb-2 flex items-center justify-between"><span className="text-xs font-bold text-[#B6C2D4]">{match.kind === 'tiebreak' ? t('teamDuel.tiebreak') : t('teamDuel.roundLabel', { round: match.round_number })}</span><span className="text-lg font-bold tabular-nums text-[#F8FAFC]">{match.team_a_score}–{match.team_b_score}</span></div><MatchLineup match={match} names={names} /></article>)}</div></details> : null}
       {error ? <div className="mt-5"><ErrorState message={(error as Error).message} /></div> : null}
     </>
   )

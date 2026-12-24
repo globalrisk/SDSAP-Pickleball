@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import { useSeason } from '../context/SeasonContext'
+import { Button, NoticeBanner, StatusBadge } from './ui'
 
 export function ArchivedSeasonBanner() {
   const { t } = useTranslation()
@@ -8,10 +9,29 @@ export function ArchivedSeasonBanner() {
   if (!selectedSeason || isSelectedSeasonActive) return null
 
   return (
-    <div className="mb-4 rounded-xl border border-amber-400/35 bg-amber-950/40 px-4 py-3 text-sm text-amber-200">
-      <p className="font-semibold text-amber-100">{t('season.archivedBannerTitle')}</p>
-      <p className="mt-1">{t('season.archivedBannerMessage', { name: selectedSeason.name })}</p>
-      {activeSeason && <button className="min-h-11 font-bold underline" onClick={() => setSelectedSeasonId(activeSeason.id)}>{t("ux.active")} · {activeSeason.name}</button>}
-    </div>
+    <NoticeBanner
+      tone="warning"
+      className="mb-6"
+      title={
+        <span className="inline-flex flex-wrap items-center gap-2">
+          <StatusBadge tone="warning">{t('season.archived')}</StatusBadge>
+          <span>{t('season.archivedBannerTitle')}</span>
+        </span>
+      }
+      action={
+        activeSeason ? (
+          <Button
+            variant="secondary"
+            size="md"
+            onClick={() => setSelectedSeasonId(activeSeason.id)}
+            className="w-full sm:w-auto"
+          >
+            {t('ux.active')} · {activeSeason.name}
+          </Button>
+        ) : null
+      }
+    >
+      {t('season.archivedBannerMessage', { name: selectedSeason.name })}
+    </NoticeBanner>
   )
 }

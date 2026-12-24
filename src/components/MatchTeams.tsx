@@ -25,11 +25,11 @@ export function MatchTeams({ match, rankingsById, honors, left, right, showScore
 
   return (
     <div
-      className="relative isolate overflow-hidden bg-[#090d16] sm:grid sm:min-h-[120px] sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] sm:items-center sm:gap-3 sm:px-4 sm:py-4"
+      className="relative isolate overflow-hidden bg-[#111C2E] sm:grid sm:min-h-[128px] sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] sm:items-center sm:gap-4 sm:px-5 sm:py-4"
       style={
         themed
           ? ({
-              backgroundColor: '#090b10',
+              backgroundColor: '#0C1422',
               backgroundImage: matchCardFallbackBg(left, right),
             } as CSSProperties)
           : undefined
@@ -42,16 +42,16 @@ export function MatchTeams({ match, rankingsById, honors, left, right, showScore
         const team = home ? match.home_team : match.away_team
         const score = home ? homeScore : awayScore
         const winner = showScore && match.winner_team_id === team.id
-        const accentColor = team.color || (home ? '#10b981' : '#38bdf8')
+        const accentColor = team.color || (home ? '#34D399' : '#38BDF8')
 
         return (
           <Fragment key={side}>
             <div
               data-match-side={side}
-              className={`relative isolate z-10 flex min-w-0 items-center justify-between gap-2.5 overflow-hidden bg-[#090d16] border-l-[3px] px-3 py-3 sm:block sm:overflow-visible sm:bg-transparent sm:py-0 ${
+              className={`relative isolate z-10 flex min-w-0 items-center justify-between gap-3 overflow-hidden bg-[#111C2E] border-l-[3px] px-4 py-3.5 sm:block sm:overflow-visible sm:bg-transparent sm:py-0 ${
                 home
-                  ? 'sm:col-start-1 sm:row-start-1 sm:border-l-[2.5px] sm:pl-2.5 sm:pr-0'
-                  : 'sm:col-start-3 sm:row-start-1 sm:border-l-0 sm:border-r-[2.5px] sm:pl-0 sm:pr-2.5 sm:text-right'
+                  ? 'sm:col-start-1 sm:row-start-1 sm:border-l-[3px] sm:pl-3 sm:pr-0'
+                  : 'sm:col-start-3 sm:row-start-1 sm:border-l-0 sm:border-r-[3px] sm:pl-0 sm:pr-3 sm:text-right'
               }`}
               style={
                 home
@@ -62,13 +62,13 @@ export function MatchTeams({ match, rankingsById, honors, left, right, showScore
               <MatchSideBackdrop honor={home ? left : right} side={side} compact />
               <div className={`relative z-10 min-w-0 flex-1 ${(home ? left : right).hasHonor ? 'max-w-[65%] sm:max-w-none' : ''}`}>
                 {match.mixer_sequence_number == null && <div
-                  className={`mb-1.5 flex items-center gap-1.5 text-[10.5px] font-extrabold tracking-wider uppercase [overflow-wrap:anywhere] drop-shadow-[0_1px_5px_rgba(0,0,0,0.95)] ${
+                  className={`mb-1.5 flex items-center gap-1.5 text-xs font-extrabold tracking-wider uppercase [overflow-wrap:anywhere] drop-shadow-[0_1px_5px_rgba(0,0,0,0.95)] ${
                     !home ? 'sm:justify-end' : ''
-                  } ${winner ? 'text-emerald-300' : 'text-slate-300'}`}
+                  } ${winner ? 'text-[#34D399]' : 'text-[#B6C2D4]'}`}
                 >
                   <span
                     aria-hidden="true"
-                    className={`size-1.5 shrink-0 rounded-full ring-1 ring-white/25 ${!home ? 'sm:order-2' : ''}`}
+                    className={`size-2 shrink-0 rounded-full ring-1 ring-white/25 ${!home ? 'sm:order-2' : ''}`}
                     style={{ backgroundColor: accentColor }}
                   />
                   {selectedSeason?.format === 'team_duel' && selectedSeason.id === match.season_id
@@ -76,7 +76,7 @@ export function MatchTeams({ match, rankingsById, honors, left, right, showScore
                         meta={{ rankingsById, honors, isRankedLeagueBoard: Boolean(rankingsById.values().next().value?.ranked) }} />
                     : <span>{team.name}</span>}
                 </div>}
-                <div className="space-y-2">
+                <div className="space-y-1">
                   {team.players?.map((player, index) => {
                     const id = player.pool_player_id
                     return (
@@ -98,10 +98,10 @@ export function MatchTeams({ match, rankingsById, honors, left, right, showScore
                 <span
                   data-match-team-score
                   aria-label={t('matches.teamScore', { name: team.name, score })}
-                  className={`relative z-10 min-w-10 shrink-0 rounded-lg border bg-[#070a12]/85 px-2 py-1.5 text-center text-xl leading-none font-black tabular-nums backdrop-blur-[3px] sm:hidden ${
+                  className={`ds-score relative z-10 min-w-13 shrink-0 rounded-xl border bg-[#080D16]/90 px-3 py-2 text-center backdrop-blur-[3px] sm:hidden ${
                     winner
-                      ? 'border-emerald-400/45 text-emerald-300'
-                      : 'border-slate-700/80 text-slate-100'
+                      ? 'border-[#34D399]/70 text-[#34D399]'
+                      : 'border-[#64748B]/70 text-[#F8FAFC]'
                   }`}
                 >
                   {score}
@@ -115,16 +115,16 @@ export function MatchTeams({ match, rankingsById, honors, left, right, showScore
                 className="relative z-20 flex h-px items-center justify-center sm:hidden"
                 style={{
                   background: themed
-                    ? 'linear-gradient(90deg, rgba(148,163,184,0.12), rgba(234,183,106,0.52) 50%, rgba(148,163,184,0.12))'
-                    : 'rgba(51, 65, 85, 0.55)',
+                    ? 'linear-gradient(90deg, rgba(148,163,184,0.16), rgba(234,183,106,0.58) 50%, rgba(148,163,184,0.16))'
+                    : 'rgba(100, 116, 139, 0.35)',
                 }}
               >
                 {!showScore ? (
                   <span
-                    className={`font-serif-crest rounded-full border bg-[#080c15] px-2.5 py-0.5 text-[9.5px] font-black tracking-widest uppercase shadow-md ${
+                    className={`font-serif-crest rounded-lg border bg-[#080D16] px-2.5 py-0.5 text-[10px] font-black tracking-widest uppercase shadow-md ${
                       themed
-                        ? 'border-[#eab76a]/55 text-[#fef3c7]'
-                        : 'border-slate-700 text-slate-400'
+                        ? 'border-[#eab76a]/65 text-[#fef3c7]'
+                        : 'border-[#64748B] text-[#B6C2D4]'
                     }`}
                   >
                     {t('common.vs')}
@@ -138,16 +138,16 @@ export function MatchTeams({ match, rankingsById, honors, left, right, showScore
 
       {showScore ? (
         <div
-          className={`relative z-20 hidden rounded-xl border bg-[#070a12]/92 px-3 py-1.5 text-center text-xl font-black tracking-tight text-white tabular-nums shadow-lg sm:col-start-2 sm:row-start-1 sm:block ${
-            themed ? 'border-[#eab76a]/55' : 'border-slate-700'
+          className={`ds-score relative z-20 hidden rounded-xl border bg-[#080D16]/95 px-4 py-2.5 text-center text-[#F8FAFC] shadow-lg sm:col-start-2 sm:row-start-1 sm:block ${
+            themed ? 'border-[#eab76a]/65' : 'border-[#64748B]/80'
           }`}
         >
           {homeScore} : {awayScore}
         </div>
       ) : (
         <span
-          className={`font-serif-crest relative z-20 hidden size-9.5 place-items-center rounded-full border bg-[#070a12]/94 text-[11px] font-black tracking-wider uppercase shadow-lg sm:col-start-2 sm:row-start-1 sm:grid ${
-            themed ? 'border-[#eab76a]/65 text-[#fef3c7]' : 'border-slate-700 text-slate-300'
+          className={`font-serif-crest relative z-20 hidden size-10 place-items-center rounded-xl border bg-[#080D16]/95 text-xs font-black tracking-wider uppercase shadow-lg sm:col-start-2 sm:row-start-1 sm:grid ${
+            themed ? 'border-[#eab76a]/65 text-[#fef3c7]' : 'border-[#64748B] text-[#B6C2D4]'
           }`}
         >
           {t('common.vs')}

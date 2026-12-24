@@ -14,16 +14,16 @@ export function BetHistoryCard({ bet, playerId, summary, seasonName }: {
     ? bet.creatorSide === bet.homeTeamId : bet.creatorSide !== bet.homeTeamId
   const backed = backedHome ? bet.homeNames : bet.awayNames
   const opposing = backedHome ? bet.awayNames : bet.homeNames
-  const tone = outcome === 'won' ? 'text-emerald-300' : outcome === 'lost' ? 'text-rose-300' : 'text-slate-400'
+  const tone = outcome === 'won' ? 'text-[#34D399]' : outcome === 'lost' ? 'text-[#FCA5A5]' : 'text-[#B6C2D4]'
   const date = summary?.settledAt ?? bet.createdAt
-  return <article className="min-w-0 rounded-xl border border-slate-700/80 bg-[#0b111e] p-4 shadow-md">
+  return <article className="min-w-0 rounded-2xl border border-[#2B3D58] bg-[#111C2E] p-4 shadow-[0_8px_24px_-12px_rgba(2,6,23,0.72)] sm:p-5">
     <header className={`flex flex-wrap items-center justify-between gap-2 ${tone}`}>
       <h2 className="text-base font-bold">{t(`betHistory.${outcome}`)}</h2>
       {net !== null ? <p className="text-lg font-bold tabular-nums" aria-label={t('betHistory.netChange', { amount: formatSignedPicklePoints(net) })}>{formatSignedPicklePoints(net)}</p> : null}
     </header>
-    <p className="mt-2 text-sm font-semibold text-white [overflow-wrap:anywhere]">{t('betHistory.backed', { pair: backed.join(' + ') })}</p>
-    <p className="mt-1 text-xs text-slate-400 [overflow-wrap:anywhere]">{t('common.vs')} {opposing.join(' + ')}</p>
-    {otherBettor ? <p className="mt-2 text-sm text-slate-300 [overflow-wrap:anywhere]">{t('betHistory.betAgainst', { name: otherBettor })}</p> : null}
-    <p className="mt-2 text-xs text-slate-500">{summary?.seasonName ?? seasonName}{summary?.seasonName || seasonName ? ' · ' : ''}<time dateTime={date}>{new Date(date).toLocaleDateString(i18n.language)}</time></p>
+    <p className="mt-2 text-sm font-semibold text-[#F8FAFC] [overflow-wrap:anywhere]">{t('betHistory.backed', { pair: backed.join(' + ') })}</p>
+    <p className="mt-1 text-xs text-[#B6C2D4] [overflow-wrap:anywhere]">{t('common.vs')} {opposing.join(' + ')}</p>
+    {otherBettor ? <p className="mt-2 text-sm text-[#B6C2D4] [overflow-wrap:anywhere]">{t('betHistory.betAgainst', { name: otherBettor })}</p> : null}
+    <p className="mt-2 text-xs text-[#B6C2D4]">{summary?.seasonName ?? seasonName}{summary?.seasonName || seasonName ? ' · ' : ''}<time dateTime={date}>{new Date(date).toLocaleDateString(i18n.language)}</time></p>
   </article>
 }

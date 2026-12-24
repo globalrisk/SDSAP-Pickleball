@@ -3,6 +3,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '../context/AuthContext'
 import { renameMyPlayer } from '../lib/playerNameApi'
+import { Button, TextInput } from './ui'
 
 export function PlayerNameForm({ playerId, playerName }: { playerId: string; playerName: string }) {
   const { t } = useTranslation()
@@ -44,18 +45,16 @@ export function PlayerNameForm({ playerId, playerName }: { playerId: string; pla
     } finally { setPending(false) }
   }
 
-  return <form onSubmit={event => void save(event)} className="mt-5 space-y-3 border-t border-slate-800 pt-4">
-    <label htmlFor="my-player-name" className="block text-sm font-semibold text-slate-200">{t('me.playerName')}</label>
-    <input id="my-player-name" type="text" required autoComplete="nickname" disabled={pending} value={name}
+  return <form onSubmit={event => void save(event)} className="mt-5 space-y-3 border-t border-[#2B3D58] pt-5">
+    <label htmlFor="my-player-name" className="block text-sm font-semibold text-[#F8FAFC]">{t('me.playerName')}</label>
+    <TextInput id="my-player-name" type="text" required autoComplete="nickname" disabled={pending} value={name}
       onChange={event => { setName(event.target.value); setSaved(false); setError(null) }}
-      aria-describedby="my-player-name-help" aria-invalid={error ? true : undefined}
-      className="min-h-11 w-full rounded-lg border border-slate-700 bg-[#070a12] px-3 text-base text-white placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-400 disabled:opacity-60" />
-    <p id="my-player-name-help" className="text-xs text-slate-400">{t('me.playerNameHelp')}</p>
-    <button type="submit" disabled={pending || name.trim() === playerName}
-      className="min-h-11 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-bold text-white hover:bg-emerald-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0b111e] disabled:opacity-50">
+      aria-describedby="my-player-name-help" invalid={Boolean(error)} />
+    <p id="my-player-name-help" className="text-xs text-[#B6C2D4]">{t('me.playerNameHelp')}</p>
+    <Button type="submit" variant="primary" disabled={pending || name.trim() === playerName}>
       {t(pending ? 'common.loading' : 'me.savePlayerName')}
-    </button>
-    {saved ? <p role="status" className="text-sm font-semibold text-emerald-300">{t('me.playerNameSaved')}</p> : null}
-    {error ? <p role="alert" className="text-sm text-rose-400">{error}</p> : null}
+    </Button>
+    {saved ? <p role="status" className="text-sm font-semibold text-[#34D399]">{t('me.playerNameSaved')}</p> : null}
+    {error ? <p role="alert" className="text-sm font-medium text-[#FCA5A5]">{error}</p> : null}
   </form>
 }

@@ -2,7 +2,7 @@ import { useId } from 'react'
 import { usesRanked } from '../lib/ranked'
 import { useTournamentRealtime } from '../hooks/useTournamentRealtime'
 import { useSeason } from '../context/SeasonContext'
-import { Link, useParams } from 'react-router-dom'
+import { useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { ErrorState, PageHeader, SetupBanner } from '../components/Layout'
 import { PlayerProfileHero } from '../components/PlayerProfileHero'
@@ -16,6 +16,7 @@ import { roundRating } from '../lib/ratings'
 import { useLeague } from '../context/LeagueContext'
 import { PlayerBadgeEditor } from '../components/PlayerBadgeEditor'
 import { MatchHistoryRow } from '../components/MatchHistoryRow'
+import { ButtonLink, Card, LoadingPanel } from '../components/ui'
 
 function formatDelta(delta: number): string {
   const rounded = roundRating(delta)
@@ -24,7 +25,7 @@ function formatDelta(delta: number): string {
 }
 
 export function PlayerProfilePage() {
-  const {activeSeason} = useSeason()
+  const { activeSeason } = useSeason()
   useTournamentRealtime(activeSeason?.id)
   const { t, i18n } = useTranslation()
   const { playerId } = useParams<{ playerId: string }>()
@@ -36,10 +37,10 @@ export function PlayerProfilePage() {
 
   if (isLoading || !profile) {
     return (
-      <div>
+      <div className="space-y-6">
         <SetupBanner />
         <PageHeader title={t('profile.title')} />
-        <p className="text-sm text-slate-400">{t('common.loading')}</p>
+        <LoadingPanel label={t('common.loading')} />
       </div>
     )
   }
@@ -74,12 +75,12 @@ export function PlayerProfilePage() {
   }
 
   return (
-    <div>
+    <div className="space-y-6">
       <SetupBanner />
-      <div className="mb-4">
-        <Link to={leaguePath('/rankings')} className="text-sm font-medium text-emerald-300 hover:text-emerald-200 hover:underline">
+      <div>
+        <ButtonLink to={leaguePath('/rankings')} variant="secondary" size="md">
           ← {t('profile.backToRankings')}
-        </Link>
+        </ButtonLink>
       </div>
       <PlayerProfileHero
         playerId={profile.id}
@@ -98,11 +99,13 @@ export function PlayerProfilePage() {
       />
       <PlayerBadgeEditor key={`${league.id}:${profile.id}`} playerId={profile.id} badge={profile.title?.label ?? ''} />
 
-      <div className={`mb-6 grid grid-cols-2 gap-3 ${showRatings ? 'sm:grid-cols-4' : ''}`}>
-        {showRatings && <>
-          <StatCard label={t('profile.rating')} value={String(roundRating(profile.rating))} />
-          <StatCard label={t('profile.change')} value={deltaLabel} accent={delta > 0 ? 'up' : delta < 0 ? 'down' : 'neutral'} />
-        </>}
+      <div className={`grid grid-cols-2 gap-3 ${showRatings ? 'sm:grid-cols-4' : ''}`}>
+        {showRatings && (
+          <>
+            <StatCard label={t('profile.rating')} value={String(roundRating(profile.rating))} />
+            <StatCard label={t('profile.change')} value={deltaLabel} accent={delta > 0 ? 'up' : delta < 0 ? 'down' : 'neutral'} />
+          </>
+        )}
         <StatCard
           label={t('profile.record')}
           value={`${profile.wins}-${profile.losses}`}
@@ -116,22 +119,26 @@ export function PlayerProfilePage() {
       <ProfileFunStats stats={showRatings ? profile.funStats : { ...profile.funStats, biggestSwing: null }} playerName={profile.name} />
       <ProfileRivalries playerName={profile.name} rivalries={profile.rivalries} />
 
-      <section className="mb-6 rounded-xl border border-slate-700/80 bg-[#0b111e] p-4 shadow-md sm:p-5">
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-lg font-semibold text-white">{t('profile.formTitle')}</h2>
-          {showRatings && (<p className="text-xs text-slate-400">
-            {t('profile.confidence', { rd: roundRating(profile.ratingDeviation) })}
-          </p>)}
+      <Card as="section" tone="default" className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="ds-section-title">{t('profile.formTitle')}</h2>
+          {showRatings && (
+            <p className="text-xs font-medium text-[#B6C2D4]">
+              {t('profile.confidence', { rd: roundRating(profile.ratingDeviation) })}
+            </p>
+          )}
         </div>
         {profile.form.length === 0 ? (
-          <p className="text-sm text-slate-400">{t('profile.noMatches')}</p>
+          <p className="text-sm text-[#B6C2D4]">{t('profile.noMatches')}</p>
         ) : (
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             {profile.form.map((result, index) => (
               <span
                 key={`${result}-${index}`}
-                className={`flex h-9 w-9 items-center justify-center rounded-full text-sm font-bold text-white ${
-                  result === 'W' ? 'bg-emerald-600' : 'bg-rose-600'
+                className={`flex size-9 items-center justify-center rounded-xl border text-sm font-extrabold ${
+                  result === 'W'
+                    ? 'border-[#34D399]/50 bg-emerald-950/80 text-[#34D399]'
+                    : 'border-[#F87171]/50 bg-rose-950/80 text-[#F87171]'
                 }`}
               >
                 {result}
@@ -139,23 +146,21 @@ export function PlayerProfilePage() {
             ))}
           </div>
         )}
-      </section>
+      </Card>
 
-      {showRatings && <section className="mb-6 rounded-xl border border-slate-700/80 bg-[#0b111e] p-4 shadow-md sm:p-5">
-        <h2 className="mb-3 text-lg font-semibold text-white">
-          {t('profile.historyTitle')}
-        </h2>
-        <RatingHistoryChart points={profile.history} />
-      </section>}
+      {showRatings && (
+        <Card as="section" tone="default" className="space-y-3">
+          <h2 className="ds-section-title">{t('profile.historyTitle')}</h2>
+          <RatingHistoryChart points={profile.history} />
+        </Card>
+      )}
 
-      <section className="rounded-xl border border-slate-700/80 bg-[#0b111e] p-4 shadow-md sm:p-5">
-        <h2 className="mb-3 text-lg font-semibold text-white">
-          {t('profile.matchesTitle')}
-        </h2>
+      <Card as="section" tone="default" className="space-y-3">
+        <h2 className="ds-section-title">{t('profile.matchesTitle')}</h2>
         {matchPoints.length === 0 ? (
-          <p className="text-sm text-slate-400">{t('profile.noMatches')}</p>
+          <p className="text-sm text-[#B6C2D4]">{t('profile.noMatches')}</p>
         ) : (
-          <ul className="grid gap-2">
+          <ul className="grid gap-2.5">
             {matchPoints.map((point) => {
               const matchDelta = deltasById.get(point.id)
               const round = point.roundNumber != null ? t('personal.round', { number: point.roundNumber }) : null
@@ -181,7 +186,7 @@ export function PlayerProfilePage() {
             })}
           </ul>
         )}
-      </section>
+      </Card>
     </div>
   )
 }

@@ -10,6 +10,7 @@ import {
 import { removeMyPlayerAvatar, uploadMyPlayerAvatar } from '../lib/playerAvatarApi'
 import type { PlayerAccount } from '../lib/betsApi'
 import { PlayerAvatar } from './PlayerAvatar'
+import { Button } from './ui'
 
 export function PlayerAvatarForm({
   playerId,
@@ -121,16 +122,16 @@ export function PlayerAvatarForm({
   const errorId = `${inputId}-error`
 
   return (
-    <div id="profile-picture-section" className="mt-5 space-y-3 border-t border-slate-800 pt-4">
+    <div id="profile-picture-section" className="mt-5 space-y-3 border-t border-[#2B3D58] pt-5">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
         <PlayerAvatar
           name={playerName}
           avatarUrl={displayedUrl}
           size="2xl"
-          className="ring-2 ring-emerald-400/35"
+          className="ring-2 ring-[#34D399]/40"
         />
         <div className="min-w-0 flex-1 space-y-2">
-          <label htmlFor={inputId} className="block text-sm font-semibold text-slate-200">
+          <label htmlFor={inputId} className="block text-sm font-semibold text-[#F8FAFC]">
             {t('me.avatarTitle')}
           </label>
           <input
@@ -147,9 +148,9 @@ export function PlayerAvatarForm({
               setStatusMessage(null)
               setErrorMessage(null)
             }}
-            className="block min-h-11 w-full min-w-0 rounded-lg border border-slate-700 bg-[#070a12] p-1 text-sm text-slate-200 file:mr-2 file:min-h-9 file:cursor-pointer file:rounded-md file:border-0 file:bg-emerald-950/70 file:px-3 file:font-semibold file:text-emerald-200 hover:file:bg-emerald-900/70 disabled:opacity-60 aria-invalid:border-rose-500"
+            className="ds-interactive block min-h-11 w-full min-w-0 rounded-xl border border-[#64748B] bg-[#080D16] p-1 text-sm text-[#F8FAFC] file:mr-2 file:min-h-9 file:cursor-pointer file:rounded-lg file:border-0 file:bg-[#263750] file:px-3 file:font-semibold file:text-[#F8FAFC] hover:file:bg-[#314563] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#34D399] disabled:opacity-60 aria-invalid:border-[#F87171]"
           />
-          <p id={helpId} className="text-xs text-slate-400">
+          <p id={helpId} className="text-xs text-[#B6C2D4]">
             {t('me.avatarHelp')}
           </p>
         </div>
@@ -158,50 +159,50 @@ export function PlayerAvatarForm({
       <div className="flex flex-wrap items-center gap-2">
         {selectedFile ? (
           <>
-            <button
+            <Button
               type="button"
+              variant="primary"
               disabled={pending || Boolean(validationError)}
               onClick={() => void handleSave()}
-              className="min-h-11 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-bold text-white hover:bg-emerald-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0b111e] disabled:opacity-50"
             >
               {pendingAction === 'save' ? t('me.avatarUploading') : t('me.saveAvatar')}
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
+              variant="secondary"
               disabled={pending}
               onClick={() => {
                 clearSelection()
                 setErrorMessage(null)
                 inputRef.current?.focus()
               }}
-              className="min-h-11 rounded-lg border border-slate-700 bg-slate-900 px-4 py-2 text-sm font-semibold text-slate-200 hover:bg-slate-800 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 disabled:opacity-50"
             >
               {t('common.cancel')}
-            </button>
+            </Button>
           </>
         ) : avatarUrl ? (
-          <button
+          <Button
             type="button"
+            variant="danger"
             disabled={pending}
             onClick={() => void handleRemove()}
-            className="min-h-11 rounded-lg border border-rose-500/40 bg-rose-950/40 px-4 py-2 text-sm font-semibold text-rose-200 hover:bg-rose-900/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400 disabled:opacity-50"
           >
             {pendingAction === 'remove' ? t('common.loading') : t('me.removeAvatar')}
-          </button>
+          </Button>
         ) : null}
       </div>
 
       {statusMessage ? (
-        <p role="status" className="text-sm font-semibold text-emerald-300">
+        <p role="status" className="text-sm font-semibold text-[#34D399]">
           {statusMessage}
         </p>
       ) : null}
       {validationError ? (
-        <p id={errorId} role="alert" className="text-sm text-rose-400">
+        <p id={errorId} role="alert" className="text-sm font-medium text-[#FCA5A5]">
           {t(`me.avatarValidation.${validationError}`)}
         </p>
       ) : errorMessage ? (
-        <p id={errorId} role="alert" className="text-sm text-rose-400">
+        <p id={errorId} role="alert" className="text-sm font-medium text-[#FCA5A5]">
           {errorMessage}
         </p>
       ) : null}

@@ -18,6 +18,7 @@ import { calculateMatchProbability } from '../lib/matchProbability'
 import { canReplaceDuelMatchPlayer } from '../lib/duelMatchReplacement'
 import { duelFixtureGameLabel } from '../lib/duelFixtureGames'
 import type { MatchWithTeams } from '../types'
+import { Button, StatusBadge as UiStatusBadge, type StatusTone } from './ui'
 
 interface MatchCardProps {
   match: MatchWithTeams
@@ -26,19 +27,15 @@ interface MatchCardProps {
   betting?: ReactNode
 }
 
-function StatusBadge({ status }: { status: MatchWithTeams['status'] }) {
+function MatchStatusBadge({ status }: { status: MatchWithTeams['status'] }) {
   const { t } = useTranslation()
-  const styles = {
-    scheduled: 'border border-sky-400/35 bg-sky-950/75 text-sky-200',
-    completed: 'border border-emerald-400/35 bg-emerald-950/75 text-emerald-200',
-    forfeit: 'border border-rose-400/40 bg-rose-950/75 text-rose-200',
-    cancelled: 'border border-slate-600/60 bg-slate-900/80 text-slate-400',
+  const tones: Record<MatchWithTeams['status'], StatusTone> = {
+    scheduled: 'info',
+    completed: 'success',
+    forfeit: 'danger',
+    cancelled: 'neutral',
   }
-  return (
-    <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${styles[status]}`}>
-      {t(`status.${status}`)}
-    </span>
-  )
+  return <UiStatusBadge tone={tones[status]}>{t(`status.${status}`)}</UiStatusBadge>
 }
 
 export function MatchCard({ match, showForm = true, waitingForFirstGame = false, betting }: MatchCardProps) {
@@ -72,18 +69,18 @@ export function MatchCard({ match, showForm = true, waitingForFirstGame = false,
   const hasExecutioner = leftHonor.executionerStage > 0 || rightHonor.executionerStage > 0
   const hasOracle = Boolean(leftHonor.primaryEntry?.betting || rightHonor.primaryEntry?.betting)
   const borderClass = hasSupreme
-    ? 'border-amber-300/45 shadow-[0_12px_32px_rgba(0,0,0,0.58)]'
+    ? 'border-amber-300/55 shadow-[0_12px_32px_rgba(0,0,0,0.58)]'
     : hasReaper
-      ? 'border-red-400/45 shadow-[0_12px_32px_rgba(0,0,0,0.62)]'
+      ? 'border-red-400/55 shadow-[0_12px_32px_rgba(0,0,0,0.62)]'
       : hasFrostbite
-        ? 'border-sky-400/50 shadow-[0_12px_32px_rgba(2,132,199,0.28)]'
+        ? 'border-sky-400/55 shadow-[0_12px_32px_rgba(2,132,199,0.28)]'
         : hasExecutioner
-          ? 'border-violet-400/50 shadow-[0_12px_32px_rgba(126,34,206,0.30)]'
+          ? 'border-violet-400/55 shadow-[0_12px_32px_rgba(126,34,206,0.30)]'
           : hasOracle
-            ? 'border-emerald-400/50 shadow-[0_12px_32px_rgba(6,78,59,0.34)]'
+            ? 'border-[#34D399]/60 shadow-[0_12px_32px_rgba(6,78,59,0.34)]'
             : hasHonor
-              ? 'border-[#c8aa6e]/40 shadow-[0_10px_26px_rgba(0,0,0,0.52)]'
-              : 'border-slate-700/80 shadow-md shadow-black/35'
+              ? 'border-[#c8aa6e]/50 shadow-[0_10px_26px_rgba(0,0,0,0.52)]'
+              : 'border-[#2B3D58] shadow-[0_10px_28px_-12px_rgba(2,6,23,0.72)]'
 
   const hasFooterControls = Boolean(
     probability ||
@@ -91,6 +88,7 @@ export function MatchCard({ match, showForm = true, waitingForFirstGame = false,
       (waitingForFirstGame && match.status === 'scheduled') ||
       match.status === 'cancelled' ||
       (canEdit && canReplaceDuelMatchPlayer(match)) ||
+      (canEdit && selectedSeason?.format === 'mixer') ||
       (canEdit && match.status === 'scheduled') ||
       (canEdit && isFinished),
   )
@@ -99,7 +97,7 @@ export function MatchCard({ match, showForm = true, waitingForFirstGame = false,
     <div
       ref={cardRef}
       data-match-honor={hasHonor ? 'true' : undefined}
-      className={`relative isolate overflow-hidden rounded-xl border bg-[#0b111e] text-slate-100 ${borderClass}`}
+      className={`relative isolate overflow-hidden rounded-2xl border bg-[#111C2E] text-[#F8FAFC] ${borderClass}`}
       style={
         hasHonor
           ? ({
@@ -110,35 +108,35 @@ export function MatchCard({ match, showForm = true, waitingForFirstGame = false,
     >
       {hasHonor ? <MatchCardTrim left={leftHonor} right={rightHonor} /> : null}
 
-      <div className="relative z-20 flex items-center justify-between gap-2.5 border-b border-slate-800/80 bg-[#080c15] px-3.5 py-2 sm:px-4">
+      <div className="relative z-20 flex items-center justify-between gap-3 border-b border-[#2B3D58] bg-[#19283D]/85 px-4 py-2.5">
         <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
           {gameLabel ? (
-            <span className="min-w-0 text-xs font-bold text-emerald-300 [overflow-wrap:anywhere]">
+            <span className="min-w-0 text-xs font-bold text-[#34D399] [overflow-wrap:anywhere] sm:text-sm">
               {gameLabel}
             </span>
           ) : null}
           {recordedLabel ? (
-            <span className="text-[11px] font-medium text-slate-400">
+            <span className="text-xs font-medium text-[#B6C2D4]">
               {gameLabel ? '· ' : ''}
               {recordedLabel}
             </span>
           ) : null}
         </div>
         <div className="ml-auto shrink-0">
-          <StatusBadge status={match.status} />
+          <MatchStatusBadge status={match.status} />
         </div>
       </div>
 
       <MatchTeams match={match} rankingsById={rankingsById} honors={honors} left={leftHonor} right={rightHonor} showScore={isFinished} />
 
       {isFinished && match.winner ? (
-        <p className="relative z-20 border-t border-emerald-500/20 bg-emerald-950/20 px-4 py-1.5 text-center text-xs font-semibold text-emerald-300 [overflow-wrap:anywhere]">
+        <p className="relative z-20 border-t border-[#34D399]/25 bg-[#0D2726]/75 px-4 py-2 text-center text-xs font-bold text-[#34D399] [overflow-wrap:anywhere] sm:text-sm">
           {t('matches.teamWins', { name: match.winner.name })}
         </p>
       ) : null}
 
       {hasFooterControls ? (
-        <div className="relative z-20 border-t border-slate-800/80 bg-[#080c15] px-3.5 py-3 sm:px-4">
+        <div className="relative z-20 space-y-3 border-t border-[#2B3D58] bg-[#0D1626] px-4 py-3.5 sm:px-5">
           {probability ? (
             <WinProbability
               homeTeamName={match.home_team.name}
@@ -152,20 +150,16 @@ export function MatchCard({ match, showForm = true, waitingForFirstGame = false,
           ) : null}
 
           {betting}
-          {waitingForFirstGame && match.status === 'scheduled' ? <p className="mt-3 text-sm text-slate-300">{t('leagueDuel.waitingForFirstGame')}</p> : null}
-          {match.status === 'cancelled' ? <p className="text-sm text-slate-400">{t('record.cancelledMatchNote')}</p> : null}
+          {waitingForFirstGame && match.status === 'scheduled' ? <p className="text-sm text-[#B6C2D4]">{t('leagueDuel.waitingForFirstGame')}</p> : null}
+          {match.status === 'cancelled' ? <p className="text-sm text-[#B6C2D4]">{t('record.cancelledMatchNote')}</p> : null}
           {canEdit && selectedSeason?.format === 'mixer' && <MixerMatchPlayerReplacement season={selectedSeason} match={match} />}
           {canEdit && canReplaceDuelMatchPlayer(match) && <DuelMatchPlayerReplacement match={match} />}
           {canEdit && match.status === 'scheduled' && <RecordResultForm match={match} />}
 
           {canEdit && isFinished && !editing && (
-            <button
-              type="button"
-              onClick={() => setEditing(true)}
-              className="min-h-11 w-full rounded-lg border border-slate-700 bg-slate-900/90 px-4 py-3 text-sm font-semibold text-emerald-300 hover:border-emerald-500/50 hover:bg-slate-800 sm:py-2"
-            >
+            <Button variant="secondary" size="md" fullWidth onClick={() => setEditing(true)}>
               {t('matches.editResult')}
-            </button>
+            </Button>
           )}
 
           {canEdit && isFinished && editing && (
@@ -206,20 +200,20 @@ function WinProbability({
   return (
     <div>
       <div className="mb-1.5 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-x-2 text-xs sm:gap-x-3">
-        <span className="inline-flex min-w-0 items-center gap-1.5 font-semibold text-slate-100">
+        <span className="inline-flex min-w-0 items-center gap-1.5 font-semibold text-[#F8FAFC]">
           <span aria-hidden="true" className="size-2 shrink-0 rounded-full ring-1 ring-white/25" style={{ backgroundColor: homeTeamColor }} />
-          {homePercent}% {!hidden && <span className="font-normal text-slate-400">({Math.round(homeRating)})</span>}
+          {homePercent}% {!hidden && <span className="font-normal text-[#B6C2D4]">({Math.round(homeRating)})</span>}
         </span>
-        <span className="text-center text-[10px] font-medium uppercase tracking-wide text-slate-400 sm:text-[11px]">
+        <span className="text-center text-[11px] font-semibold uppercase tracking-wide text-[#B6C2D4]">
           {t('matches.winProbability')}
         </span>
-        <span className="inline-flex min-w-0 items-center justify-end gap-1.5 text-right font-semibold text-slate-100">
-          {awayPercent}% {!hidden && <span className="font-normal text-slate-400">({Math.round(awayRating)})</span>}
+        <span className="inline-flex min-w-0 items-center justify-end gap-1.5 text-right font-semibold text-[#F8FAFC]">
+          {awayPercent}% {!hidden && <span className="font-normal text-[#B6C2D4]">({Math.round(awayRating)})</span>}
           <span aria-hidden="true" className="size-2 shrink-0 rounded-full ring-1 ring-white/25" style={{ backgroundColor: awayTeamColor }} />
         </span>
       </div>
       <div
-        className="flex h-2 overflow-hidden rounded-full bg-slate-900/90 ring-1 ring-white/10"
+        className="flex h-2 overflow-hidden rounded-full bg-[#19283D] ring-1 ring-[#64748B]/40"
         role="img"
         aria-label={t('matches.probabilityLabel', {
           homeTeam: homeTeamName,
@@ -234,7 +228,7 @@ function WinProbability({
         />
         <div className="flex-1" style={{ backgroundColor: awayTeamColor }} />
       </div>
-      <p className="mt-1 text-center text-[10px] text-slate-400">
+      <p className="mt-1.5 text-center text-xs text-[#B6C2D4]">
         {t('matches.averageRating')}
       </p>
     </div>

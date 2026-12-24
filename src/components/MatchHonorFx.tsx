@@ -320,7 +320,7 @@ export function MatchPlayerRow({
     return null
   })()
 
-  const layout = `relative flex ${compact ? 'min-h-11' : 'min-h-9'} min-w-0 items-center gap-1.5 rounded-md ${alignEnd ? 'sm:flex-row-reverse sm:text-right' : ''}`
+  const layout = `ds-interactive relative flex min-h-11 min-w-0 items-center gap-2 rounded-lg px-1 ${alignEnd ? 'sm:flex-row-reverse sm:text-right' : ''}`
   const content = (
     <>
       <span className={`inline-flex shrink-0 items-center gap-1.5 ${alignEnd ? 'sm:flex-row-reverse' : ''}`}>
@@ -335,7 +335,7 @@ export function MatchPlayerRow({
       </span>
       <span className={`flex min-w-0 flex-1 flex-wrap items-center gap-x-1.5 gap-y-0.5 ${alignEnd ? 'sm:justify-end' : ''}`}>
         <span className="flex min-w-0 items-center gap-1.5">
-          <span data-match-player-name className="min-w-0 text-[15px] leading-snug font-bold text-slate-100 [overflow-wrap:anywhere] drop-shadow-[0_1px_5px_rgba(0,0,0,.98)] sm:truncate">
+          <span data-match-player-name className="min-w-0 text-[15px] leading-snug font-bold text-[#F8FAFC] [overflow-wrap:anywhere] drop-shadow-[0_1px_5px_rgba(0,0,0,.98)] sm:truncate">
             {name}
           </span>
           <RankedStreak ranked={ranking?.ranked} />
@@ -349,7 +349,7 @@ export function MatchPlayerRow({
     <Link
       to={leaguePath(`/players/${poolPlayerId}`)}
       onClick={(event) => event.stopPropagation()}
-      className={`${layout} underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300`}
+      className={`${layout} group hover:bg-white/6 hover:underline decoration-[#34D399]/70 underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#34D399]`}
     >
       {content}
     </Link>

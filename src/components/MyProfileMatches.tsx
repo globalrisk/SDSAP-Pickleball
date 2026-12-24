@@ -1,5 +1,4 @@
 import { useId } from 'react'
-import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useLeague } from '../context/LeagueContext'
 import { buildPersonalTournament } from '../lib/personalTournament'
@@ -8,6 +7,7 @@ import { ratingChanges } from '../lib/myProfile'
 import { getRankedMatchResult, getRankedPlacementMatches } from '../lib/rankedMatchHistory'
 import { MatchHistoryRow } from './MatchHistoryRow'
 import { RankedMatchHistoryProgress } from './RankedMatchHistory'
+import { ButtonLink, EmptyPanel } from './ui'
 import type { MatchWithTeams, PlayerProfile, Season } from '../types'
 
 export function MyProfileMatches({ profile, matches, season, names, showRatings, preview = false }: {
@@ -16,7 +16,7 @@ export function MyProfileMatches({ profile, matches, season, names, showRatings,
   const { t, i18n } = useTranslation()
   const { leaguePath } = useLeague()
   const accordionName = useId()
-  if (!season) return <p className="rounded-xl border border-slate-700/80 bg-[#0b111e] p-5 text-sm text-slate-400">{t('me.noSeason')}</p>
+  if (!season) return <EmptyPanel title={t('me.noSeason')} />
   const summary = buildPersonalTournament(profile.id, season.id, matches, profile.history)
   const changes = showRatings ? ratingChanges(profile.history) : undefined
   const totals = showRatings ? new Map(profile.history.filter(point => point.matchId && !point.legacy).map(point => [point.matchId, point.rating])) : undefined
@@ -32,13 +32,13 @@ export function MyProfileMatches({ profile, matches, season, names, showRatings,
   ]
   return <section className="space-y-4">
     {fullHistory ? <header>
-      <h2 className="text-2xl leading-tight font-bold tracking-tight text-white sm:text-3xl">{t('me.rankedHistory.title')}</h2>
-      <p className="mt-1 text-sm text-slate-400">{season.name}</p>
-    </header> : <div><h2 className="text-lg font-bold text-white">{season.name}</h2><p className="mt-1 text-sm text-slate-400">{t(showRatings ? 'me.seasonMatches' : 'me.tournamentMatches')}</p></div>}
+      <h2 className="ds-page-title text-[#F8FAFC]">{t('me.rankedHistory.title')}</h2>
+      <p className="mt-1 text-sm text-[#B6C2D4]">{season.name}</p>
+    </header> : <div><h2 className="ds-section-title text-[#F8FAFC]">{season.name}</h2><p className="mt-1 text-sm text-[#B6C2D4]">{t(showRatings ? 'me.seasonMatches' : 'me.tournamentMatches')}</p></div>}
     {fullHistory && summary.results.length > 0 && <RankedMatchHistoryProgress ranked={profile.ranked} />}
-    {!summary.hasFixtures ? <p className="rounded-xl border border-slate-700/80 bg-[#0b111e] p-5 text-sm text-slate-400">{t(showRatings ? 'me.noFixtures' : 'me.noTournamentFixtures')}</p> : groups.map(group => group.matches.length ? <section key={group.key} className="space-y-3">
-      <div className="flex items-center gap-2"><h3 className="font-bold text-white">{t(rankedHistory && group.key === 'results' ? 'me.rankedHistory.completed' : `me.matchGroups.${group.key}`)}</h3><span className="rounded-full border border-slate-700 bg-slate-900 px-2 py-0.5 text-xs font-bold tabular-nums text-emerald-300">{group.matches.length}</span></div>
-      {group.key === 'remaining' && !preview ? <p className="text-xs text-slate-400">{t('personal.flexibleOrder')}</p> : null}
+    {!summary.hasFixtures ? <EmptyPanel title={t(showRatings ? 'me.noFixtures' : 'me.noTournamentFixtures')} /> : groups.map(group => group.matches.length ? <section key={group.key} className="space-y-3">
+      <div className="flex items-center gap-2"><h3 className="font-bold text-[#F8FAFC]">{t(rankedHistory && group.key === 'results' ? 'me.rankedHistory.completed' : `me.matchGroups.${group.key}`)}</h3><span className="rounded-full border border-[#2B3D58] bg-[#19283D] px-2.5 py-0.5 text-xs font-bold tabular-nums text-[#34D399]">{group.matches.length}</span></div>
+      {group.key === 'remaining' && !preview ? <p className="text-xs text-[#B6C2D4]">{t('personal.flexibleOrder')}</p> : null}
       <ul className="grid gap-2">{(preview ? group.matches.slice(0, 2) : group.matches).map(match => {
         const { homeIds, awayIds } = resolveMatchLineups(match)
         const home = homeIds.includes(profile.id)
@@ -73,6 +73,6 @@ export function MyProfileMatches({ profile, matches, season, names, showRatings,
         />
       })}</ul>
     </section> : null)}
-    {preview ? <Link to={leaguePath('/me?tab=matches')} className="inline-flex min-h-11 items-center text-sm font-semibold text-emerald-300 underline underline-offset-4 hover:text-emerald-200">{t('me.allMyMatches')}</Link> : null}
+    {preview ? <ButtonLink to={leaguePath('/me?tab=matches')} variant="tertiary" trailingIcon={<span aria-hidden="true">→</span>}>{t('me.allMyMatches')}</ButtonLink> : null}
   </section>
 }

@@ -5,13 +5,14 @@ import { formatPicklePoints } from '../lib/picklePoints'
 import { deleteSeasonMatchesAndBets, fetchSeasonMatchDeletionPreview, type SeasonMatchDeletionPreview } from '../lib/seasonMatchDeletionApi'
 import type { MatchWithTeams, Season } from '../types'
 import { ErrorState } from './Layout'
+import { Button } from './ui'
 
 export function SeasonMatchDeletionSummary({ preview, entireSeason = false }: {
   preview: SeasonMatchDeletionPreview
   entireSeason?: boolean
 }) {
   const { t } = useTranslation()
-  return <div className="space-y-2 text-sm">
+  return <div className="space-y-2 text-sm text-[#F8FAFC]">
     <p>{t('seasonDelete.counts', { matches: preview.matchCount, bets: preview.betCount, open: preview.openCount, accepted: preview.acceptedCount })}</p>
     <p>{t('seasonDelete.release', { amount: formatPicklePoints(preview.releasedPoints) })}</p>
     <p>{t(entireSeason ? 'entireSeasonDeletion.preserve' : 'seasonDelete.preserve')}</p>
@@ -48,14 +49,13 @@ export function SeasonMatchDeletion({ season, fixtures, busy = false, onCleared 
   const error = deletion.error
   const message = error?.message.includes('SEASON_DELETE_STALE') ? t('seasonDelete.stale')
     : error?.message.includes('SEASON_DELETE_BLOCKED') ? t('seasonDelete.blocked') : error?.message
-  return <details className="rounded-lg border border-rose-500/35 bg-rose-950/25 p-4">
-    <summary className="min-h-11 cursor-pointer text-sm font-semibold text-rose-200">{t('workspace.advancedFixtures')}</summary>
-    <p className="mb-3 text-sm text-rose-200/90">{t(canDelete ? 'seasonDelete.help' : 'seasonDelete.blocked')}</p>
-    <button type="button" disabled={!canDelete || busy || deletion.isPending} onClick={() => deletion.mutate()}
-      className="min-h-11 rounded-lg border border-rose-500/45 bg-rose-950/60 px-4 py-2 text-sm font-semibold text-rose-200 hover:bg-rose-900/60 disabled:opacity-50">
+  return <details className="rounded-2xl border border-[#F87171]/45 bg-[#26141C] p-4">
+    <summary className="min-h-11 cursor-pointer content-center text-sm font-bold text-[#FECACA]">{t('workspace.advancedFixtures')}</summary>
+    <p className="mb-3 mt-1 text-sm text-[#FECACA]/90">{t(canDelete ? 'seasonDelete.help' : 'seasonDelete.blocked')}</p>
+    <Button type="button" variant="danger" disabled={!canDelete || busy || deletion.isPending} onClick={() => deletion.mutate()}>
       {deletion.isPending ? t('common.loading') : t('seasonDelete.button')}
-    </button>
-    {deletion.data ? <p role="status" className="mt-3 text-sm text-emerald-300">{t('seasonDelete.success', { matches: deletion.data.matchCount, bets: deletion.data.betCount })}</p> : null}
+    </Button>
+    {deletion.data ? <p role="status" className="mt-3 text-sm font-semibold text-[#34D399]">{t('seasonDelete.success', { matches: deletion.data.matchCount, bets: deletion.data.betCount })}</p> : null}
     {message ? <div className="mt-3"><ErrorState message={message} /></div> : null}
   </details>
 }

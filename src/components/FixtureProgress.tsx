@@ -24,19 +24,19 @@ export function FixtureProgress({ label, milestone = 0, saving = false, complete
   }, [milestone])
   const percent = complete ? 100 : Math.min(96, Math.round(estimate))
   const title = complete ? t('fixtureProgress.ready') : label
-  return <div className="rounded-2xl border border-teal-300/20 bg-linear-to-br from-teal-950/80 via-slate-900 to-slate-950 p-4 shadow-lg">
+  return <div className="rounded-2xl border border-[#34D399]/35 bg-[#19283D] p-4 shadow-[0_10px_28px_-12px_rgba(2,6,23,0.72)]">
     <div className="mb-3 flex items-center justify-between gap-3">
-      <p className="text-sm font-medium text-slate-100">{title}</p>
+      <p className="text-sm font-semibold text-[#F8FAFC]">{title}</p>
       <div className="shrink-0 text-right">
-        <div className="text-2xl leading-tight font-bold tracking-tight text-teal-200 tabular-nums">{percent}%</div>
-        {!complete && <div className="text-xs text-slate-300">{t('fixtureProgress.estimate')}</div>}
+        <div className="text-2xl leading-tight font-bold tracking-tight text-[#34D399] tabular-nums">{percent}%</div>
+        {!complete && <div className="text-xs text-[#B6C2D4]">{t('fixtureProgress.estimate')}</div>}
       </div>
     </div>
     <div role="progressbar" aria-label={title} aria-valuenow={percent}
       aria-valuetext={complete ? '100%' : t('fixtureProgress.value', { percent })}
-      className="h-2.5 overflow-hidden rounded-full bg-slate-700/80">
+      className="h-2.5 overflow-hidden rounded-full bg-[#080D16] ring-1 ring-[#2B3D58]">
       <div style={{ width: percent + '%' }}
-        className="relative h-full overflow-hidden rounded-full bg-linear-to-r from-emerald-400 via-teal-300 to-cyan-200 motion-safe:transition-[width] motion-safe:duration-300">
+        className="relative h-full overflow-hidden rounded-full bg-linear-to-r from-[#10B981] via-[#34D399] to-[#6EE7B7] motion-safe:transition-[width] motion-safe:duration-300">
         {!complete && <div className="fixture-sheen absolute inset-0 bg-linear-to-r from-transparent via-white/65 to-transparent" />}
       </div>
     </div>

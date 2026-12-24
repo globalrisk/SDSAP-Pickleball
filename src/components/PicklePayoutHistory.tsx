@@ -12,10 +12,10 @@ import {
   type PicklePayoutStatusFilter,
   type PicklePayoutUndoReceipt,
 } from '../lib/picklePointsApi'
+import { Button, SegmentedControl, StatusBadge, TextInput } from './ui'
 
 type UndoRequest = { id: string; reason: string | null }
 const points = (value: string) => formatPicklePoints(value, 6)
-const inputClass = 'mt-1 block min-h-11 w-full rounded-lg border border-slate-700 bg-[#070a12] px-3 py-2 text-sm text-white placeholder:text-slate-500'
 
 function readPendingUndo(key: string): UndoRequest | null {
   try {
@@ -79,7 +79,7 @@ function PayoutHistoryItemCard({
             title: t('picklePayout.undoReviewTitle'),
             confirmLabel: t('picklePayout.undoConfirm'),
             tone: 'danger',
-            details: note ? <p className="break-words text-sm text-slate-300">{note}</p> : undefined,
+            details: note ? <p className="break-words text-sm text-[#B6C2D4]">{note}</p> : undefined,
           },
         )
         if (!approved) return
@@ -112,48 +112,48 @@ function PayoutHistoryItemCard({
   const isUndone = item.reversal !== null
 
   return (
-    <li className={`rounded-xl border p-3.5 transition-colors ${isUndone ? 'border-slate-800/80 bg-[#070a12]/60 text-slate-300' : 'border-slate-700/75 bg-[#0b111e] text-slate-100'}`}>
+    <li className={`rounded-2xl border p-4 transition-colors ${isUndone ? 'border-[#2B3D58]/70 bg-[#0B1422] text-[#B6C2D4]' : 'border-[#2B3D58] bg-[#111C2E] text-[#F8FAFC]'}`}>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             {showPlayerName ? (
-              <span className="break-words text-sm font-bold text-white">
+              <span className="break-words text-sm font-bold text-[#F8FAFC]">
                 {item.playerName}
                 {item.playerStatus === 'inactive' ? (
-                  <span className="ml-1.5 text-xs font-normal text-slate-400">{t('rankings.inactive')}</span>
+                  <span className="ml-1.5 text-xs font-normal text-[#B6C2D4]">{t('rankings.inactive')}</span>
                 ) : null}
               </span>
             ) : (
-              <span className="text-xs font-semibold text-slate-300">
+              <span className="text-xs font-semibold text-[#B6C2D4]">
                 {new Date(item.createdAt).toLocaleString(i18n.language)}
               </span>
             )}
             {isUndone ? (
-              <span className="inline-flex items-center rounded-full border border-amber-400/40 bg-amber-950/60 px-2 py-0.5 text-[11px] font-bold text-amber-200">
+              <StatusBadge tone="warning">
                 {t('picklePayout.history.undoneBadge')}
-              </span>
+              </StatusBadge>
             ) : null}
           </div>
-          <p className="mt-1 text-xs text-slate-400">
+          <p className="mt-1 text-xs text-[#B6C2D4]">
             {showPlayerName ? `${new Date(item.createdAt).toLocaleString(i18n.language)} · ` : ''}
             {t('picklePayout.history.byAdmin', { admin: item.adminName })}
           </p>
         </div>
-        <strong className={`shrink-0 text-sm font-extrabold tabular-nums ${isUndone ? 'text-slate-400 line-through' : 'text-emerald-300'}`}>
+        <strong className={`shrink-0 text-sm font-extrabold tabular-nums ${isUndone ? 'text-[#B6C2D4] line-through' : 'text-[#34D399]'}`}>
           -{points(item.amount)}
         </strong>
       </div>
 
-      <p className="mt-2 text-xs text-slate-400">
+      <p className="mt-2 text-xs text-[#B6C2D4]">
         {t('picklePayout.history.balanceTransition', {
           before: points(item.balanceBefore),
           after: points(item.balanceAfter),
         })}
       </p>
-      {item.reason ? <p className="mt-1 break-words text-xs text-slate-200">{item.reason}</p> : null}
+      {item.reason ? <p className="mt-1 break-words text-xs text-[#F8FAFC]">{item.reason}</p> : null}
 
       {item.reversal ? (
-        <div className="mt-2.5 rounded-lg border border-amber-400/25 bg-amber-950/30 px-3 py-2 text-xs text-amber-100/90">
+        <div className="mt-2.5 rounded-xl border border-amber-400/35 bg-[#221D15] px-3 py-2 text-xs text-amber-100">
           <p>
             {t('picklePayout.history.undoneDetail', {
               date: new Date(item.reversal.createdAt).toLocaleString(i18n.language),
@@ -164,21 +164,21 @@ function PayoutHistoryItemCard({
           {item.reversal.reason ? <p className="mt-1 break-words text-amber-200">{item.reversal.reason}</p> : null}
         </div>
       ) : (
-        <div className="mt-2.5">
+        <div className="mt-3">
           {!open ? (
-            <button
+            <Button
               type="button"
+              variant="danger"
               onClick={() => { setError(null); setOpen(true) }}
-              className="min-h-11 rounded-lg border border-rose-400/35 bg-rose-950/40 px-3 text-xs font-bold text-rose-200 transition-colors hover:bg-rose-900/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400"
             >
               {t('picklePayout.undoAction')}
-            </button>
+            </Button>
           ) : (
-            <form onSubmit={(event) => void submitUndo(event)} className="mt-2 space-y-2.5 rounded-lg border border-rose-400/25 bg-[#070a12]/90 p-3">
-              <label className="block text-xs font-semibold text-slate-200">
+            <form onSubmit={(event) => void submitUndo(event)} className="mt-2 space-y-2.5 rounded-xl border border-[#F87171]/40 bg-[#26141C] p-3.5">
+              <label className="block text-xs font-semibold text-[#F8FAFC]">
                 {t('picklePayout.undoReason')}
-                <input
-                  className={inputClass}
+                <TextInput
+                  className="mt-1.5"
                   value={reason}
                   disabled={busy || !!pending}
                   onChange={(event) => setReason(event.target.value)}
@@ -186,25 +186,21 @@ function PayoutHistoryItemCard({
                   placeholder={t('picklePayout.undoReasonPlaceholder')}
                 />
               </label>
-              {error ? <p role="alert" className="text-xs text-rose-400">{error}</p> : null}
-              {pending && !busy && !error ? <p className="text-xs text-slate-400">{t('picklePayout.undoRetryHelp')}</p> : null}
+              {error ? <p role="alert" className="text-xs font-medium text-[#FCA5A5]">{error}</p> : null}
+              {pending && !busy && !error ? <p className="text-xs text-[#B6C2D4]">{t('picklePayout.undoRetryHelp')}</p> : null}
               <div className="flex flex-wrap gap-2">
-                <button
-                  type="submit"
-                  disabled={busy}
-                  className="min-h-11 rounded-lg bg-rose-600 px-3.5 text-xs font-bold text-white transition-colors hover:bg-rose-500 disabled:cursor-not-allowed disabled:opacity-50"
-                >
+                <Button type="submit" variant="dangerSolid" disabled={busy}>
                   {t(busy ? 'picklePayout.working' : pending ? 'picklePayout.undoRetry' : 'picklePayout.undoReviewTitle')}
-                </button>
+                </Button>
                 {!pending ? (
-                  <button
+                  <Button
                     type="button"
+                    variant="secondary"
                     disabled={busy}
                     onClick={() => { setOpen(false); setError(null); setReason('') }}
-                    className="min-h-11 rounded-lg border border-slate-700 bg-slate-900 px-3.5 text-xs font-bold text-slate-200 transition-colors hover:bg-slate-800 disabled:opacity-50"
                   >
                     {t('common.cancel')}
-                  </button>
+                  </Button>
                 ) : null}
               </div>
             </form>
@@ -266,13 +262,13 @@ export function PicklePayoutHistory({
   return (
     <section
       aria-label={t(mode === 'player' ? 'picklePayout.history.playerTitle' : 'picklePayout.history.title')}
-      className={mode === 'player' ? 'mt-4 border-t border-slate-800 pt-3' : 'space-y-4'}
+      className={mode === 'player' ? 'mt-4 border-t border-[#2B3D58] pt-3' : 'space-y-4'}
     >
       {mode === 'player' ? (
         <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-sm font-bold text-slate-200">{t('picklePayout.history.playerTitle')}</h3>
+          <h3 className="text-sm font-bold text-[#F8FAFC]">{t('picklePayout.history.playerTitle')}</h3>
           {summary && summary.activeCount > 0 ? (
-            <span className="text-xs font-semibold text-emerald-300">
+            <span className="text-xs font-semibold text-[#34D399] tabular-nums">
               {t('picklePayout.history.netPaidInline', { amount: points(summary.netPaidOut) })}
             </span>
           ) : null}
@@ -280,31 +276,31 @@ export function PicklePayoutHistory({
       ) : (
         <>
           {summary ? (
-            <dl className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
-              <div className="col-span-2 rounded-xl border border-slate-700/80 bg-[#0b111e] p-3.5 sm:col-span-1">
-                <dt className="text-xs text-slate-400">{t('picklePayout.history.netPaidOut')}</dt>
-                <dd className="mt-1 break-words text-base font-extrabold tabular-nums text-emerald-300">
+            <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+              <div className="col-span-2 rounded-2xl border border-[#2B3D58] bg-[#111C2E] p-4 sm:col-span-1">
+                <dt className="text-xs font-medium text-[#B6C2D4]">{t('picklePayout.history.netPaidOut')}</dt>
+                <dd className="mt-1 break-words text-lg font-extrabold tabular-nums text-[#34D399]">
                   {points(summary.netPaidOut)}
                 </dd>
               </div>
-              <div className="rounded-xl border border-slate-700/80 bg-[#0b111e] p-3.5">
-                <dt className="text-xs text-slate-400">{t('picklePayout.history.activeCount')}</dt>
-                <dd className="mt-1 text-base font-extrabold tabular-nums text-white">{summary.activeCount}</dd>
+              <div className="rounded-2xl border border-[#2B3D58] bg-[#111C2E] p-4">
+                <dt className="text-xs font-medium text-[#B6C2D4]">{t('picklePayout.history.activeCount')}</dt>
+                <dd className="mt-1 text-lg font-extrabold tabular-nums text-[#F8FAFC]">{summary.activeCount}</dd>
               </div>
-              <div className="rounded-xl border border-slate-700/80 bg-[#0b111e] p-3.5">
-                <dt className="text-xs text-slate-400">{t('picklePayout.history.undoneCount')}</dt>
-                <dd className="mt-1 text-base font-extrabold tabular-nums text-amber-200">{summary.undoneCount}</dd>
+              <div className="rounded-2xl border border-[#2B3D58] bg-[#111C2E] p-4">
+                <dt className="text-xs font-medium text-[#B6C2D4]">{t('picklePayout.history.undoneCount')}</dt>
+                <dd className="mt-1 text-lg font-extrabold tabular-nums text-amber-200">{summary.undoneCount}</dd>
               </div>
             </dl>
           ) : null}
 
-          <div className="flex flex-col gap-3 rounded-xl border border-slate-800 bg-[#0b111e]/80 p-3 sm:flex-row sm:items-end sm:justify-between">
-            <label className="block min-w-0 flex-1 text-xs font-semibold text-slate-300 sm:max-w-xs">
+          <div className="flex flex-col gap-3 rounded-2xl border border-[#2B3D58] bg-[#111C2E] p-4 sm:flex-row sm:items-end sm:justify-between">
+            <label className="block min-w-0 flex-1 text-xs font-semibold text-[#F8FAFC] sm:max-w-xs">
               {t('picklePayout.history.playerFilter')}
               <select
                 value={selectedPlayerId}
                 onChange={(event) => { setSelectedPlayerId(event.target.value); setUndoBanner(null) }}
-                className="mt-1 block min-h-11 w-full rounded-lg border border-slate-700 bg-[#070a12] px-3 py-2 text-sm font-medium text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
+                className="ds-interactive mt-1.5 block min-h-11 w-full rounded-xl border border-[#64748B] bg-[#080D16] px-3 py-2 text-sm font-medium text-[#F8FAFC] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#34D399]"
               >
                 <option value="">{t('picklePayout.history.allPlayers')}</option>
                 {sortedPlayers.map((player) => (
@@ -315,48 +311,41 @@ export function PicklePayoutHistory({
               </select>
             </label>
 
-            <div className="flex flex-wrap gap-1.5" role="group" aria-label={t('picklePayout.history.statusFilter')}>
-              {(['all', 'active', 'undone'] as const).map((status) => (
-                <button
-                  key={status}
-                  type="button"
-                  aria-pressed={statusFilter === status}
-                  onClick={() => { setStatusFilter(status); setUndoBanner(null) }}
-                  className={`min-h-11 rounded-lg px-3.5 text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 ${
-                    statusFilter === status
-                      ? 'bg-emerald-600 text-white'
-                      : 'border border-slate-700 bg-[#070a12] text-slate-300 hover:bg-slate-800 hover:text-white'
-                  }`}
-                >
-                  {t(`picklePayout.history.status.${status}`)}
-                </button>
-              ))}
-            </div>
+            <SegmentedControl<PicklePayoutStatusFilter>
+              ariaLabel={t('picklePayout.history.statusFilter')}
+              value={statusFilter}
+              onValueChange={(status) => { setStatusFilter(status); setUndoBanner(null) }}
+              fullWidth={false}
+              options={(['all', 'active', 'undone'] as const).map((status) => ({
+                value: status,
+                label: t(`picklePayout.history.status.${status}`),
+              }))}
+            />
           </div>
         </>
       )}
 
       <p
         role="status"
-        className={undoBanner ? 'mb-3 rounded-lg border border-emerald-400/35 bg-emerald-950/45 px-3 py-2 text-sm font-medium text-emerald-200' : 'sr-only'}
+        className={undoBanner ? 'mb-3 rounded-xl border border-[#34D399]/40 bg-[#0B2320] px-3.5 py-2.5 text-sm font-semibold text-[#A7F3D0]' : 'sr-only'}
       >
         {undoBanner}
       </p>
 
       {history.isLoading ? (
-        <p role="status" className="text-sm text-slate-400">{t('common.loading')}</p>
+        <p role="status" className="text-sm text-[#B6C2D4]">{t('common.loading')}</p>
       ) : history.isError ? (
-        <p role="alert" className="text-sm text-rose-400">
+        <p role="alert" className="text-sm font-medium text-[#FCA5A5]">
           {t('picklePayout.history.loadError')}{' '}
-          <button type="button" onClick={() => void history.refetch()} className="min-h-11 font-bold underline">
+          <button type="button" onClick={() => void history.refetch()} className="min-h-11 font-bold text-[#34D399] underline">
             {t('me.retry')}
           </button>
         </p>
       ) : !items.length ? (
-        <p className="text-sm text-slate-400">{t('picklePayout.history.empty')}</p>
+        <p className="text-sm text-[#B6C2D4]">{t('picklePayout.history.empty')}</p>
       ) : (
         <>
-          <ul className="space-y-2.5">
+          <ul className="space-y-3">
             {items.map((item) => (
               <PayoutHistoryItemCard
                 key={item.id}
@@ -369,14 +358,15 @@ export function PicklePayoutHistory({
           </ul>
           {history.hasNextPage ? (
             <div className="mt-3">
-              <button
+              <Button
                 type="button"
+                variant="secondary"
                 disabled={history.isFetchingNextPage}
                 onClick={() => void history.fetchNextPage()}
-                className="min-h-11 w-full rounded-lg border border-slate-700 bg-[#0b111e] px-4 text-sm font-bold text-emerald-300 transition-colors hover:bg-slate-800 disabled:opacity-50 sm:w-auto"
+                className="w-full sm:w-auto"
               >
                 {t(history.isFetchingNextPage ? 'common.loading' : 'picklePayout.history.loadMore')}
-              </button>
+              </Button>
             </div>
           ) : null}
         </>

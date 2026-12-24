@@ -5,6 +5,7 @@ import type { LeagueHighlights } from '../lib/engagement'
 import { formatMatchDate } from '../lib/formatDate'
 import { useLeague } from '../context/LeagueContext'
 import { useSeason } from '../context/SeasonContext'
+import { Card, CardLink, SectionHeader } from './ui'
 
 interface DashboardHighlightsProps {
   highlights: LeagueHighlights
@@ -23,18 +24,16 @@ export function DashboardHighlights({ highlights }: DashboardHighlightsProps) {
   }
 
   return (
-    <section className="mb-8">
-      <h2 className="mb-3 text-lg font-semibold text-white">
-        {t('dashboard.highlightsTitle')}
-      </h2>
-      <div className="grid gap-3 sm:grid-cols-3">
+    <section className="mb-6">
+      <SectionHeader title={t('dashboard.highlightsTitle')} />
+      <div className="grid gap-4 sm:grid-cols-3">
         {hotStreak && (
           <HighlightCard
             eyebrow={t('dashboard.hotStreakLabel')}
             title={
               <Link
                 to={leaguePath(`/players/${hotStreak.playerId}`)}
-                className="text-emerald-300 underline-offset-2 hover:text-emerald-200 hover:underline"
+                className="text-[#34D399] underline underline-offset-4 hover:text-[#6EE7B7]"
               >
                 {hotStreak.playerName}
               </Link>
@@ -92,28 +91,21 @@ function HighlightCard({
 }) {
   const body = (
     <>
-      <p className="text-[11px] font-semibold uppercase tracking-wide text-emerald-300">
+      <p className="text-xs font-bold tracking-wider text-[#34D399] uppercase">
         {eyebrow}
       </p>
-      <p className="mt-1 text-base font-bold text-white">{title}</p>
-      <p className="mt-1 text-sm text-slate-400">{detail}</p>
+      <p className="ds-card-title mt-1.5">{title}</p>
+      <p className="mt-1 text-sm text-[#B6C2D4]">{detail}</p>
     </>
   )
 
   if (to) {
     return (
-      <Link
-        to={to}
-        className="block rounded-xl border border-slate-700/80 bg-gradient-to-br from-[#0e1928] to-[#0b111e] p-4 shadow-md transition-colors hover:border-emerald-400/40"
-      >
+      <CardLink to={to} tone="default">
         {body}
-      </Link>
+      </CardLink>
     )
   }
 
-  return (
-    <div className="rounded-xl border border-slate-700/80 bg-gradient-to-br from-[#0e1928] to-[#0b111e] p-4 shadow-md">
-      {body}
-    </div>
-  )
+  return <Card tone="default">{body}</Card>
 }

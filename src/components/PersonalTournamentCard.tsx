@@ -1,5 +1,4 @@
 import { useId, useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useLeague } from '../context/LeagueContext'
 import { useSeason } from '../context/SeasonContext'
@@ -16,6 +15,18 @@ import { buildTournamentView } from '../lib/tournamentMode'
 import { HomeFixtureCard } from './HomeFixtureCard'
 import { PersonalTournamentDetails } from './PersonalTournamentDetails'
 import { PlayerPicker } from './PlayerPicker'
+import {
+  Button,
+  ButtonLink,
+  Card,
+  EmptyPanel,
+  ErrorPanel,
+  IconButton,
+  LoadingPanel,
+  NoticeBanner,
+  SectionHeader,
+  StatusBadge,
+} from './ui'
 
 export function PersonalTournamentCard({ overview }: { overview?: (id?: string) => React.ReactNode } = {}) {
   const { t, i18n } = useTranslation()
@@ -46,71 +57,228 @@ export function PersonalTournamentCard({ overview }: { overview?: (id?: string) 
       || a.id.localeCompare(b.id)
   })
   const guestMatch = displayOrder[0] ?? tournament.recentResult
-  const upcoming = !isSelectedSeasonActive ? [] : player ? displayOrder.slice(0,3) : guestMatch ? [guestMatch] : []
+  const upcoming = !isSelectedSeasonActive ? [] : player ? displayOrder.slice(0, 3) : guestMatch ? [guestMatch] : []
   const names = new Map(players.map(item => [item.id, item.name]))
   const playerDetails = new Map(pool.data?.map(item => [item.id, item]))
   const loading = seasonLoading || fixtures.isLoading
   const firstOpen = upcoming.find(match => matchBettingStatus(match) === 'open')
 
-  function renderMatch(match: MatchWithTeams) {
-    return <div key={match.id}><HomeFixtureCard match={match} names={names} players={playerDetails} playerId={player?.id}
-      playing={match.id === playing?.id} queued={match.id === upNext?.id} showLogin={match.id === firstOpen?.id} meta={meta} betData={betData} pool={pool} />
-      <Link className="flex min-h-11 items-center justify-center rounded-b-xl bg-emerald-950/60 text-sm font-bold text-emerald-200" to={leaguePath(`/matches?scope=${player ? 'mine' : 'all'}&status=all&match=${encodeURIComponent(match.id)}`)}>{t('ux.view')} ›</Link>
-    </div>
+  function renderMatch(match: MatchWithTeams, featured = false) {
+    return (
+      <HomeFixtureCard
+        key={match.id}
+        match={match}
+        names={names}
+        players={playerDetails}
+        playerId={player?.id}
+        playing={match.id === playing?.id}
+        queued={match.id === upNext?.id}
+        featured={featured}
+        showLogin={match.id === firstOpen?.id}
+        meta={meta}
+        betData={betData}
+        pool={pool}
+        footerAction={
+          <ButtonLink
+            variant={featured ? 'primary' : 'secondary'}
+            size={featured ? 'lg' : 'md'}
+            fullWidth
+            showArrow
+            to={leaguePath(`/matches?scope=${player ? 'mine' : 'all'}&status=all&match=${encodeURIComponent(match.id)}`)}
+          >
+            {t('ux.view')}
+          </ButtonLink>
+        }
+      />
+    )
   }
 
   return (
-    <><section className="min-w-0" aria-labelledby={`${selectId}-title`}>
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-        <div className="min-w-0 flex-1">
-          <h2 id={`${selectId}-title`} className="wrap-anywhere text-xl font-extrabold tracking-tight text-white">{player ? t('ux.hello',{name:player.name}) : t('matches.title')}</h2>
-          {player && !loading && !fixtures.isError && scheduled.length > 0 ? <p className="mt-0.5 text-xs text-slate-400">{t('home.remaining', { count: scheduled.length })}</p> : null}
+    <>
+      <section className="min-w-0 space-y-6" aria-labelledby={`${selectId}-title`}>
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0 flex-1">
+            <h2 id={`${selectId}-title`} className="ds-page-title wrap-anywhere">
+              {player ? t('ux.hello', { name: player.name }) : t('matches.title')}
+            </h2>
+            {player && !loading && !fixtures.isError && scheduled.length > 0 ? (
+              <p className="mt-1 text-sm text-[#B6C2D4]">{t('home.remaining', { count: scheduled.length })}</p>
+            ) : null}
+          </div>
+          <div className="flex min-w-0 items-center gap-2 sm:max-w-[58%]">
+            <label htmlFor={selectId} className="sr-only">{t('personal.selectName')}</label>
+            <PlayerPicker
+              id={selectId}
+              players={preference.choices}
+              personal={player?.id}
+              value={player?.id ?? ''}
+              disabled={loading || !preference.choices.length}
+              onValueChange={value => { setOptions(false); preference.selectPlayer(value) }}
+            />
+            {player ? (
+              <IconButton
+                variant="secondary"
+                aria-label={t('home.options')}
+                aria-expanded={options}
+                onClick={() => setOptions(!options)}
+              >
+                <svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="currentColor">
+                  <circle cx="4" cy="10" r="1.8" />
+                  <circle cx="10" cy="10" r="1.8" />
+                  <circle cx="16" cy="10" r="1.8" />
+                </svg>
+              </IconButton>
+            ) : null}
+          </div>
         </div>
-        <div className="flex min-w-0 max-w-[54%] items-center sm:max-w-[60%]">
-          <label htmlFor={selectId} className="sr-only">{t('personal.selectName')}</label>
-          <PlayerPicker id={selectId} players={preference.choices} personal={player?.id} value={player?.id ?? ''} disabled={loading || !preference.choices.length}
-            onValueChange={value => { setOptions(false); preference.selectPlayer(value) }} />
-          {player ? <button type="button" className="grid size-11 shrink-0 place-items-center text-slate-300" aria-label={t('home.options')} aria-expanded={options} onClick={() => setOptions(!options)}>
-            <svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="currentColor"><circle cx="4" cy="10" r="2"/><circle cx="10" cy="10" r="2"/><circle cx="16" cy="10" r="2"/></svg>
-          </button> : null}
-        </div>
-      </div>
-      {player && options ? <div className="mb-2 flex flex-wrap items-center justify-between gap-x-3 rounded-xl bg-slate-900 px-3 text-sm">
-        <label className="inline-flex min-h-11 items-center gap-2 text-xs text-slate-300"><input type="checkbox" checked={preference.remember} onChange={event => preference.setRemember(event.target.checked)} className="size-4 accent-emerald-500" />{t('personal.remember')}</label>
-        <Link to={leaguePath(`/players/${player.id}`)} className="inline-flex min-h-11 items-center font-semibold text-emerald-300">{t('personal.viewProfile')}</Link>
-      </div> : null}
-      {!player && !preference.playerId && preference.choices.length > 0 ? <p className="mb-3 text-sm text-emerald-200">{t('home.choose')}</p> : null}
-      {preference.playerId && season && fixtures.isSuccess && !player ? <p className="mb-3 text-sm text-slate-400">{t('personal.playerUnavailable')}</p> : null}
-      {preference.playerId && preference.remember && !preference.storageAvailable ? <p className="mb-3 text-xs text-amber-300" role="status">{t('personal.storageUnavailable')}</p> : null}
-      {loading ? <p role="status" className="rounded-xl border border-slate-700/80 bg-[#0b111e] px-4 py-5 text-sm text-slate-400">{t('common.loading')}</p>
-        : fixtures.isError && !fixtures.data ? <div className="rounded-xl border border-rose-500/35 bg-rose-950/30 p-4 text-sm text-rose-200">
-          <p role="alert">{t('personal.matchesError')}</p>
-          <button type="button" onClick={() => void fixtures.refetch()} className="min-h-11 font-semibold underline">{t('personal.retry')}</button>
-        </div>
-        : <>
-          {player && summary?.hasFixtures && (!isSelectedSeasonActive || !summary.remaining) ?
-            <h3 className="rounded-xl bg-emerald-950 p-4 text-lg font-bold text-emerald-100">{t(isSelectedSeasonActive ? 'ux.finished' : 'ux.history')}</h3> : null}
-          {!upcoming.length && !summary?.hasFixtures ? <p className="rounded-xl bg-slate-900 p-4 text-sm text-slate-400">{t(player ? 'personal.noFixtures' : 'live.noMatchesTitle')}</p> : null}
-          {upcoming[0] && <>
-            {player && !playing && <p className="mb-2 text-sm text-emerald-200">{t(upNext ? 'ux.prepare' : 'personal.flexibleOrder')}</p>}
-            {renderMatch(upcoming[0])}
-          </>}
-          {summary && <dl className="my-3 grid grid-cols-3 divide-x divide-slate-800 rounded-xl border border-slate-800 bg-slate-900 py-3 text-center">
-            {(['played','wins','remaining'] as const).map(metric => <div key={metric}><dt className="text-xs text-slate-300">{t('ux.'+metric)}</dt><dd className="text-xl font-bold">{summary[metric]}</dd></div>)}
-          </dl>}
-          {player && upcoming.length === 1 && <Link className="flex min-h-11 items-center justify-end text-sm text-emerald-300" to={leaguePath('/matches?scope=mine&status=all')}>{t('ux.mine')} ›</Link>}
-          {player && upcoming.length > 1 && <>
-            <div className="flex items-center justify-between"><h3 className="font-bold">{t('ux.upcoming')}</h3>
-            <Link className="py-3 text-sm text-emerald-300" to={leaguePath('/matches?scope=mine&status=upcoming')}>{t('ux.more')} ›</Link></div>
-            <div className="space-y-2">{upcoming.slice(1).map(renderMatch)}</div>
-          </>}
-          {player && season && summary?.results.length ? <>
-            <Link className="float-right flex min-h-11 items-center text-sm text-emerald-300" to={leaguePath('/matches?scope=mine&status=results')} aria-label={t('ux.results')}>{t('ux.more')} ›</Link>
-            <PersonalTournamentDetails key={`${season.id}:${player.id}`} player={player} season={season} matches={matchList} />
-            <div className="space-y-2">{summary.results.filter(m => m.status === 'completed' || m.status === 'forfeit').slice(0,3).map(renderMatch)}</div>
-          </> : null}
-          {!player || !summary?.hasFixtures ? <Link to={leaguePath('/matches?scope=all')} className="inline-flex min-h-11 items-center text-sm font-semibold text-emerald-300">{t('home.allMatches')} ›</Link> : null}
-        </>}
-    </section>{overview?.(player?.id)}</>
+
+        {player && options ? (
+          <Card tone="elevated" className="flex flex-wrap items-center justify-between gap-3 py-3">
+            <label className="inline-flex min-h-11 cursor-pointer items-center gap-2.5 text-sm font-medium text-[#F8FAFC]">
+              <input
+                type="checkbox"
+                checked={preference.remember}
+                onChange={event => preference.setRemember(event.target.checked)}
+                className="size-4.5 accent-[#34D399]"
+              />
+              {t('personal.remember')}
+            </label>
+            <ButtonLink to={leaguePath(`/players/${player.id}`)} variant="secondary" size="md" showArrow>
+              {t('personal.viewProfile')}
+            </ButtonLink>
+          </Card>
+        ) : null}
+
+        {!player && !preference.playerId && preference.choices.length > 0 ? (
+          <NoticeBanner tone="info">{t('home.choose')}</NoticeBanner>
+        ) : null}
+        {preference.playerId && season && fixtures.isSuccess && !player ? (
+          <NoticeBanner tone="warning">{t('personal.playerUnavailable')}</NoticeBanner>
+        ) : null}
+        {preference.playerId && preference.remember && !preference.storageAvailable ? (
+          <NoticeBanner tone="warning">{t('personal.storageUnavailable')}</NoticeBanner>
+        ) : null}
+
+        {loading ? (
+          <LoadingPanel label={t('common.loading')} />
+        ) : fixtures.isError && !fixtures.data ? (
+          <ErrorPanel
+            title={t('error.title')}
+            message={t('personal.matchesError')}
+            action={
+              <Button variant="secondary" size="md" onClick={() => void fixtures.refetch()}>
+                {t('personal.retry')}
+              </Button>
+            }
+          />
+        ) : (
+          <div className="space-y-6">
+            {player && summary?.hasFixtures && (!isSelectedSeasonActive || !summary.remaining) ? (
+              <Card tone={isSelectedSeasonActive ? 'accent' : 'default'} className="space-y-2">
+                <StatusBadge tone={isSelectedSeasonActive ? 'success' : 'warning'}>
+                  {t(isSelectedSeasonActive ? 'status.completed' : 'season.archived')}
+                </StatusBadge>
+                <h3 className="ds-section-title">{t(isSelectedSeasonActive ? 'ux.finished' : 'ux.history')}</h3>
+              </Card>
+            ) : null}
+
+            {!upcoming.length && !summary?.hasFixtures ? (
+              <EmptyPanel
+                title={t(player ? 'personal.noFixtures' : 'live.noMatchesTitle')}
+                action={
+                  <ButtonLink to={leaguePath('/matches?scope=all')} variant="secondary" size="md" showArrow>
+                    {t('home.allMatches')}
+                  </ButtonLink>
+                }
+              />
+            ) : null}
+
+            {upcoming[0] ? (
+              <div className="space-y-2.5">
+                {player && !playing ? (
+                  <p className="text-sm font-semibold text-[#34D399]">
+                    {t(upNext ? 'ux.prepare' : 'personal.flexibleOrder')}
+                  </p>
+                ) : null}
+                {renderMatch(upcoming[0], true)}
+              </div>
+            ) : null}
+
+            {summary ? (
+              <Card tone="default" padded={false} className="overflow-hidden">
+                <dl className="grid grid-cols-3 divide-x divide-[#2B3D58] text-center">
+                  {(['played', 'wins', 'remaining'] as const).map(metric => (
+                    <div key={metric} className="px-2 py-4">
+                      <dt className="text-xs font-semibold tracking-wide text-[#B6C2D4] uppercase">
+                        {t('ux.' + metric)}
+                      </dt>
+                      <dd className="ds-score mt-1.5 text-[#F8FAFC]">{summary[metric]}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </Card>
+            ) : null}
+
+            {player && upcoming.length === 1 ? (
+              <div className="flex justify-end">
+                <ButtonLink variant="secondary" size="md" showArrow to={leaguePath('/matches?scope=mine&status=all')}>
+                  {t('ux.mine')}
+                </ButtonLink>
+              </div>
+            ) : null}
+
+            {player && upcoming.length > 1 ? (
+              <div className="space-y-3">
+                <SectionHeader
+                  headingAs="h3"
+                  title={t('ux.upcoming')}
+                  className="mb-0"
+                  action={
+                    <ButtonLink variant="tertiary" size="md" showArrow to={leaguePath('/matches?scope=mine&status=upcoming')}>
+                      {t('ux.more')}
+                    </ButtonLink>
+                  }
+                />
+                <div className="space-y-3">{upcoming.slice(1).map(match => renderMatch(match, false))}</div>
+              </div>
+            ) : null}
+
+            {player && season && summary?.results.length ? (
+              <div className="space-y-3">
+                <SectionHeader
+                  headingAs="h3"
+                  title={t('ux.results')}
+                  className="mb-0"
+                  action={
+                    <ButtonLink
+                      variant="tertiary"
+                      size="md"
+                      showArrow
+                      to={leaguePath('/matches?scope=mine&status=results')}
+                      aria-label={t('ux.results')}
+                    >
+                      {t('ux.more')}
+                    </ButtonLink>
+                  }
+                />
+                <PersonalTournamentDetails key={`${season.id}:${player.id}`} player={player} season={season} matches={matchList} />
+                <div className="space-y-3">
+                  {summary.results.filter(m => m.status === 'completed' || m.status === 'forfeit').slice(0, 3).map(match => renderMatch(match, false))}
+                </div>
+              </div>
+            ) : null}
+
+            {(!player || !summary?.hasFixtures) && upcoming.length > 0 ? (
+              <div>
+                <ButtonLink to={leaguePath('/matches?scope=all')} variant="secondary" size="md" showArrow>
+                  {t('home.allMatches')}
+                </ButtonLink>
+              </div>
+            ) : null}
+          </div>
+        )}
+      </section>
+      {overview?.(player?.id)}
+    </>
   )
 }

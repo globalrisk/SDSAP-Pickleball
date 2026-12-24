@@ -7,9 +7,10 @@ import { useTeamsWithPlayers } from '../hooks/useTeams'
 import { useConfirm } from '../lib/confirmation'
 import { replaceLeagueDuelMatchPlayer } from '../lib/leagueTeamDuelApi'
 import type { MatchWithTeams } from '../types'
+import { Button } from './ui'
 
-const buttonClass = 'min-h-11 rounded-lg border border-slate-700 bg-slate-900 px-3 text-sm font-semibold text-emerald-300 hover:bg-slate-800 disabled:opacity-50'
-const selectClass = 'mt-1 min-h-11 w-full rounded-lg border border-slate-700 bg-[#070a12] px-2 text-base font-normal text-white sm:text-sm'
+const selectClass =
+  'mt-1 min-h-11 w-full rounded-xl border border-[#64748B] bg-[#0B1422] px-3 text-base font-normal text-[#F8FAFC] outline-none focus-visible:border-[#34D399] focus-visible:ring-2 focus-visible:ring-[#34D399]/35 sm:text-sm'
 
 export function DuelMatchPlayerReplacement({ match }: { match: MatchWithTeams }) {
   const { t } = useTranslation()
@@ -30,11 +31,11 @@ export function DuelMatchPlayerReplacement({ match }: { match: MatchWithTeams })
           setSaved(changed)
         }} />
       ) : (
-        <button ref={trigger} type="button" className={buttonClass} onClick={() => {
+        <Button ref={trigger} type="button" variant="secondary" onClick={() => {
           restoreFocus.current = true
           setOpen(true)
           setSaved(false)
-        }}>{t('matchReplacement.action')}</button>
+        }}>{t('matchReplacement.action')}</Button>
       )}
       {saved ? <p className="mt-2 text-sm text-emerald-300" role="status">{t('matchReplacement.saved')}</p> : null}
     </div>
@@ -122,10 +123,10 @@ function ReplacementForm({ match, onClose }: {
   return (
     <form
       aria-label={t('matchReplacement.action')}
-      className="space-y-3 rounded-xl border border-slate-700/80 bg-slate-950/75 p-3"
+      className="space-y-3 rounded-2xl border border-[#2B3D58] bg-[#19283D] p-4"
       onSubmit={submit}
     >
-      <div className="grid gap-3 text-sm font-medium text-slate-200 sm:grid-cols-2">
+      <div className="grid gap-3 text-sm font-medium text-[#F8FAFC] sm:grid-cols-2">
         <label>
           {t('matchReplacement.outgoing')}
           <select
@@ -167,21 +168,21 @@ function ReplacementForm({ match, onClose }: {
           </select>
         </label>
       </div>
-      {loading ? <p role="status" className="text-sm text-slate-300">{t('common.loading')}</p> : null}
+      {loading ? <p role="status" className="text-sm text-[#B6C2D4]">{t('common.loading')}</p> : null}
       {!loading && !queryError && outgoing && candidates.length === 0
-        ? <p className="text-sm text-slate-300">{t('matchReplacement.noTeammates')}</p> : null}
-      {errorKey || queryError ? <p role="alert" className="text-sm text-rose-400">
+        ? <p className="text-sm text-[#B6C2D4]">{t('matchReplacement.noTeammates')}</p> : null}
+      {errorKey || queryError ? <p role="alert" className="text-sm text-[#F87171]">
         {t(errorKey ?? 'matchReplacement.errors.load')}
       </p> : null}
       <div className="flex flex-wrap gap-2">
-        <button
+        <Button
           type="submit"
-          className="min-h-11 rounded-lg bg-emerald-600 px-4 text-sm font-semibold text-white hover:bg-emerald-500 disabled:opacity-50"
+          variant="primary"
           disabled={!outgoing || !incoming || loading || queryError || replacement.isPending}
-        >{t(replacement.isPending ? 'matchReplacement.saving' : 'matchReplacement.action')}</button>
-        <button type="button" className={buttonClass} disabled={replacement.isPending} onClick={() => onClose(false)}>
+        >{t(replacement.isPending ? 'matchReplacement.saving' : 'matchReplacement.action')}</Button>
+        <Button type="button" variant="secondary" disabled={replacement.isPending} onClick={() => onClose(false)}>
           {t('common.cancel')}
-        </button>
+        </Button>
       </div>
     </form>
   )

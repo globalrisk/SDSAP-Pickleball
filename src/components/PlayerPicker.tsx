@@ -58,25 +58,25 @@ export function PlayerPicker({ id, players, personal, value, disabled, onValueCh
         id={id}
         disabled={disabled}
         aria-label={label + (selected ? ' · ' + selected.name : '')}
-        className="flex min-h-11 min-w-0 flex-1 items-center justify-between gap-2 rounded-xl border border-slate-700 bg-slate-900 px-3 text-sm font-semibold text-slate-100"
+        className="ds-interactive flex min-h-11 min-w-0 flex-1 items-center justify-between gap-2 rounded-xl border border-[#64748B] bg-[#263750] px-3.5 text-sm font-semibold text-[#F8FAFC] shadow-[0_2px_8px_-2px_rgba(2,6,23,0.55)] hover:border-[#94A3B8] hover:bg-[#304564] active:translate-y-px focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#34D399] focus-visible:ring-offset-2 focus-visible:ring-offset-[#080D16] disabled:cursor-not-allowed disabled:border-[#334155]/70 disabled:bg-[#162235] disabled:text-[#64748B] disabled:shadow-none"
       >
         <span className="truncate">{selected?.name ?? label}</span>
         <svg
           aria-hidden
-          className="shrink-0"
+          className="shrink-0 text-[#B6C2D4]"
           width="17"
           height="17"
           viewBox="0 0 24 24"
           fill="none"
           stroke="currentColor"
-          strokeWidth="2"
+          strokeWidth="2.2"
         >
           <circle cx="10" cy="10" r="7" />
           <path d="m15 15 6 6" />
         </svg>
       </Dialog.Trigger>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-40 bg-black/60 md:bg-black/20" />
+        <Dialog.Overlay className="themed-overlay fixed inset-0 z-40 bg-black/70 backdrop-blur-[2px] md:bg-black/35" />
         <Dialog.Content
           ref={trackVisibleArea}
           aria-describedby={undefined}
@@ -94,7 +94,7 @@ export function PlayerPicker({ id, players, personal, value, disabled, onValueCh
                 } as React.CSSProperties)
               : undefined
           }
-          className="fixed inset-x-0 bottom-[var(--picker-bottom,0px)] z-50 flex max-h-[min(85dvh,var(--picker-height,100dvh))] flex-col rounded-t-2xl border border-slate-700 bg-[#0d1424] p-3 pb-[max(1rem,env(safe-area-inset-bottom))] text-slate-100 shadow-2xl md:pointer-fine:inset-auto md:pointer-fine:top-[var(--picker-y)] md:pointer-fine:left-[var(--picker-x)] md:pointer-fine:max-h-[62dvh] md:w-96 md:mx-auto md:pointer-fine:mx-0 md:rounded-2xl"
+          className="themed-popover fixed inset-x-0 bottom-[var(--picker-bottom,0px)] z-50 flex max-h-[min(85dvh,var(--picker-height,100dvh))] flex-col rounded-t-2xl border border-[#64748B]/80 bg-[#19283D] p-4 pb-[max(1rem,env(safe-area-inset-bottom))] text-[#F8FAFC] shadow-[0_20px_44px_-12px_rgba(2,6,23,0.9)] md:pointer-fine:inset-auto md:pointer-fine:top-[var(--picker-y)] md:pointer-fine:left-[var(--picker-x)] md:pointer-fine:max-h-[62dvh] md:w-96 md:mx-auto md:pointer-fine:mx-0 md:rounded-2xl"
           onKeyDown={(event) => {
             if (!['ArrowDown', 'ArrowUp'].includes(event.key)) return
             event.preventDefault()
@@ -103,16 +103,16 @@ export function PlayerPicker({ id, players, personal, value, disabled, onValueCh
             items[(index + (event.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length]?.focus()
           }}
         >
-          <div className="flex shrink-0 items-center justify-between">
-            <Dialog.Title ref={title} tabIndex={-1} className="font-bold outline-none">{t('personal.selectName')}</Dialog.Title>
-            <Dialog.Close aria-label={t('common.close')} className="size-11 text-xl">
+          <div className="mb-2 flex shrink-0 items-center justify-between gap-2">
+            <Dialog.Title ref={title} tabIndex={-1} className="ds-card-title outline-none">{t('personal.selectName')}</Dialog.Title>
+            <Dialog.Close aria-label={t('common.close')} className="ds-interactive grid size-11 place-items-center rounded-xl border border-[#64748B]/70 bg-[#263750] text-lg font-bold text-[#F8FAFC] hover:border-[#94A3B8] hover:bg-[#304564]">
               ×
             </Dialog.Close>
           </div>
-          <div className="flex shrink-0 rounded-xl bg-slate-950">
+          <div className="flex shrink-0 items-center gap-1 rounded-xl border border-[#64748B] bg-[#080D16] focus-within:border-[#34D399] focus-within:ring-2 focus-within:ring-[#34D399]/30">
             <input
               ref={input}
-              className="min-h-11 min-w-0 flex-1 px-3"
+              className="min-h-11 min-w-0 flex-1 bg-transparent px-3.5 text-sm text-[#F8FAFC] placeholder:text-[#8E9FB8] focus:outline-none"
               placeholder={t('ux.search')}
               aria-label={t('ux.search')}
               value={query}
@@ -126,7 +126,8 @@ export function PlayerPicker({ id, players, personal, value, disabled, onValueCh
             />
             {query && (
               <button
-                className="min-h-11 px-2 text-xs text-emerald-300"
+                type="button"
+                className="ds-interactive min-h-11 rounded-lg px-3 text-xs font-bold text-[#34D399] hover:bg-[#19283D]"
                 onClick={() => {
                   setQuery('')
                   input.current?.focus()
@@ -136,26 +137,29 @@ export function PlayerPicker({ id, players, personal, value, disabled, onValueCh
               </button>
             )}
           </div>
-          <div className="mt-2 min-h-0 overflow-y-auto overscroll-contain">
+          <div className="mt-2.5 min-h-0 space-y-1 overflow-y-auto overscroll-contain">
             {!ordered.length && (
-              <p role="status" className="p-3">
+              <p role="status" className="p-3 text-sm text-[#B6C2D4]">
                 {t('ux.empty')}
               </p>
             )}
             {ordered.map((p) => (
               <button
                 key={p.id}
+                type="button"
                 data-choice
                 aria-pressed={p.id === value}
-                className="block min-h-11 w-full rounded-lg px-3 py-2 text-left wrap-anywhere hover:bg-slate-800 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-300 aria-pressed:bg-emerald-950 aria-pressed:text-emerald-200"
+                className="ds-interactive flex min-h-11 w-full items-center justify-between gap-2 rounded-xl border border-transparent px-3.5 py-2.5 text-left text-sm font-medium text-[#F8FAFC] wrap-anywhere hover:bg-[#263750] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#34D399] aria-pressed:border-[#34D399]/60 aria-pressed:bg-[#263750] aria-pressed:font-bold aria-pressed:text-[#34D399]"
                 onClick={() => {
                   onValueChange(p.id)
                   setOpen(false)
                 }}
               >
-                {mine === p && '★ ' + t('ux.personal') + ' · '}
-                {p.name}
-                {p.id === value && ' ✓'}
+                <span>
+                  {mine === p && '★ ' + t('ux.personal') + ' · '}
+                  {p.name}
+                </span>
+                {p.id === value && <span aria-hidden="true" className="shrink-0 font-bold">✓</span>}
               </button>
             ))}
           </div>

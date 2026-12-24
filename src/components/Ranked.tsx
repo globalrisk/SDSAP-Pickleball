@@ -383,61 +383,83 @@ export function LiveBoard({rows, honors}:{rows:PlayerRankingRow[]; honors?:Ranki
     <p className="mb-3 text-xs text-slate-400">{season?.ended_at ? copy('Final standings','Kết quả cuối mùa') : copy('Live standings','Bảng trực tiếp')}</p>
     <RankingPodium rows={podiumRows} mode="ranked" honors={honors} meId={me?.id} playerPath={id => leaguePath('/players/' + id)} />
     {listRows.length > 0 && (
-      <div className="overflow-hidden rounded-xl border border-slate-700/75 bg-[#0b111e] text-slate-100 shadow-lg">
-        {listRows.map((p,i)=>{
-          if (p.provisional || p.status==='inactive') {
-            const inactive=p.status==='inactive'
-            const heading=inactive?copy('Inactive','Tạm nghỉ'):copy('Unranked','Chưa xếp hạng')
-            const last=listRows[i-1]
-            const first=!last || last.status!==p.status || (!inactive && !last.provisional)
-            const placementHonor = !inactive ? honors?.byPlayerId[p.id] : undefined
-            const placementExec = !inactive && honors?.executioner?.playerId === p.id ? honors.executioner : undefined
+      <div className="overflow-hidden rounded-2xl border border-[#2B3D58] bg-[#111C2E] text-[#F8FAFC] shadow-[0_10px_28px_-12px_rgba(2,6,23,0.72)]">
+        {listRows.map((p, i) => {
+          if (p.provisional || p.status === 'inactive') {
+            const inactive = p.status === 'inactive'
+            const heading = inactive ? copy('Inactive', 'Tạm nghỉ') : copy('Unranked', 'Chưa xếp hạng')
+            const last = listRows[i - 1]
+            const first = !last || last.status !== p.status || (!inactive && !last.provisional)
+            const placementHonor = !inactive ? honors?.byPlayerId?.[p.id] : undefined
+            const placementExec = !inactive && honors?.executioner && honors.executioner.playerId === p.id ? honors.executioner : undefined
             return <div key={p.id} data-scroll-row={p.id} data-members={p.id}>
-              {first && <h3 className="border-y border-slate-800 bg-slate-900/90 px-4 py-2 text-xs font-bold tracking-wider text-slate-400 uppercase first:border-t-0">{heading}</h3>}
+              {first && <h3 className="border-y border-[#64748B]/35 bg-[#19283D] px-4 py-2.5 text-xs font-bold tracking-wider text-[#B6C2D4] uppercase first:border-t-0">{heading}</h3>}
               {placementHonor || placementExec ? (
                 <ExclusivePlacementRow
                   p={p}
-                  to={leaguePath('/players/'+p.id)}
-                  isMe={me===p}
+                  to={leaguePath('/players/' + p.id)}
+                  isMe={me === p}
                   entry={placementHonor ?? { podium: null, streak: null }}
                   executionerStage={placementExec?.stage}
                   executionerCount={placementExec?.count}
                 />
               ) : (
-                <Link to={leaguePath('/players/'+p.id)} className={'flex items-center gap-3 border-b border-slate-800/80 px-4 py-3 text-sm transition-colors hover:bg-slate-800/50 '+(me===p?'bg-emerald-500/12 shadow-[inset_3px_0_0_#10b981]':'')}>
-                  <span className="grid size-8 shrink-0 place-items-center rounded-full border border-dashed border-slate-600 bg-slate-900/80 font-bold text-slate-400">{inactive?'–':'?'}</span>
+                <Link to={leaguePath('/players/' + p.id)} className={'ds-interactive group flex min-h-14 items-center gap-3 border-b border-[#2B3D58] px-4 py-3 text-sm hover:bg-[#19283D] ' + (me === p ? 'bg-[#34D399]/14 shadow-[inset_4px_0_0_#34D399]' : '')}>
+                  <span className="grid size-8 shrink-0 place-items-center rounded-xl border border-dashed border-[#64748B] bg-[#0B1422] font-bold text-[#B6C2D4]">{inactive ? '–' : '?'}</span>
                   <PlayerAvatar name={p.name} avatarUrl={p.avatarUrl} size="sm" tone="dark" />
-                  <span className={'flex min-w-0 flex-1 items-center gap-1.5 font-bold '+(inactive?'text-slate-400':'text-slate-100')}><span className="truncate">{p.name}</span><RankedStreak ranked={p.ranked} /></span>
-                  {!inactive && <span className="text-xs font-semibold text-slate-400">{copy('Placement','Phân hạng')} {p.ranked?.placements?.length ?? 0}/{PLACEMENTS}</span>}
+                  <span className={'flex min-w-0 flex-1 items-center gap-1.5 font-bold ' + (inactive ? 'text-[#B6C2D4]' : 'text-[#F8FAFC] group-hover:text-[#34D399]')}><span className="truncate">{p.name}</span><RankedStreak ranked={p.ranked} /></span>
+                  {!inactive && <span className="text-xs font-semibold text-[#B6C2D4]">{copy('Placement', 'Phân hạng')} {p.ranked?.placements?.length ?? 0}/{PLACEMENTS}</span>}
+                  <svg aria-hidden="true" className="size-4 shrink-0 text-[#B6C2D4] group-hover:text-[#34D399]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.25}>
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
+                  </svg>
                 </Link>
               )}
             </div>
           }
-          const honor = honors?.byPlayerId[p.id]
-          const executioner = honors?.executioner?.playerId === p.id ? honors.executioner : undefined
+          const honor = honors?.byPlayerId?.[p.id]
+          const executioner = honors?.executioner && honors.executioner.playerId === p.id ? honors.executioner : undefined
           if (honor || executioner) {
             return (
               <ExclusiveRankedRow
                 key={p.id}
                 p={p}
-                to={leaguePath('/players/'+p.id)}
-                isMe={me===p}
+                to={leaguePath('/players/' + p.id)}
+                isMe={me === p}
                 entry={honor ?? { podium: null, streak: null }}
                 executionerStage={executioner?.stage}
                 executionerCount={executioner?.count}
               />
             )
           }
-          const s=p.ranked!
-          return <Link key={p.id} data-scroll-row={p.id} data-members={p.id} to={leaguePath('/players/'+p.id)} className={'flex items-center gap-1.5 min-[420px]:gap-3 border-b border-slate-800/80 px-2 min-[420px]:px-3 py-3 text-sm tabular-nums transition-colors last:border-0 hover:bg-slate-800/55 '+(me===p?'bg-emerald-500/12 shadow-[inset_3px_0_0_#10b981]':'')}>
-            <div className="w-6 shrink-0 text-center font-bold text-slate-400">{p.rank ?? '—'}{s.movement!==0 && <div className={'text-xs '+(s.movement>0?'text-emerald-400':'text-rose-400')}>{s.movement>0?'↑':'↓'}{Math.abs(s.movement)}</div>}</div>
-            {p.rank !== null && <RankedBadge className="w-11 min-[420px]:w-14" score={s.rp}/>}
-            <PlayerAvatar name={p.name} avatarUrl={p.avatarUrl} size="md" tone="dark" />
-            <div className="min-w-0 flex-1"><div className="flex items-center gap-1.5 font-bold text-slate-100"><span className="truncate">{p.name}</span><RankedStreak ranked={s} /></div>
-              {p.title && <PlayerTitleBadge title={p.title} tone="dark" />}
-              <span className="text-xs font-bold" style={{color:finishes[division(s.rp).index]![0]}}>{division(s.rp, lang).label}</span>
-              {!p.provisional && <span className="text-xs text-slate-400"> · {t('rankings.ratedMatches',{count:p.matchesPlayed})}</span>}</div>
-          </Link>
+          const s = p.ranked!
+          return (
+            <Link
+              key={p.id}
+              data-scroll-row={p.id}
+              data-members={p.id}
+              to={leaguePath('/players/' + p.id)}
+              className={'ds-interactive group flex min-h-14 items-center gap-2 min-[420px]:gap-3 border-b border-[#2B3D58] px-3 py-3 text-sm tabular-nums last:border-0 hover:bg-[#19283D] ' + (me === p ? 'bg-[#34D399]/14 shadow-[inset_4px_0_0_#34D399]' : '')}
+            >
+              <div className="w-7 shrink-0 text-center font-extrabold text-[#F8FAFC]">
+                {p.rank ?? '—'}
+                {s.movement !== 0 && <div className={'text-xs font-bold ' + (s.movement > 0 ? 'text-[#34D399]' : 'text-[#F87171]')}>{s.movement > 0 ? '↑' : '↓'}{Math.abs(s.movement)}</div>}
+              </div>
+              {p.rank !== null && <RankedBadge className="w-11 min-[420px]:w-14" score={s.rp} />}
+              <PlayerAvatar name={p.name} avatarUrl={p.avatarUrl} size="md" tone="dark" />
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-1.5 font-bold text-[#F8FAFC] group-hover:text-[#34D399]">
+                  <span className="truncate">{p.name}</span>
+                  <RankedStreak ranked={s} />
+                </div>
+                {p.title && <PlayerTitleBadge title={p.title} tone="dark" />}
+                <span className="text-xs font-bold" style={{ color: finishes[division(s.rp).index]![0] }}>{division(s.rp, lang).label}</span>
+                {!p.provisional && <span className="text-xs text-[#B6C2D4]"> · {t('rankings.ratedMatches', { count: p.matchesPlayed })}</span>}
+              </div>
+              <svg aria-hidden="true" className="size-4 shrink-0 text-[#B6C2D4] group-hover:text-[#34D399]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.25}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
+              </svg>
+            </Link>
+          )
         })}
       </div>
     )}

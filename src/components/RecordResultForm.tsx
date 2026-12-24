@@ -50,13 +50,6 @@ type ResultMutationPayload = (
 
 class MatchSaveConflictError extends Error {}
 
-const btnPrimary =
-  'min-h-11 w-full rounded-lg bg-emerald-600 px-4 py-3 text-sm font-bold text-white hover:bg-emerald-500 active:bg-emerald-700 disabled:opacity-50 sm:py-2'
-const btnGhost =
-  'min-h-11 w-full rounded-lg border border-slate-700 bg-slate-900/80 px-4 py-3 text-sm font-semibold text-slate-300 hover:bg-slate-800 hover:text-white disabled:opacity-50 sm:py-2'
-const inputClass =
-  'min-h-11 w-full rounded-lg border border-slate-700 bg-[#070a12] px-3 py-2 text-base font-bold text-white placeholder:text-slate-500 focus:border-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/30 sm:text-sm'
-
 export function RecordResultForm({
   match,
   editing = false,
@@ -279,19 +272,19 @@ export function RecordResultForm({
     <div
       className={
         compact
-          ? 'mt-4 border-t border-white/10 pt-4'
-          : 'mt-4 rounded-xl border border-dashed border-slate-700 bg-slate-950/75 p-3 sm:p-4'
+          ? 'mt-4 border-t border-[#2B3D58] pt-4'
+          : 'rounded-2xl border border-[#64748B]/70 bg-[#19283D]/70 p-4'
       }
     >
       <div className="mb-3 flex items-center justify-between gap-2">
-        <p className="text-xs font-semibold uppercase tracking-wide text-emerald-300">
+        <p className="text-xs font-bold tracking-wider text-[#34D399] uppercase">
           {editing ? t('record.editTitle') : t('record.title')}
         </p>
       </div>
 
       {mutation.isPending ? (
         <p
-          className="mb-3 rounded-lg border border-sky-400/30 bg-sky-950/50 px-3 py-2 text-xs font-semibold text-sky-200"
+          className="mb-3 rounded-xl border border-sky-400/40 bg-[#112238] px-3.5 py-2.5 text-xs font-semibold text-sky-100"
           role="status"
           aria-live="polite"
         >
@@ -302,17 +295,21 @@ export function RecordResultForm({
       {error ? (
         <div
           id={errorId}
-          className="mb-3 rounded-lg border border-rose-500/40 bg-rose-950/55 px-3 py-2 text-xs text-rose-200"
+          className="mb-3 rounded-xl border border-[#F87171]/55 bg-[#26141C] px-3.5 py-2.5 text-xs text-rose-100"
           role="alert"
         >
-          <p>{validationCode ? t(`record.validation.${validationCode}`) : error}</p>
-          {error.includes('BET_CORRECTION') ? <Link className="mt-2 inline-flex min-h-11 items-center font-bold text-rose-100 underline" to={leaguePath('/bets')}>{t('bets.useCorrection')}</Link> : null}
+          <p className="font-medium">{validationCode ? t(`record.validation.${validationCode}`) : error}</p>
+          {error.includes('BET_CORRECTION') ? (
+            <Link className="mt-2 inline-flex min-h-11 items-center font-bold text-[#F87171] underline underline-offset-4" to={leaguePath('/bets')}>
+              {t('bets.useCorrection')}
+            </Link>
+          ) : null}
           {failedPayload ? (
             <button
               type="button"
               disabled={mutation.isPending}
               onClick={() => submitPayload(failedPayload, true)}
-              className="mt-2 min-h-10 rounded-lg bg-rose-600 px-3 py-2 font-bold text-white hover:bg-rose-500 disabled:opacity-50"
+              className="ds-interactive mt-2 min-h-11 rounded-xl border border-[#DC2626] bg-[#DC2626] px-4 py-2 text-sm font-bold text-white hover:bg-[#EF4444] disabled:opacity-50"
             >
               {t('record.retrySave')}
             </button>
@@ -324,15 +321,15 @@ export function RecordResultForm({
         <button
           type="button"
           onClick={onDone}
-          className="mb-3 min-h-11 w-full rounded-lg border border-amber-400/50 bg-amber-950/50 px-4 py-3 text-sm font-semibold text-amber-200 hover:bg-amber-900/50 sm:py-2"
+          className="ds-interactive mb-3 min-h-11 w-full rounded-xl border border-[#64748B] bg-[#263750] px-4 py-2.5 text-sm font-bold text-[#F8FAFC] hover:border-[#94A3B8] hover:bg-[#304564]"
         >
           {t('common.cancel')}
         </button>
       )}
 
-      <div className="mb-3 grid grid-cols-2 gap-2">
+      <div className="mb-4 grid grid-cols-2 gap-3">
         <label className="min-w-0">
-          <span className="mb-1 block truncate text-xs font-semibold text-slate-300">
+          <span className="mb-1.5 block truncate text-xs font-semibold text-[#F8FAFC]">
             {match.home_team.name}
           </span>
           <input
@@ -351,11 +348,11 @@ export function RecordResultForm({
               setHomeScore(e.target.value)
               if (validationCode) { setValidationCode(null); setError(null) }
             }}
-            className={`${inputClass} ${homeInvalid ? 'border-rose-400 bg-rose-950/40 ring-1 ring-rose-400' : ''}`}
+            className={`ds-interactive min-h-12 w-full rounded-xl border border-[#64748B] bg-[#080D16] px-3.5 py-2 text-center text-xl font-extrabold text-[#F8FAFC] tabular-nums placeholder:text-sm placeholder:font-medium placeholder:text-[#8E9FB8] hover:border-[#94A3B8] focus:border-[#34D399] focus:outline-none focus:ring-2 focus:ring-[#34D399]/30 disabled:opacity-50 ${homeInvalid ? 'border-[#F87171] bg-[#22131A] ring-1 ring-[#F87171]' : ''}`}
           />
         </label>
         <label className="min-w-0">
-          <span className="mb-1 block truncate text-xs font-semibold text-slate-300">
+          <span className="mb-1.5 block truncate text-xs font-semibold text-[#F8FAFC]">
             {match.away_team.name}
           </span>
           <input
@@ -374,7 +371,7 @@ export function RecordResultForm({
               setAwayScore(e.target.value)
               if (validationCode) { setValidationCode(null); setError(null) }
             }}
-            className={`${inputClass} ${awayInvalid ? 'border-rose-400 bg-rose-950/40 ring-1 ring-rose-400' : ''}`}
+            className={`ds-interactive min-h-12 w-full rounded-xl border border-[#64748B] bg-[#080D16] px-3.5 py-2 text-center text-xl font-extrabold text-[#F8FAFC] tabular-nums placeholder:text-sm placeholder:font-medium placeholder:text-[#8E9FB8] hover:border-[#94A3B8] focus:border-[#34D399] focus:outline-none focus:ring-2 focus:ring-[#34D399]/30 disabled:opacity-50 ${awayInvalid ? 'border-[#F87171] bg-[#22131A] ring-1 ring-[#F87171]' : ''}`}
           />
         </label>
       </div>
@@ -383,40 +380,56 @@ export function RecordResultForm({
         type="button"
         disabled={mutation.isPending}
         onClick={handleSave}
-        className={btnPrimary}
+        className="ds-interactive min-h-12 w-full rounded-xl border border-[#34D399] bg-[#34D399] px-5 py-3 text-sm font-bold text-[#052E24] shadow-[0_4px_14px_-2px_rgba(52,211,153,0.34)] hover:border-[#4DE0AA] hover:bg-[#4DE0AA] active:translate-y-px active:bg-[#10B981] disabled:cursor-not-allowed disabled:border-[#334155]/70 disabled:bg-[#162235] disabled:text-[#64748B] disabled:shadow-none sm:text-base"
       >
         {t('record.saveResult')}
       </button>
 
-      {match.duel_sequence_number != null ? <details className="mt-3 text-sm">
-        <summary className="min-h-11 cursor-pointer py-2 font-semibold text-amber-300">{t('leagueDuel.forfeit')}</summary>
-        <p className="mb-2 text-xs text-slate-400">{t('leagueDuel.forfeitHelp')}</p>
-        <div className="flex flex-wrap gap-2">{[match.home_team, match.away_team].map((team) => <button key={team.id} type="button" disabled={mutation.isPending} onClick={() => handleForfeit(team.id)} className="min-h-11 rounded-lg border border-amber-400/40 bg-amber-950/40 px-3 py-2 text-xs font-semibold text-amber-200 hover:bg-amber-900/40 disabled:opacity-50">{t('leagueDuel.forfeitSide', { name: team.name })}</button>)}</div>
-      </details> : null}
+      {match.duel_sequence_number != null ? (
+        <details className="mt-4 rounded-xl border border-[#2B3D58] bg-[#111C2E] px-3.5 py-2 text-sm">
+          <summary className="min-h-11 cursor-pointer py-2 font-semibold text-amber-200">{t('leagueDuel.forfeit')}</summary>
+          <p className="mb-3 text-xs text-[#B6C2D4]">{t('leagueDuel.forfeitHelp')}</p>
+          <div className="flex flex-wrap gap-2 pb-2">
+            {[match.home_team, match.away_team].map((team) => (
+              <button
+                key={team.id}
+                type="button"
+                disabled={mutation.isPending}
+                onClick={() => handleForfeit(team.id)}
+                className="ds-interactive min-h-11 rounded-xl border border-[#F87171] bg-[#19283D]/70 px-3.5 py-2 text-xs font-bold text-[#F87171] hover:bg-[#F87171]/15 disabled:opacity-50"
+              >
+                {t('leagueDuel.forfeitSide', { name: team.name })}
+              </button>
+            ))}
+          </div>
+        </details>
+      ) : null}
 
       {match.status === 'scheduled' && !editing ? (
-        <div className="mt-3 border-t border-slate-800/80 pt-3">
+        <div className="mt-4 border-t border-[#2B3D58] pt-4">
           <button
             type="button"
             disabled={mutation.isPending}
             onClick={handleCancel}
-            className="min-h-11 w-full rounded-lg border border-rose-500/35 bg-rose-950/35 px-4 py-3 text-sm font-semibold text-rose-200 hover:border-rose-400/60 hover:bg-rose-950/60 hover:text-rose-100 disabled:opacity-50 sm:py-2"
+            className="ds-interactive min-h-11 w-full rounded-xl border border-[#F87171] bg-[#19283D]/60 px-4 py-2.5 text-sm font-bold text-[#F87171] hover:bg-[#F87171]/15 hover:text-[#FECACA] disabled:opacity-50"
           >
             {t('record.cancelMatch')}
           </button>
-          <p className="mt-2 text-xs text-slate-400">{t('record.cancelHelp')}</p>
+          <p className="mt-2 text-xs text-[#B6C2D4]">{t('record.cancelHelp')}</p>
         </div>
       ) : null}
 
       {editing && (
-        <button
-          type="button"
-          disabled={mutation.isPending}
-          onClick={handleRevert}
-          className={`${btnGhost} mt-2`}
-        >
-          {t('record.clearResult')}
-        </button>
+        <div className="mt-3 border-t border-[#2B3D58] pt-3">
+          <button
+            type="button"
+            disabled={mutation.isPending}
+            onClick={handleRevert}
+            className="ds-interactive min-h-11 w-full rounded-xl border border-[#F87171] bg-[#19283D]/60 px-4 py-2.5 text-sm font-bold text-[#F87171] hover:bg-[#F87171]/15 hover:text-[#FECACA] disabled:opacity-50"
+          >
+            {t('record.clearResult')}
+          </button>
+        </div>
       )}
     </div>
   )

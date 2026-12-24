@@ -8,6 +8,7 @@ import {
 } from '../lib/balanceTeams'
 import { roundRating } from '../lib/ratings'
 import type { PoolPlayer } from '../types'
+import { Button } from './ui'
 
 interface BalancedTeamsBuilderProps {
   hideRatings?: boolean
@@ -113,7 +114,7 @@ export function BalancedTeamsBuilder({
   return (
     <div className="mt-4 space-y-4">
       {hasOddPlayer ? (
-        <label className="block text-sm font-medium text-sky-200">
+        <label className="block text-sm font-semibold text-[#F8FAFC]">
           {t('setup.balancedTeamsSitOutLabel')}
           <Select
             value={validExcludedPlayerId}
@@ -122,7 +123,7 @@ export function BalancedTeamsBuilder({
               setOptions([])
               setDraftTeams([])
             }}
-            className="mt-1 min-h-11 w-full rounded-lg border border-slate-700 bg-[#070a12] px-3 py-2 text-base text-slate-100"
+            className="mt-1.5 min-h-11 w-full"
           >
             <option value="">{t('setup.balancedTeamsSitOutPlaceholder')}</option>
             {players.map((player) => (
@@ -131,33 +132,34 @@ export function BalancedTeamsBuilder({
               </option>
             ))}
           </Select>
-          <span className="mt-1 block text-xs font-normal text-sky-300/80">
+          <span className="mt-1 block text-xs font-normal text-[#B6C2D4]">
             {t('setup.balancedTeamsSitOutHint')}
           </span>
         </label>
       ) : null}
 
       {eligiblePlayers.length < 4 ? (
-        <p className="text-sm text-amber-300">{t('setup.balancedTeamsNeedFour')}</p>
+        <p className="text-sm font-medium text-amber-200">{t('setup.balancedTeamsNeedFour')}</p>
       ) : null}
 
-      <button
+      <Button
         type="button"
+        variant="secondary"
         onClick={generateOptions}
         disabled={!canGenerate || isPending}
-        className="min-h-11 w-full rounded-lg bg-sky-600 px-4 py-3 text-sm font-medium text-white hover:bg-sky-500 active:bg-sky-700 disabled:opacity-50 sm:w-auto"
+        className="w-full sm:w-auto"
       >
         {isHistoryLoading
           ? t('setup.balancedTeamsLoadingHistory')
           : options.length > 0
           ? t('setup.balancedTeamsRegenerate')
           : t('setup.balancedTeamsPreviewButton', { count: eligiblePlayers.length / 2 })}
-      </button>
+      </Button>
 
       {options.length > 0 ? (
         <div className="space-y-4">
           <fieldset>
-            <legend className="text-sm font-semibold text-sky-200">
+            <legend className="text-sm font-semibold text-[#F8FAFC]">
               {t('setup.balancedTeamsChooseOption')}
             </legend>
             <div className="mt-2 grid gap-2 sm:grid-cols-3">
@@ -167,16 +169,16 @@ export function BalancedTeamsBuilder({
                   type="button"
                   onClick={() => selectOption(option.id)}
                   aria-pressed={selectedOptionId === option.id}
-                  className={`min-h-11 rounded-lg border px-3 py-3 text-left text-sm ${
+                  className={`ds-interactive min-h-11 rounded-xl border px-3.5 py-3 text-left text-sm ${
                     selectedOptionId === option.id
-                      ? 'border-sky-400 bg-sky-950/60 text-sky-100 ring-2 ring-sky-400/40'
-                      : 'border-slate-700 bg-[#0b111e] text-slate-200 hover:bg-slate-800'
+                      ? 'border-[#34D399] bg-[#0B2320] text-[#F8FAFC] ring-1 ring-[#34D399]'
+                      : 'border-[#64748B]/70 bg-[#111C2E] text-[#F8FAFC] hover:border-[#94A3B8] hover:bg-[#19283D]'
                   }`}
                 >
                   <span className="block font-semibold">
                     {t('setup.balancedTeamsOption', { number: index + 1 })}
                   </span>
-                  <span className="mt-1 block text-xs text-slate-400">
+                  <span className="mt-1 block text-xs text-[#B6C2D4]">
                     {t('setup.balancedTeamsOptionStats', {
                       fairness: option.fairnessPercent,
                       repeats: option.repeatedPartnerships,
@@ -190,13 +192,13 @@ export function BalancedTeamsBuilder({
           <div>
             <div className="flex flex-wrap items-end justify-between gap-2">
               <div>
-                <h4 className="text-sm font-semibold text-sky-200">
+                <h4 className="text-sm font-semibold text-[#F8FAFC]">
                   {t('setup.balancedTeamsPreviewTitle')}
                 </h4>
-                <p className="text-xs text-slate-400">{t('setup.balancedTeamsSwapHint')}</p>
+                <p className="text-xs text-[#B6C2D4]">{t('setup.balancedTeamsSwapHint')}</p>
               </div>
               {summary ? (
-                <p className="text-xs font-medium text-sky-300">
+                <p className="text-xs font-semibold text-[#34D399]">
                   {t('setup.balancedTeamsOptionStats', {
                     fairness: summary.fairnessPercent,
                     repeats: summary.repeatedPartnerships,
@@ -207,12 +209,12 @@ export function BalancedTeamsBuilder({
 
             <div className="mt-3 space-y-3">
               {draftTeams.map((team, teamIndex) => (
-                <div key={teamIndex} className="rounded-lg border border-slate-800 bg-[#0b111e] p-3">
+                <div key={teamIndex} className="rounded-xl border border-[#2B3D58] bg-[#111C2E] p-3.5">
                   <div className="mb-2 flex items-center justify-between gap-2">
-                    <span className="text-sm font-semibold text-white">
+                    <span className="text-sm font-semibold text-[#F8FAFC]">
                       {t('setup.balancedTeamsTeam', { number: teamIndex + 1 })}
                     </span>
-                    {!hideRatings && <span className="text-xs text-sky-300">
+                    {!hideRatings && <span className="text-xs font-semibold text-[#34D399] tabular-nums">
                       {t('setup.balancedTeamsAverage', {
                         rating: roundRating(team.teamRating / 2),
                       })}
@@ -228,7 +230,7 @@ export function BalancedTeamsBuilder({
                           team: teamIndex + 1,
                           slot: slotIndex + 1,
                         })}
-                        className="min-h-11 w-full rounded-lg border border-slate-700 bg-[#070a12] px-3 py-2 text-base text-slate-100 sm:text-sm"
+                        className="min-h-11 w-full"
                       >
                         {eligiblePlayers.map((player) => (
                           <option key={player.id} value={player.id}>
@@ -243,16 +245,18 @@ export function BalancedTeamsBuilder({
             </div>
           </div>
 
-          <button
+          <Button
             type="button"
+            variant="primary"
+            size="lg"
+            fullWidth
             onClick={() => onCreate(draftTeams)}
             disabled={isPending || draftTeams.length === 0}
-            className="min-h-11 w-full rounded-lg bg-emerald-600 px-4 py-3 text-sm font-semibold text-white hover:bg-emerald-500 active:bg-emerald-700 disabled:opacity-50"
           >
             {isPending
               ? t('setup.balancedTeamsGenerating')
               : t('setup.balancedTeamsCreateButton', { count: draftTeams.length })}
-          </button>
+          </Button>
         </div>
       ) : null}
     </div>

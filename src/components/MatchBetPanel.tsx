@@ -11,9 +11,7 @@ import type { MatchWithTeams, PoolPlayer } from '../types'
 import { ErrorState } from './Layout'
 import { BetOfferCard } from './BetOfferCard'
 import { BetAcceptanceDetails, BetPairSummary, BetTerms } from './BetSlip'
-
-const inputClass = 'mt-1 min-h-11 w-full rounded-lg border border-slate-700 bg-[#070a12] px-3 py-2 text-base text-white focus:border-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/30'
-const buttonClass = 'min-h-11 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-bold text-white hover:bg-emerald-500 disabled:opacity-50'
+import { Button, SegmentedControl, TextInput } from './ui'
 
 export function MatchBetPanel({ match, playerId, wallet, pool, offers, view, onViewChange, onCreated, eligible }: {
   match: MatchWithTeams; playerId?: string; wallet?: PickleWallet; pool: PoolPlayer[]; offers: PickleBet[]
@@ -79,41 +77,52 @@ export function MatchBetPanel({ match, playerId, wallet, pool, offers, view, onV
     if (await confirm(t('betSlip.reviewTerms'), { title: t('betSlip.reviewTitle'), confirmLabel: t('betSlip.acceptOffer'), details: <BetAcceptanceDetails bet={bet} /> })) acceptance.mutate(bet)
   }
   function changeTerms() { requestId.current = crypto.randomUUID(); offer.reset() }
-  return <section id={`match-bets-${match.id}`} className="mt-4 rounded-2xl border border-amber-400/30 bg-[#13110e]/95 p-4 text-slate-100 sm:p-5" aria-label={t('matchBets.panel')}>
-    <h3 className="font-bold text-amber-200">{t('matchBets.panel')}</h3>
-    <p className="mb-3 text-sm text-slate-300">{t('bets.available')}: <strong className="text-emerald-300">{wallet ? formatPicklePoints(wallet.available) : '—'}</strong></p>
-    <div className="mb-4 flex flex-wrap gap-2" role="group" aria-label={t('matchBets.views')}>
-      {(['offer', 'offers'] as const).map(tab => <button key={tab} type="button" disabled={pending} aria-pressed={view === tab} onClick={() => onViewChange(tab)} className={`min-h-11 rounded-lg px-3 py-2 text-sm font-semibold ${view === tab ? 'bg-emerald-600 text-white' : 'border border-slate-700 bg-slate-900 text-slate-200 hover:bg-slate-800'}`}>{t(tab === 'offer' ? 'bets.create' : 'matchBets.offers', { count: offers.length })}</button>)}
+  return <section id={`match-bets-${match.id}`} className="mt-4 rounded-2xl border border-[#64748B]/50 bg-[#19283D] p-4 text-[#F8FAFC] sm:p-5" aria-label={t('matchBets.panel')}>
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <h3 className="ds-card-title text-[#F8FAFC]">{t('matchBets.panel')}</h3>
+      <p className="text-sm text-[#B6C2D4]">{t('bets.available')}: <strong className="font-bold text-[#34D399] tabular-nums">{wallet ? formatPicklePoints(wallet.available) : '—'}</strong></p>
     </div>
-    {offer.isPending ? <p role="status" className="mb-3 text-sm font-semibold text-emerald-300">{t('bets.creating')}</p> : null}
-    {status !== 'open' ? <p className="text-sm text-amber-300">{t('matchBets.closed')}</p> : allowedSides.length === 1 ? <p className="mb-3 text-sm text-amber-300">{t('matchBets.ownSideOnly')}</p> : null}
+    <div className="my-4">
+      <SegmentedControl<'offer' | 'offers'>
+        ariaLabel={t('matchBets.views')}
+        value={view}
+        onValueChange={value => { if (!pending) onViewChange(value) }}
+        fullWidth
+        options={[
+          { value: 'offer', label: t('bets.create'), disabled: pending },
+          { value: 'offers', label: t('matchBets.offers', { count: offers.length }), disabled: pending },
+        ]}
+      />
+    </div>
+    {offer.isPending ? <p role="status" className="mb-3 text-sm font-semibold text-[#34D399]">{t('bets.creating')}</p> : null}
+    {status !== 'open' ? <p className="text-sm text-amber-200">{t('matchBets.closed')}</p> : allowedSides.length === 1 ? <p className="mb-3 text-sm text-amber-200">{t('matchBets.ownSideOnly')}</p> : null}
     {view === 'offer' ? <form onSubmit={event => { event.preventDefault(); void reviewCreation() }}>
       <fieldset disabled={pending || !eligible || status !== 'open'}>
-        <legend className="mb-2 text-sm font-semibold text-slate-200">{t('bets.backSide')}</legend>
-        <div className="grid gap-2 sm:grid-cols-2">
-          {[{ id: match.home_team_id, names: homeNames, chance: probability?.home }, { id: match.away_team_id, names: awayNames, chance: probability ? 1 - probability.home : undefined }].map(side => <button key={side.id} type="button" disabled={!allowedSides.includes(side.id)} aria-pressed={sideId === side.id} onClick={() => { setSideId(side.id); changeTerms() }} className={`min-h-20 min-w-0 rounded-xl border p-3 text-left transition-colors ${sideId === side.id ? 'border-emerald-400 bg-emerald-950/50 ring-1 ring-emerald-400' : 'border-slate-700 bg-slate-900/90 hover:bg-slate-800'} disabled:cursor-not-allowed disabled:opacity-50`}>
-            <span className={`mb-2 block text-xs font-semibold ${sideId === side.id ? 'text-emerald-300' : 'text-slate-400'}`}>{t(sideId === side.id ? 'betSlip.youBack' : 'matchBets.backPair')}{sideId === side.id ? <span aria-hidden="true"> ✓</span> : null}</span>
-            {side.names.map((name, index) => <span key={index} className="block font-semibold text-white [overflow-wrap:anywhere]">{name}</span>)}
-            {side.chance != null ? <span className="mt-2 block text-xs text-slate-400">{t('matchBets.chance', { percent: Math.round(side.chance * 100) })}</span> : null}
+        <legend className="mb-2 text-sm font-semibold text-[#F8FAFC]">{t('bets.backSide')}</legend>
+        <div className="grid gap-2.5 sm:grid-cols-2">
+          {[{ id: match.home_team_id, names: homeNames, chance: probability?.home }, { id: match.away_team_id, names: awayNames, chance: probability ? 1 - probability.home : undefined }].map(side => <button key={side.id} type="button" disabled={!allowedSides.includes(side.id)} aria-pressed={sideId === side.id} onClick={() => { setSideId(side.id); changeTerms() }} className={`ds-interactive min-h-20 min-w-0 rounded-xl border p-3.5 text-left ${sideId === side.id ? 'border-[#34D399] bg-[#0B2320] ring-1 ring-[#34D399]' : 'border-[#64748B]/70 bg-[#111C2E] hover:border-[#94A3B8] hover:bg-[#263750]'} disabled:cursor-not-allowed disabled:opacity-45`}>
+            <span className={`mb-2 block text-xs font-semibold ${sideId === side.id ? 'text-[#34D399]' : 'text-[#B6C2D4]'}`}>{t(sideId === side.id ? 'betSlip.youBack' : 'matchBets.backPair')}{sideId === side.id ? <span aria-hidden="true"> ✓</span> : null}</span>
+            {side.names.map((name, index) => <span key={index} className="block font-semibold text-[#F8FAFC] [overflow-wrap:anywhere]">{name}</span>)}
+            {side.chance != null ? <span className="mt-2 block text-xs text-[#B6C2D4]">{t('matchBets.chance', { percent: Math.round(side.chance * 100) })}</span> : null}
           </button>)}
         </div>
-        <label className="mt-4 block text-sm font-semibold text-slate-200" htmlFor={`bet-stake-${match.id}`}>{t('bets.yourStake')}</label>
-        <input id={`bet-stake-${match.id}`} type="number" min="1000" max="1000000000000" step="1000" required value={stake} onChange={event => { setStake(event.target.value); changeTerms() }} className={inputClass} />
-        {!differentStake ? <p className="mt-2 text-xs text-slate-400">{t('matchBets.equalStake')}</p> : null}
-        <details className="mt-3 rounded-xl border border-slate-800 bg-slate-900/50 px-3">
-          <summary className="min-h-11 content-center text-sm font-semibold text-emerald-300">{t('betSlip.customTerms')}{differentStake ? <span aria-hidden="true"> · ✓</span> : null}</summary>
-          <div className="pb-3">
-            <label className="flex min-h-11 items-center gap-2 text-sm text-slate-200"><input type="checkbox" checked={differentStake} onChange={event => { setDifferentStake(event.target.checked); if (event.target.checked) setOpponentStake(stake); changeTerms() }} className="size-5 accent-emerald-500" />{t('matchBets.differentStake')}</label>
-            {differentStake ? <label className="mt-2 block text-sm font-semibold text-slate-200">{t('bets.otherStake')}<input type="number" min="1000" max="1000000000000" step="1000" required value={opponentStake} onChange={event => { setOpponentStake(event.target.value); changeTerms() }} className={inputClass} /></label> : null}
+        <label className="mt-4 block text-sm font-semibold text-[#F8FAFC]" htmlFor={`bet-stake-${match.id}`}>{t('bets.yourStake')}</label>
+        <TextInput id={`bet-stake-${match.id}`} type="number" min="1000" max="1000000000000" step="1000" required value={stake} onChange={event => { setStake(event.target.value); changeTerms() }} className="mt-1.5" />
+        {!differentStake ? <p className="mt-2 text-xs text-[#B6C2D4]">{t('matchBets.equalStake')}</p> : null}
+        <details className="mt-3 rounded-xl border border-[#2B3D58] bg-[#111C2E] px-3.5">
+          <summary className="min-h-11 cursor-pointer content-center text-sm font-semibold text-[#34D399]">{t('betSlip.customTerms')}{differentStake ? <span aria-hidden="true"> · ✓</span> : null}</summary>
+          <div className="pb-3.5">
+            <label className="flex min-h-11 cursor-pointer items-center gap-2.5 text-sm text-[#F8FAFC]"><input type="checkbox" checked={differentStake} onChange={event => { setDifferentStake(event.target.checked); if (event.target.checked) setOpponentStake(stake); changeTerms() }} className="size-5 accent-[#34D399]" />{t('matchBets.differentStake')}</label>
+            {differentStake ? <label className="mt-2 block text-sm font-semibold text-[#F8FAFC]">{t('bets.otherStake')}<TextInput type="number" min="1000" max="1000000000000" step="1000" required value={opponentStake} onChange={event => { setOpponentStake(event.target.value); changeTerms() }} className="mt-1.5" /></label> : null}
           </div>
         </details>
-        <p className="mt-3 text-xs text-slate-400">{t('bets.stakeHelp')}</p>
+        <p className="mt-3 text-xs text-[#B6C2D4]">{t('bets.stakeHelp')}</p>
         {valid ? <BetTerms stake={stake} profit={otherStake} showStake={false} live /> : null}
-        {valid && wallet && !funded ? <p role="alert" className="mt-3 text-sm text-rose-400">{t('matchBets.insufficient')}</p> : null}
-        <button type="submit" disabled={!allowedSides.includes(sideId) || !valid || !funded} className={buttonClass + ' mt-4 w-full'}>{t('betSlip.reviewCreate')}</button>
+        {valid && wallet && !funded ? <p role="alert" className="mt-3 text-sm font-medium text-[#FCA5A5]">{t('matchBets.insufficient')}</p> : null}
+        <Button type="submit" variant="primary" size="lg" fullWidth disabled={!allowedSides.includes(sideId) || !valid || !funded} className="mt-4">{t('betSlip.reviewCreate')}</Button>
       </fieldset>
     </form> : <div className="space-y-3">
-      {!offers.length ? <p className="text-sm text-slate-400">{t('matchBets.noOffers')}</p> : offers.map(bet => <BetOfferCard
+      {!offers.length ? <p className="text-sm text-[#B6C2D4]">{t('matchBets.noOffers')}</p> : offers.map(bet => <BetOfferCard
         key={bet.id} bet={bet} playerId={playerId} wallet={wallet} pending={pending}
         canReview={eligible && canAcceptMatchOffer(match, bet.creatorSide, playerId)}
         unavailableReason={t(!eligible ? 'bets.inactive' : status === 'closed' ? 'matchBets.closed' : 'matchBets.ownSideOnly')}

@@ -6,7 +6,7 @@ import { validateLeagueLogo } from '../lib/leagueLogo'
 import { Select } from '../components/Select'
 import { useConfirm } from '../lib/confirmation'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Link, useBeforeUnload, useLocation, useBlocker, useSearchParams } from 'react-router-dom'
+import { useBeforeUnload, useLocation, useBlocker, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
@@ -65,6 +65,7 @@ import { TeamColorField } from '../components/TeamColorField'
 import { DEFAULT_TEAM_COLORS } from '../lib/teamColors'
 import { findPlayersWithName, playerIdentityLabels } from '../lib/playerIdentity'
 import { MatchingPlayers } from '../components/MatchingPlayers'
+import { Button, ButtonLink, SegmentedControl, StatusBadge } from '../components/ui'
 
 type PoolStatusFilter = 'active' | 'inactive' | 'all'
 
@@ -89,7 +90,9 @@ function pickNextTeamColor(usedColors: string[]): string {
 }
 
 const selectClass =
-  'min-h-11 w-full rounded-lg border border-slate-700 bg-[#070a12] px-3 py-2 text-base text-slate-100 sm:text-sm [&>span:first-child]:break-words [&>span:first-child]:whitespace-normal'
+  'min-h-11 w-full rounded-xl border border-[#64748B] bg-[#0B1422] px-3 py-2 text-base text-[#F8FAFC] sm:text-sm [&>span:first-child]:break-words [&>span:first-child]:whitespace-normal'
+const inputClass =
+  'min-h-11 w-full rounded-xl border border-[#64748B] bg-[#0B1422] px-3 py-2 text-base text-[#F8FAFC] placeholder:text-[#94A3B8] outline-none focus-visible:border-[#34D399] focus-visible:ring-2 focus-visible:ring-[#34D399]/35 aria-invalid:border-[#F87171] sm:text-sm'
 
 function validStartingRating(value: string) {
   const rating = Number(value)
@@ -111,15 +114,15 @@ function LeagueDuelGamesSettings() {
     },
   })
 
-  return <section className="mb-6 rounded-xl border border-slate-700/80 bg-[#0b111e] p-5 shadow-md">
-    <h2 className="text-lg font-semibold text-white">{t('leagueDuel.title')}</h2>
+  return <section className="mb-6 rounded-2xl border border-[#2B3D58] bg-[#111C2E] p-5 shadow-md">
+    <h2 className="ds-section-title text-[#F8FAFC]">{t('leagueDuel.title')}</h2>
     <form className="mt-3 grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end" onSubmit={event => {
       event.preventDefault()
       save.mutate(games)
     }}>
       <div>
-        <label htmlFor="duel-games-per-fixture" className="block text-sm font-semibold text-slate-200">{t('leagueSettings.gamesPerFixture')}</label>
-        <p id="duel-games-help" className="mb-2 mt-1 text-sm text-slate-400">{t('leagueSettings.gamesPerFixtureHelp')}</p>
+        <label htmlFor="duel-games-per-fixture" className="block text-sm font-semibold text-[#F8FAFC]">{t('leagueSettings.gamesPerFixture')}</label>
+        <p id="duel-games-help" className="mb-2 mt-1 text-sm text-[#B6C2D4]">{t('leagueSettings.gamesPerFixtureHelp')}</p>
         <Select id="duel-games-per-fixture" aria-describedby="duel-games-help" className={selectClass}
           value={String(games)} disabled={save.isPending} onValueChange={value => {
             setChoice(value === '2' ? 2 : 1)
@@ -129,12 +132,12 @@ function LeagueDuelGamesSettings() {
           <option value="2">{t('leagueSettings.twoGames')}</option>
         </Select>
       </div>
-      <button type="submit" disabled={games === saved || save.isPending} className="min-h-11 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-500 disabled:opacity-50">
+      <Button type="submit" variant="primary" disabled={games === saved || save.isPending}>
         {t(save.isPending ? 'leagueSettings.saving' : 'common.save')}
-      </button>
+      </Button>
     </form>
-    {save.isSuccess ? <p className="mt-3 text-sm text-emerald-300" role="status">{t('leagueSettings.gamesPerFixtureSaved')}</p> : null}
-    {save.error ? <p className="mt-3 text-sm text-rose-400" role="alert">{save.error.message}</p> : null}
+    {save.isSuccess ? <p className="mt-3 text-sm text-[#34D399]" role="status">{t('leagueSettings.gamesPerFixtureSaved')}</p> : null}
+    {save.error ? <p className="mt-3 text-sm text-[#F87171]" role="alert">{save.error.message}</p> : null}
   </section>
 }
 
@@ -184,9 +187,9 @@ function LeagueBrandingForm() {
   const canSave = name.trim() && !mutation.isPending && (!logoFile || !validateLeagueLogo(logoFile))
 
   return (
-    <section className="mb-6 rounded-xl border border-slate-700/80 bg-[#0b111e] p-5 shadow-md">
-      <h2 className="text-lg font-semibold text-white">{t('workspace.leagueIdentity')}</h2>
-      <p className="mt-1 text-sm text-slate-400">{t('leagueSettings.description')}</p>
+    <section className="mb-6 rounded-2xl border border-[#2B3D58] bg-[#111C2E] p-5 shadow-md">
+      <h2 className="ds-section-title text-[#F8FAFC]">{t('workspace.leagueIdentity')}</h2>
+      <p className="mt-1 text-sm text-[#B6C2D4]">{t('leagueSettings.description')}</p>
       <form
         className="mt-4 grid gap-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end"
         onSubmit={(event) => {
@@ -195,39 +198,40 @@ function LeagueBrandingForm() {
         }}
       >
         <div className="space-y-3">
-          <label className="block text-sm font-semibold text-slate-200">
+          <label className="block text-sm font-semibold text-[#F8FAFC]">
             {t('leagueSettings.name')}
             <input value={name} disabled={mutation.isPending} onChange={event => { setName(event.target.value); mutation.reset() }}
               aria-invalid={!name.trim() || undefined} aria-describedby={!name.trim() ? 'league-branding-name-error' : undefined}
-              className="mt-1 min-h-11 w-full rounded-lg border border-slate-700 bg-[#070a12] px-3 text-white aria-invalid:border-rose-500" required />
-            {!name.trim() && <span id="league-branding-name-error" className="mt-1 block font-normal text-rose-400">{t('leagueCreate.leagueNameRequired')}</span>}
+              className={`mt-1 ${inputClass}`} required />
+            {!name.trim() && <span id="league-branding-name-error" className="mt-1 block font-normal text-[#F87171]">{t('leagueCreate.leagueNameRequired')}</span>}
           </label>
           <LeagueLogoField file={logoFile} label={t('leagueSettings.logo')} inputId="league-logo" disabled={mutation.isPending}
             onChange={file => { setLogoFile(file); mutation.reset() }} />
         </div>
-        <button type="submit" disabled={!canSave} className="min-h-11 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-bold text-white hover:bg-emerald-500 disabled:opacity-50">
+        <Button type="submit" variant="primary" disabled={!canSave}>
           {mutation.isPending ? t('leagueSettings.saving') : t('common.save')}
-        </button>
+        </Button>
       </form>
-      {mutation.isSuccess ? <p className="mt-3 text-sm text-emerald-300" role="status">{t('leagueSettings.saved')}</p> : null}
-      {mutation.error ? <p className="mt-3 text-sm text-rose-400" role="alert">{(mutation.error as Error).message}</p> : null}
-      <details className="mt-5 border-t border-slate-800 pt-4">
-        <summary className="min-h-11 cursor-pointer text-sm font-semibold text-emerald-300">{t('workspace.advancedLeague')}</summary>
-        <p className="text-sm text-slate-400">
+      {mutation.isSuccess ? <p className="mt-3 text-sm text-[#34D399]" role="status">{t('leagueSettings.saved')}</p> : null}
+      {mutation.error ? <p className="mt-3 text-sm text-[#F87171]" role="alert">{(mutation.error as Error).message}</p> : null}
+      <details className="mt-5 border-t border-[#2B3D58] pt-4">
+        <summary className="min-h-11 cursor-pointer content-center text-sm font-semibold text-[#34D399]">{t('workspace.advancedLeague')}</summary>
+        <p className="text-sm text-[#B6C2D4]">
           {league.status === 'active' ? t('leagueSettings.archiveHint') : t('leagueSettings.restoreHint')}
         </p>
-        <button
+        <Button
           type="button"
+          variant={league.status === 'active' ? 'danger' : 'secondary'}
+          className="mt-3"
           disabled={statusMutation.isPending}
           onClick={async () => {
             const key = league.status === 'active' ? 'archiveConfirm' : 'restoreConfirm'
             if (await confirm(t(`leagueSettings.${key}`, { name: league.name }))) statusMutation.mutate()
           }}
-          className="mt-3 min-h-11 rounded-lg border border-amber-400/40 bg-amber-950/45 px-4 py-2 text-sm font-bold text-amber-200 hover:bg-amber-900/50 disabled:opacity-50"
         >
           {league.status === 'active' ? t('leagueSettings.archive') : t('leagueSettings.restore')}
-        </button>
-        {statusMutation.error ? <p className="mt-3 text-sm text-rose-400" role="alert">{(statusMutation.error as Error).message}</p> : null}
+        </Button>
+        {statusMutation.error ? <p className="mt-3 text-sm text-[#F87171]" role="alert">{(statusMutation.error as Error).message}</p> : null}
       </details>
     </section>
   )
@@ -290,80 +294,78 @@ function PoolPlayerRow({
 
   return (
     <li
-      className={`rounded-lg border ${
+      className={`rounded-2xl border ${
         isActive
-          ? 'border-emerald-400/25 bg-emerald-950/20'
-          : 'border-slate-800 bg-[#070a12]/70'
+          ? 'border-[#2B3D58] bg-[#0B1422]'
+          : 'border-[#2B3D58]/70 bg-[#0B1422]/65'
       }`}
     >
       <details>
-        <summary className="flex min-h-14 cursor-pointer flex-wrap items-center gap-2 px-3 py-3">
-          <span className="w-full min-w-0 break-words font-semibold text-slate-100 sm:w-auto sm:flex-1">{playerLabel}</span>
-          <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${isActive ? 'border border-emerald-400/30 bg-emerald-950/60 text-emerald-200' : 'border border-slate-700 bg-slate-800 text-slate-300'}`}>
+        <summary className="ds-interactive flex min-h-14 cursor-pointer flex-wrap items-center gap-2 rounded-2xl px-3.5 py-3 hover:bg-[#19283D]/50">
+          <span className="w-full min-w-0 break-words font-semibold text-[#F8FAFC] sm:w-auto sm:flex-1">{playerLabel}</span>
+          <StatusBadge tone={isActive ? 'success' : 'neutral'}>
             {isActive ? t('pool.statusActive') : t('pool.statusInactive')}
-          </span>
-          {seasonName && <span className="text-xs font-medium text-slate-400">
+          </StatusBadge>
+          {seasonName && <span className="text-xs font-medium text-[#B6C2D4]">
             {t(isAssigned ? 'pool.assignedThisSeason' : 'pool.unassignedThisSeason', { season: seasonName })}
           </span>}
         </summary>
         {archived ? (
-          <Link to={leaguePath('/players?archived=' + player.id)} className="inline-flex min-h-11 items-center px-3 text-sm font-semibold text-emerald-300 underline">
-            {t('directoryActions.restoreHint')}
-          </Link>
-        ) : <div className="flex flex-col gap-3 border-t border-slate-800 px-3 py-3 sm:flex-row sm:flex-wrap sm:items-end">
-          <label className="min-w-0 flex-1 text-xs font-medium text-slate-300">
+          <div className="border-t border-[#2B3D58] px-3.5 py-2">
+            <ButtonLink to={leaguePath('/players?archived=' + player.id)} variant="tertiary">
+              {t('directoryActions.restoreHint')}
+            </ButtonLink>
+          </div>
+        ) : <div className="flex flex-col gap-3 border-t border-[#2B3D58] px-3.5 py-3.5 sm:flex-row sm:flex-wrap sm:items-end">
+          <label className="min-w-0 flex-1 text-xs font-medium text-[#B6C2D4]">
             {t('pool.playerNameLabel', { name: player.name })}
             <input
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className="mt-1 min-h-11 w-full rounded-lg border border-slate-700 bg-[#070a12] px-3 py-2 text-base text-white sm:text-sm"
+              className={`mt-1 ${inputClass}`}
             />
           </label>
-          <Link to={leaguePath(`/players/${player.id}`)} className="inline-flex min-h-11 items-center rounded-lg border border-sky-400/35 bg-sky-950/40 px-3 py-2 text-sm font-medium text-sky-200 hover:bg-sky-900/45">
+          <ButtonLink to={leaguePath(`/players/${player.id}`)} variant="secondary">
             {usesRanked(league.id) ? player.name : t('pool.ratingBadge', { rating: roundRating(player.rating) })}
-          </Link>
+          </ButtonLink>
           <div className="flex min-w-0 flex-col gap-1">
-        <button
-          type="button"
-          onClick={() =>
-            onToggleStatus(player.id, isActive ? 'inactive' : 'active')
-          }
-          disabled={isStatusSaving || cannotDeactivate}
-          title={cannotDeactivate ? t('pool.cannotDeactivateOnTeam') : undefined}
-          className={`min-h-11 rounded-lg border px-3 py-2 text-sm font-medium disabled:opacity-50 ${
-            isActive
-              ? 'border-slate-700 bg-slate-900 text-slate-200 hover:bg-slate-800'
-              : 'border-emerald-400/35 bg-emerald-950/45 text-emerald-200 hover:bg-emerald-900/50'
-          }`}
-        >
-          {isStatusSaving
-            ? t('pool.saving')
-            : isActive
-              ? t('pool.setInactive')
-              : t('pool.setActive')}
-        </button>
-        {cannotDeactivate ? (
-          <p className="max-w-[14rem] text-[11px] leading-snug text-amber-300">
-            {t('pool.cannotDeactivateOnTeam')}
-          </p>
-        ) : null}
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() =>
+                onToggleStatus(player.id, isActive ? 'inactive' : 'active')
+              }
+              disabled={isStatusSaving || cannotDeactivate}
+              title={cannotDeactivate ? t('pool.cannotDeactivateOnTeam') : undefined}
+            >
+              {isStatusSaving
+                ? t('pool.saving')
+                : isActive
+                  ? t('pool.setInactive')
+                  : t('pool.setActive')}
+            </Button>
+            {cannotDeactivate ? (
+              <p className="max-w-[14rem] text-[11px] leading-snug text-amber-300">
+                {t('pool.cannotDeactivateOnTeam')}
+              </p>
+            ) : null}
           </div>
-      <button
-        type="button"
-        onClick={() => onSave(player.id, trimmed)}
-        disabled={isSaving || !trimmed || !isDirty}
-        className="min-h-11 rounded-lg bg-emerald-600 px-3 py-2 text-sm font-medium text-white hover:bg-emerald-500 active:bg-emerald-700 disabled:opacity-50"
-      >
-        {isSaving ? t('pool.saving') : t('common.save')}
-      </button>
-      <button
-        type="button"
-        onClick={() => onDelete(player.id, player.name)}
-        disabled={isSaving || isStatusSaving}
-        className="min-h-11 rounded-lg border border-rose-500/40 bg-rose-950/40 px-3 py-2 text-sm text-rose-200 hover:bg-rose-900/50 disabled:opacity-50"
-      >
-        {t('pool.deleteButton')}
-      </button>
+          <Button
+            type="button"
+            variant="primary"
+            onClick={() => onSave(player.id, trimmed)}
+            disabled={isSaving || !trimmed || !isDirty}
+          >
+            {isSaving ? t('pool.saving') : t('common.save')}
+          </Button>
+          <Button
+            type="button"
+            variant="danger"
+            onClick={() => onDelete(player.id, player.name)}
+            disabled={isSaving || isStatusSaving}
+          >
+            {t('pool.deleteButton')}
+          </Button>
         </div>}
       </details>
     </li>
@@ -468,7 +470,7 @@ function TeamEditForm({
 
   return (
     <form
-      className="rounded-xl border border-slate-800 bg-[#070a12]/80 p-5"
+      className="rounded-2xl border border-[#2B3D58] bg-[#0B1422] p-4 sm:p-5"
       onSubmit={(e) => {
         e.preventDefault()
         saveMutation.mutate()
@@ -478,7 +480,7 @@ function TeamEditForm({
         value={teamName}
         aria-label={t('setup.teamNameLabel')}
         onChange={(e) => setTeamName(e.target.value)}
-        className="mb-4 min-h-11 w-full rounded-lg border border-slate-700 bg-[#0b111e] px-3 py-2 text-base font-medium text-white sm:text-sm"
+        className={`mb-4 font-medium ${inputClass}`}
         required
       />
 
@@ -519,8 +521,10 @@ function TeamEditForm({
       </div>
 
       <div className="mt-4 grid gap-2 sm:grid-cols-[1fr_auto]">
-        <button
+        <Button
           type="submit"
+          variant="primary"
+          fullWidth
           disabled={
             saveMutation.isPending ||
             deleteMutation.isPending ||
@@ -528,24 +532,23 @@ function TeamEditForm({
             !poolPlayerIds[1] ||
             poolPlayerIds[0] === poolPlayerIds[1]
           }
-          className="min-h-11 w-full rounded-lg bg-emerald-600 px-4 py-3 text-sm font-medium text-white hover:bg-emerald-500 active:bg-emerald-700 disabled:opacity-50 sm:py-2"
         >
           {saveMutation.isPending ? t('setup.savingTeam') : t('setup.saveTeam')}
-        </button>
-        <button
+        </Button>
+        <Button
           type="button"
+          variant="danger"
           disabled={saveMutation.isPending || deleteMutation.isPending}
           onClick={async () => {
             if (await confirm(t('setup.deleteTeamConfirm', { name: team.name }), { tone: 'danger' })) {
               deleteMutation.mutate()
             }
           }}
-          className="min-h-11 rounded-lg border border-rose-500/40 bg-rose-950/40 px-4 py-2 text-sm font-medium text-rose-200 hover:bg-rose-900/50 disabled:opacity-50"
         >
           {deleteMutation.isPending
             ? t('setup.deleteTeamWorking')
             : t('setup.deleteTeamButton')}
-        </button>
+        </Button>
       </div>
     </form>
   )
@@ -1164,16 +1167,16 @@ export function SetupPage() {
     return (
       <SetupWorkspace section={archivedSection} onSectionChange={navigateSection} season={selectedSeason} leagueName={league.name} archivedLeague>
         <PageHeader headingRef={sectionHeading} title={t(`workspace.titles.${archivedSection}`)} subtitle={t(`workspace.descriptions.${archivedSection}`)} />
-        <p className="rounded-xl border border-amber-400/35 bg-amber-950/45 p-4 text-sm text-amber-200">
+        <p className="rounded-2xl border border-amber-400/40 bg-amber-500/10 p-4 text-sm text-amber-100">
           {t('leagueSettings.archivedReadOnly')}
         </p>
         <div className="mt-5">
           {archivedSection === 'settings' ? <><LeagueBrandingForm /><PicklePrizeSettings scope="league" /></>
-            : seasonsLoading ? <p role="status" className="text-slate-400">{t('common.loading')}</p>
+            : seasonsLoading ? <p role="status" className="text-[#B6C2D4]">{t('common.loading')}</p>
             : hasPrizes ? <PicklePrizeSettings scope="season" />
-            : <section className="rounded-xl border border-slate-700/80 bg-[#0b111e] p-5">
-              <p className="text-sm text-slate-300">{t('workspace.prizesTeamDuelOnly')}</p>
-              <button type="button" onClick={() => navigateSection('settings')} className="mt-2 min-h-11 font-semibold text-emerald-300 underline">{t('workspace.sections.settings')}</button>
+            : <section className="rounded-2xl border border-[#2B3D58] bg-[#111C2E] p-5">
+              <p className="text-sm text-[#B6C2D4]">{t('workspace.prizesTeamDuelOnly')}</p>
+              <Button type="button" variant="tertiary" onClick={() => navigateSection('settings')} className="mt-2">{t('workspace.sections.settings')}</Button>
             </section>}
         </div>
       </SetupWorkspace>
@@ -1211,29 +1214,29 @@ export function SetupPage() {
           activeSeasonMatches.some(m=>m.status==='completed' || m.live_status==='playing')
         ))} />
       )}
-      {!seasonsLoading && !selectedSeason && !['overview', 'members', 'accounts', 'settings'].includes(activeSection) ? <div className="mb-5 rounded-lg border border-slate-700/80 bg-[#0b111e] p-4 text-sm text-slate-400">
-        <p>{t('workspace.noSeason')}</p><button type="button" onClick={() => navigateSection('overview')} className="mt-2 min-h-11 font-semibold text-emerald-300 underline">{t('workspace.sections.overview')}</button>
+      {!seasonsLoading && !selectedSeason && !['overview', 'members', 'accounts', 'settings'].includes(activeSection) ? <div className="mb-5 rounded-2xl border border-[#2B3D58] bg-[#111C2E] p-4 text-sm text-[#B6C2D4]">
+        <p>{t('workspace.noSeason')}</p><Button type="button" variant="tertiary" onClick={() => navigateSection('overview')} className="mt-2">{t('workspace.sections.overview')}</Button>
       </div> : null}
 
       {feedback && (
         <p
           role={feedback.tone === 'error' ? 'alert' : 'status'}
-          className={`mb-4 rounded-lg px-3 py-2 text-sm ${
+          className={`mb-4 rounded-xl px-4 py-3 text-sm font-medium ${
             feedback.tone === 'error'
-              ? 'border border-rose-500/40 bg-rose-950/45 text-rose-200'
-              : 'border border-emerald-400/35 bg-emerald-950/45 text-emerald-200'
+              ? 'border border-[#F87171]/50 bg-[#F87171]/10 text-red-100'
+              : 'border border-[#34D399]/40 bg-[#34D399]/10 text-emerald-100'
           }`}
         >
           {feedback.text}
         </p>
       )}
 
-      {sectionError ? <><ErrorState message={(sectionError as Error).message} /><button type="button" onClick={() => { void queryClient.invalidateQueries({ queryKey: ['seasons', league.id] }); void refetchTeams(); void refetchPool() }} className="mt-3 min-h-11 font-semibold text-emerald-300 underline">{t('workspace.retry')}</button></> : <>
-      {seasonsLoading && ['overview', 'roster', 'teams', 'prizes', 'finish'].includes(activeSection) ? <p role="status" className="mb-5 text-sm text-slate-400">{t('common.loading')}</p> : null}
+      {sectionError ? <><ErrorState message={(sectionError as Error).message} /><Button type="button" variant="secondary" onClick={() => { void queryClient.invalidateQueries({ queryKey: ['seasons', league.id] }); void refetchTeams(); void refetchPool() }} className="mt-3">{t('workspace.retry')}</Button></> : <>
+      {seasonsLoading && ['overview', 'roster', 'teams', 'prizes', 'finish'].includes(activeSection) ? <p role="status" className="mb-5 text-sm text-[#B6C2D4]">{t('common.loading')}</p> : null}
       {activeSection === 'overview' && selectedSeason ? (
         seasonRosterQuery.error || selectedMatchesQuery.error ? <>
           <ErrorState message={(seasonRosterQuery.error ?? selectedMatchesQuery.error)!.message} />
-          <button type="button" onClick={() => { void seasonRosterQuery.refetch(); void selectedMatchesQuery.refetch() }} className="mt-3 min-h-11 rounded-lg border border-slate-700 bg-slate-900 px-4 text-sm font-semibold text-emerald-300 hover:bg-slate-800">{t('workspace.retry')}</button>
+          <Button type="button" variant="secondary" onClick={() => { void seasonRosterQuery.refetch(); void selectedMatchesQuery.refetch() }} className="mt-3">{t('workspace.retry')}</Button>
         </> : <SetupSeasonOverview
           season={selectedSeason}
           rosterCount={seasonRosterIds.size}
@@ -1251,9 +1254,9 @@ export function SetupPage() {
       {activeSection === 'accounts' ? <PlayerAccountLinks key={league.id} /> : null}
       {activeSection === 'prizes' && !seasonsLoading && selectedSeason && (hasPrizes
         ? <PicklePrizeSettings scope="season" />
-        : <section className="rounded-xl border border-slate-700/80 bg-[#0b111e] p-5">
-          <p className="text-sm text-slate-300">{t('workspace.prizesTeamDuelOnly')}</p>
-          <button type="button" onClick={() => navigateSection('overview')} className="mt-2 min-h-11 font-semibold text-emerald-300 underline">{t('workspace.backToOverview')}</button>
+        : <section className="rounded-2xl border border-[#2B3D58] bg-[#111C2E] p-5">
+          <p className="text-sm text-[#B6C2D4]">{t('workspace.prizesTeamDuelOnly')}</p>
+          <Button type="button" variant="tertiary" onClick={() => navigateSection('overview')} className="mt-2">{t('workspace.backToOverview')}</Button>
         </section>)}
 
       {activeSection === 'settings' ? (
@@ -1261,53 +1264,57 @@ export function SetupPage() {
           <LeagueBrandingForm />
           <LeagueDuelGamesSettings key={league.id} />
           <PicklePrizeSettings scope="league" />
-          <Link to={leaguePath('/admin/leagues/new')} className="inline-flex min-h-11 items-center rounded-lg border border-slate-700 bg-slate-900 px-4 py-2 text-sm font-semibold text-emerald-300 hover:bg-slate-800 hover:text-emerald-200">
+          <ButtonLink to={leaguePath('/admin/leagues/new')} variant="secondary">
             {t('league.create')}
-          </Link>
+          </ButtonLink>
         </div>
       ) : null}
 
       {activeSection === 'members' ? (
       <>
-      <section className="mb-8 rounded-xl border border-slate-700/80 bg-[#0b111e] p-5 shadow-md">
+      <section className="mb-8 rounded-2xl border border-[#2B3D58] bg-[#111C2E] p-5 shadow-md">
         <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-lg font-semibold text-white">{t('workspace.membersCount', { count: pool.length })}</h2>
-        <button type="button" aria-expanded={showAddPlayer} aria-controls="add-league-player" onClick={() => setShowAddPlayer(value => !value)} className="min-h-11 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-500">{t(showAddPlayer ? 'common.close' : 'workspace.addPlayer')}</button>
+        <h2 className="ds-section-title text-[#F8FAFC]">{t('workspace.membersCount', { count: pool.length })}</h2>
+        <Button type="button" variant={showAddPlayer ? 'secondary' : 'primary'} aria-expanded={showAddPlayer} aria-controls="add-league-player" onClick={() => setShowAddPlayer(value => !value)}>{t(showAddPlayer ? 'common.close' : 'workspace.addPlayer')}</Button>
         </div>
-        <p className="mt-1 text-sm text-slate-400">{t('pool.description')}</p>
-        {canStageAddedMember && <button type="button" onClick={stageAddedMember} className="mt-2 min-h-11 text-sm font-semibold text-emerald-300 underline">
+        <p className="mt-1 text-sm text-[#B6C2D4]">{t('pool.description')}</p>
+        {canStageAddedMember && <Button type="button" variant="tertiary" onClick={stageAddedMember} className="mt-2">
           {t('pool.addToRoster', { name: addedMember?.name, season: selectedSeason?.name })}
-        </button>}
+        </Button>}
 
-        {showAddPlayer ? <div id="add-league-player" className="mt-4 rounded-xl border border-sky-400/30 bg-sky-950/30 p-4">
-          <h3 className="text-sm font-bold text-sky-200">{t('pool.addToLeagueTitle')}</h3>
-          <div className="mt-3 grid grid-cols-2 gap-2" role="group" aria-label={t('pool.addToLeagueTitle')}>
-            <button type="button" aria-pressed={addPlayerMode === 'existing'} onClick={() => setAddPlayerMode('existing')} className={`min-h-11 rounded-lg px-3 py-2 text-sm font-semibold ${addPlayerMode === 'existing' ? 'bg-sky-600 text-white' : 'border border-slate-700 bg-[#0b111e] text-sky-200 hover:bg-slate-800'}`}>
-              {t('pool.useExisting')}
-            </button>
-            <button type="button" aria-pressed={addPlayerMode === 'new'} onClick={() => setAddPlayerMode('new')} className={`min-h-11 rounded-lg px-3 py-2 text-sm font-semibold ${addPlayerMode === 'new' ? 'bg-sky-600 text-white' : 'border border-slate-700 bg-[#0b111e] text-sky-200 hover:bg-slate-800'}`}>
-              {t('pool.createAndAdd')}
-            </button>
+        {showAddPlayer ? <div id="add-league-player" className="mt-4 rounded-2xl border border-[#2B3D58] bg-[#19283D] p-4">
+          <h3 className="text-sm font-bold text-[#F8FAFC]">{t('pool.addToLeagueTitle')}</h3>
+          <div className="mt-3">
+            <SegmentedControl
+              ariaLabel={t('pool.addToLeagueTitle')}
+              value={addPlayerMode}
+              onValueChange={setAddPlayerMode}
+              fullWidth
+              options={[
+                { value: 'existing', label: t('pool.useExisting') },
+                { value: 'new', label: t('pool.createAndAdd') },
+              ]}
+            />
           </div>
           {addPlayerMode === 'existing' ? (
           <div className="mt-4">
-          <h3 className="text-sm font-bold text-white">{t('pool.addExistingTitle')}</h3>
-          <p className="mt-1 text-sm text-sky-200/80">{t('pool.addExistingDescription')}</p>
+          <h3 className="text-sm font-bold text-[#F8FAFC]">{t('pool.addExistingTitle')}</h3>
+          <p className="mt-1 text-sm text-[#B6C2D4]">{t('pool.addExistingDescription')}</p>
           {memberParam && membersReady && !sharedPlayersLoading && !sharedPlayersError && !availableSharedPlayers.some(player => player.id === memberParam)
             && <p role="status" className="mt-2 text-sm text-amber-300">{t('pool.memberUnavailable')}</p>}
           {sharedPlayersLoading || !membersReady ? (
-            <p className="mt-3 text-sm text-sky-200/80">{t('common.loading')}</p>
+            <p className="mt-3 text-sm text-[#B6C2D4]">{t('common.loading')}</p>
           ) : sharedPlayersError ? (
-            <p className="mt-3 text-sm text-rose-400">{t('pool.sharedPlayersLoadFailed')}</p>
+            <p className="mt-3 text-sm text-[#F87171]">{t('pool.sharedPlayersLoadFailed')}</p>
           ) : availableSharedPlayers.length === 0 ? (
-            <p className="mt-3 text-sm text-sky-200/80">{t('pool.noExistingAvailable')}</p>
+            <p className="mt-3 text-sm text-[#B6C2D4]">{t('pool.noExistingAvailable')}</p>
           ) : (
             <form
               onSubmit={handleAddExistingPoolPlayer}
               className="mt-3 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end"
             >
               <label className="flex min-w-0 flex-1 flex-col gap-1">
-                <span className="text-xs font-medium text-sky-200">
+                <span className="text-xs font-medium text-[#B6C2D4]">
                   {t('pool.existingPlayer')}
                 </span>
                 <Select
@@ -1328,7 +1335,7 @@ export function SetupPage() {
                 </Select>
               </label>
               <label className="flex w-full flex-col gap-1 sm:w-36">
-                <span className="text-xs font-medium text-sky-200">{t('pool.ratingLabel')}</span>
+                <span className="text-xs font-medium text-[#B6C2D4]">{t('pool.ratingLabel')}</span>
                 <input
                   type="number"
                   min={800}
@@ -1339,38 +1346,38 @@ export function SetupPage() {
                   aria-invalid={!validStartingRating(existingPoolRating) || undefined}
                   aria-describedby={!validStartingRating(existingPoolRating) ? 'existing-rating-error' : undefined}
                   onChange={(event) => setExistingPoolRating(event.target.value)}
-                  className="min-h-11 w-full rounded-lg border border-slate-700 bg-[#070a12] px-3 py-2 text-base text-white aria-invalid:border-rose-500 sm:text-sm"
+                  className={inputClass}
                   required
                 />
-                {!validStartingRating(existingPoolRating) && <span id="existing-rating-error" className="text-xs text-rose-400">{t('pool.ratingInvalid')}</span>}
+                {!validStartingRating(existingPoolRating) && <span id="existing-rating-error" className="text-xs text-[#F87171]">{t('pool.ratingInvalid')}</span>}
               </label>
-              <button
+              <Button
                 type="submit"
+                variant="primary"
                 disabled={addExistingPoolMutation.isPending || !validStartingRating(existingPoolRating) || !availableSharedPlayers.some(player => player.id === existingPoolPlayerId)}
-                className="min-h-11 rounded-lg bg-sky-600 px-4 py-3 text-sm font-medium text-white hover:bg-sky-500 active:bg-sky-700 disabled:opacity-50 sm:py-2"
               >
                 {addExistingPoolMutation.isPending
                   ? t('pool.addingExisting')
                   : t('pool.addExistingButton')}
-              </button>
+              </Button>
             </form>
           )}
           </div>
           ) : (
           <div className="mt-4">
-        <h3 className="text-sm font-bold text-white">{t('pool.addNewTitle')}</h3>
+        <h3 className="text-sm font-bold text-[#F8FAFC]">{t('pool.addNewTitle')}</h3>
         <form onSubmit={event => { event.preventDefault(); addPoolPlayer() }} className="mt-2 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
           <input
             value={newPoolName}
             aria-label={t('pool.addPlaceholder')}
             onChange={(e) => setNewPoolName(e.target.value)}
             placeholder={t('pool.addPlaceholder')}
-            className="min-h-11 min-w-0 flex-1 rounded-lg border border-slate-700 bg-[#070a12] px-3 py-2 text-base text-white placeholder:text-slate-500 sm:text-sm"
+            className={`min-w-0 flex-1 ${inputClass}`}
             maxLength={120}
             required
           />
           <label className="flex w-full flex-col gap-1 sm:w-36">
-            <span className="text-xs font-medium text-slate-300">{t('pool.ratingLabel')}</span>
+            <span className="text-xs font-medium text-[#B6C2D4]">{t('pool.ratingLabel')}</span>
             <input
               type="number"
               min={800}
@@ -1381,79 +1388,63 @@ export function SetupPage() {
               aria-invalid={!validStartingRating(newPoolRating) || undefined}
               aria-describedby={!validStartingRating(newPoolRating) ? 'new-rating-error' : undefined}
               onChange={(e) => setNewPoolRating(e.target.value)}
-              className="min-h-11 w-full rounded-lg border border-slate-700 bg-[#070a12] px-3 py-2 text-base text-white aria-invalid:border-rose-500 sm:text-sm"
+              className={inputClass}
               required
             />
-            {!validStartingRating(newPoolRating) && <span id="new-rating-error" className="text-xs text-rose-400">{t('pool.ratingInvalid')}</span>}
+            {!validStartingRating(newPoolRating) && <span id="new-rating-error" className="text-xs text-[#F87171]">{t('pool.ratingInvalid')}</span>}
           </label>
-          <button
+          <Button
             type={matchingMembers.length ? 'button' : 'submit'}
+            variant="primary"
             onClick={matchingMembers.length ? () => addPoolPlayer(true) : undefined}
             disabled={sharedPlayersLoading || sharedPlayersError || addPoolMutation.isPending || !validStartingRating(newPoolRating)}
-            className="min-h-11 rounded-lg bg-emerald-600 px-4 py-3 text-sm font-medium text-white hover:bg-emerald-500 active:bg-emerald-700 disabled:opacity-50 sm:py-2"
           >
             {addPoolMutation.isPending ? t('pool.adding') : t(matchingMembers.length ? 'players.createDifferent' : 'pool.addButton')}
-          </button>
+          </Button>
         </form>
         <MatchingPlayers matches={matchingMembers} labels={sharedLabels}
           actionLabel={id => t(pool.some(player => player.id === id) ? 'players.viewExisting' : 'pool.useExisting')}
           onUse={chooseMatchingMember} />
-        {sharedPlayersError && <p className="mt-2 text-sm text-rose-400">{t('pool.sharedPlayersLoadFailed')}</p>}
+        {sharedPlayersError && <p className="mt-2 text-sm text-[#F87171]">{t('pool.sharedPlayersLoadFailed')}</p>}
           </div>
           )}
         </div> : null}
 
         {pool.length > 0 ? (
-          <div className="mt-5 rounded-xl border border-slate-800 bg-[#070a12]/80 p-2.5">
-            <div
-              className="grid grid-cols-3 gap-1.5"
-              role="group"
-              aria-label={t('pool.statusFilterLabel')}
-            >
-              {(['active', 'inactive', 'all'] as const).map((status) => {
-                const count = status === 'active'
-                  ? activeCount
-                  : status === 'inactive'
-                    ? inactiveCount
-                    : pool.length
-                return (
-                  <button
-                    key={status}
-                    type="button"
-                    aria-pressed={poolStatusFilter === status}
-                    onClick={() => setPoolStatusFilter(status)}
-                    className={`min-h-11 rounded-lg px-2 py-2 text-sm font-semibold transition-colors ${
-                      poolStatusFilter === status
-                        ? 'bg-emerald-600 text-white shadow-sm'
-                        : 'bg-[#0b111e] text-slate-300 hover:bg-slate-800 hover:text-white'
-                    }`}
-                  >
-                    {t(`pool.statusFilter.${status}`, { count })}
-                  </button>
-                )
-              })}
-            </div>
-            <label className="mt-2.5 block">
+          <div className="mt-5 space-y-2.5 rounded-2xl border border-[#2B3D58] bg-[#0B1422] p-3">
+            <SegmentedControl
+              ariaLabel={t('pool.statusFilterLabel')}
+              value={poolStatusFilter}
+              onValueChange={setPoolStatusFilter}
+              fullWidth
+              options={(['active', 'inactive', 'all'] as const).map((status) => ({
+                value: status,
+                label: t(`pool.statusFilter.${status}`, {
+                  count: status === 'active' ? activeCount : status === 'inactive' ? inactiveCount : pool.length,
+                }),
+              }))}
+            />
+            <label className="block">
               <span className="sr-only">{t('pool.searchLabel')}</span>
               <input
                 type="search"
                 value={poolSearch}
                 onChange={(event) => setPoolSearch(event.target.value)}
                 placeholder={t('pool.searchPlaceholder')}
-                className="min-h-11 w-full rounded-lg border border-slate-700 bg-[#0b111e] px-3 py-2 text-base text-white placeholder:text-slate-500 sm:text-sm"
+                className={inputClass}
               />
             </label>
           </div>
         ) : null}
 
         {pool.length === 0 ? (
-          <p className="mt-4 text-sm text-slate-400">{t('pool.empty')}</p>
+          <p className="mt-4 text-sm text-[#B6C2D4]">{t('pool.empty')}</p>
         ) : visiblePool.length === 0 ? (
-          <p className="mt-4 rounded-lg border border-slate-800 bg-[#070a12]/80 px-3 py-4 text-sm text-slate-400">
+          <p className="mt-4 rounded-xl border border-[#2B3D58] bg-[#0B1422] px-3.5 py-4 text-sm text-[#B6C2D4]">
             {t('pool.noFilterResults')}
           </p>
         ) : (
-          <ul className="mt-4 space-y-2">
+          <ul className="mt-4 space-y-2.5">
             {visiblePool.map((player) => (
               <PoolPlayerRow
                 key={player.id}
@@ -1487,35 +1478,35 @@ export function SetupPage() {
       {activeSection === 'roster' && selectedSeason && isSelectedSeasonActive && selectedMatches?.length === 0 ? <SeasonFormatSelector season={selectedSeason} locked={false} /> : null}
 
       {activeSection === 'roster' && selectedSeason ? (
-        <section className="mb-6 rounded-xl border border-slate-700/80 bg-[#0b111e] p-5 shadow-md">
-          <h2 className="text-lg font-semibold text-white">
+        <section className="mb-6 rounded-2xl border border-[#2B3D58] bg-[#111C2E] p-5 shadow-md">
+          <h2 className="ds-section-title text-[#F8FAFC]">
             {t('setup.seasonRosterTitle', { name: selectedSeason.name })}
           </h2>
-          <p className="mt-1 text-sm text-slate-400">{t(!isSelectedSeasonActive ? 'setup.seasonRosterArchived' : selectedMatchesQuery.isPending ? 'common.loading' : isMixer ? duelRosterLocked ? 'mixer.locked' : 'mixer.roster' : duelRosterLocked ? 'leagueDuel.frozen' : isDuel ? 'leagueDuel.rosterHelp' : 'setup.seasonRosterHelp', { name: selectedSeason.name })}</p>
-          {seasonRosterQuery.isLoading ? <p className="mt-4 text-sm text-slate-400">{t('common.loading')}</p> : null}
+          <p className="mt-1 text-sm text-[#B6C2D4]">{t(!isSelectedSeasonActive ? 'setup.seasonRosterArchived' : selectedMatchesQuery.isPending ? 'common.loading' : isMixer ? duelRosterLocked ? 'mixer.locked' : 'mixer.roster' : duelRosterLocked ? 'leagueDuel.frozen' : isDuel ? 'leagueDuel.rosterHelp' : 'setup.seasonRosterHelp', { name: selectedSeason.name })}</p>
+          {seasonRosterQuery.isLoading ? <p className="mt-4 text-sm text-[#B6C2D4]">{t('common.loading')}</p> : null}
           {seasonRosterQuery.error ? <div className="mt-4"><ErrorState message={(seasonRosterQuery.error as Error).message} /></div> : null}
           {seasonRosterQuery.isSuccess ? (
             <>
               <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
-                {rosterReadOnly && <p className="text-sm font-semibold text-emerald-300">
+                {rosterReadOnly && <p className="text-sm font-semibold text-[#34D399]">
                   {t('setup.seasonRosterCount', { count: seasonRosterDraft.length })}
                 </p>}
                 {!rosterReadOnly ? <div className="flex flex-wrap gap-2">
-                  <button type="button" disabled={seasonRosterMutation.isPending} onClick={() => setSeasonRosterDraft(pool.filter((player) => player.status === 'active').map((player) => player.id))} className="min-h-11 rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm font-semibold text-emerald-300 hover:bg-slate-800 disabled:opacity-50">
+                  <Button type="button" variant="secondary" disabled={seasonRosterMutation.isPending} onClick={() => setSeasonRosterDraft(pool.filter((player) => player.status === 'active').map((player) => player.id))}>
                     {t('setup.seasonRosterSelectAll')}
-                  </button>
-                  <button type="button" disabled={seasonRosterMutation.isPending} onClick={() => setSeasonRosterDraft([...assignedIds])} className="min-h-11 rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm font-semibold text-emerald-300 hover:bg-slate-800 disabled:opacity-50">
+                  </Button>
+                  <Button type="button" variant="secondary" disabled={seasonRosterMutation.isPending} onClick={() => setSeasonRosterDraft([...assignedIds])}>
                     {t('setup.seasonRosterClearUnassigned')}
-                  </button>
+                  </Button>
                 </div> : null}
               </div>
               <div className="mt-4 flex flex-wrap items-end gap-3">
-                <label className="min-w-0 flex-1 text-sm font-semibold text-slate-200">
+                <label className="min-w-0 flex-1 text-sm font-semibold text-[#F8FAFC]">
                   {t('pool.searchLabel')}
-                  <input type="search" value={rosterSearch} onChange={event => setRosterSearch(event.target.value)} className="mt-1 block min-h-11 w-full rounded-lg border border-slate-700 bg-[#070a12] px-3 text-white" />
+                  <input type="search" value={rosterSearch} onChange={event => setRosterSearch(event.target.value)} className={`mt-1 block ${inputClass}`} />
                 </label>
-                {!rosterReadOnly && <label className="flex min-h-11 items-center gap-2 text-sm font-semibold text-slate-200">
-                  <input type="checkbox" checked={selectedOnly} onChange={event => setSelectedOnly(event.target.checked)} className="accent-emerald-500" />
+                {!rosterReadOnly && <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-semibold text-[#F8FAFC]">
+                  <input type="checkbox" checked={selectedOnly} onChange={event => setSelectedOnly(event.target.checked)} className="size-5 accent-[#34D399]" />
                   {t('setup.rosterSelectedOnly')}
                 </label>}
               </div>
@@ -1523,134 +1514,141 @@ export function SetupPage() {
                 {visibleRoster.map((player) => {
                   const isAssigned = assignedIds.has(player.id)
                   const isInactive = player.status !== 'active'
+                  const isSelected = draftRosterIds.has(player.id)
                   return (
-                    <label key={player.id} className={`flex items-center gap-3 rounded-lg border px-3 py-3 text-sm ${isInactive ? 'border-slate-800 bg-[#070a12]/60 text-slate-500' : 'border-emerald-400/20 bg-emerald-950/20 text-slate-100'}`}>
+                    <label key={player.id} className={`ds-interactive flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border px-3.5 py-3 text-sm ${isInactive ? 'border-[#2B3D58]/60 bg-[#0B1422]/60 text-[#94A3B8]' : isSelected ? 'border-[#34D399]/50 bg-[#19283D] text-[#F8FAFC]' : 'border-[#2B3D58] bg-[#0B1422] text-[#F8FAFC] hover:border-[#64748B]'}`}>
                       <input
                         type="checkbox"
-                        checked={draftRosterIds.has(player.id)}
-                        disabled={!isSelectedSeasonActive || duelRosterLocked || (!isDuel && isAssigned) || (isInactive && !draftRosterIds.has(player.id)) || seasonRosterMutation.isPending}
+                        checked={isSelected}
+                        disabled={!isSelectedSeasonActive || duelRosterLocked || (!isDuel && isAssigned) || (isInactive && !isSelected) || seasonRosterMutation.isPending}
                         onChange={event => {
                           const checked = event.currentTarget.checked
                           setSeasonRosterDraft(current => checked
                             ? [...current, player.id]
                             : current.filter(id => id !== player.id))
                         }}
-                        className="size-5 shrink-0 accent-emerald-500"
+                        className="size-5 shrink-0 accent-[#34D399]"
                       />
-                      <span className="min-w-0 flex-1 [overflow-wrap:anywhere] font-semibold">{poolLabels.get(player.id)}</span>
-                      {isAssigned ? <span className="text-xs text-emerald-300">{t('setup.seasonRosterOnTeam')}</span> : null}
-                      {isInactive ? <span className="text-xs">{t('pool.statusInactive')}</span> : null}
+                      <span className="min-w-0 flex-1 font-semibold [overflow-wrap:anywhere]">{poolLabels.get(player.id)}</span>
+                      {isAssigned ? <StatusBadge tone="success">{t('setup.seasonRosterOnTeam')}</StatusBadge> : null}
+                      {isInactive ? <StatusBadge tone="neutral">{t('pool.statusInactive')}</StatusBadge> : null}
                     </label>
                   )
                 })}
               </div>
-              {pool.length === 0 ? <p className="mt-4 text-sm text-slate-400">{t('setup.seasonRosterEmpty')}</p> : null}
-              {pool.length > 0 && visibleRoster.length === 0 && <p className="mt-4 text-sm text-slate-400">{t('setup.rosterNoMatches')}</p>}
-              {rosterReadOnly && <button type="button" onClick={() => navigateSection('teams')} className="mt-4 min-h-11 font-semibold text-emerald-300 underline">
+              {pool.length === 0 ? <p className="mt-4 text-sm text-[#B6C2D4]">{t('setup.seasonRosterEmpty')}</p> : null}
+              {pool.length > 0 && visibleRoster.length === 0 && <p className="mt-4 text-sm text-[#B6C2D4]">{t('setup.rosterNoMatches')}</p>}
+              {rosterReadOnly && <Button type="button" variant="tertiary" onClick={() => navigateSection('teams')} className="mt-4">
                 {t(isMixer ? 'mixer.title' : 'workspace.sections.teams')} ›
-              </button>}
+              </Button>}
             </>
           ) : null}
         </section>
       ) : null}
 
       {activeSection === 'roster' && selectedSeason && canSaveRoster && (
-        <div data-roster-actions className="sticky bottom-[var(--league-nav-height,0px)] z-10 -mt-4 rounded-xl border border-slate-700 bg-[#0d1424] px-4 py-3 shadow-xl">
-          {seasonRosterMutation.error && <p role="alert" className="mb-2 text-sm text-rose-400">
+        <div data-roster-actions className="sticky bottom-[var(--league-nav-height,0px)] z-10 -mt-4 rounded-2xl border border-[#2B3D58] bg-[#19283D] px-4 py-3 shadow-2xl">
+          {seasonRosterMutation.error && <p role="alert" className="mb-2 text-sm text-[#F87171]">
             {t('setup.rosterSaveError')}
           </p>}
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <p role="status" className="text-sm font-semibold text-white">
+            <p role="status" className="text-sm font-semibold text-[#F8FAFC]">
               {t('setup.seasonRosterCount', { count: seasonRosterDraft.length })}
               {seasonRosterDirty && <span className="block text-xs text-amber-300">{t('setup.rosterUnsaved')}</span>}
             </p>
-            <button type="button" disabled={!seasonRosterDirty || seasonRosterMutation.isPending}
-              onClick={() => seasonRosterMutation.mutate({ seasonId: selectedSeason.id, ids: seasonRosterDraft })}
-              className="min-h-11 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-500 disabled:cursor-not-allowed disabled:opacity-50">
+            <Button type="button" variant="primary" disabled={!seasonRosterDirty || seasonRosterMutation.isPending}
+              onClick={() => seasonRosterMutation.mutate({ seasonId: selectedSeason.id, ids: seasonRosterDraft })}>
               {seasonRosterMutation.isPending ? t('common.loading') : t('setup.seasonRosterSave')}
-            </button>
+            </Button>
           </div>
         </div>
       )}
 
       {activeSection === 'roster' && activeSeason && !isSelectedSeasonActive ? (
-        <section className="mb-8 rounded-xl border border-amber-400/35 bg-amber-950/45 p-5 text-sm text-amber-200">
+        <section className="mb-8 rounded-2xl border border-amber-400/40 bg-amber-500/10 p-5 text-sm text-amber-100">
           <p>{t('setup.seasonRosterArchived', { name: selectedSeason?.name })}</p>
-          <button type="button" onClick={() => setSelectedSeasonId(activeSeason.id)} className="mt-3 font-semibold text-amber-100 underline underline-offset-2">
+          <Button type="button" variant="secondary" onClick={() => setSelectedSeasonId(activeSeason.id)} className="mt-3">
             {t('setup.seasonRosterOpenActive', { name: activeSeason.name })}
-          </button>
+          </Button>
         </section>
       ) : null}
 
-      {activeSection === 'finish' && selectedSeason?.status === 'archived' ? <section className="mb-6 rounded-xl border border-slate-700/80 bg-[#0b111e] p-5">
-        <h2 className="font-bold text-white">{t('workspace.seasonFinal')}</h2>
-        <p className="mt-2 text-sm text-slate-400">{t('workspace.archivedOverviewHelp')}</p>
-        <Link to={leaguePath('/bets?tab=history')} className="mt-3 inline-flex min-h-11 items-center text-sm font-semibold text-emerald-300 underline">{t('workspace.viewBetHistory')}</Link>
-        {hasPrizes ? selectedPreview.isLoading ? <p className="text-slate-400">{t('common.loading')}</p> : selectedPreview.error ? <ErrorState message={selectedPreview.error.message} /> : selectedPreview.data ? <PickleDistribution preview={selectedPreview.data} /> : null : null}
+      {activeSection === 'finish' && selectedSeason?.status === 'archived' ? <section className="mb-6 rounded-2xl border border-[#2B3D58] bg-[#111C2E] p-5 shadow-md">
+        <h2 className="ds-section-title text-[#F8FAFC]">{t('workspace.seasonFinal')}</h2>
+        <p className="mt-2 text-sm text-[#B6C2D4]">{t('workspace.archivedOverviewHelp')}</p>
+        <ButtonLink to={leaguePath('/bets?tab=history')} variant="tertiary" className="mt-3">{t('workspace.viewBetHistory')}</ButtonLink>
+        {hasPrizes ? selectedPreview.isLoading ? <p className="text-[#B6C2D4]">{t('common.loading')}</p> : selectedPreview.error ? <ErrorState message={selectedPreview.error.message} /> : selectedPreview.data ? <PickleDistribution preview={selectedPreview.data} /> : null : null}
       </section> : null}
 
-      {activeSection === 'finish' && activeSeason && isSelectedSeasonActive ? <section className="mb-6 rounded-xl border border-slate-700/80 bg-[#0b111e] p-5">
-        <h2 className="font-bold text-white">{t('workspace.finishChecklist')}</h2>
-        <ul className="mt-2 divide-y divide-slate-800/80">
-          <li className="flex flex-wrap items-center justify-between gap-3 py-4"><div><h3 className="font-semibold text-slate-100">{t('workspace.matchResults')}</h3><p className="mt-1 text-sm text-slate-400">{selectedMatchesQuery.isLoading ? t('common.loading') : selectedMatchesQuery.error ? t('workspace.resultsUnavailable') : <SeasonResultsProgress results={seasonResults} />}</p></div>{selectedMatches?.length === 0 ? (
-            isDuel || isMixer ? <button type="button" onClick={() => navigateSection('teams')} className="min-h-11 px-2 text-sm font-semibold text-emerald-300">{t(isMixer ? 'mixer.title' : 'workspace.sections.teams')} ›</button>
-              : <Link to={leaguePath('/matches#create-fixtures')} className="min-h-11 content-center px-2 text-sm font-semibold text-emerald-300">{t('workspace.generateInMatches')} ›</Link>
-          ) : <Link to={leaguePath('/matches')} className="min-h-11 content-center px-2 text-sm font-semibold text-emerald-300">{t('nav.matches')} ›</Link>}</li>
-          <li className="flex flex-wrap items-center justify-between gap-3 py-4"><div><h3 className="font-semibold text-slate-100">{t('workspace.betSettlements')}</h3><p className="mt-1 text-sm text-slate-400">{seasonBets.isLoading ? t('common.loading') : seasonBets.error ? t('workspace.betsUnavailable') : unsettledBetCount === 0 ? t('workspace.betsReady') : t('workspace.betsPending', { count: unsettledBetCount })}</p></div><Link to={leaguePath('/bets?tab=history')} className="min-h-11 content-center rounded-lg px-2 text-sm font-semibold text-emerald-300 hover:bg-slate-800">{t('workspace.reviewBets')} ›</Link></li>
-          {hasPrizes ? <li className="flex flex-wrap items-center justify-between gap-3 py-4"><div><h3 className="font-semibold text-slate-100">{t('workspace.prizeDistribution')}</h3><p className="mt-1 text-sm text-slate-400">{t(archivePreview.data?.configured && archivePreview.data.complete && archivePreview.data.valid ? 'workspace.prizesReady' : 'workspace.prizesReview')}</p></div><button type="button" onClick={() => navigateSection('prizes')} className="min-h-11 rounded-lg px-2 text-sm font-semibold text-emerald-300 hover:bg-slate-800">{t('workspace.sections.prizes')} ›</button></li> : null}
+      {activeSection === 'finish' && activeSeason && isSelectedSeasonActive ? <section className="mb-6 rounded-2xl border border-[#2B3D58] bg-[#111C2E] p-5 shadow-md">
+        <h2 className="ds-section-title text-[#F8FAFC]">{t('workspace.finishChecklist')}</h2>
+        <ul className="mt-2 divide-y divide-[#2B3D58]/80">
+          <li className="flex flex-wrap items-center justify-between gap-3 py-4"><div><h3 className="font-semibold text-[#F8FAFC]">{t('workspace.matchResults')}</h3><p className="mt-1 text-sm text-[#B6C2D4]">{selectedMatchesQuery.isLoading ? t('common.loading') : selectedMatchesQuery.error ? t('workspace.resultsUnavailable') : <SeasonResultsProgress results={seasonResults} />}</p></div>{selectedMatches?.length === 0 ? (
+            isDuel || isMixer ? <Button type="button" variant="tertiary" onClick={() => navigateSection('teams')}>{t(isMixer ? 'mixer.title' : 'workspace.sections.teams')} ›</Button>
+              : <ButtonLink to={leaguePath('/matches#create-fixtures')} variant="tertiary">{t('workspace.generateInMatches')} ›</ButtonLink>
+          ) : <ButtonLink to={leaguePath('/matches')} variant="tertiary">{t('nav.matches')} ›</ButtonLink>}</li>
+          <li className="flex flex-wrap items-center justify-between gap-3 py-4"><div><h3 className="font-semibold text-[#F8FAFC]">{t('workspace.betSettlements')}</h3><p className="mt-1 text-sm text-[#B6C2D4]">{seasonBets.isLoading ? t('common.loading') : seasonBets.error ? t('workspace.betsUnavailable') : unsettledBetCount === 0 ? t('workspace.betsReady') : t('workspace.betsPending', { count: unsettledBetCount })}</p></div><ButtonLink to={leaguePath('/bets?tab=history')} variant="tertiary">{t('workspace.reviewBets')} ›</ButtonLink></li>
+          {hasPrizes ? <li className="flex flex-wrap items-center justify-between gap-3 py-4"><div><h3 className="font-semibold text-[#F8FAFC]">{t('workspace.prizeDistribution')}</h3><p className="mt-1 text-sm text-[#B6C2D4]">{t(archivePreview.data?.configured && archivePreview.data.complete && archivePreview.data.valid ? 'workspace.prizesReady' : 'workspace.prizesReview')}</p></div><Button type="button" variant="tertiary" onClick={() => navigateSection('prizes')}>{t('workspace.sections.prizes')} ›</Button></li> : null}
         </ul>
-        {seasonBets.error ? <><ErrorState message={betErrorMessage(seasonBets.error, t)} /><button type="button" onClick={() => void seasonBets.refetch()} className="mt-2 min-h-11 font-semibold text-emerald-300 underline">{t('workspace.retry')}</button></> : null}
+        {seasonBets.error ? <><ErrorState message={betErrorMessage(seasonBets.error, t)} /><Button type="button" variant="secondary" onClick={() => void seasonBets.refetch()} className="mt-2">{t('workspace.retry')}</Button></> : null}
         {selectedMatchesQuery.error ? <ErrorState message={selectedMatchesQuery.error.message} /> : null}
       </section> : null}
 
       {activeSection === 'finish' && activeSeason && isSelectedSeasonActive && (
-        <section className="mb-8 rounded-xl border border-amber-400/35 bg-[#0b111e] p-5 shadow-md">
-          <h2 className="text-lg font-semibold text-amber-200">{t('setup.archiveTitle')}</h2>
-          <p className="mt-1 text-sm text-slate-400">{t('setup.archiveDescription')}</p>
-          <p className="mt-2 text-sm text-slate-400">{t(hasPrizes ? 'pickle.archiveWarning' : 'workspace.archiveResultsWarning')}</p>
-          <p className="mt-2 text-sm font-medium text-slate-200">
+        <section className="mb-8 rounded-2xl border border-amber-400/40 bg-[#111C2E] p-5 shadow-md">
+          <h2 className="ds-section-title text-amber-200">{t('setup.archiveTitle')}</h2>
+          <p className="mt-1 text-sm text-[#B6C2D4]">{t('setup.archiveDescription')}</p>
+          <p className="mt-2 text-sm text-[#B6C2D4]">{t(hasPrizes ? 'pickle.archiveWarning' : 'workspace.archiveResultsWarning')}</p>
+          <p className="mt-2 text-sm font-semibold text-[#F8FAFC]">
             {t('setup.activeSeason', { name: activeSeason.name })}
           </p>
-          <p className="mt-1 text-sm text-slate-400">
+          <p className="mt-1 text-sm text-[#B6C2D4]">
             {t('setup.recordedCount', { count: recordedCount })}
           </p>
-          <button
-            type="button"
-            onClick={handleArchiveSeason}
-            disabled={preparingArchive || archiveMutation.isPending || deleteSeasonMutation.isPending || seasonBets.isPending || seasonBets.isError || unsettledBetCount !== 0 || (hasPrizes && (!archivePreview.data?.configured || !archivePreview.data.complete || activeSeasonMatches?.some((m) => m.status === 'scheduled')))}
-            className="mt-4 min-h-11 w-full rounded-lg border border-amber-400/40 bg-amber-950/50 px-4 py-3 text-sm font-medium text-amber-200 hover:bg-amber-900/50 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto sm:py-2"
-          >
-            {preparingArchive || archiveMutation.isPending ? t('setup.archiving') : t('workspace.reviewArchive')}
-          </button>
-          {hasPrizes ? <>
-            <button type="button" onClick={() => navigateSection('prizes')} className="ml-3 inline-flex min-h-11 items-center text-sm font-semibold text-emerald-300 underline">{t('workspace.sections.prizes')}</button>
-            {archivePreview.isLoading ? <p className="text-slate-400">{t('common.loading')}</p> : archivePreview.error ? <ErrorState message={archivePreview.error.message} /> : archivePreview.data ? <PickleDistribution preview={archivePreview.data} /> : null}
-          </> : null}
+          <div className="mt-4 flex flex-wrap items-center gap-3">
+            <Button
+              type="button"
+              variant="primary"
+              onClick={handleArchiveSeason}
+              disabled={preparingArchive || archiveMutation.isPending || deleteSeasonMutation.isPending || seasonBets.isPending || seasonBets.isError || unsettledBetCount !== 0 || (hasPrizes && (!archivePreview.data?.configured || !archivePreview.data.complete || activeSeasonMatches?.some((m) => m.status === 'scheduled')))}
+            >
+              {preparingArchive || archiveMutation.isPending ? t('setup.archiving') : t('workspace.reviewArchive')}
+            </Button>
+            {hasPrizes ? (
+              <Button type="button" variant="tertiary" onClick={() => navigateSection('prizes')}>{t('workspace.sections.prizes')}</Button>
+            ) : null}
+          </div>
+          {hasPrizes ? (
+            <div className="mt-3">
+              {archivePreview.isLoading ? <p className="text-[#B6C2D4]">{t('common.loading')}</p> : archivePreview.error ? <ErrorState message={archivePreview.error.message} /> : archivePreview.data ? <PickleDistribution preview={archivePreview.data} /> : null}
+            </div>
+          ) : null}
         </section>
       )}
 
       {activeSection === 'finish' && selectedSeason && isSelectedSeasonActive && (
-        <details className="mb-8 rounded-xl border border-rose-500/35 bg-rose-950/25 p-5 shadow-md">
-          <summary className="min-h-11 cursor-pointer content-center font-semibold text-rose-200">{t('setup.dangerZone')}</summary>
-          <p className="text-sm text-rose-200/90">{t('entireSeasonDeletion.help')}</p>
-          <button
+        <details className="mb-8 rounded-2xl border border-[#F87171]/40 bg-[#F87171]/10 p-5 shadow-md">
+          <summary className="min-h-11 cursor-pointer content-center font-semibold text-[#F87171]">{t('setup.dangerZone')}</summary>
+          <p className="mt-2 text-sm text-red-100">{t('entireSeasonDeletion.help')}</p>
+          <Button
             type="button"
+            variant="danger"
+            className="mt-4"
             onClick={() => {
               setFeedback(null)
               deleteSeasonMutation.mutate(selectedSeason.id)
             }}
             disabled={deleteSeasonMutation.isPending || preparingArchive || archiveMutation.isPending}
-            className="mt-4 min-h-11 rounded-lg border border-rose-500/45 bg-rose-950/60 px-4 py-2 text-sm font-semibold text-rose-200 hover:bg-rose-900/60 disabled:opacity-50"
           >
             {deleteSeasonMutation.isPending ? t('common.loading') : t('entireSeasonDeletion.button')}
-          </button>
+          </Button>
         </details>
       )}
 
       {activeSection === 'overview' && !seasonsLoading && !activeSeason && (showNewSeason || !selectedSeason) && (
-        <section className="mb-8 rounded-xl border border-slate-700/80 bg-[#0b111e] p-5 shadow-md">
-          <h2 className="text-lg font-semibold text-white">{t('setup.newSeasonTitle')}</h2>
-          <p className="mt-1 text-sm text-slate-400">{t('setup.newSeasonDescription')}</p>
+        <section className="mb-8 rounded-2xl border border-[#2B3D58] bg-[#111C2E] p-5 shadow-md">
+          <h2 className="ds-section-title text-[#F8FAFC]">{t('setup.newSeasonTitle')}</h2>
+          <p className="mt-1 text-sm text-[#B6C2D4]">{t('setup.newSeasonDescription')}</p>
           <form onSubmit={handleStartNewSeason} className="mt-4 flex flex-col gap-3 sm:flex-row">
             <Select aria-label={t('leagueDuel.chooseFormat')} value={newSeasonFormat} onValueChange={(value) => setNewSeasonFormat(value as SeasonFormat)} className={selectClass}>
               <option value="round_robin">{t('leagueDuel.roundRobin')}</option><option value="team_duel">{t('leagueDuel.title')}</option><option value="mixer">Free Style</option>
@@ -1660,18 +1658,18 @@ export function SetupPage() {
               aria-label={t('setup.newSeasonPlaceholder')}
               onChange={(e) => setNewSeasonName(e.target.value)}
               placeholder={t('setup.newSeasonPlaceholder')}
-              className="min-h-11 min-w-0 flex-1 rounded-lg border border-slate-700 bg-[#070a12] px-3 py-2 text-base text-white placeholder:text-slate-500 sm:text-sm"
+              className={`min-w-0 flex-1 ${inputClass}`}
               required
             />
-            <button
+            <Button
               type="submit"
+              variant="primary"
               disabled={createSeasonMutation.isPending}
-              className="min-h-11 rounded-lg bg-emerald-600 px-4 py-3 text-sm font-medium text-white hover:bg-emerald-500 active:bg-emerald-700 disabled:opacity-50 sm:py-2"
             >
               {createSeasonMutation.isPending
                 ? t('setup.creatingSeason')
                 : t('setup.newSeasonButton')}
-            </button>
+            </Button>
           </form>
         </section>
       )}
@@ -1683,18 +1681,18 @@ export function SetupPage() {
       {activeSection === 'teams' && isDuel && selectedSeason ? <LeagueTeamDuelSetup key={selectedSeason.id} season={selectedSeason} rosterIds={seasonRosterQuery.data ?? []} teams={teams ?? []} fixtures={selectedMatches} hasFixtures={!selectedMatches || selectedMatches.length > 0 || !isSelectedSeasonActive} editable={isSelectedSeasonActive} /> : null}
 
       {activeSection === 'teams' && !isMixer && !isDuel && selectedSeason && isSelectedSeasonActive && selectedMatchesQuery.isSuccess && (
-        <section className="mb-5 rounded-xl border border-slate-700/80 bg-[#0b111e] p-4">
-          <h2 className="font-semibold text-white">{t('matches.createTitle')}</h2>
+        <section className="mb-5 rounded-2xl border border-[#2B3D58] bg-[#111C2E] p-5 shadow-md">
+          <h2 className="ds-card-title text-[#F8FAFC]">{t('matches.createTitle')}</h2>
           {selectedMatches?.length ? (
-            <Link to={leaguePath('/matches')} className="inline-flex min-h-11 items-center text-sm font-semibold text-emerald-300 underline">{t('workspace.viewFixtures')}</Link>
+            <ButtonLink to={leaguePath('/matches')} variant="tertiary" className="mt-1">{t('workspace.viewFixtures')}</ButtonLink>
           ) : !teams ? (
-            <p className="text-sm text-slate-400">{t('common.loading')}</p>
+            <p className="text-sm text-[#B6C2D4]">{t('common.loading')}</p>
           ) : teams.length < 2 ? (
-            <p className="mt-1 text-sm text-slate-300">{t('matches.createNeedTeams')}</p>
+            <p className="mt-1 text-sm text-[#B6C2D4]">{t('matches.createNeedTeams')}</p>
           ) : (
             <>
-              <p className="mt-1 text-sm text-slate-300">{t('matches.createDescription')}</p>
-              <Link to={leaguePath('/matches#create-fixtures')} className="mt-3 inline-flex min-h-11 items-center rounded-lg bg-emerald-600 px-3 text-sm font-bold text-white hover:bg-emerald-500">{t('workspace.generateInMatches')}</Link>
+              <p className="mt-1 text-sm text-[#B6C2D4]">{t('matches.createDescription')}</p>
+              <ButtonLink to={leaguePath('/matches#create-fixtures')} variant="primary" className="mt-3">{t('workspace.generateInMatches')}</ButtonLink>
             </>
           )}
         </section>
@@ -1702,16 +1700,16 @@ export function SetupPage() {
 
       {activeSection === 'teams' && !isMixer && !isDuel ? (
         <section className="mb-6">
-          <h2 className="mb-3 text-lg font-semibold text-white">{t('setup.currentTeams')}</h2>
-          {(teams ?? []).length === 0 ? <p className="rounded-xl border border-slate-700/80 bg-[#0b111e] p-4 text-sm text-slate-400">{t('setup.noTeams')}</p> : null}
+          <h2 className="ds-section-title mb-3 text-[#F8FAFC]">{t('setup.currentTeams')}</h2>
+          {(teams ?? []).length === 0 ? <p className="rounded-2xl border border-[#2B3D58] bg-[#111C2E] p-4 text-sm text-[#B6C2D4]">{t('setup.noTeams')}</p> : null}
           <div className="space-y-3">
             {(teams ?? []).map((team) => isSelectedSeasonActive ? (
-              <details key={team.id} className="rounded-xl border border-slate-700/80 bg-[#0b111e] shadow-md">
-                <summary className="flex min-h-14 cursor-pointer flex-wrap items-center justify-between gap-2 px-4 py-3 font-semibold text-white">
+              <details key={team.id} className="rounded-2xl border border-[#2B3D58] bg-[#111C2E] shadow-md">
+                <summary className="ds-interactive flex min-h-14 cursor-pointer flex-wrap items-center justify-between gap-2 rounded-2xl px-4 py-3 font-semibold text-[#F8FAFC] hover:bg-[#19283D]/50">
                   <span className="min-w-0 break-words">{team.name}</span>
-                  <span className="min-w-0 break-words text-xs font-normal text-slate-400">{team.players.map((player) => player.name).join(' · ')}</span>
+                  <span className="min-w-0 break-words text-xs font-normal text-[#B6C2D4]">{team.players.map((player) => player.name).join(' · ')}</span>
                 </summary>
-                <div className="border-t border-slate-800 p-2">
+                <div className="border-t border-[#2B3D58] p-2.5">
                   <TeamEditForm
                     team={team}
                     seasonId={selectedSeason!.id}
@@ -1725,9 +1723,9 @@ export function SetupPage() {
                 </div>
               </details>
             ) : (
-              <div key={team.id} className="rounded-xl border border-slate-700/80 bg-[#0b111e] p-4 shadow-md">
-                <h3 className="font-semibold text-white">{team.name}</h3>
-                <p className="mt-1 text-sm text-slate-400">{team.players.map((player) => player.name).join(' · ')}</p>
+              <div key={team.id} className="rounded-2xl border border-[#2B3D58] bg-[#111C2E] p-4 shadow-md">
+                <h3 className="font-semibold text-[#F8FAFC]">{team.name}</h3>
+                <p className="mt-1 text-sm text-[#B6C2D4]">{team.players.map((player) => player.name).join(' · ')}</p>
               </div>
             ))}
           </div>
@@ -1735,26 +1733,26 @@ export function SetupPage() {
       ) : null}
 
       {activeSection === 'teams' && !isMixer && !isDuel && isSelectedSeasonActive && (
-        <section className="mb-8 rounded-xl border border-slate-700/80 bg-[#0b111e] p-5 shadow-md">
-          <h2 className="text-lg font-semibold text-white">{t('setup.createTeamTitle')}</h2>
-          <p className="mt-1 text-sm text-slate-400">{t('setup.createTeamDescription')}</p>
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-sky-400/30 bg-sky-950/30 p-3">
-            <p className="text-sm font-semibold text-sky-200">{t('setup.seasonRosterTeamSummary', { count: seasonRosterIds.size, available: activeUnassigned.length })}</p>
-            <button type="button" onClick={() => navigateSection('roster')} className="text-sm font-bold text-sky-300 underline underline-offset-2 hover:text-sky-200">
+        <section className="mb-8 rounded-2xl border border-[#2B3D58] bg-[#111C2E] p-5 shadow-md">
+          <h2 className="ds-section-title text-[#F8FAFC]">{t('setup.createTeamTitle')}</h2>
+          <p className="mt-1 text-sm text-[#B6C2D4]">{t('setup.createTeamDescription')}</p>
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#2B3D58] bg-[#19283D] p-3.5">
+            <p className="text-sm font-semibold text-[#F8FAFC]">{t('setup.seasonRosterTeamSummary', { count: seasonRosterIds.size, available: activeUnassigned.length })}</p>
+            <Button type="button" variant="tertiary" onClick={() => navigateSection('roster')}>
               {t('setup.seasonRosterManage')}
-            </button>
-            {activeUnassigned.length % 2 !== 0 && <p className="mt-2 text-sm text-amber-300">{t('setup.rosterOddPlayers')}</p>}
+            </Button>
+            {activeUnassigned.length % 2 !== 0 && <p className="w-full text-sm text-amber-300">{t('setup.rosterOddPlayers')}</p>}
           </div>
           {seasonRosterQuery.error ? <div className="mt-3"><ErrorState message={(seasonRosterQuery.error as Error).message} /></div> : null}
           {activeUnassigned.length < 2 && (
             <p className="mt-2 text-sm text-amber-300">{t('setup.notEnoughPlayers')}</p>
           )}
 
-          <div className="mt-4 rounded-lg border border-sky-400/30 bg-sky-950/25 p-4">
-            <h3 className="text-sm font-semibold text-sky-200">
+          <div className="mt-4 rounded-2xl border border-[#2B3D58] bg-[#0B1422] p-4">
+            <h3 className="ds-card-title text-[#F8FAFC]">
               {t('setup.balancedTeamsTitle')}
             </h3>
-            <p className="mt-1 text-sm text-sky-200/80">{t('setup.balancedTeamsDescription')}</p>
+            <p className="mt-1 text-sm text-[#B6C2D4]">{t('setup.balancedTeamsDescription')}</p>
             <BalancedTeamsBuilder
               hideRatings={usesRanked(league.id)}
               key={activeUnassigned.map((player) => player.id).sort().join(':')}
@@ -1766,15 +1764,15 @@ export function SetupPage() {
             />
           </div>
 
-          <form onSubmit={handleCreateTeam} className="mt-6 space-y-3 border-t border-slate-800 pt-6">
-            <p className="text-sm font-medium text-white">{t('setup.createTeamManual')}</p>
+          <form onSubmit={handleCreateTeam} className="mt-6 space-y-3 border-t border-[#2B3D58] pt-6">
+            <p className="text-sm font-semibold text-[#F8FAFC]">{t('setup.createTeamManual')}</p>
             <TeamColorField value={newTeam.color || pickNextTeamColor((teams ?? []).map(team => team.color))} onChange={color => setNewTeam(previous => ({ ...previous, color }))} disabled={createTeamMutation.isPending} />
             <input
               value={newTeam.name}
               aria-label={t('setup.teamNameLabel')}
               onChange={(e) => setNewTeam((prev) => ({ ...prev, name: e.target.value }))}
               placeholder={t('setup.teamNamePlaceholder')}
-              className="min-h-11 w-full rounded-lg border border-slate-700 bg-[#070a12] px-3 py-2 text-base text-white placeholder:text-slate-500 sm:text-sm"
+              className={inputClass}
               required
             />
             <Select
@@ -1809,8 +1807,10 @@ export function SetupPage() {
                 </option>
               ))}
             </Select>
-            <button
+            <Button
               type="submit"
+              variant="primary"
+              fullWidth
               disabled={
                 createTeamMutation.isPending ||
                 activeUnassigned.length < 2 ||
@@ -1818,12 +1818,11 @@ export function SetupPage() {
                 !newTeam.poolPlayerId2 ||
                 newTeam.poolPlayerId1 === newTeam.poolPlayerId2
               }
-              className="min-h-11 w-full rounded-lg bg-emerald-600 px-4 py-3 text-sm font-medium text-white hover:bg-emerald-500 active:bg-emerald-700 disabled:opacity-50 sm:py-2"
             >
               {createTeamMutation.isPending
                 ? t('setup.creatingTeam')
                 : t('setup.createTeamButton')}
-            </button>
+            </Button>
           </form>
         </section>
       )}
@@ -1831,17 +1830,18 @@ export function SetupPage() {
       {activeSection === 'teams' && !isDuel && isSelectedSeasonActive && selectedSeason && !!activeSeasonMatches?.length ? <div className="mb-8"><SeasonMatchDeletion season={selectedSeason} fixtures={activeSeasonMatches} busy={deleteTeamsMutation.isPending || createTeamMutation.isPending || balanceTeamsMutation.isPending} /></div> : null}
 
       {activeSection === 'teams' && !isMixer && !isDuel && isSelectedSeasonActive && (teams ?? []).length > 0 ? (
-        <details className="mb-8 rounded-xl border border-rose-500/35 bg-rose-950/25 p-4">
-          <summary className="cursor-pointer text-sm font-semibold text-rose-200">{t('setup.dangerZone')}</summary>
-          <p className="mt-3 text-sm text-rose-200/90">{t('setup.deleteTeamsHint')}</p>
-          <button
+        <details className="mb-8 rounded-2xl border border-[#F87171]/40 bg-[#F87171]/10 p-5 shadow-md">
+          <summary className="min-h-11 cursor-pointer content-center text-sm font-semibold text-[#F87171]">{t('setup.dangerZone')}</summary>
+          <p className="mt-2 text-sm text-red-100">{t('setup.deleteTeamsHint')}</p>
+          <Button
             type="button"
+            variant="danger"
+            className="mt-3"
             onClick={handleDeleteAllTeams}
             disabled={deleteTeamsMutation.isPending || balanceTeamsMutation.isPending || createTeamMutation.isPending || recordedCount > 0}
-            className="mt-3 min-h-11 rounded-lg border border-rose-500/45 bg-rose-950/60 px-4 py-2 text-sm font-semibold text-rose-200 hover:bg-rose-900/60 disabled:opacity-50"
           >
             {deleteTeamsMutation.isPending ? t('setup.deleteTeamsWorking') : t('setup.deleteTeamsButton')}
-          </button>
+          </Button>
         </details>
       ) : null}
 

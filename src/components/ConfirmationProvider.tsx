@@ -50,17 +50,17 @@ export function ConfirmationProvider({ children }: { children: ReactNode }) {
         <AlertDialog.Content
           onEscapeKeyDown={(event) => { event.preventDefault(); finish(false) }}
           onCloseAutoFocus={(event) => { event.preventDefault(); if (returnFocus.current?.isConnected) returnFocus.current.focus() }}
-          className={`themed-dialog fixed top-1/2 left-1/2 z-[100] max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-3xl border p-6 text-slate-100 shadow-2xl shadow-black/75 focus:outline-none sm:p-7 ${request?.details ? 'border-amber-400/40 bg-[#141210]' : 'border-slate-700/90 bg-[#0d1424]'}`}
+          className={`themed-dialog fixed top-1/2 left-1/2 z-[100] max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-2xl border p-5 text-[#F8FAFC] shadow-[0_20px_44px_-12px_rgba(2,6,23,0.9)] focus:outline-none sm:p-6 ${request?.details ? 'border-amber-400/55 bg-[#1F1A14]' : 'border-[#64748B]/80 bg-[#19283D]'}`}
         >
-          {!request?.details ? <div className={`mb-4 flex size-12 items-center justify-center rounded-2xl ${request?.tone === 'danger' ? 'bg-rose-500/15 text-rose-400 ring-1 ring-rose-400/30' : 'bg-emerald-500/15 text-emerald-400 ring-1 ring-emerald-400/30'}`}>
-            <svg aria-hidden="true" width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3 2.5 20h19L12 3Z" /><path d="M12 9v4m0 3h.01" /></svg>
+          {!request?.details ? <div className={`mb-4 flex size-12 items-center justify-center rounded-2xl border ${request?.tone === 'danger' ? 'border-[#F87171]/45 bg-[#F87171]/15 text-[#F87171]' : 'border-[#34D399]/45 bg-[#34D399]/15 text-[#34D399]'}`}>
+            <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3 2.5 20h19L12 3Z" /><path d="M12 9v4m0 3h.01" /></svg>
           </div> : null}
-          <AlertDialog.Title className="text-xl font-bold tracking-tight text-white">{request?.title ?? t('common.confirmTitle')}</AlertDialog.Title>
+          <AlertDialog.Title className="ds-section-title">{request?.title ?? t('common.confirmTitle')}</AlertDialog.Title>
           {request?.details ? <div className="mt-4">{request.details}</div> : null}
-          <AlertDialog.Description className="mt-3 whitespace-pre-line text-sm leading-6 text-slate-300">{request?.message}</AlertDialog.Description>
-          <div className="mt-6 flex flex-col-reverse gap-3 border-t border-slate-800 pt-5 sm:flex-row sm:justify-end">
-            <AlertDialog.Cancel onClick={() => finish(false)} className="min-h-11 rounded-xl border border-slate-700 bg-slate-900 px-5 py-2.5 text-sm font-bold text-slate-200 transition-colors hover:bg-slate-800 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0d1424]">{t('common.cancel')}</AlertDialog.Cancel>
-            <AlertDialog.Action onClick={() => finish(true)} className={`min-h-11 rounded-xl px-5 py-2.5 text-sm font-bold text-white shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0d1424] ${request?.tone === 'danger' ? 'bg-rose-600 hover:bg-rose-500 focus-visible:ring-rose-400' : 'bg-emerald-600 hover:bg-emerald-500 focus-visible:ring-emerald-400'}`}>{request?.confirmLabel ?? t('common.confirm')}</AlertDialog.Action>
+          <AlertDialog.Description className="mt-2.5 whitespace-pre-line text-sm leading-6 text-[#B6C2D4]">{request?.message}</AlertDialog.Description>
+          <div className="mt-6 flex flex-col-reverse gap-3 border-t border-[#2B3D58] pt-5 sm:flex-row sm:justify-end">
+            <AlertDialog.Cancel onClick={() => finish(false)} className="ds-interactive min-h-11 rounded-xl border border-[#64748B] bg-[#263750] px-5 py-2.5 text-sm font-bold text-[#F8FAFC] shadow-sm hover:border-[#94A3B8] hover:bg-[#304564] active:translate-y-px focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#34D399] focus-visible:ring-offset-2 focus-visible:ring-offset-[#19283D]">{t('common.cancel')}</AlertDialog.Cancel>
+            <AlertDialog.Action onClick={() => finish(true)} className={`ds-interactive min-h-12 rounded-xl border px-5 py-2.5 text-sm font-bold shadow-sm active:translate-y-px focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-[#19283D] ${request?.tone === 'danger' ? 'border-[#DC2626] bg-[#DC2626] text-white hover:border-[#EF4444] hover:bg-[#EF4444] focus-visible:ring-[#F87171]' : 'border-[#34D399] bg-[#34D399] text-[#052E24] hover:border-[#4DE0AA] hover:bg-[#4DE0AA] focus-visible:ring-[#34D399]'}`}>{request?.confirmLabel ?? t('common.confirm')}</AlertDialog.Action>
           </div>
         </AlertDialog.Content>
       </AlertDialog.Portal>

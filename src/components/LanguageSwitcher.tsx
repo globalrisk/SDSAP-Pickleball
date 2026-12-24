@@ -10,34 +10,28 @@ export function LanguageSwitcher() {
 
   return (
     <div
-      className="flex items-center gap-1 rounded-lg border border-slate-700/90 bg-slate-900/90 p-0.5"
+      className="inline-flex items-center gap-1 rounded-xl border border-[#64748B]/80 bg-[#080D16] p-0.5"
       role="group"
       aria-label={t('language.label')}
     >
-      <button
-        type="button"
-        aria-pressed={current === 'vi'}
-        onClick={() => setLanguage('vi')}
-        className={`min-h-8 rounded-md px-2.5 text-xs font-semibold transition-colors ${
-          current === 'vi'
-            ? 'bg-emerald-600 text-white'
-            : 'text-slate-300 hover:bg-slate-800 hover:text-white'
-        }`}
-      >
-        {t('language.vi')}
-      </button>
-      <button
-        type="button"
-        aria-pressed={current === 'en'}
-        onClick={() => setLanguage('en')}
-        className={`min-h-8 rounded-md px-2.5 text-xs font-semibold transition-colors ${
-          current === 'en'
-            ? 'bg-emerald-600 text-white'
-            : 'text-slate-300 hover:bg-slate-800 hover:text-white'
-        }`}
-      >
-        {t('language.en')}
-      </button>
+      {(['vi', 'en'] as const).map((lang) => {
+        const active = current === lang
+        return (
+          <button
+            key={lang}
+            type="button"
+            aria-pressed={active}
+            onClick={() => setLanguage(lang)}
+            className={`ds-interactive inline-flex min-h-11 min-w-11 items-center justify-center rounded-[10px] border px-3 text-xs font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#34D399] ${
+              active
+                ? 'border-[#34D399] bg-[#263750] text-[#F8FAFC] shadow-[inset_0_-2px_0_#34D399]'
+                : 'border-transparent bg-transparent text-[#B6C2D4] hover:bg-[#19283D] hover:text-[#F8FAFC]'
+            }`}
+          >
+            {t(`language.${lang}`)}
+          </button>
+        )
+      })}
     </div>
   )
 }

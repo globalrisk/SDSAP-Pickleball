@@ -5,9 +5,10 @@ import { useTranslation } from 'react-i18next'
 import { isValidMixerSettings, mixerDistribution, mixerLimits, mixerMetrics, type MixerPlan, type MixerSettings } from '../lib/mixer'
 import { generateMixer, saveMixer, type MixerPreview } from '../lib/mixerApi'
 import type { PoolPlayer, Season } from '../types'
+import { Button } from './ui'
 
-const field = 'mt-1 block min-h-11 w-full rounded-lg border border-slate-600 bg-slate-950 px-3 text-base text-white'
-const action = 'min-h-11 rounded-lg bg-emerald-600 px-4 py-2 font-semibold text-white disabled:opacity-50'
+const field =
+  'mt-1 block min-h-11 w-full rounded-xl border border-[#64748B] bg-[#0B1422] px-3 text-base text-[#F8FAFC] outline-none focus-visible:border-[#34D399] focus-visible:ring-2 focus-visible:ring-[#34D399]/35 sm:text-sm'
 const percent = (value: number) => (value * 100).toFixed(1) + '%'
 
 function Schedule({ plan, pool, preview }: { plan: MixerPlan; pool: PoolPlayer[]; preview?: MixerPreview }) {
@@ -18,27 +19,30 @@ function Schedule({ plan, pool, preview }: { plan: MixerPlan; pool: PoolPlayer[]
     try { return mixerMetrics(plan, pool) } catch { return undefined }
   })()
   return <div className="space-y-3 text-sm">
-    <h3 className="text-lg font-bold">{t(preview ? 'mixer.preview' : 'mixer.original')}</h3>
+    <h3 className="ds-section-title text-[#F8FAFC]">{t(preview ? 'mixer.preview' : 'mixer.original')}</h3>
     {metrics && <>
-      <dl className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+      <dl className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
         {Object.entries({ average: percent(metrics.average), worst: percent(metrics.maxMatchProbability),
           maxPartnerMeetings: metrics.maxPartnerMeetings, maxOpponentMeetings: metrics.maxOpponentMeetings,
           idle: metrics.maxIdle, rounds: metrics.rounds }).map(([key, value]) =>
-          <div key={key} className="rounded-lg bg-slate-950 p-3">
-            <dt className="text-slate-400">{t('mixer.' + key)}</dt><dd className="text-lg font-bold">{value}</dd>
+          <div key={key} className="rounded-xl border border-[#2B3D58] bg-[#0B1422] p-3">
+            <dt className="text-xs font-medium text-[#B6C2D4]">{t('mixer.' + key)}</dt>
+            <dd className="mt-1 text-lg font-bold tabular-nums text-[#F8FAFC]">{value}</dd>
           </div>)}
       </dl>
-      <details>
-        <summary className="cursor-pointer py-3 text-emerald-300">{t('mixer.players')}</summary>
-        {metrics.players.map(p => <p key={p.id} className="break-words py-1">{names.get(p.id)} · {t('mixer.playerStats', p)}</p>)}
+      <details className="rounded-xl border border-[#2B3D58] bg-[#0B1422] px-3.5 py-1">
+        <summary className="min-h-11 cursor-pointer content-center font-semibold text-[#34D399]">{t('mixer.players')}</summary>
+        <div className="pb-2 text-[#F8FAFC]">
+          {metrics.players.map(p => <p key={p.id} className="break-words py-1">{names.get(p.id)} · {t('mixer.playerStats', p)}</p>)}
+        </div>
       </details>
     </>}
-    <ol className="divide-y divide-slate-700">
+    <ol className="divide-y divide-[#2B3D58]/70 rounded-xl border border-[#2B3D58] bg-[#0B1422] px-3.5">
       {plan.games.map((game, index) => <li className="py-3" key={index}>
-        <div className="text-xs text-emerald-300">{t('mixer.round', { round: game.round, game: index + 1 })}
+        <div className="text-xs font-semibold text-[#34D399]">{t('mixer.round', { round: game.round, game: index + 1 })}
           {metrics && ' · ' + percent(metrics.favorites[index]!)}</div>
-        <div className="mt-1 grid grid-cols-[1fr_auto_1fr] gap-2 [overflow-wrap:anywhere]">
-          <span>{pair(game.homePoolPlayerIds)}</span><span className="text-slate-400">vs</span>
+        <div className="mt-1 grid grid-cols-[1fr_auto_1fr] gap-2 text-[#F8FAFC] [overflow-wrap:anywhere]">
+          <span>{pair(game.homePoolPlayerIds)}</span><span className="text-[#B6C2D4]">vs</span>
           <span className="text-right">{pair(game.awayPoolPlayerIds)}</span>
         </div>
       </li>)}
@@ -68,7 +72,7 @@ export function MixerSetup({ season, rosterIds, pool, editable, refresh }: Props
     onError: async () => { await refresh() },
   })
   if (!editable) return season.mixer_plan ? <Schedule plan={season.mixer_plan} pool={pool} /> : null
-  if (size < 5 || size > 16) return <p role="status">{t('mixer.roster')}</p>
+  if (size < 5 || size > 16) return <p role="status" className="text-sm text-[#B6C2D4]">{t('mixer.roster')}</p>
 
   const { base, extra, min, max, equal } = mixerDistribution(size, settings.matchCount)
   const result = generate.data
@@ -94,8 +98,8 @@ export function MixerSetup({ season, rosterIds, pool, editable, refresh }: Props
     setSettings(current => ({ ...current, ...update }))
   }
 
-  return <section className="space-y-4 rounded-xl border border-slate-700 bg-[#0b111e] p-4 text-slate-100">
-    <h2 className="text-xl font-bold">{t('mixer.title')}</h2>
+  return <section className="space-y-4 rounded-2xl border border-[#2B3D58] bg-[#111C2E] p-5 text-[#F8FAFC] shadow-md">
+    <h2 className="ds-section-title text-[#F8FAFC]">{t('mixer.title')}</h2>
     <form onSubmit={event => {
       event.preventDefault()
       save.reset()
@@ -104,35 +108,35 @@ export function MixerSetup({ season, rosterIds, pool, editable, refresh }: Props
       <fieldset disabled={busy} className="min-w-0 space-y-4 text-sm">
         <div className="grid grid-cols-2 gap-3">
           <div>
-            <label htmlFor="mixer-matches" className="block">{t('mixer.matches', { min, max })}</label>
+            <label htmlFor="mixer-matches" className="block font-medium text-[#F8FAFC]">{t('mixer.matches', { min, max })}</label>
             <input id="mixer-matches" className={field} type="number" required min={min} max={max} value={settings.matchCount || ''}
               onChange={e => change({ matchCount: Number(e.target.value) })} />
           </div>
           <div>
-            <label htmlFor="mixer-courts" className="block">{t('mixer.courts')}</label>
+            <label htmlFor="mixer-courts" className="block font-medium text-[#F8FAFC]">{t('mixer.courts')}</label>
             <select id="mixer-courts" className={field} value={settings.courtCount} onChange={e => change({ courtCount: Number(e.target.value) })}>
               {Array.from({ length: Math.floor(size / 4) }, (_, i) => <option key={i} value={i + 1}>{i + 1}</option>)}
             </select>
           </div>
         </div>
         <div>
-          <p className="text-slate-400">{t('mixer.equal')}</p>
+          <p className="text-[#B6C2D4]">{t('mixer.equal')}</p>
           <div className="mt-2 flex flex-wrap gap-2">{equal.map(count =>
             <button type="button" key={count} aria-pressed={count === settings.matchCount}
-              className="min-h-11 min-w-11 rounded-lg border border-slate-600 px-2 aria-pressed:border-emerald-400 aria-pressed:bg-emerald-950"
+              className="ds-interactive min-h-11 min-w-11 cursor-pointer rounded-xl border border-[#64748B] bg-[#263750] px-3 font-semibold text-[#F8FAFC] hover:bg-[#2F4361] aria-pressed:border-[#34D399] aria-pressed:bg-[#34D399] aria-pressed:text-[#052E24]"
               onClick={() => change({ matchCount: count })}>{count}</button>)}</div>
         </div>
-        {!invalid && <p aria-live="polite" className="font-medium text-emerald-300">
+        {!invalid && <p aria-live="polite" className="font-medium text-[#34D399]">
           {t('mixer.distribution', { players: size - extra, games: base })}
           {extra > 0 && ' · ' + t('mixer.distribution', { players: extra, games: base + 1 })}
         </p>}
-        <details>
-          <summary className="cursor-pointer py-3 font-semibold">{t('mixer.advanced')}</summary>
-          <div className="grid gap-3 sm:grid-cols-2">{mixerLimits.map(key => {
+        <details className="rounded-xl border border-[#2B3D58] bg-[#0B1422] px-3.5 py-2">
+          <summary className="min-h-11 cursor-pointer content-center font-semibold text-[#34D399]">{t('mixer.advanced')}</summary>
+          <div className="grid gap-3 pb-2 pt-2 sm:grid-cols-2">{mixerLimits.map(key => {
             const probability = key === 'maxMatchProbability'
             const value = settings[key]
             return <div key={key}>
-              <label htmlFor={`mixer-limit-${key}`} className="block">{t('mixer.' + key)}</label>
+              <label htmlFor={`mixer-limit-${key}`} className="block font-medium text-[#F8FAFC]">{t('mixer.' + key)}</label>
               <input id={`mixer-limit-${key}`} type="number" className={field} placeholder={t('mixer.auto')}
                 min={probability ? 50 : key === 'maxRatingDifference' ? 0 : 1}
                 max={probability ? 100 : undefined} step={key.endsWith('Meetings') ? 1 : 'any'}
@@ -142,29 +146,29 @@ export function MixerSetup({ season, rosterIds, pool, editable, refresh }: Props
           })}</div>
         </details>
         {impossible && <p role="alert" className="text-amber-300">{t('mixer.impossible')}</p>}
-        <button className={action} disabled={invalid || impossible}>
+        <Button type="submit" variant={preview ? 'secondary' : 'primary'} disabled={invalid || impossible}>
           {t(generate.isPending ? 'mixer.searching' : result || error ? 'mixer.retry' : 'mixer.generate')}
-        </button>
+        </Button>
       </fieldset>
     </form>
     {(generate.isPending || (preview && save.isIdle)) && <FixtureProgress key={generate.submittedAt}
       label={t('mixer.searching')} complete={!!preview} />}
     {errorKey && <p role="alert" className="text-amber-300">{t(errorKey)}</p>}
     {result && result.status !== 'OPTIMAL' && <p role="status" className="text-amber-300">{t('mixer.' + result.status)}</p>}
-    {result?.suggestions && <div>
+    {result?.suggestions && <div className="flex flex-wrap gap-2">
       {mixerLimits.map(key => {
         const value = result.suggestions?.[key]
         if (value === undefined) return null
-        return <button type="button" key={key} className="block min-h-11 text-emerald-300"
-          onClick={() => change({ [key]: value })}>{t('mixer.apply')} · {t('mixer.' + key)} → {value == null ? t('mixer.auto') : key === 'maxMatchProbability' ? percent(value) : value}</button>
+        return <Button type="button" variant="secondary" key={key}
+          onClick={() => change({ [key]: value })}>{t('mixer.apply')} · {t('mixer.' + key)} → {value == null ? t('mixer.auto') : key === 'maxMatchProbability' ? percent(value) : value}</Button>
       })}
     </div>}
     {preview && <>
       <Schedule plan={preview.plan} pool={pool} preview={preview} />
       {save.isPending && <FixtureProgress saving label={t('fixtureProgress.saving')} />}
-      <button className={action} disabled={busy || save.isError || save.isSuccess} onClick={() => save.mutate(preview)}>
+      <Button type="button" variant="primary" disabled={busy || save.isError || save.isSuccess} onClick={() => save.mutate(preview)}>
         {t(save.isPending ? 'common.loading' : 'mixer.save')}
-      </button>
+      </Button>
     </>}
   </section>
 }

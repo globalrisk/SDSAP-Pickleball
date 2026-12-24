@@ -1,6 +1,6 @@
 import { useRef, useState, type FormEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Link, useSearchParams } from 'react-router-dom'
+import { useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { ErrorState, LoadingState, PageHeader, SetupBanner } from '../components/Layout'
 import { useConfirm } from '../lib/confirmation'
@@ -12,8 +12,11 @@ import { MatchingPlayers } from '../components/MatchingPlayers'
 import { PlayerAvatar } from '../components/PlayerAvatar'
 import { Select } from '../components/Select'
 import { useLeague } from '../context/LeagueContext'
+import { Button, ButtonLink, StatusBadge } from '../components/ui'
 
 const sharedPlayersQueryKey = ['shared-player-identities'] as const
+const fieldClass =
+  'mt-1 min-h-11 w-full rounded-xl border border-[#64748B] bg-[#0B1422] px-3 text-base text-[#F8FAFC] placeholder:text-[#94A3B8] outline-none focus-visible:border-[#34D399] focus-visible:ring-2 focus-visible:ring-[#34D399]/35 sm:text-sm'
 
 export function PlayersPage() {
   const { t } = useTranslation()
@@ -109,145 +112,161 @@ export function PlayersPage() {
     <div className="space-y-6">
         <SetupBanner />
         <PageHeader title={t('players.title')} subtitle={t('players.subtitle')} />
-        <section className="rounded-2xl border border-slate-700/80 bg-[#0b111e] p-5 shadow-md">
-          <h2 className="text-lg font-bold text-white">{t('players.addTitle')}</h2>
-          <p className="mt-1 text-sm text-slate-400">{t('players.addHelp')}</p>
+        <section className="rounded-2xl border border-[#2B3D58] bg-[#111C2E] p-5 shadow-md">
+          <h2 className="ds-section-title text-[#F8FAFC]">{t('players.addTitle')}</h2>
+          <p className="mt-1 text-sm text-[#B6C2D4]">{t('players.addHelp')}</p>
           <form onSubmit={submitNewPlayer} className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-end">
-            <label className="flex-1 text-sm font-semibold text-slate-200">
+            <label className="flex-1 text-sm font-semibold text-[#F8FAFC]">
               {t('players.name')}
               <input
                 value={name}
                 onChange={(event) => setName(event.target.value)}
                 maxLength={120}
                 required
-                className="mt-1 min-h-11 w-full rounded-lg border border-slate-700 bg-[#070a12] px-3 text-base text-white placeholder:text-slate-500 focus:border-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-400"
+                className={fieldClass}
               />
             </label>
-            <button type={matchingNames.length ? 'button' : 'submit'}
+            <Button
+              type={matchingNames.length ? 'button' : 'submit'}
+              variant="primary"
               onClick={matchingNames.length ? () => handleCreate(true) : undefined}
-              disabled={!name.trim() || !playersQuery.isSuccess || createMutation.isPending} className="min-h-11 rounded-lg bg-emerald-600 px-5 py-2 font-semibold text-white hover:bg-emerald-500 disabled:cursor-not-allowed disabled:opacity-50">
+              disabled={!name.trim() || !playersQuery.isSuccess || createMutation.isPending}
+            >
               {createMutation.isPending ? t('players.adding') : t(matchingNames.length ? 'players.createDifferent' : 'players.add')}
-            </button>
+            </Button>
           </form>
           <MatchingPlayers matches={matchingNames} labels={names} actionLabel={() => t('players.viewExisting')} onUse={findInDirectory} />
           {createdName ? (
-            <p className="mt-3 text-sm font-semibold text-emerald-300" role="status">{t('players.created', { name: createdName })}</p>
+            <p className="mt-3 text-sm font-semibold text-[#34D399]" role="status">{t('players.created', { name: createdName })}</p>
           ) : null}
           {createMutation.error ? <div className="mt-3"><ErrorState message={(createMutation.error as Error).message} /></div> : null}
         </section>
 
-        <section className="rounded-2xl border border-slate-700/80 bg-[#0b111e] p-5 shadow-md">
+        <section className="rounded-2xl border border-[#2B3D58] bg-[#111C2E] p-5 shadow-md">
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
-              <h2 className="text-lg font-bold text-white">{t('players.directory')}</h2>
-              <p className="text-sm text-slate-400">{t('players.directoryHelp')}</p>
+              <h2 className="ds-section-title text-[#F8FAFC]">{t('players.directory')}</h2>
+              <p className="text-sm text-[#B6C2D4]">{t('players.directoryHelp')}</p>
             </div>
-            <label className="min-w-0 w-full text-sm font-semibold text-slate-200 sm:w-auto">
+            <label className="w-full min-w-0 text-sm font-semibold text-[#F8FAFC] sm:w-auto">
               {t('players.search')}
-              <input type="search" ref={directorySearch} value={search} onChange={(event) => setSearch(event.target.value)} className="mt-1 block min-h-11 w-full rounded-lg border border-slate-700 bg-[#070a12] px-3 text-base text-white placeholder:text-slate-500 focus:border-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-400" />
+              <input type="search" ref={directorySearch} value={search} onChange={(event) => setSearch(event.target.value)} className={`${fieldClass} block`} />
             </label>
           </div>
-          <label className="mt-3 flex min-h-11 items-center gap-2 text-sm font-semibold text-slate-200">
-            <input type="checkbox" checked={unassignedOnly} onChange={(event) => setUnassignedOnly(event.target.checked)} className="size-5 shrink-0 accent-emerald-500" />
-            {t('players.unassignedOnly')}
-          </label>
-          <label className="flex min-h-11 items-center gap-2 text-sm font-semibold text-slate-200">
-            <input type="checkbox" checked={archived} onChange={event => {
-              setArchived(event.target.checked)
-              setEditing('')
-              setMembership(null)
-              change.reset()
-            }} disabled={change.isPending} className="size-5 accent-emerald-500" />
-            {t('directoryActions.archived')}
-          </label>
-          {change.isSuccess && <p role="status" className="text-sm font-semibold text-emerald-300">
+          <div className="mt-3 flex flex-wrap gap-x-6 gap-y-1">
+            <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-semibold text-[#F8FAFC]">
+              <input type="checkbox" checked={unassignedOnly} onChange={(event) => setUnassignedOnly(event.target.checked)} className="size-5 shrink-0 accent-[#34D399]" />
+              {t('players.unassignedOnly')}
+            </label>
+            <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-semibold text-[#F8FAFC]">
+              <input type="checkbox" checked={archived} onChange={event => {
+                setArchived(event.target.checked)
+                setEditing('')
+                setMembership(null)
+                change.reset()
+              }} disabled={change.isPending} className="size-5 accent-[#34D399]" />
+              {t('directoryActions.archived')}
+            </label>
+          </div>
+          {change.isSuccess && <p role="status" className="mt-2 text-sm font-semibold text-[#34D399]">
             {t(`directoryActions.${change.variables.action}Done`, { name: change.variables.player.name, keep: change.variables.keep?.name })}
           </p>}
           {playersQuery.isLoading ? <LoadingState /> : null}
           {playersQuery.error ? <div className="mt-4"><ErrorState message={(playersQuery.error as Error).message} /></div> : null}
           {playersQuery.isSuccess ? (
-            <div className="mt-4 divide-y divide-slate-800/80 border-t border-slate-800">
+            <div className="mt-4 divide-y divide-[#2B3D58]/80 border-t border-[#2B3D58]">
               {visiblePlayers.map(player => {
                 const eligible = archived ? [] : leagues.filter(item => item.status === 'active' && !player.leagueIds?.includes(item.id))
                 const target = eligible.find(item => item.id === membership?.leagueId)
                 const adding = membership?.playerId === player.id
                 return (
-                  <div key={player.id} className="py-3">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div key={player.id} className="py-3.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2.5">
                       <span className="flex min-w-0 items-center gap-2.5">
                         <PlayerAvatar name={player.name} avatarUrl={player.avatarUrl} size="sm" />
-                        <span className="min-w-0 [overflow-wrap:anywhere] font-semibold text-slate-100">{names.get(player.id)}</span>
+                        <span className="min-w-0 font-semibold text-[#F8FAFC] [overflow-wrap:anywhere]">{names.get(player.id)}</span>
                       </span>
                       <div className="flex min-w-0 flex-wrap items-center gap-2 text-sm">
-                        {player.status === 'inactive' && <span className="rounded-full border border-slate-700 bg-slate-800/80 px-2 py-1 text-slate-300">{t('players.inactive')}</span>}
-                        <span className={`max-w-full [overflow-wrap:anywhere] rounded-full px-2 py-1 ${player.leagueNames.length === 0 ? 'border border-amber-400/35 bg-amber-950/45 text-amber-200' : 'border border-emerald-400/30 bg-emerald-950/45 text-emerald-200'}`}>
+                        {player.status === 'inactive' && <StatusBadge tone="neutral">{t('players.inactive')}</StatusBadge>}
+                        <StatusBadge tone={player.leagueNames.length === 0 ? 'warning' : 'success'} className="max-w-full [overflow-wrap:anywhere]">
                           {player.leagueNames.length === 0 ? t('players.noLeague') : player.leagueNames.join(', ')}
-                        </span>
-                        <button type="button" aria-expanded={editing === player.id} disabled={change.isPending}
+                        </StatusBadge>
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          aria-expanded={editing === player.id}
+                          disabled={change.isPending}
                           aria-label={t('directoryActions.manageNamed', { name: names.get(player.id) })}
-                          className="min-h-11 rounded-lg border border-slate-700 bg-slate-900 px-3 font-semibold text-slate-200 hover:bg-slate-800 hover:text-white"
                           onClick={() => {
                             change.reset()
                             setMembership(null)
                             setEditing(editing === player.id ? '' : player.id)
                             setKeepId('')
-                          }}>{t(editing === player.id ? 'common.close' : 'directoryActions.manage')}</button>
-                        {eligible.length === 1 && <Link
+                          }}
+                        >
+                          {t(editing === player.id ? 'common.close' : 'directoryActions.manage')}
+                        </Button>
+                        {eligible.length === 1 && <ButtonLink
+                          variant="tertiary"
                           aria-label={t('players.addNamedToLeague', { name: names.get(player.id) })}
                           to={`/leagues/${eligible[0]!.slug}/setup?section=members&member=${encodeURIComponent(player.id)}`}
-                          className="inline-flex min-h-11 items-center font-semibold text-emerald-300 underline hover:text-emerald-200"
-                        >{t('players.addToLeague')}</Link>}
-                        {eligible.length > 1 && <button type="button" aria-expanded={adding} aria-label={adding ? undefined : t('players.addNamedToLeague', { name: names.get(player.id) })} onClick={() => setMembership(adding ? null : {
-                          playerId: player.id, leagueId: (eligible.find(item => item.id === league.id) ?? eligible[0]!).id,
-                        })} className="min-h-11 font-semibold text-emerald-300 underline hover:text-emerald-200">{t(adding ? 'common.close' : 'players.addToLeague')}</button>}
+                        >{t('players.addToLeague')}</ButtonLink>}
+                        {eligible.length > 1 && <Button
+                          type="button"
+                          variant="tertiary"
+                          aria-expanded={adding}
+                          aria-label={adding ? undefined : t('players.addNamedToLeague', { name: names.get(player.id) })}
+                          onClick={() => setMembership(adding ? null : {
+                            playerId: player.id, leagueId: (eligible.find(item => item.id === league.id) ?? eligible[0]!).id,
+                          })}
+                        >{t(adding ? 'common.close' : 'players.addToLeague')}</Button>}
                       </div>
                     </div>
                     {editing === player.id && <fieldset disabled={change.isPending}
-                      className="mt-3 min-w-0 space-y-3 rounded-xl border border-slate-800 bg-[#070a12]/80 p-3 text-sm">
-                      <legend className="px-1 font-semibold text-slate-300">#{player.id.slice(0, 8)}</legend>
-                      {archived ? <button type="button" className="min-h-11 font-semibold text-emerald-300"
-                        onClick={() => applyAction(player, 'restore')}>{t('directoryActions.restore')}</button> : <>
-                        <p className="text-slate-300">{t('directoryActions.help')}</p>
-                        <div className="flex flex-wrap gap-2">
-                          <button type="button" className="min-h-11 rounded-lg border border-slate-700 bg-slate-900 px-3 font-semibold text-slate-200 hover:bg-slate-800"
-                            onClick={() => applyAction(player, 'archive')}>{t('directoryActions.archive')}</button>
-                          <button type="button" className="min-h-11 rounded-lg border border-rose-500/40 bg-rose-950/40 px-3 font-semibold text-rose-200 hover:bg-rose-900/50"
-                            onClick={() => applyAction(player, 'delete')}>{t('directoryActions.delete')}</button>
-                        </div>
-                        {candidates.length > 0 && <div className="flex flex-wrap items-end gap-2 border-t border-slate-800 pt-3">
-                          <label className="min-w-0 flex-[1_1_14rem] font-semibold text-slate-200">{t('directoryActions.keep')}
+                      className="mt-3 min-w-0 space-y-3 rounded-2xl border border-[#2B3D58] bg-[#0B1422] p-4 text-sm">
+                      <legend className="px-1 font-semibold text-[#B6C2D4]">#{player.id.slice(0, 8)}</legend>
+                      {archived ? <Button type="button" variant="primary"
+                        onClick={() => applyAction(player, 'restore')}>{t('directoryActions.restore')}</Button> : <>
+                        <p className="text-[#B6C2D4]">{t('directoryActions.help')}</p>
+                        {candidates.length > 0 && <div className="flex flex-wrap items-end gap-2">
+                          <label className="min-w-0 flex-[1_1_14rem] font-semibold text-[#F8FAFC]">{t('directoryActions.keep')}
                             <Select className="mt-1" value={destination?.id ?? ''} onValueChange={setKeepId}>
                               <option value="">{t('directoryActions.choose')}</option>
                               {candidates.map(item => <option key={item.id} value={item.id}>{names.get(item.id)}</option>)}
                             </Select>
                           </label>
-                          <button type="button" disabled={!destination} onClick={() => applyAction(player, 'merge')}
-                            className="min-h-11 rounded-lg bg-emerald-600 px-3 font-semibold text-white hover:bg-emerald-500 disabled:opacity-50">
+                          <Button type="button" variant="primary" disabled={!destination} onClick={() => applyAction(player, 'merge')}>
                             {t('directoryActions.merge')}
-                          </button>
+                          </Button>
                         </div>}
+                        <div className="flex flex-wrap gap-2 border-t border-[#2B3D58] pt-3">
+                          <Button type="button" variant="secondary"
+                            onClick={() => applyAction(player, 'archive')}>{t('directoryActions.archive')}</Button>
+                          <Button type="button" variant="danger"
+                            onClick={() => applyAction(player, 'delete')}>{t('directoryActions.delete')}</Button>
+                        </div>
                       </>}
-                      {change.isError && <p role="alert" className="font-semibold text-rose-400">
+                      {change.isError && <p role="alert" className="font-semibold text-[#F87171]">
                         {t(`directoryActions.${change.error.message}`, { defaultValue: t('directoryActions.failed') })}
                       </p>}
                     </fieldset>}
-                    {adding && eligible.length > 1 && <div className="mt-2 flex flex-wrap items-end gap-2 rounded-lg border border-emerald-400/25 bg-emerald-950/30 p-3">
-                      <label className="min-w-0 flex-[1_1_10rem] text-sm font-semibold text-slate-200">
+                    {adding && eligible.length > 1 && <div className="mt-2.5 flex flex-wrap items-end gap-2.5 rounded-2xl border border-[#34D399]/35 bg-[#19283D] p-3.5">
+                      <label className="min-w-0 flex-[1_1_10rem] text-sm font-semibold text-[#F8FAFC]">
                         {t('league.label')}
                         <Select value={target?.id ?? ''} onValueChange={leagueId => setMembership({ playerId: player.id, leagueId })} className="mt-1">
                           <option value="">{t('players.chooseLeague')}</option>
                           {eligible.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
                         </Select>
                       </label>
-                      {target && <Link
+                      {target && <ButtonLink
+                        variant="primary"
                         to={`/leagues/${target.slug}/setup?section=members&member=${encodeURIComponent(player.id)}`}
-                        className="inline-flex min-h-11 items-center rounded-lg bg-emerald-600 px-3 text-sm font-semibold text-white hover:bg-emerald-500"
-                      >{t('common.continue')}</Link>}
+                      >{t('common.continue')}</ButtonLink>}
                     </div>}
                   </div>
                 )
               })}
-              {visiblePlayers.length === 0 ? <p className="py-5 text-sm text-slate-400">{t('players.empty')}</p> : null}
+              {visiblePlayers.length === 0 ? <p className="py-5 text-sm text-[#B6C2D4]">{t('players.empty')}</p> : null}
             </div>
           ) : null}
         </section>

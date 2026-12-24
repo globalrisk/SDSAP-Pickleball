@@ -54,8 +54,8 @@ function ExclusiveTableRow({
   const isQuiet = theme.frameLevel === 'quiet'
 
   return (
-    <tr data-scroll-row={row.id} data-members={row.id} className="border-b border-black/80 last:border-0">
-      <td className="p-0" colSpan={5}>
+    <tr data-scroll-row={row.id} data-members={row.id} className="block w-full border-b border-black/80 last:border-0">
+      <td className="block w-full p-0">
         <Link
           ref={rowRef}
           to={to}
@@ -80,48 +80,57 @@ function ExclusiveTableRow({
           <ExclusiveShaderBackdrop entry={entry} executionerStage={executionerStage} />
           <ExclusiveHairlineFrame theme={theme} />
 
-          <span className={`relative z-20 px-3.5 ${theme.padYClass}`}>
+          <span className={`relative z-20 flex w-12 shrink-0 justify-center px-1.5 sm:w-16 sm:px-4 ${theme.padYClass}`}>
             <ExclusiveRankMedallion rank={row.rank} entry={entry} executionerStage={executionerStage} />
           </span>
 
-          <PlayerAvatar name={row.name} avatarUrl={row.avatarUrl} size="md" tone="dark" className="relative z-20" />
-
-          <span className={`relative z-20 min-w-0 flex-1 px-3 font-semibold sm:px-4 ${theme.padYClass}`}>
-            <span className={`block truncate drop-shadow-[0_1px_5px_rgba(0,0,0,0.98)] ${theme.nameTextClass}`}>
-              {row.name}
-            </span>
-            <span className="mt-1 flex flex-wrap items-start gap-1.5">
-              <ExclusiveHonorTags
-                entry={entry}
-                executionerStage={executionerStage}
-                executionerCount={executionerCount}
-              />
-            </span>
-            {row.provisional ? (
-              <span
-                className="mt-0.5 block text-xs font-normal drop-shadow-[0_1px_4px_rgba(0,0,0,0.98)]"
-                style={{ color: theme.deltaTint }}
-              >
-                {t('rankings.provisional', { count: row.matchesPlayed })}
+          <span className={`relative z-20 flex min-w-0 flex-1 items-center gap-2 px-1.5 font-semibold sm:gap-2.5 sm:px-4 ${theme.padYClass}`}>
+            <PlayerAvatar name={row.name} avatarUrl={row.avatarUrl} size="sm" tone="dark" className="shrink-0" />
+            <span className="min-w-0 flex-1">
+              <span className={`block truncate drop-shadow-[0_1px_5px_rgba(0,0,0,0.98)] ${theme.nameTextClass}`}>
+                {row.name}
               </span>
-            ) : row.title ? (
-              <span className="mt-0.5 block text-xs font-normal">
-                <PlayerTitleBadge title={row.title} tone="dark" />
+              <span className="mt-1 flex flex-wrap items-start gap-1.5">
+                <ExclusiveHonorTags
+                  entry={entry}
+                  executionerStage={executionerStage}
+                  executionerCount={executionerCount}
+                />
               </span>
-            ) : null}
+              {row.provisional ? (
+                <span
+                  className="mt-0.5 block text-xs font-normal drop-shadow-[0_1px_4px_rgba(0,0,0,0.98)]"
+                  style={{ color: theme.deltaTint }}
+                >
+                  {t('rankings.provisional', { count: row.matchesPlayed })}
+                </span>
+              ) : row.title ? (
+                <span className="mt-0.5 block text-xs font-normal">
+                  <PlayerTitleBadge title={row.title} tone="dark" />
+                </span>
+              ) : null}
+            </span>
           </span>
 
-          <span className="relative z-20 w-16 shrink-0 px-2 py-3 text-right font-bold tabular-nums text-[#f4f4f8] drop-shadow-[0_1px_5px_rgba(0,0,0,0.98)] sm:w-20 sm:px-4">
-            {roundRating(row.rating)}
+          <span className="relative z-20 w-[4.75rem] shrink-0 px-1.5 py-3 text-right sm:w-24 sm:px-4">
+            <span className="block font-bold tabular-nums text-[#f4f4f8] drop-shadow-[0_1px_5px_rgba(0,0,0,0.98)]">
+              {roundRating(row.rating)}
+            </span>
+            <span
+              className="mt-0.5 block truncate text-[11px] font-medium tabular-nums text-[#b8b6c4] sm:hidden"
+              title={t('rankings.ratedMatches', { count: row.matchesPlayed })}
+            >
+              {row.matchesPlayed} {t('rankings.matchesPlayed').toLowerCase()}
+            </span>
           </span>
           <span
-            className="relative z-20 w-14 shrink-0 px-2 py-3 text-right tabular-nums text-[#b8b6c4] drop-shadow-[0_1px_4px_rgba(0,0,0,0.98)] sm:w-20 sm:px-4"
+            className="relative z-20 hidden shrink-0 px-2 py-3 text-right tabular-nums text-[#b8b6c4] drop-shadow-[0_1px_4px_rgba(0,0,0,0.98)] sm:inline-block sm:w-24 sm:px-4"
             title={t('rankings.ratedMatches', { count: row.matchesPlayed })}
           >
             {row.matchesPlayed}
           </span>
           <span
-            className="relative z-20 shrink-0 px-3 py-3"
+            className="relative z-20 flex w-6 shrink-0 justify-center px-1 py-3 sm:w-9 sm:px-2"
             style={{ color: theme.trimAccent }}
             aria-hidden
           >
@@ -140,7 +149,7 @@ export function PlayerRankingsTable({ rows, honors }: PlayerRankingsTableProps) 
   const { leaguePath } = useLeague()
 
   if (rows.length === 0) {
-    return <p className="text-sm text-slate-400">{t('rankings.empty')}</p>
+    return <p className="py-4 text-sm text-[#B6C2D4]">{t('rankings.empty')}</p>
   }
 
   const podiumRows = selectPodiumRows(rows, honors)
@@ -156,20 +165,20 @@ export function PlayerRankingsTable({ rows, honors }: PlayerRankingsTableProps) 
         playerPath={(id) => leaguePath(`/players/${id}`)}
       />
       {listRows.length > 0 ? (
-        <div className="overflow-x-auto rounded-xl border border-slate-700/75 bg-[#0b111e] text-slate-100 shadow-lg">
-          <table className="min-w-full text-sm">
-            <thead>
-              <tr className="border-b border-slate-800 bg-slate-900/90 text-left text-xs font-semibold uppercase tracking-wide text-slate-400">
-                <th className="px-4 py-3">{t('rankings.rank')}</th>
-                <th className="px-4 py-3">{t('rankings.player')}</th>
-                <th className="px-4 py-3 text-right">{t('rankings.rating')}</th>
-                <th className="px-2 py-3 text-right sm:px-4">
+        <div className="overflow-hidden rounded-2xl border border-[#2B3D58] bg-[#111C2E] text-[#F8FAFC] shadow-[0_10px_28px_-12px_rgba(2,6,23,0.72)]">
+          <table className="block w-full text-sm">
+            <thead className="block w-full">
+              <tr className="flex w-full items-center border-b border-[#64748B]/45 bg-[#19283D] text-left text-[11px] font-bold uppercase tracking-wider text-[#B6C2D4] sm:text-xs">
+                <th className="w-12 shrink-0 whitespace-nowrap px-1.5 py-3 text-center sm:w-16 sm:px-4 sm:text-left">{t('rankings.rank')}</th>
+                <th className="min-w-0 flex-1 whitespace-nowrap px-1.5 py-3 sm:px-4">{t('rankings.player')}</th>
+                <th className="w-[4.75rem] shrink-0 whitespace-nowrap px-1.5 py-3 text-right sm:w-24 sm:px-4">{t('rankings.rating')}</th>
+                <th className="hidden shrink-0 whitespace-nowrap px-2 py-3 text-right sm:block sm:w-24 sm:px-4">
                   {t('rankings.matchesPlayed')}
                 </th>
-                <th className="w-8 px-2 py-3" aria-hidden />
+                <th className="w-6 shrink-0 px-1 py-3 sm:w-9 sm:px-2" aria-hidden />
               </tr>
             </thead>
-            <tbody>
+            <tbody className="block w-full">
               {listRows.map((row, index) => {
                 const isInactive = row.status === 'inactive'
                 const isUnranked = isInactive || row.provisional
@@ -183,17 +192,16 @@ export function PlayerRankingsTable({ rows, honors }: PlayerRankingsTableProps) 
                       ? t('rankings.provisionalSection')
                       : null
                 const rankBadge = isUnranked
-                  ? 'bg-slate-900 text-slate-500 ring-1 ring-slate-700'
-                  : 'bg-slate-800 text-slate-200 ring-1 ring-slate-700'
-                const honor = isInactive ? undefined : honors?.byPlayerId[row.id]
-                const executionerStage = !isInactive && honors?.executioner?.playerId === row.id ? honors.executioner.stage : undefined
+                  ? 'border border-[#64748B]/40 bg-[#0B1422] text-[#8E9FB8]'
+                  : 'border border-[#64748B]/65 bg-[#19283D] text-[#F8FAFC]'
+                const honor = isInactive ? undefined : honors?.byPlayerId?.[row.id]
+                const executionerStage = !isInactive && honors?.executioner && honors.executioner.playerId === row.id ? honors.executioner.stage : undefined
                 return (
                   <Fragment key={row.id}>
                     {sectionLabel ? (
-                      <tr className="border-y border-slate-800 bg-slate-900/85">
+                      <tr className="block w-full border-y border-[#64748B]/35 bg-[#19283D]/85">
                         <td
-                          colSpan={5}
-                          className="px-4 py-2 text-xs font-semibold uppercase tracking-wide text-slate-400"
+                          className="block w-full px-3 py-2 text-xs font-bold uppercase tracking-wider text-[#B6C2D4] sm:px-4"
                         >
                           {sectionLabel}
                         </td>
@@ -208,38 +216,38 @@ export function PlayerRankingsTable({ rows, honors }: PlayerRankingsTableProps) 
                         executionerCount={honors?.executioner?.playerId === row.id ? honors.executioner.count : undefined}
                       />
                     ) : (
-                      <tr data-scroll-row={row.id} data-members={row.id}
-                        className={`border-b border-slate-800/80 last:border-0 transition-colors hover:bg-slate-800/50 ${
-                          isInactive ? 'opacity-65' : ''
-                        }`}
+                      <tr
+                        data-scroll-row={row.id}
+                        data-members={row.id}
+                        className={`block w-full border-b border-[#2B3D58] last:border-0 ${isInactive ? 'opacity-65' : ''}`}
                       >
-                        <td className="p-0" colSpan={5}>
+                        <td className="block w-full p-0">
                           <Link
                             to={leaguePath(`/players/${row.id}`)}
-                            className="flex min-h-12 items-center gap-0 active:bg-slate-800/80"
+                            className="ds-interactive group flex min-h-14 w-full items-center gap-0 overflow-hidden hover:bg-[#19283D] active:bg-[#263750]/80"
                             aria-label={t('rankings.viewProfile', { name: row.name })}
                           >
-                            <span className="px-4 py-3">
+                            <span className="flex w-12 shrink-0 justify-center px-1.5 py-3 sm:w-16 sm:justify-start sm:px-4">
                               <span
-                                className={`inline-flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold ${rankBadge}`}
+                                className={`inline-flex size-8 items-center justify-center rounded-xl text-xs font-extrabold tabular-nums ${rankBadge}`}
                               >
                                 {row.rank ?? '—'}
                               </span>
                             </span>
                             <span
-                              className={`flex min-w-0 flex-1 items-center gap-2.5 px-4 py-3 font-semibold ${
-                                isInactive ? 'text-slate-400' : 'text-slate-100'
+                              className={`flex min-w-0 flex-1 items-center gap-2 px-1.5 py-3 font-bold sm:gap-2.5 sm:px-4 ${
+                                isInactive ? 'text-[#B6C2D4]' : 'text-[#F8FAFC]'
                               }`}
                             >
-                              <PlayerAvatar name={row.name} avatarUrl={row.avatarUrl} size="sm" tone="dark" />
+                              <PlayerAvatar name={row.name} avatarUrl={row.avatarUrl} size="sm" tone="dark" className="shrink-0" />
                               <span className="min-w-0 flex-1">
-                                <span className="block truncate">{row.name}</span>
+                                <span className="block truncate group-hover:text-[#34D399] group-hover:underline underline-offset-4">{row.name}</span>
                                 {isInactive ? (
-                                  <span className="mt-0.5 block text-xs font-normal text-slate-500">
+                                  <span className="mt-0.5 block text-xs font-medium text-[#8E9FB8]">
                                     {t('rankings.inactive')}
                                   </span>
                                 ) : row.provisional ? (
-                                  <span className="mt-0.5 block text-xs font-normal text-amber-300">
+                                  <span className="mt-0.5 block text-xs font-medium leading-snug text-amber-200">
                                     {t('rankings.provisional', { count: row.matchesPlayed })}
                                   </span>
                                 ) : row.title ? (
@@ -249,28 +257,38 @@ export function PlayerRankingsTable({ rows, honors }: PlayerRankingsTableProps) 
                                 ) : null}
                               </span>
                             </span>
-                            <span
-                              className={`w-16 shrink-0 px-2 py-3 text-right font-bold tabular-nums sm:w-20 sm:px-4 ${
-                                isInactive ? 'text-slate-500' : 'text-slate-100'
-                              }`}
-                            >
-                              {roundRating(row.rating)}
+                            <span className="w-[4.75rem] shrink-0 px-1.5 py-3 text-right sm:w-24 sm:px-4">
+                              <span
+                                className={`block text-base font-extrabold tabular-nums ${
+                                  isInactive ? 'text-[#8E9FB8]' : 'text-[#34D399]'
+                                }`}
+                              >
+                                {roundRating(row.rating)}
+                              </span>
+                              <span
+                                className={`mt-0.5 block truncate text-[11px] font-medium tabular-nums sm:hidden ${
+                                  isInactive ? 'text-[#8E9FB8]' : 'text-[#B6C2D4]'
+                                }`}
+                                title={t('rankings.ratedMatches', { count: row.matchesPlayed })}
+                              >
+                                {row.matchesPlayed} {t('rankings.matchesPlayed').toLowerCase()}
+                              </span>
                             </span>
                             <span
-                              className={`w-14 shrink-0 px-2 py-3 text-right tabular-nums sm:w-20 sm:px-4 ${
-                                isInactive ? 'text-slate-500' : 'text-slate-400'
+                              className={`hidden shrink-0 px-2 py-3 text-right text-xs font-semibold tabular-nums sm:inline-block sm:w-24 sm:px-4 sm:text-sm ${
+                                isInactive ? 'text-[#8E9FB8]' : 'text-[#B6C2D4]'
                               }`}
                               title={t('rankings.ratedMatches', { count: row.matchesPlayed })}
                             >
                               {row.matchesPlayed}
                             </span>
                             <span
-                              className={`shrink-0 px-3 py-3 ${
-                                isInactive ? 'text-slate-600' : 'text-slate-400'
+                              className={`flex w-6 shrink-0 justify-center px-1 py-3 sm:w-9 sm:px-2 ${
+                                isInactive ? 'text-[#64748B]' : 'text-[#B6C2D4] group-hover:text-[#34D399]'
                               }`}
                               aria-hidden
                             >
-                              <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                              <svg className="size-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.25}>
                                 <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
                               </svg>
                             </span>

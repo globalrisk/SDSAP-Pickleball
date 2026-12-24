@@ -8,6 +8,7 @@ import { supabase } from '../lib/supabase'
 import { climbOpening, division } from '../lib/ranked'
 import { confirmSeason, preview, readSeasons, snapshot, type Decision } from '../lib/rankedSeasons'
 import type { PlayerRankingRow } from '../types'
+import { Button, Card } from './ui'
 
 export function RankedSeasonManager({playing}:{playing:boolean}) {
   const {league}=useLeague()
@@ -38,29 +39,30 @@ export function RankedSeasonManager({playing}:{playing:boolean}) {
   const date=(value:string)=>new Date(value).toLocaleDateString(i18n.language,{timeZone:'Asia/Bangkok',dateStyle:'medium'})
   const label=copy('Ranked Season','Mùa xếp hạng')
   const action=closing?copy('End','Kết thúc'):copy('Start','Bắt đầu')
-  const rows=(list:PlayerRankingRow[])=>list.map(p=><li key={p.id} className="flex justify-between gap-2 py-1">
+  const rows=(list:PlayerRankingRow[])=>list.map(p=><li key={p.id} className="flex justify-between gap-2 py-1.5">
     <span>{p.rank ? '#'+p.rank : '—'} {p.name}</span><span>{p.provisional ? copy('Unranked','Chưa xếp hạng') : division(p.rating, i18n.language).label}</span>
   </li>)
   const error=seasons.error ?? review.error ?? save.error
   const busy=review.isPending || save.isPending
-  const button='min-h-11 rounded-lg bg-emerald-600 px-4 py-2 font-bold text-white hover:bg-emerald-500 disabled:opacity-50'
-  return <section className="mb-5 space-y-3 rounded-2xl border border-slate-700/80 bg-[#0b111e] p-5 text-sm text-slate-200 shadow-md">
-    <h2 className="text-lg font-bold text-white">{label} {number} · {closing?copy('Active','Đang diễn ra'):copy('Not started','Chưa bắt đầu')}</h2>
-    {preview && <p className="rounded-lg border border-amber-400/35 bg-amber-950/45 p-2 text-amber-200">{copy('Local preview · Season controls affect this browser only. Tournament edits still use the shared database.','Xem thử · Mùa xếp hạng chỉ lưu trên trình duyệt này. Thay đổi giải đấu vẫn dùng dữ liệu chung.')}</p>}
-    {closing && <p className="text-emerald-300">{copy('Started','Bắt đầu')} {date(latest.started_at)}</p>}
-    <p className="text-slate-400">{copy('Three months is a suggestion. Only an admin can start or end a ranked season.','Ba tháng là thời lượng gợi ý. Chỉ quản trị viên có thể bắt đầu hoặc kết thúc mùa.')}</p>
-    {playing && <p className="text-amber-300">{copy('Finish the current tournament first.','Hãy hoàn tất giải đấu hiện tại trước.')}</p>}
-    {error && <p role="alert" className="text-rose-400">{error.message}</p>}
+  return <Card as="section" className="mb-6 space-y-3 text-sm text-[#F8FAFC]">
+    <h2 className="ds-section-title text-[#F8FAFC]">{label} {number} · {closing?copy('Active','Đang diễn ra'):copy('Not started','Chưa bắt đầu')}</h2>
+    {preview && <p className="rounded-xl border border-amber-400/40 bg-[#221D15] p-3 text-amber-100">{copy('Local preview · Season controls affect this browser only. Tournament edits still use the shared database.','Xem thử · Mùa xếp hạng chỉ lưu trên trình duyệt này. Thay đổi giải đấu vẫn dùng dữ liệu chung.')}</p>}
+    {closing && <p className="font-semibold text-[#34D399]">{copy('Started','Bắt đầu')} {date(latest.started_at)}</p>}
+    <p className="text-[#B6C2D4]">{copy('Three months is a suggestion. Only an admin can start or end a ranked season.','Ba tháng là thời lượng gợi ý. Chỉ quản trị viên có thể bắt đầu hoặc kết thúc mùa.')}</p>
+    {playing && <p className="font-medium text-amber-200">{copy('Finish the current tournament first.','Hãy hoàn tất giải đấu hiện tại trước.')}</p>}
+    {error && <p role="alert" className="font-medium text-[#FCA5A5]">{error.message}</p>}
     {decision && decision.number===number && !!decision.final===closing ? <>
-      <p className="font-semibold text-white">{closing?copy('Save these final standings permanently?','Chốt vĩnh viễn bảng xếp hạng này?'):copy('Review starting tiers','Xem trước bậc đầu mùa')}</p>
-      <ul className="max-h-60 divide-y divide-slate-800 overflow-y-auto pr-2 tabular-nums">{decision.final?rows(decision.final):Object.entries(decision.openings).sort((a,b)=>b[1]-a[1]).map(([player,rp])=>
-        <li key={player} className="flex justify-between gap-2 py-1"><span>{names[player]}</span><span className="text-emerald-300">{division(rp, i18n.language).label}</span></li>)}</ul>
-      <button className={button} disabled={busy || playing} onClick={()=>save.mutate(decision)}>{copy('Confirm','Xác nhận')} · {action} {label} {number}</button>
-      <button className="ml-3 min-h-11 px-3 text-slate-300 hover:text-white" disabled={busy} onClick={()=>{setDecision(undefined); save.reset()}}>{copy('Cancel','Hủy')}</button>
-    </>:<button className={button} disabled={!seasons.data || busy || playing} onClick={()=>review.mutate()}>{action} {label} {number}</button>}
-    {seasons.data?.slice().reverse().map(s=>s.final_rows && <details key={s.number}>
-      <summary className="cursor-pointer py-2 font-semibold text-emerald-300">{label} {s.number} · {date(s.started_at)} – {date(s.ended_at!)}</summary>
-      <ol className="divide-y divide-slate-800">{rows(s.final_rows)}</ol>
+      <p className="font-semibold text-[#F8FAFC]">{closing?copy('Save these final standings permanently?','Chốt vĩnh viễn bảng xếp hạng này?'):copy('Review starting tiers','Xem trước bậc đầu mùa')}</p>
+      <ul className="max-h-60 divide-y divide-[#2B3D58] overflow-y-auto rounded-xl border border-[#2B3D58] bg-[#0B1422] px-3 py-1 tabular-nums">{decision.final?rows(decision.final):Object.entries(decision.openings).sort((a,b)=>b[1]-a[1]).map(([player,rp])=>
+        <li key={player} className="flex justify-between gap-2 py-1.5"><span>{names[player]}</span><span className="font-semibold text-[#34D399]">{division(rp, i18n.language).label}</span></li>)}</ul>
+      <div className="flex flex-wrap items-center gap-2 pt-1">
+        <Button type="button" variant="primary" size="lg" disabled={busy || playing} onClick={()=>save.mutate(decision)}>{copy('Confirm','Xác nhận')} · {action} {label} {number}</Button>
+        <Button type="button" variant="secondary" disabled={busy} onClick={()=>{setDecision(undefined); save.reset()}}>{copy('Cancel','Hủy')}</Button>
+      </div>
+    </>:<Button type="button" variant="primary" size="lg" disabled={!seasons.data || busy || playing} onClick={()=>review.mutate()}>{action} {label} {number}</Button>}
+    {seasons.data?.slice().reverse().map(s=>s.final_rows && <details key={s.number} className="border-t border-[#2B3D58] pt-2">
+      <summary className="min-h-11 cursor-pointer content-center font-semibold text-[#34D399]">{label} {s.number} · {date(s.started_at)} – {date(s.ended_at!)}</summary>
+      <ol className="divide-y divide-[#2B3D58]">{rows(s.final_rows)}</ol>
     </details>)}
-  </section>
+  </Card>
 }

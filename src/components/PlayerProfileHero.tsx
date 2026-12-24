@@ -111,10 +111,10 @@ function useCopy() {
 function ProgressInfo({ label, children }: { label: string; children: ReactNode }) {
   return (
     <details className="inline-block">
-      <summary aria-label={label} className="flex size-8 cursor-pointer list-none items-center justify-center rounded-full focus-visible:ring-2 focus-visible:ring-white [&::-webkit-details-marker]:hidden">
-        <span aria-hidden="true" className="rounded-full border border-white/70 px-1.5 text-xs">i</span>
+      <summary aria-label={label} className="flex size-9 cursor-pointer list-none items-center justify-center rounded-full focus-visible:ring-2 focus-visible:ring-[#34D399] [&::-webkit-details-marker]:hidden">
+        <span aria-hidden="true" className="rounded-full border border-[#F8FAFC]/80 px-1.5 text-xs font-bold">i</span>
       </summary>
-      <div className="absolute inset-x-0 bottom-full z-30 mb-2 rounded-lg border border-slate-600 bg-slate-950 p-3 text-sm text-slate-100 shadow-lg">{children}</div>
+      <div className="absolute inset-x-0 bottom-full z-30 mb-2 rounded-xl border border-[#64748B]/70 bg-[#19283D] p-3 text-sm text-[#F8FAFC] shadow-xl">{children}</div>
     </details>
   )
 }
@@ -143,7 +143,7 @@ function PlacementProgress({ ranked }: { ranked: Ranked }) {
       <ol aria-hidden="true" className="mt-1 grid grid-cols-5 gap-1.5">
         {Array.from({ length: PLACEMENTS }, (_, i) => {
           const result = placements[i]
-          return <li key={i} className={'h-1.5 rounded-full ' + (result === 'W' ? 'bg-emerald-300' : result === 'L' ? 'bg-rose-300' : 'bg-white/25')} />
+          return <li key={i} className={'h-1.5 rounded-full ' + (result === 'W' ? 'bg-[#34D399]' : result === 'L' ? 'bg-[#F87171]' : 'bg-white/25')} />
         })}
       </ol>
     </div>
@@ -163,17 +163,17 @@ function ProfileRankStats({ ranked, personalId }: { ranked: Ranked; personalId?:
   const season = ranked.periods?.at(-1)
   const ended = season?.ended_at
   const tier = (value?: number) => value == null ? '—' : division(value, i18n.language).label
-  return <div className="mb-5">
-    <dl className="flex flex-wrap gap-x-5 gap-y-2 rounded-xl border border-slate-700/70 bg-[#0b111e] px-4 py-3 text-xs sm:text-sm">
-      {hasRank(ranked) && <div><dt className="text-slate-400">{copy('Season peak', 'Đỉnh mùa')}</dt><dd className="font-semibold">{tier(ranked.peak)}</dd></div>}
-      <div><dt className="text-slate-400">{copy('Personal best', 'Kỷ lục cá nhân')}</dt><dd className="font-semibold">{tier(ranked.best)}</dd></div>
+  return <div className="mb-6">
+    <dl className="flex flex-wrap gap-x-6 gap-y-2.5 rounded-2xl border border-[#2B3D58] bg-[#111C2E] px-4 py-3.5 text-xs sm:text-sm">
+      {hasRank(ranked) && <div><dt className="text-[#B6C2D4]">{copy('Season peak', 'Đỉnh mùa')}</dt><dd className="font-semibold text-[#F8FAFC]">{tier(ranked.peak)}</dd></div>}
+      <div><dt className="text-[#B6C2D4]">{copy('Personal best', 'Kỷ lục cá nhân')}</dt><dd className="font-semibold text-[#F8FAFC]">{tier(ranked.best)}</dd></div>
       {hasRank(ranked) && !ended && season?.scoring_version === CLIMB_SCORING && ranked.climbBoost && <div>
-        <dt className="text-slate-400">{copy('Climb boost', 'Tăng tốc leo hạng')}</dt>
-        <dd className="font-semibold text-emerald-300">{copy('Climb boost active', 'Đang tăng tốc leo hạng')}</dd>
+        <dt className="text-[#B6C2D4]">{copy('Climb boost', 'Tăng tốc leo hạng')}</dt>
+        <dd className="font-semibold text-[#34D399]">{copy('Climb boost active', 'Đang tăng tốc leo hạng')}</dd>
       </div>}
       {hasRank(ranked) && !ended && season?.scoring_version !== CONVERGENCE_SCORING && season?.scoring_version !== CLIMB_SCORING && ranked.wins < 10 && <div>
-        <dt className="text-slate-400">{copy('Recovery wins', 'Trận thắng hồi phục')}</dt>
-        <dd className="font-semibold">{ranked.wins}/10</dd>
+        <dt className="text-[#B6C2D4]">{copy('Recovery wins', 'Trận thắng hồi phục')}</dt>
+        <dd className="font-semibold text-[#F8FAFC]">{ranked.wins}/10</dd>
       </div>}
     </dl>
     {hasRank(ranked) && personalId && !ended && <RankedFinish Badge={RankedBadge} s={ranked} player={personalId} />}

@@ -7,16 +7,17 @@ import { useConfirm } from '../lib/confirmation'
 import { mixerBetCount, replaceMixerPlayer } from '../lib/mixerApi'
 import { mixerLimits, mixerMetrics } from '../lib/mixer'
 import type { MatchWithTeams, Season } from '../types'
+import { Button } from './ui'
 
-const field = 'mt-1 min-h-11 w-full rounded-lg border border-slate-700 bg-slate-950 px-2 text-white'
-const button = 'min-h-11 rounded-lg border border-slate-700 px-3 text-sm font-semibold text-emerald-300 disabled:opacity-50'
+const field =
+  'mt-1 min-h-11 w-full rounded-xl border border-[#64748B] bg-[#0B1422] px-3 text-base text-[#F8FAFC] outline-none focus-visible:border-[#34D399] focus-visible:ring-2 focus-visible:ring-[#34D399]/35 sm:text-sm'
 
 export function MixerMatchPlayerReplacement({ match, season }: { match: MatchWithTeams; season: Season }) {
   const { t } = useTranslation()
   const [open, setOpen] = useState(false)
   if (!season.mixer_plan || match.status !== 'scheduled' || match.live_status === 'playing' || match.result_recorded_at) return null
   return open ? <Replacement match={match} season={season} close={() => setOpen(false)} />
-    : <button className={button} type="button" onClick={() => setOpen(true)}>{t('matchReplacement.action')}</button>
+    : <Button variant="secondary" type="button" onClick={() => setOpen(true)}>{t('matchReplacement.action')}</Button>
 }
 
 function Replacement({ match, season, close }: { match: MatchWithTeams; season: Season; close: () => void }) {
@@ -93,16 +94,16 @@ function Replacement({ match, season, close }: { match: MatchWithTeams; season: 
       if (changed) close()
     },
   })
-  return <fieldset className="space-y-3 rounded-lg bg-slate-950 p-3 text-sm" disabled={replacement.isPending}>
+  return <fieldset className="space-y-3 rounded-2xl border border-[#2B3D58] bg-[#19283D] p-4 text-sm text-[#F8FAFC]" disabled={replacement.isPending}>
     <div>
-      <label htmlFor={`mixer-sub-from-${match.id}`} className="block">{t('matchReplacement.outgoing')}</label>
+      <label htmlFor={`mixer-sub-from-${match.id}`} className="block font-medium text-[#F8FAFC]">{t('matchReplacement.outgoing')}</label>
       <select id={`mixer-sub-from-${match.id}`} className={field} value={from} onChange={e => setFrom(e.target.value)}>
         <option value="">{t('matchReplacement.selectPlayer')}</option>
         {lineup.map(id => <option key={id} value={id}>{name(id)}</option>)}
       </select>
     </div>
     <div>
-      <label htmlFor={`mixer-sub-to-${match.id}`} className="block">{t('matchReplacement.incoming')}</label>
+      <label htmlFor={`mixer-sub-to-${match.id}`} className="block font-medium text-[#F8FAFC]">{t('matchReplacement.incoming')}</label>
       <select id={`mixer-sub-to-${match.id}`} className={field} value={to} onChange={e => setTo(e.target.value)}>
         <option value="">{t('matchReplacement.selectPlayer')}</option>
         {candidates.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
@@ -120,9 +121,9 @@ function Replacement({ match, season, close }: { match: MatchWithTeams; season: 
       </p>
     )}
     <div className="flex flex-wrap gap-2">
-      <button type="button" className={button} disabled={!lineup.includes(from) || !candidates.some(p => p.id === to) || !fixtures.data}
-        onClick={() => replacement.mutate()}>{t('matchReplacement.action')}</button>
-      <button type="button" className={button} onClick={close}>{t('common.cancel')}</button>
+      <Button type="button" variant="primary" disabled={!lineup.includes(from) || !candidates.some(p => p.id === to) || !fixtures.data}
+        onClick={() => replacement.mutate()}>{t('matchReplacement.action')}</Button>
+      <Button type="button" variant="secondary" onClick={close}>{t('common.cancel')}</Button>
     </div>
   </fieldset>
 }
