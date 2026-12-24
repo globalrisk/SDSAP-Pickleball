@@ -45,6 +45,13 @@ function syncPlayback() {
   requestFrame()
 }
 
+function resumePlayback() {
+  if (!document.hidden && sharedRenderer === null) {
+    sharedRenderer = undefined
+  }
+  syncPlayback()
+}
+
 function drawFrame(now: number) {
   frame = null
   const reduced = Boolean(motion?.matches)
@@ -64,8 +71,8 @@ export function watchHonorBackdrop(draw: Draw, hasFire: boolean): () => void {
   if (visibleBackdrops.size === 0) {
     motion = window.matchMedia?.('(prefers-reduced-motion: reduce)')
     motion?.addEventListener?.('change', syncPlayback)
-    document.addEventListener('visibilitychange', syncPlayback)
-    window.addEventListener('pageshow', syncPlayback)
+    document.addEventListener('visibilitychange', resumePlayback)
+    window.addEventListener('pageshow', resumePlayback)
   }
   visibleBackdrops.set(draw, hasFire)
   syncPlayback()
@@ -73,8 +80,8 @@ export function watchHonorBackdrop(draw: Draw, hasFire: boolean): () => void {
     visibleBackdrops.delete(draw)
     if (visibleBackdrops.size === 0) {
       motion?.removeEventListener?.('change', syncPlayback)
-      document.removeEventListener('visibilitychange', syncPlayback)
-      window.removeEventListener('pageshow', syncPlayback)
+      document.removeEventListener('visibilitychange', resumePlayback)
+      window.removeEventListener('pageshow', resumePlayback)
       if (frame !== null) cancelAnimationFrame(frame)
       frame = null
     }
@@ -253,18 +260,33 @@ function makeBackdropRenderer(canvas: HTMLCanvasElement) {
 
 // Share one WebGL context across portraits and fire in rankings, profiles, and match cards.
 let sharedRenderer: ReturnType<typeof makeBackdropRenderer> | undefined
+let activeCanvas: HTMLCanvasElement | undefined
 function getSharedRenderer() {
   if (sharedRenderer === undefined) {
     const canvas = document.createElement('canvas')
+    activeCanvas = canvas
     try {
       sharedRenderer = makeBackdropRenderer(canvas)
       canvas.addEventListener('webglcontextlost', (event) => {
         event.preventDefault()
+        if (activeCanvas !== canvas) return
         sharedRenderer = null
         requestFrame()
+        // Loss can arrive after visibilitychange. Give Chrome time to restore
+        // the context, then retry once on a fresh canvas if it never does.
+        window.setTimeout(() => {
+          if (activeCanvas !== canvas || sharedRenderer !== null) return
+          sharedRenderer = undefined
+          requestFrame()
+        }, 1000)
       })
       canvas.addEventListener('webglcontextrestored', () => {
-        sharedRenderer = makeBackdropRenderer(canvas)
+        if (activeCanvas !== canvas) return
+        try {
+          sharedRenderer = makeBackdropRenderer(canvas)
+        } catch {
+          sharedRenderer = undefined
+        }
         requestFrame()
       })
     } catch {
