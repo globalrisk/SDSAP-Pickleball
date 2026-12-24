@@ -1,3 +1,4 @@
+import { useLeagueScroll } from './hooks/useLeagueScroll'
 import * as Dialog from '@radix-ui/react-dialog'
 import { useEffect, useLayoutEffect, useRef, useState, type FocusEvent, type KeyboardEvent } from 'react'
 import { Link, NavLink, Outlet, useLocation, useSearchParams } from 'react-router-dom'
@@ -37,7 +38,8 @@ export function AppLayout() {
   const { league, leaguePath } = useLeague()
   const { user, isAdmin, signOut } = useAuth()
   const { selectedSeason } = useSeason()
-  const [switching,setSwitching] = useState(false)
+  useLeagueScroll(league.id, selectedSeason?.id)
+  const [switching, setSwitching] = useState(false)
   useEffect(() => setSwitching(false), [league.id, selectedSeason?.id])
   const [moreOpen, setMoreOpen] = useState(false)
   const [manageOpen, setManageOpen] = useState(false)
@@ -53,12 +55,12 @@ export function AppLayout() {
   const navItems = visiblePrimaryNavItems(selectedSeason?.format === 'team_duel')
   const mobilePrimaryItems = navItems.slice(0, 4)
   const mobileMoreItems = [{ to: '/bets', labelKey: 'bets.title' } ] as const
-  const itemPath = (item: {to:string}) => leaguePath(item.to)
+  const itemPath = (item: {to:string}) => leaguePath(item.to === '/' ? '' : item.to)
   const globalManagement = globalManageItems.some(item => location.pathname === leaguePath(item.to))
   const manageActive = globalManagement || location.pathname === leaguePath('/setup')
   const showLogoWarning = isAdmin && params.get('logoWarning') === '1' && !league.logo_url
   const showRosterShortcut = league.status === 'active' && !!selectedSeason
-  const moreActive = mobileMoreItems.some((item) => location.pathname.startsWith(itemPath(item))) || (isAdmin && manageActive)
+  const moreActive = ['/login','/me'].some(path => location.pathname === leaguePath(path)) || mobileMoreItems.some((item) => location.pathname.startsWith(itemPath(item))) || (isAdmin && manageActive)
 
   useLayoutEffect(() => {
     const root = document.documentElement
@@ -84,7 +86,6 @@ export function AppLayout() {
     setManageOpen(false)
     setMobileManageOpen(false)
     if (!location.hash) {
-      window.scrollTo(0, 0)
       const heading = main.current?.querySelector('h1') ?? main.current
       heading?.focus({ preventScroll: true })
     }
@@ -177,8 +178,9 @@ export function AppLayout() {
               {user ? (
                 <ProfileMenu />
               ) : (
-                <NavLink to={leaguePath('/login')} className="inline-flex min-h-11 items-center rounded-lg border border-slate-700 bg-slate-900/90 px-2.5 text-xs font-bold text-slate-200 hover:border-emerald-500/50 hover:text-white sm:inline-flex">
-                  {t('auth.signIn')}
+                <NavLink to={leaguePath('/login')} className="inline-flex min-h-11 min-w-11 justify-center items-center rounded-lg border border-slate-700 bg-slate-900/90 px-2.5 text-xs font-bold text-slate-200 hover:border-emerald-500/50 hover:text-white sm:inline-flex">
+                  <span className="sr-only sm:not-sr-only">{t('auth.signIn')}</span>
+                  <svg aria-hidden className="sm:hidden" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="7" r="4"/><path d="M4 22v-2a8 7 0 0 1 16 0v2"/></svg>
                 </NavLink>
               )}
             </div>
@@ -280,7 +282,13 @@ export function AppLayout() {
             onBlur={event => { if (leavesPanel(event, moreTrigger.current)) setMoreOpen(false) }}
             className="fixed inset-x-3 bottom-[calc(var(--league-nav-height,4rem)+0.5rem)] z-30 mx-auto max-h-[calc(100dvh-var(--league-nav-height,4rem)-1rem)] max-w-sm overflow-y-auto overscroll-contain rounded-2xl border border-slate-700/90 bg-[#0d1424] p-2 text-slate-100 shadow-2xl shadow-black/70 lg:bottom-auto lg:top-[var(--league-header-height)]"
           >
-            {user ? <div className="mb-1 border-b border-slate-800 pb-1"><NavLink to={leaguePath('/me?tab=overview')} onClick={closeMore} className="flex min-h-12 items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold text-slate-100 hover:bg-slate-800/70 focus-visible:ring-2 focus-visible:ring-emerald-400"><NavIcon to="/account" />{t('me.title')}</NavLink></div> : null}
+            {user ? <div className="mb-1 border-b border-slate-800 pb-1"><NavLink to={leaguePath('/me?tab=overview')} onClick={closeMore} className="flex min-h-12 items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold text-slate-100 hover:bg-slate-800/70 focus-visible:ring-2 focus-visible:ring-emerald-400"><NavIcon to="/account" />{t('me.title')}</NavLink></div> :
+              <NavLink to={leaguePath('/login')} onClick={closeMore} className="flex min-h-12 items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold text-slate-200 hover:bg-slate-800/70"><span aria-hidden="true">↳</span>{t('auth.signIn')}</NavLink>}
+            {isAdmin && showRosterShortcut && (
+                    <Link to={leaguePath('/setup?section=roster')} onClick={closeMore} className="flex min-h-11 items-center gap-2 px-4 text-sm font-semibold text-emerald-300 underline">
+                      <SetupSectionIcon section="roster" />{t('workspace.sections.roster')}
+                    </Link>
+                  )}
             {mobileMoreItems.map((item) => (
               <NavLink
                 key={item.to}
@@ -316,23 +324,10 @@ export function AppLayout() {
                     <div id="mobile-manage-menu" className="border-l-2 border-slate-700 pl-2">
                       <ManageLinks onNavigate={closeMore} />
                     </div>
-                  ) : showRosterShortcut ? (
-                    <Link to={leaguePath('/setup?section=roster')} onClick={closeMore} className="flex min-h-11 items-center gap-2 px-4 text-sm font-semibold text-emerald-300 underline">
-                      <SetupSectionIcon section="roster" />{t('workspace.sections.roster')}
-                    </Link>
                   ) : null}
                 </div>
             )}
-            {isAdmin ? (
-              <>
-                <button type="button" onClick={() => void signOut()} className="flex min-h-12 w-full items-center gap-3 rounded-xl px-4 py-3 text-left text-sm font-semibold text-rose-400 hover:bg-rose-950/40">
-                  <span aria-hidden="true">↪</span>{t('auth.signOut')}
-                </button>
-              </>
-            ) : (
-              user ? <button type="button" onClick={() => void signOut()} className="flex min-h-12 w-full items-center gap-3 rounded-xl px-4 py-3 text-left text-sm font-semibold text-rose-400 hover:bg-rose-950/40"><span aria-hidden="true">↪</span>{t('auth.signOut')}</button>
-              : <NavLink to={leaguePath('/login')} className="flex min-h-12 items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold text-slate-200 hover:bg-slate-800/70"><span aria-hidden="true">↳</span>{t('auth.signIn')}</NavLink>
-            )}
+            {user && <button type="button" onClick={() => void signOut()} className="flex min-h-12 w-full items-center gap-3 rounded-xl px-4 py-3 text-left text-sm font-semibold text-rose-400 hover:bg-rose-950/40"><span aria-hidden="true">↪</span>{t('auth.signOut')}</button>}
           </div>
         </>
       ) : null}

@@ -19,7 +19,10 @@
     "tournament": "Giải đấu",
     "rankings": "Xếp hạng người chơi",
     "active": "Đang diễn ra",
-    "jump": "Đến vị trí của tôi"
+    "jump": "Đến vị trí của tôi",
+    "clear": "Xóa tìm kiếm",
+    "empty": "Không tìm thấy người chơi",
+    "personal": "Người chơi của tôi"
   },
   "fixtureProgress": {
     "estimate": "Ước tính",
@@ -621,7 +624,7 @@
     "subtitle": "6 đội · 12 người · Vòng tròn",
     "subtitleDynamic": "{{teams}} đội · {{players}} người · Vòng tròn",
     "recordResult": "Ghi kết quả",
-    "liveMode": "Mở Ngày thi đấu",
+    "liveMode": "Mở Trực tiếp",
     "standings": "Bảng xếp hạng",
     "upcomingMatches": "Trận chưa đấu",
     "recentResults": "Kết quả gần đây",
@@ -637,7 +640,7 @@
     "upsetDetail": "Cửa chỉ {{percent}}% · {{score}}{{date}}",
     "getStartedEyebrow": "Thiết lập giải",
     "getStartedTitle": "Chuẩn bị mùa giải",
-    "getStartedDescription": "Hoàn tất các bước này, sau đó điều hành toàn bộ giải trong Ngày thi đấu.",
+    "getStartedDescription": "Hoàn tất các bước này, sau đó điều hành toàn bộ giải trong mục Trực tiếp.",
     "stepPlayers": "Thêm người chơi",
     "stepPlayersDetail": "Tạo danh sách người chơi cho mùa này.",
     "stepTeams": "Tạo đội",
@@ -723,7 +726,7 @@
   },
   "live": {
     "badge": "NGÀY THI ĐẤU",
-    "title": "Ngày thi đấu",
+    "title": "Trực tiếp",
     "subtitle": "Điều hành giải, ghi đội thắng thật nhanh và đồng bộ mọi màn hình.",
     "singleCourtSubtitle": "Điều hành hàng chờ linh hoạt cho một sân. Đấu bất kỳ trận nào khi người chơi đã sẵn sàng.",
     "flexibleCourtSubtitle": "Điều hành hàng chờ linh hoạt cho các sân. Đấu bất kỳ trận nào khi người chơi đã sẵn sàng.",
@@ -1662,8 +1665,8 @@
       },
       "play": {
         "title": "Sẵn sàng cho ngày thi đấu",
-        "help": "Nhập kết quả tại Ngày thi đấu. Cài đặt mùa giải được quản lý ở đây.",
-        "action": "Mở Ngày thi đấu"
+        "help": "Nhập kết quả tại mục Trực tiếp. Cài đặt mùa giải được quản lý ở đây.",
+        "action": "Mở Trực tiếp"
       }
     },
     "addPlayer": "Thêm người chơi",

@@ -1,3 +1,4 @@
+import { PlayerPicker } from '../components/PlayerPicker'
 import { usesRanked } from '../lib/ranked'
 import { Select } from '../components/Select'
 import { useConfirm } from '../lib/confirmation'
@@ -7,7 +8,6 @@ import { useTranslation } from 'react-i18next'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { createSeasonMatches } from '../lib/api'
 import { MatchCard } from '../components/MatchCard'
-import { LeagueTeamDuelScoreboard } from '../components/LeagueTeamDuelScoreboard'
 import { ArchivedSeasonBanner } from '../components/ArchivedSeasonBanner'
 import { ErrorState, PageHeader, SetupBanner } from '../components/Layout'
 import { useSeason } from '../context/SeasonContext'
@@ -50,7 +50,7 @@ export function MatchesPage() {
 
   const [message, setMessage] = useState<string | null>(null)
   const [createdOffer, setCreatedOffer] = useState<{ matchId: string; seasonId?: string } | null>(null)
-  const { data: matches, isError, error, isLoading } = useMatches()
+  const { data: matches, isError, error, isLoading, refetch } = useMatches()
   const { data: teams } = useTeams()
   const gamesPerFixture = selectedSeason?.duel_draft_plan?.settings.gamesPerFixture
   const blockedGames = useMemo(() => blockedDuelGameIds(matches ?? [], gamesPerFixture), [matches, gamesPerFixture])
@@ -142,7 +142,7 @@ export function MatchesPage() {
       if (activeStatusFilter === 'upcoming' && m.status !== 'scheduled') return false
       if (playerFilterId) {
         const { homeIds, awayIds } = resolveMatchLineups(m)
-      if (!homeIds.includes(playerFilterId) && !awayIds.includes(playerFilterId)) return false
+        if (!homeIds.includes(playerFilterId) && !awayIds.includes(playerFilterId)) return false
       }
 
       if (!isDuel && teamFilterId !== 'all') {
@@ -153,7 +153,7 @@ export function MatchesPage() {
     })
   }, [matches, activeStatusFilter, isDuel, playerFilterId, teamFilterId, bettingOnly, canBet, reveal, betMatchId])
 
-  if (isError) return <ErrorState message={(error as Error).message} />
+  if (isError && !matches) return <><ErrorState message={(error as Error).message} /><button className="min-h-11 text-emerald-300" onClick={() => void refetch()}>{t("workspace.retry")}</button></>
 
   return (
     <div>
@@ -165,7 +165,7 @@ export function MatchesPage() {
 
       />
 
-      <LeagueTeamDuelScoreboard />
+
 
       {showScheduler && isMixer && <Link className="inline-flex min-h-11 items-center text-emerald-300" to={leaguePath('/setup?section=teams')}>{t('mixer.title')}</Link>}
       {showScheduler && !isMixer && (
@@ -197,6 +197,7 @@ export function MatchesPage() {
         </section>
       )}
 
+      {personal.playerId && !personal.player && !isLoading && !pool.isLoading && <p className="text-sm text-amber-200">{t('personal.playerUnavailable')}</p>}
       <div data-match-controls className="sticky top-[var(--league-header-height)] z-10 grid gap-1 bg-[#090e1b] py-2 text-sm">
         <div className="flex gap-1">
           {(['mine','all'] as const).map(scope => scope === 'mine' && !personal.player ?
@@ -205,10 +206,8 @@ export function MatchesPage() {
               onClick={() => change({scope, player:'', team:'all', betting:'', betMatch:'', betView:''})}>{t('ux.'+scope)}</button>)}
         </div>
         <div className="flex gap-2">
-          <Select id="match-player-filter" value={lookup?.id ?? ''} onValueChange={player => change({player, scope:'all',team:'all'})} className="min-w-0 flex-1">
-            <option value="">{t('ux.search')}</option>
-            {players.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
-          </Select>
+          <PlayerPicker id="match-player-filter" players={players} personal={personal.player?.id} value={lookup?.id ?? ''}
+            onValueChange={player => change({player: player === personal.player?.id ? '' : player, scope:player === personal.player?.id ? 'mine' : 'all',team:'all',betMatch:'',betView:'',betting:''})} />
           {!isDuel && <Select value={teamFilterId} onValueChange={team => change({team,scope:'all',player:''})} className="min-w-0 flex-1">
             <option value="all">{t('matches.filterByTeam')}</option>
             {teams?.map(team => <option key={team.id} value={team.id}>{team.name}</option>)}
@@ -216,7 +215,7 @@ export function MatchesPage() {
         </div>
         <div className="grid grid-cols-3 gap-1">
           {['all','upcoming','results'].map(status => <button key={status} aria-pressed={activeStatusFilter === status}
-            className="min-h-11 rounded-lg text-slate-300 aria-pressed:bg-emerald-950 aria-pressed:text-emerald-200" onClick={() => change({status})}>
+            className="min-h-11 rounded-lg text-slate-300 aria-pressed:bg-emerald-950 aria-pressed:text-emerald-200" onClick={() => change({status, betMatch:'',betView:''})}>
             {t(status === 'all' ? 'filter.all' : 'ux.'+status)}
           </button>)}
         </div>
@@ -238,6 +237,7 @@ export function MatchesPage() {
         {bets.error ? <div className="mt-3"><ErrorState message={betErrorMessage(bets.error, t)} /><button type="button" onClick={() => void bets.refetch()} className="min-h-11 text-sm font-semibold text-emerald-300 underline">{t('workspace.retry')}</button></div> : null}
       </div>
       </details>
+
       {filtered.length > 0 && (
         <p className="mb-4 text-sm text-slate-400">
           {t('matches.showing', { count: filtered.length })}
@@ -251,7 +251,7 @@ export function MatchesPage() {
       ) : (
         <div className="space-y-4">
           {filtered.map((match) => (
-            <div key={match.id} id={`match-${match.id}`} data-scroll-row tabIndex={-1}><MatchCard match={match} waitingForFirstGame={blockedGames.has(match.id)} showForm={!bettingOnly && betMatchId !== match.id} betting={user && (playerId || isAdmin) && isSelectedSeasonActive && league.status === 'active' ? <>
+            <div key={match.id} id={`match-${match.id}`} data-scroll-row={match.id} tabIndex={-1}><MatchCard match={match} waitingForFirstGame={blockedGames.has(match.id)} showForm={!bettingOnly && betMatchId !== match.id} betting={user && (playerId || isAdmin) && isSelectedSeasonActive && league.status === 'active' ? <>
               <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-slate-800 pt-3">
                 {canBet && matchBettingStatus(match) === 'open' ? <button type="button" aria-expanded={betMatchId === match.id && betView === 'offer'} aria-controls={betMatchId === match.id ? `match-bets-${match.id}` : undefined} onClick={() => toggleBet(match.id, 'offer')} className="min-h-11 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-500">{t('matchBets.bet')} <span aria-hidden="true">{betMatchId === match.id && betView === 'offer' ? '▴' : '▾'}</span></button>
                   : matchBettingStatus(match) === 'closed' ? <p className="text-xs text-slate-400">{t('matchBets.closed')}</p> : null}

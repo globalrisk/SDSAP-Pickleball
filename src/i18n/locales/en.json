@@ -19,7 +19,10 @@
     "tournament": "Tournament",
     "rankings": "Player rankings",
     "active": "Active",
-    "jump": "Jump to my position"
+    "jump": "Jump to my position",
+    "clear": "Clear search",
+    "empty": "No players found",
+    "personal": "My player"
   },
   "fixtureProgress": {
     "estimate": "Estimated",
@@ -623,7 +626,7 @@
     "subtitle": "6 teams · 12 players · Round robin",
     "subtitleDynamic": "{{teams}} teams · {{players}} players · Round robin",
     "recordResult": "Record Result",
-    "liveMode": "Open Match Day",
+    "liveMode": "Open Live",
     "standings": "Standings",
     "upcomingMatches": "Unplayed Matches",
     "recentResults": "Recent Results",
@@ -639,7 +642,7 @@
     "upsetDetail": "Only a {{percent}}% chance · {{score}}{{date}}",
     "getStartedEyebrow": "League setup",
     "getStartedTitle": "Get your season ready",
-    "getStartedDescription": "Complete these steps, then run the whole tournament from Match Day.",
+    "getStartedDescription": "Complete these steps, then run the whole tournament from Live.",
     "stepPlayers": "Add players",
     "stepPlayersDetail": "Build the player pool for this season.",
     "stepTeams": "Create teams",
@@ -725,7 +728,7 @@
   },
   "live": {
     "badge": "MATCH DAY",
-    "title": "Match Day",
+    "title": "Live",
     "subtitle": "Run the tournament, record winners fast, and keep every screen in sync.",
     "singleCourtSubtitle": "Run one flexible court queue. Play any fixture when its players are ready.",
     "flexibleCourtSubtitle": "Run flexible court queues. Play any fixture when its players are ready.",
@@ -1667,8 +1670,8 @@
       },
       "play": {
         "title": "Ready for match day",
-        "help": "Record results in Match Day. Your season settings stay here.",
-        "action": "Open Match Day"
+        "help": "Record results in Live. Your season settings stay here.",
+        "action": "Open Live"
       }
     },
     "addPlayer": "Add player",

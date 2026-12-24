@@ -186,7 +186,7 @@ describe('MixerMatchPlayerReplacement', () => {
 
     expect(text).toContain('Bob · 0 games')
     expect(text).toContain('David · 2 games')
-    expect(text).toContain('Bets to void: 2')
+    expect(text).toContain(en.mixer.void.replace('{{count}}', '2'))
     expect(text).toContain(en.mixer.warning)
     expect(text).toContain(en.mixer.maxPartnerMeetings)
     expect(text).toContain(en.mixer.maxRatingDifference)

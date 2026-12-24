@@ -15,7 +15,7 @@ import { seasonMatchPlayers } from '../lib/playerMatches'
 import { buildTournamentView } from '../lib/tournamentMode'
 import { HomeFixtureCard } from './HomeFixtureCard'
 import { PersonalTournamentDetails } from './PersonalTournamentDetails'
-import { Select } from './Select'
+import { PlayerPicker } from './PlayerPicker'
 
 export function PersonalTournamentCard({ overview }: { overview?: (id?: string) => React.ReactNode } = {}) {
   const { t, i18n } = useTranslation()
@@ -68,11 +68,8 @@ export function PersonalTournamentCard({ overview }: { overview?: (id?: string) 
         </div>
         <div className="flex min-w-0 max-w-[54%] items-center sm:max-w-[60%]">
           <label htmlFor={selectId} className="sr-only">{t('personal.selectName')}</label>
-          <Select id={selectId} value={player?.id ?? ''} disabled={loading || fixtures.isError || players.length === 0}
-            onValueChange={value => { setOptions(false); preference.selectPlayer(value || null) }} className="min-w-0 max-w-52">
-            <option value="">{t('personal.chooseName')}</option>
-            {players.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
-          </Select>
+          <PlayerPicker id={selectId} players={preference.choices} personal={player?.id} value={player?.id ?? ''} disabled={loading || !preference.choices.length}
+            onValueChange={value => { setOptions(false); preference.selectPlayer(value) }} />
           {player ? <button type="button" className="grid size-11 shrink-0 place-items-center text-slate-300" aria-label={t('home.options')} aria-expanded={options} onClick={() => setOptions(!options)}>
             <svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="currentColor"><circle cx="4" cy="10" r="2"/><circle cx="10" cy="10" r="2"/><circle cx="16" cy="10" r="2"/></svg>
           </button> : null}
@@ -82,11 +79,11 @@ export function PersonalTournamentCard({ overview }: { overview?: (id?: string) 
         <label className="inline-flex min-h-11 items-center gap-2 text-xs text-slate-300"><input type="checkbox" checked={preference.remember} onChange={event => preference.setRemember(event.target.checked)} className="size-4 accent-emerald-500" />{t('personal.remember')}</label>
         <Link to={leaguePath(`/players/${player.id}`)} className="inline-flex min-h-11 items-center font-semibold text-emerald-300">{t('personal.viewProfile')}</Link>
       </div> : null}
-      {!player && !preference.playerId && players.length > 0 ? <p className="mb-3 text-sm text-emerald-200">{t('home.choose')}</p> : null}
+      {!player && !preference.playerId && preference.choices.length > 0 ? <p className="mb-3 text-sm text-emerald-200">{t('home.choose')}</p> : null}
       {preference.playerId && season && fixtures.isSuccess && !player ? <p className="mb-3 text-sm text-slate-400">{t('personal.playerUnavailable')}</p> : null}
       {preference.playerId && preference.remember && !preference.storageAvailable ? <p className="mb-3 text-xs text-amber-300" role="status">{t('personal.storageUnavailable')}</p> : null}
       {loading ? <p role="status" className="rounded-xl border border-slate-700/80 bg-[#0b111e] px-4 py-5 text-sm text-slate-400">{t('common.loading')}</p>
-        : fixtures.isError ? <div className="rounded-xl border border-rose-500/35 bg-rose-950/30 p-4 text-sm text-rose-200">
+        : fixtures.isError && !fixtures.data ? <div className="rounded-xl border border-rose-500/35 bg-rose-950/30 p-4 text-sm text-rose-200">
           <p role="alert">{t('personal.matchesError')}</p>
           <button type="button" onClick={() => void fixtures.refetch()} className="min-h-11 font-semibold underline">{t('personal.retry')}</button>
         </div>
@@ -101,13 +98,14 @@ export function PersonalTournamentCard({ overview }: { overview?: (id?: string) 
           {summary && <dl className="my-3 grid grid-cols-3 divide-x divide-slate-800 rounded-xl border border-slate-800 bg-slate-900 py-3 text-center">
             {(['played','wins','remaining'] as const).map(metric => <div key={metric}><dt className="text-xs text-slate-300">{t('ux.'+metric)}</dt><dd className="text-xl font-bold">{summary[metric]}</dd></div>)}
           </dl>}
-          {player && upcoming.length > 0 && <>
+          {player && upcoming.length === 1 && <Link className="flex min-h-11 items-center justify-end text-sm text-emerald-300" to={leaguePath('/matches?scope=mine&status=all')}>{t('ux.mine')} ›</Link>}
+          {player && upcoming.length > 1 && <>
             <div className="flex items-center justify-between"><h3 className="font-bold">{t('ux.upcoming')}</h3>
             <Link className="py-3 text-sm text-emerald-300" to={leaguePath('/matches?scope=mine&status=upcoming')}>{t('ux.more')} ›</Link></div>
             <div className="space-y-2">{upcoming.slice(1).map(renderMatch)}</div>
           </>}
           {player && season && summary?.results.length ? <>
-            <Link className="flex min-h-11 items-center justify-between text-sm text-emerald-300" to={leaguePath('/matches?scope=mine&status=results')}>{t('ux.results')}<span>{t('ux.more')} ›</span></Link>
+            <Link className="float-right flex min-h-11 items-center text-sm text-emerald-300" to={leaguePath('/matches?scope=mine&status=results')} aria-label={t('ux.results')}>{t('ux.more')} ›</Link>
             <PersonalTournamentDetails key={`${season.id}:${player.id}`} player={player} season={season} matches={matchList} />
             <div className="space-y-2">{summary.results.filter(m => m.status === 'completed' || m.status === 'forfeit').slice(0,3).map(renderMatch)}</div>
           </> : null}

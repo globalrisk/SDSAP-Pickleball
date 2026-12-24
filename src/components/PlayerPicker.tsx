@@ -1,0 +1,144 @@
+import * as Dialog from '@radix-ui/react-dialog'
+import { useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import type { NamedPoolPlayer } from '../lib/playerMatches'
+
+import { searchable } from '../lib/playerSearch'
+
+interface Props {
+  id: string
+  players: NamedPoolPlayer[]
+  personal?: string
+  value: string
+  disabled?: boolean
+  onValueChange: (id: string) => void
+}
+
+export function PlayerPicker({ id, players, personal, value, disabled, onValueChange }: Props) {
+  const { t } = useTranslation()
+  const [open, setOpen] = useState(false)
+  const [query, setQuery] = useState('')
+  const input = useRef<HTMLInputElement>(null)
+  const trigger = useRef<HTMLButtonElement>(null)
+  const selected = players.find((p) => p.id === value)
+  const matches = players.filter((p) => searchable(p.name).includes(searchable(query)))
+  const mine = matches.find((p) => p.id === personal)
+  const ordered = mine ? [mine, ...matches.filter((p) => p !== mine)] : matches
+  const rect = trigger.current?.getBoundingClientRect()
+  const label = id === 'match-player-filter' ? t('ux.search') : t('personal.chooseName')
+  return (
+    <Dialog.Root
+      open={open}
+      onOpenChange={(next) => {
+        setQuery('')
+        setOpen(next)
+      }}
+    >
+      <Dialog.Trigger
+        ref={trigger}
+        id={id}
+        disabled={disabled}
+        aria-label={label + (selected ? ' · ' + selected.name : '')}
+        className="flex min-h-11 min-w-0 flex-1 items-center justify-between gap-2 rounded-xl border border-slate-700 bg-slate-900 px-3 text-sm font-semibold text-slate-100"
+      >
+        <span className="truncate">{selected?.name ?? label}</span>
+        <svg
+          aria-hidden
+          className="shrink-0"
+          width="17"
+          height="17"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+        >
+          <circle cx="10" cy="10" r="7" />
+          <path d="m15 15 6 6" />
+        </svg>
+      </Dialog.Trigger>
+      <Dialog.Portal>
+        <Dialog.Overlay className="fixed inset-0 z-40 bg-black/60 md:bg-black/20" />
+        <Dialog.Content
+          aria-describedby={undefined}
+          onOpenAutoFocus={(e) => {
+            e.preventDefault()
+            input.current?.focus()
+          }}
+          style={
+            rect
+              ? ({
+                  '--picker-x': Math.max(12, Math.min(rect.left, innerWidth - 396)) + 'px',
+                  '--picker-y': Math.max(12, Math.min(rect.bottom + 6, innerHeight * 0.34)) + 'px',
+                } as React.CSSProperties)
+              : undefined
+          }
+          className="fixed inset-x-0 bottom-0 z-50 flex max-h-[85dvh] flex-col rounded-t-2xl border border-slate-700 bg-[#0d1424] p-3 pb-[max(1rem,env(safe-area-inset-bottom))] text-slate-100 shadow-2xl md:inset-auto md:top-[var(--picker-y)] md:left-[var(--picker-x)] md:max-h-[62dvh] md:w-96 md:rounded-2xl"
+          onKeyDown={(event) => {
+            if (!['ArrowDown', 'ArrowUp'].includes(event.key)) return
+            event.preventDefault()
+            const items = Array.from(event.currentTarget.querySelectorAll<HTMLElement>('input,[data-choice]'))
+            const index = items.indexOf(document.activeElement as HTMLElement)
+            items[(index + (event.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length]?.focus()
+          }}
+        >
+          <div className="flex items-center justify-between">
+            <Dialog.Title className="font-bold">{t('personal.selectName')}</Dialog.Title>
+            <Dialog.Close aria-label={t('common.close')} className="size-11 text-xl">
+              ×
+            </Dialog.Close>
+          </div>
+          <div className="flex rounded-xl bg-slate-950">
+            <input
+              ref={input}
+              className="min-h-11 min-w-0 flex-1 px-3"
+              placeholder={t('ux.search')}
+              aria-label={t('ux.search')}
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter' && ordered[0] && !event.nativeEvent.isComposing) {
+                  onValueChange(ordered[0].id)
+                  setOpen(false)
+                }
+              }}
+            />
+            {query && (
+              <button
+                className="min-h-11 px-2 text-xs text-emerald-300"
+                onClick={() => {
+                  setQuery('')
+                  input.current?.focus()
+                }}
+              >
+                {t('ux.clear')}
+              </button>
+            )}
+          </div>
+          <div className="mt-2 overflow-y-auto overscroll-contain">
+            {!ordered.length && (
+              <p role="status" className="p-3">
+                {t('ux.empty')}
+              </p>
+            )}
+            {ordered.map((p) => (
+              <button
+                key={p.id}
+                data-choice
+                aria-pressed={p.id === value}
+                className="block min-h-11 w-full rounded-lg px-3 py-2 text-left wrap-anywhere hover:bg-slate-800 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-300 aria-pressed:bg-emerald-950 aria-pressed:text-emerald-200"
+                onClick={() => {
+                  onValueChange(p.id)
+                  setOpen(false)
+                }}
+              >
+                {mine === p && '★ ' + t('ux.personal') + ' · '}
+                {p.name}
+                {p.id === value && ' ✓'}
+              </button>
+            ))}
+          </div>
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
+  )
+}
