@@ -1,3 +1,4 @@
+import { duelFixtureGameLabel } from '../lib/duelFixtureGames'
 import { useConfirm } from '../lib/confirmation'
 import { Link } from 'react-router-dom'
 import { useLeague } from '../context/LeagueContext'
@@ -264,7 +265,14 @@ export function RecordResultForm({
   }
 
   async function handleCancel() {
-    if (!await confirm(t('record.cancelConfirm'), { tone: 'danger' })) return
+    const game = duelFixtureGameLabel(t, match, selectedSeason?.duel_draft_plan?.settings.gamesPerFixture)
+    if (!await confirm(t('record.cancelConfirm'), {
+      title: [game, `${match.home_team.name} vs ${match.away_team.name}`].filter(Boolean).join(' · '),
+      tone: 'danger',
+      acknowledgment: t('record.cancelAck'),
+      confirmLabel: t('record.cancelMatch'),
+      cancelLabel: t('record.keepMatch'),
+    })) return
     submitPayload({ type: 'cancel' }, failedPayload !== null)
   }
 
@@ -308,7 +316,7 @@ export function RecordResultForm({
             <button
               type="button"
               disabled={mutation.isPending}
-              onClick={() => submitPayload(failedPayload, true)}
+              onClick={failedPayload.type === 'cancel' ? handleCancel : () => submitPayload(failedPayload, true)}
               className="ds-interactive mt-2 min-h-11 rounded-xl border border-[#DC2626] bg-[#DC2626] px-4 py-2 text-sm font-bold text-white hover:bg-[#EF4444] disabled:opacity-50"
             >
               {t('record.retrySave')}

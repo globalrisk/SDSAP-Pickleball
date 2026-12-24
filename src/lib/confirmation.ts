@@ -3,6 +3,8 @@ import { createContext, useContext, type ReactNode } from 'react'
 export interface ConfirmationOptions {
   title?: string
   confirmLabel?: string
+  cancelLabel?: string
+  acknowledgment?: string
   tone?: 'default' | 'danger'
   details?: ReactNode
 }

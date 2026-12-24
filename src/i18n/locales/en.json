@@ -723,6 +723,11 @@
     "undoFailed": "Could not undo the result. Please edit the match instead.",
     "cancelMatch": "Cancel match",
     "cancelHelp": "No points, wins, losses or rating changes. Reserved stakes are released.",
+    "keepMatch": "Keep match",
+    "cancelAck": "I want to cancel this match.",
+    "restoreMatch": "Restore match",
+    "restoreHelp": "Returns the match to the schedule. Voided bets stay void.",
+    "restoreFailed": "Could not restore this match. Check the season and game order.",
     "cancelConfirm": "Cancel this unplayed match? Neither side receives points, wins or losses, player ratings stay unchanged, and reserved stakes are released. The fixture will remain visible as Cancelled.",
     "cancelledMatchNote": "No points, wins, losses or rating changes. Reserved stakes are released."
   },

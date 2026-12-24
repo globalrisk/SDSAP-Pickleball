@@ -721,6 +721,11 @@
     "undoFailed": "Không thể hoàn tác kết quả. Hãy sửa lại trận đấu.",
     "cancelMatch": "Hủy trận đấu",
     "cancelHelp": "Không tính điểm, thắng, thua hoặc thay đổi rating. Điểm tham gia đã giữ sẽ được giải phóng.",
+    "keepMatch": "Giữ trận đấu",
+    "cancelAck": "Tôi muốn hủy trận đấu này.",
+    "restoreMatch": "Khôi phục trận đấu",
+    "restoreHelp": "Đưa trận đấu trở lại lịch thi đấu. Các cược đã hủy vẫn bị hủy.",
+    "restoreFailed": "Không thể khôi phục trận đấu. Hãy kiểm tra mùa giải và thứ tự thi đấu.",
     "cancelConfirm": "Hủy trận chưa có kết quả này? Cả hai bên không nhận điểm, thắng hoặc thua; rating giữ nguyên và điểm tham gia đã giữ được giải phóng. Trận vẫn hiển thị với trạng thái Đã hủy.",
     "cancelledMatchNote": "Không tính điểm, thắng, thua hoặc thay đổi rating. Điểm tham gia đã giữ sẽ được giải phóng."
   },

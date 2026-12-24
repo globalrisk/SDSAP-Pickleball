@@ -1,3 +1,5 @@
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { restoreMatch } from '../lib/api'
 import { MixerMatchPlayerReplacement } from './MixerMatchPlayerReplacement'
 import { usesRanked } from '../lib/ranked'
 import { useRef, useState, type CSSProperties, type ReactNode } from 'react'
@@ -25,6 +27,25 @@ interface MatchCardProps {
   showForm?: boolean
   waitingForFirstGame?: boolean
   betting?: ReactNode
+}
+
+function RestoreMatchButton({ match }: { match: MatchWithTeams }) {
+  const { t } = useTranslation()
+  const queryClient = useQueryClient()
+  const restore = useMutation({
+    mutationFn: () => restoreMatch(match.id),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ['matches', match.season_id] }),
+  })
+
+  return (
+    <div>
+      <Button fullWidth size="md" loading={restore.isPending} onClick={() => restore.mutate()}>
+        {t('record.restoreMatch')}
+      </Button>
+      <p className="mt-2 text-xs text-[#B6C2D4]">{t('record.restoreHelp')}</p>
+      {restore.isError && <p role="alert" className="mt-2 text-sm text-[#F87171]">{t('record.restoreFailed')}</p>}
+    </div>
+  )
 }
 
 function MatchStatusBadge({ status }: { status: MatchWithTeams['status'] }) {
@@ -152,6 +173,7 @@ export function MatchCard({ match, showForm = true, waitingForFirstGame = false,
           {betting}
           {waitingForFirstGame && match.status === 'scheduled' ? <p className="text-sm text-[#B6C2D4]">{t('leagueDuel.waitingForFirstGame')}</p> : null}
           {match.status === 'cancelled' ? <p className="text-sm text-[#B6C2D4]">{t('record.cancelledMatchNote')}</p> : null}
+          {canEdit && match.status === 'cancelled' && <RestoreMatchButton match={match} />}
           {canEdit && selectedSeason?.format === 'mixer' && <MixerMatchPlayerReplacement season={selectedSeason} match={match} />}
           {canEdit && canReplaceDuelMatchPlayer(match) && <DuelMatchPlayerReplacement match={match} />}
           {canEdit && match.status === 'scheduled' && <RecordResultForm match={match} />}

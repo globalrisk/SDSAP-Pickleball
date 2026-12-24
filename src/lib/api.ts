@@ -1148,6 +1148,11 @@ export async function cancelMatch(matchId: string): Promise<void> {
   if (error) throw error
 }
 
+export async function restoreMatch(matchId: string): Promise<void> {
+  const { error } = await supabase.rpc('restore_cancelled_match', { p_match_id: matchId })
+  if (error) throw error
+}
+
 export async function setMatchLiveStatus(
   matchId: string,
   liveStatus: MatchLiveStatus,

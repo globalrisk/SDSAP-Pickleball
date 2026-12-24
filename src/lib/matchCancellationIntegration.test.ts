@@ -6,7 +6,7 @@ vi.mock('./supabase', () => ({ supabase: {
   from(table: string) { return state.client!.from(table) },
   rpc(name: string, args: Record<string, unknown>) { return state.client!.rpc(name, args) },
 } }))
-import { cancelMatch, createManyTeamsWithPlayers, createSeasonMatches, fetchMatches, fetchPlayerRankings, fetchTeamsWithPlayers, recordResult, revertMatchToScheduled, setMatchLiveStatus } from './api'
+import { restoreMatch, cancelMatch, createManyTeamsWithPlayers, createSeasonMatches, fetchMatches, fetchPlayerRankings, fetchTeamsWithPlayers, recordResult, revertMatchToScheduled, setMatchLiveStatus } from './api'
 import { fetchLeagueDuelDraftPreview, saveLeagueDuelDraft, setSeasonFormat } from './leagueTeamDuelApi'
 import { archiveWithPicklePoints, fetchPicklePreview, savePickleSettings } from './picklePointsApi'
 import { computeStandings } from './standings'
@@ -77,6 +77,12 @@ describe('match cancellation for unplayed fixtures', () => {
     expect(anonError).toBeTruthy()
 
     await cancelMatch(match.id)
+    expect((await client().rpc('restore_cancelled_match', { p_match_id: match.id })).error).toBeTruthy()
+    await restoreMatch(match.id)
+    expect((await fetchMatches(seasonId, leagueId)).find(m => m.id === match.id)).toMatchObject({
+      status: 'scheduled', live_status: 'available', live_court_number: null, winner_team_id: null,
+    })
+    await expect(restoreMatch(match.id)).rejects.toMatchObject({ message: expect.stringContaining('MATCH_RESTORE') })
     expect((await api.db.query('SELECT state,close_reason FROM public.pickle_bets WHERE match_id=$1', [match.id])).rows).toEqual([
       { state: 'void', close_reason: 'match_cancelled' }, { state: 'void', close_reason: 'match_cancelled' },
     ])
