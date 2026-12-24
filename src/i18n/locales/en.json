@@ -15,7 +15,11 @@
     "standing": "My standing",
     "history": "Season results",
     "finished": "Your matches are complete",
-    "prepare": "Get ready to play"
+    "prepare": "Get ready to play",
+    "tournament": "Tournament",
+    "rankings": "Player rankings",
+    "active": "Active",
+    "jump": "Jump to my position"
   },
   "fixtureProgress": {
     "estimate": "Estimated",

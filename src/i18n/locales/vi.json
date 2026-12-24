@@ -15,7 +15,11 @@
     "standing": "Vị trí của tôi",
     "history": "Kết quả mùa giải",
     "finished": "Bạn đã thi đấu xong",
-    "prepare": "Chuẩn bị thi đấu"
+    "prepare": "Chuẩn bị thi đấu",
+    "tournament": "Giải đấu",
+    "rankings": "Xếp hạng người chơi",
+    "active": "Đang diễn ra",
+    "jump": "Đến vị trí của tôi"
   },
   "fixtureProgress": {
     "estimate": "Ước tính",

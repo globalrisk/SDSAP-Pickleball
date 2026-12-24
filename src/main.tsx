@@ -1,3 +1,4 @@
+import { Tables } from './components/Tables'
 import { StrictMode } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -58,9 +59,8 @@ const router = createBrowserRouter(createRoutesFromElements(
       <Route element={<AppLayout />}>
         <Route index element={<Dashboard />} />
         <Route path="live" element={<LiveTournamentPage />} />
-        <Route path="standings" element={<StandingsPage />} />
+        <Route element={<Tables />}><Route path="standings" element={<StandingsPage />} /><Route path="rankings" element={<RankingsPage />} /></Route>
         <Route path="matches" element={<MatchesPage />} />
-        <Route path="rankings" element={<RankingsPage />} />
         <Route path="bets" element={<BetsPage />} />
         <Route path="players" element={<AdminRoute><PlayersPage /></AdminRoute>} />
         <Route path="players/:playerId" element={<PlayerProfilePage />} />

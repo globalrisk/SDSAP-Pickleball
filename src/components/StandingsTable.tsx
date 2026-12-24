@@ -49,7 +49,7 @@ function StandingCard({
   const podium = getPodiumStyles(row.rank, row.points)
 
   return (
-    <div
+    <div data-scroll-row={row.team.id} data-members={row.players.map(p=>p.poolPlayerId).join(" ")}
       className={`flex items-center justify-between rounded-xl border border-slate-700/80 bg-[#0b111e] px-4 py-3 shadow-md ${podium.row}`}
     >
       <div className="flex min-w-0 flex-1 items-start gap-3">
@@ -128,7 +128,7 @@ export function StandingsTable({ rows, compact = false }: StandingsTableProps) {
             {rows.map((row) => {
               const podium = getPodiumStyles(row.rank, row.points)
               return (
-                <tr
+                <tr data-scroll-row={row.team.id} data-members={row.players.map(p=>p.poolPlayerId).join(" ")}
                   key={row.team.id}
                   className={`border-b border-slate-800/80 last:border-0 ${podium.row}`}
                 >

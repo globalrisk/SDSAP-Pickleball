@@ -1,3 +1,4 @@
+import * as Dialog from '@radix-ui/react-dialog'
 import { useEffect, useLayoutEffect, useRef, useState, type FocusEvent, type KeyboardEvent } from 'react'
 import { Link, NavLink, Outlet, useLocation, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
@@ -36,6 +37,8 @@ export function AppLayout() {
   const { league, leaguePath } = useLeague()
   const { user, isAdmin, signOut } = useAuth()
   const { selectedSeason } = useSeason()
+  const [switching,setSwitching] = useState(false)
+  useEffect(() => setSwitching(false), [league.id, selectedSeason?.id])
   const [moreOpen, setMoreOpen] = useState(false)
   const [manageOpen, setManageOpen] = useState(false)
   const [mobileManageOpen, setMobileManageOpen] = useState(false)
@@ -50,7 +53,7 @@ export function AppLayout() {
   const navItems = visiblePrimaryNavItems(selectedSeason?.format === 'team_duel')
   const mobilePrimaryItems = navItems.slice(0, 4)
   const mobileMoreItems = [{ to: '/bets', labelKey: 'bets.title' } ] as const
-  const itemPath = (item: (typeof navItems)[number]) => leaguePath(item.to)
+  const itemPath = (item: {to:string}) => leaguePath(item.to)
   const globalManagement = globalManageItems.some(item => location.pathname === leaguePath(item.to))
   const manageActive = globalManagement || location.pathname === leaguePath('/setup')
   const showLogoWarning = isAdmin && params.get('logoWarning') === '1' && !league.logo_url
@@ -147,20 +150,34 @@ export function AppLayout() {
                   {league.name.slice(0, 2).toUpperCase()}
                 </span>
               )}
-              <span className="truncate text-base font-extrabold tracking-tight text-white sm:text-lg">{league.name}</span>
+              <Dialog.Root open={switching} onOpenChange={setSwitching}>
+                <Dialog.Trigger className="flex min-h-11 min-w-0 items-center gap-1 text-sm font-bold lg:hidden">
+                  <span className="truncate">{league.name}</span> · <span className="truncate text-emerald-200">{selectedSeason?.name ?? t('season.label')}</span> ▾
+                </Dialog.Trigger>
+                <Dialog.Portal>
+                  <Dialog.Overlay className="fixed inset-0 z-40 bg-black/60" />
+                  <Dialog.Content aria-describedby={undefined} className="fixed inset-x-0 bottom-0 z-50 grid gap-4 rounded-t-2xl bg-slate-950 p-5 pb-[calc(1.5rem+env(safe-area-inset-bottom))] text-white">
+                    <Dialog.Title className="wrap-anywhere pr-12 font-bold">{league.name}</Dialog.Title>
+                    <Dialog.Close aria-label={t('common.close')} className="absolute right-2 top-2 size-11">×</Dialog.Close>
+                    <LeagueSelector />
+                    {!globalManagement && <SeasonSelector />}
+                  </Dialog.Content>
+                </Dialog.Portal>
+              </Dialog.Root>
+              <span className="hidden lg:block truncate text-base font-extrabold tracking-tight text-white sm:text-lg">{league.name}</span>
             </div>
-            <div className="order-3 col-span-2 flex min-w-0 gap-2 lg:order-2 lg:ml-auto">
+            <div className="order-3 col-span-2 hidden lg:flex min-w-0 gap-2 lg:order-2 lg:ml-auto">
               <LeagueSelector />
               {globalManagement
                 ? <span className="inline-flex min-h-9 items-center rounded-lg border border-slate-700/80 bg-slate-900/90 px-3 text-sm font-semibold text-emerald-300">{t('workspace.globalGroup')}</span>
                 : <SeasonSelector />}
             </div>
             <div className="order-2 flex shrink-0 items-center gap-1.5 lg:order-3 lg:gap-2">
-              <LanguageSwitcher />
+              <div className="hidden lg:block"><LanguageSwitcher /></div>
               {user ? (
                 <ProfileMenu />
               ) : (
-                <NavLink to={leaguePath('/login')} className="hidden min-h-9 items-center rounded-lg border border-slate-700 bg-slate-900/90 px-2.5 text-xs font-bold text-slate-200 hover:border-emerald-500/50 hover:text-white sm:inline-flex">
+                <NavLink to={leaguePath('/login')} className="inline-flex min-h-11 items-center rounded-lg border border-slate-700 bg-slate-900/90 px-2.5 text-xs font-bold text-slate-200 hover:border-emerald-500/50 hover:text-white sm:inline-flex">
                   {t('auth.signIn')}
                 </NavLink>
               )}
@@ -177,7 +194,7 @@ export function AppLayout() {
                 {t(item.desktopKey)}
               </NavLink>
             ))}
-            <button className={navClassName(moreOpen || moreActive)} aria-expanded={moreOpen} onClick={() => setMoreOpen(!moreOpen)}>{t('nav.more')}</button>
+            <button onClickCapture={e => { moreTrigger.current = e.currentTarget }} className={navClassName(moreOpen || moreActive)} aria-expanded={moreOpen} onClick={() => setMoreOpen(!moreOpen)}>{t('nav.more')}</button>
             {isAdmin ? (
               <button
                 ref={manageTrigger}
@@ -236,7 +253,7 @@ export function AppLayout() {
             </NavLink>
           ))}
           <button
-            ref={moreTrigger}
+            onClickCapture={e => { moreTrigger.current = e.currentTarget }}
             type="button"
             className={navClassName(moreActive || moreOpen, true)}
             aria-expanded={moreOpen}
@@ -263,6 +280,25 @@ export function AppLayout() {
             onBlur={event => { if (leavesPanel(event, moreTrigger.current)) setMoreOpen(false) }}
             className="fixed inset-x-3 bottom-[calc(var(--league-nav-height,4rem)+0.5rem)] z-30 mx-auto max-h-[calc(100dvh-var(--league-nav-height,4rem)-1rem)] max-w-sm overflow-y-auto overscroll-contain rounded-2xl border border-slate-700/90 bg-[#0d1424] p-2 text-slate-100 shadow-2xl shadow-black/70 lg:bottom-auto lg:top-[var(--league-header-height)]"
           >
+            {user ? <div className="mb-1 border-b border-slate-800 pb-1"><NavLink to={leaguePath('/me?tab=overview')} onClick={closeMore} className="flex min-h-12 items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold text-slate-100 hover:bg-slate-800/70 focus-visible:ring-2 focus-visible:ring-emerald-400"><NavIcon to="/account" />{t('me.title')}</NavLink></div> : null}
+            {mobileMoreItems.map((item) => (
+              <NavLink
+                key={item.to}
+                to={itemPath(item)}
+                onClick={closeMore}
+                className={({ isActive }) =>
+                  `flex min-h-12 items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 ${
+                    isActive
+                      ? 'bg-emerald-600 text-white'
+                      : 'text-slate-200 hover:bg-slate-800/70'
+                  }`
+                }
+              >
+                <NavIcon to={item.to} />
+                {t(item.labelKey)}
+              </NavLink>
+            ))}
+            <div className="flex items-center justify-between px-4 py-2 text-sm">{t('language.label')}<LanguageSwitcher /></div>
             {isAdmin && (
               <div className="mb-1 border-b border-slate-800 pb-1">
                   <button
@@ -287,24 +323,6 @@ export function AppLayout() {
                   ) : null}
                 </div>
             )}
-            {user ? <div className="mb-1 border-b border-slate-800 pb-1"><NavLink to={leaguePath('/me?tab=overview')} onClick={closeMore} className="flex min-h-12 items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold text-slate-100 hover:bg-slate-800/70 focus-visible:ring-2 focus-visible:ring-emerald-400"><NavIcon to="/account" />{t('me.title')}</NavLink></div> : null}
-            {mobileMoreItems.map((item) => (
-              <NavLink
-                key={item.to}
-                to={itemPath(item)}
-                onClick={closeMore}
-                className={({ isActive }) =>
-                  `flex min-h-12 items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 ${
-                    isActive
-                      ? 'bg-emerald-600 text-white'
-                      : 'text-slate-200 hover:bg-slate-800/70'
-                  }`
-                }
-              >
-                <NavIcon to={item.to} />
-                {t(item.labelKey)}
-              </NavLink>
-            ))}
             {isAdmin ? (
               <>
                 <button type="button" onClick={() => void signOut()} className="flex min-h-12 w-full items-center gap-3 rounded-xl px-4 py-3 text-left text-sm font-semibold text-rose-400 hover:bg-rose-950/40">
