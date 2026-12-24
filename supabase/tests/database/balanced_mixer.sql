@@ -79,6 +79,23 @@ BEGIN
       RAISE EXCEPTION 'Invalid schedule accepted: %',invalid;
     EXCEPTION WHEN check_violation THEN NULL; END;
   END LOOP;
+  -- Balanced appearance counts, but the second game reverses both teams.
+  invalid := plan || jsonb_build_object('settings', jsonb_build_object('courtCount',1,'matchCount',6),
+    'games', (SELECT jsonb_agg(jsonb_build_object('id',n,'round',n,'homePoolPlayerIds',h,'awayPoolPlayerIds',a) ORDER BY n)
+      FROM (VALUES
+        (1,ids[1:2],ids[3:4]),
+        (2,ARRAY[ids[4],ids[3]],ARRAY[ids[2],ids[1]]),
+        (3,ids[2:3],ids[4:5]),
+        (4,ARRAY[ids[1],ids[3]],ids[4:5]),
+        (5,ids[1:2],ids[4:5]),
+        (6,ids[1:2],ARRAY[ids[3],ids[5]])
+      ) games(n,h,a)));
+  BEGIN
+    PERFORM public.save_and_generate_mixer_plan_atomic(season,invalid,revision,fingerprint);
+    RAISE EXCEPTION 'Reversed matchup accepted';
+  EXCEPTION WHEN check_violation THEN
+    IF SQLERRM NOT LIKE 'MIXER_DUPLICATE:%' THEN RAISE; END IF;
+  END;
   IF EXISTS (SELECT 1 FROM public.teams WHERE season_id=season) THEN RAISE EXCEPTION 'Partial save'; END IF;
   result:=public.save_and_generate_mixer_plan_atomic(season,plan,revision,fingerprint);
   SET CONSTRAINTS ALL IMMEDIATE;

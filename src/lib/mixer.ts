@@ -109,6 +109,12 @@ export function isValidMixerSettings(size: number, settings: MixerSettings): boo
   return true
 }
 
+export function mixerMatchupKey(game: Pick<MixerGame, 'homePoolPlayerIds' | 'awayPoolPlayerIds'>) {
+  const pairs = [game.homePoolPlayerIds, game.awayPoolPlayerIds]
+    .map(side => JSON.stringify([...side].sort()))
+  return JSON.stringify(pairs.sort())
+}
+
 export function validateMixerPlan(plan: MixerPlan, pool: PoolPlayer[]) {
   const { version, settings, games, rosterIds } = plan
   const size = rosterIds.length
@@ -116,6 +122,7 @@ export function validateMixerPlan(plan: MixerPlan, pool: PoolPlayer[]) {
   if (version !== MIXER_PLAN_VERSION || !isValidMixerSettings(size, settings) ||
     new Set(rosterIds).size !== size || games.length !== settings.matchCount ||
     games.some((game, index) => game.id !== index + 1)) throw new Error('MIXER_INVALID')
+  if (new Set(games.map(mixerMatchupKey)).size !== games.length) throw new Error('MIXER_DUPLICATE')
   const metrics = mixerMetrics(plan, pool)
   if (metrics.maxCourts > settings.courtCount ||
     metrics.players.some(p => p.games < base || p.games > base + Number(extra > 0)) ||

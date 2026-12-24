@@ -1,8 +1,7 @@
 """Free Style CP-SAT preview generation. All player IDs are league roster members."""
 from collections import Counter, defaultdict
 from dataclasses import dataclass
-from itertools import combinations, product
-import math
+from itertools import combinations, islice, product
 import random
 import time
 
@@ -97,13 +96,12 @@ def run(model, deadline, seed, *, first_solution=False):
 
 def select_games(roster, settings, options, deadline, seed):
     """Fallback when a full packing was not found. Only hard limits apply."""
-    maximum = math.ceil(settings["matchCount"] * 4 / len(roster))
     model = cp_model.CpModel()
-    counts = {game: model.new_int_var(0, maximum, "") for game in options}
+    counts = {game: model.new_bool_var("") for game in options}
     add_counts(model, roster, settings, counts)
     status, solver = run(model, deadline, seed, first_solution=True)
     if status in (cp_model.FEASIBLE, cp_model.OPTIMAL):
-        return "FEASIBLE", [game for game, count in counts.items() for _ in range(solver.value(count))]
+        return "FEASIBLE", [game for game, count in counts.items() if solver.value(count)]
     return ("INFEASIBLE" if status == cp_model.INFEASIBLE else "UNKNOWN"), None
 
 
@@ -126,6 +124,7 @@ def pack(games, courts):
 def packed_seed(roster, settings, eligible, randomizer, deadline):
     """Build full rounds while keeping appearance counts within one game."""
     appearances = Counter()
+    played = set()
     partners = Counter()
     opponents = Counter()
     by_player = defaultdict(list)
@@ -138,12 +137,19 @@ def packed_seed(roster, settings, eligible, randomizer, deadline):
         meetings.extend(opponents[frozenset(edge)] for edge in product(game.home, game.away))
         return sum(n > 0 for n in meetings), sum(meetings), game.imbalance, game.history
 
+    def ranked_choices(player, available):
+        # Candidates are shuffled. Rank small batches so large rosters can
+        # get a valid seed quickly, retaining all choices for backtracking.
+        choices = (game for game in by_player[player]
+                   if available.issuperset(game.players) and game not in played)
+        while batch := list(islice(choices, 64)):
+            yield from sorted(batch, key=rank)
+
     def cover(available):
         if not available:
             return []
         player = min(available, key=lambda p: len(by_player[p]))
-        choices = [game for game in by_player[player] if available.issuperset(game.players)]
-        for game in sorted(choices, key=rank):
+        for game in ranked_choices(player, available):
             if time.perf_counter() >= deadline:
                 return None
             if any(partners[side] >= (settings.get("maxPartnerMeetings") or 12)
@@ -167,6 +173,7 @@ def packed_seed(roster, settings, eligible, randomizer, deadline):
         if not slot:
             return None
         schedule.append(slot)
+        played.update(slot)
         remaining -= len(slot)
         for game in slot:
             appearances.update(game.players)
@@ -214,7 +221,7 @@ def refine(roster, settings, eligible, incumbent, deadline, seed):
             by_round[r].append(slot)
             for player in game.players:
                 appearances[player, r].append(slot)
-        count = model.new_int_var(0, min(12, rounds), "")
+        count = model.new_bool_var("")
         model.add(count == sum(slots))
         counts[game] = count
 
@@ -256,7 +263,7 @@ def solve(roster, pool, settings, history, *, seed, deadline):
         return {"status": "UNKNOWN", "games": []}
     randomizer = random.Random(seed)
     options = list(candidates(sorted(roster), pool, settings, history))
-    if not options:
+    if len(options) < settings["matchCount"]:
         return {"status": "INFEASIBLE", "games": []}
     randomizer.shuffle(options)
     # Try multiple full packings before falling back to a feasibility model.

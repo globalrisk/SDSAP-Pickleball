@@ -34,6 +34,9 @@ class MixerTest(unittest.TestCase):
         self.assertIn(result["status"], ("OPTIMAL", "FEASIBLE"))
         self.assertEqual(len(result["games"]), games)
         self.assertEqual([game["id"] for game in result["games"]], list(range(1, games + 1)))
+        matchups = {frozenset((frozenset(game["homePoolPlayerIds"]), frozenset(game["awayPoolPlayerIds"])))
+                    for game in result["games"]}
+        self.assertEqual(len(matchups), games)
         plays, occupied, courts = Counter(), set(), Counter()
         partners, opponents = Counter(), Counter()
         for game in result["games"]:
@@ -56,6 +59,13 @@ class MixerTest(unittest.TestCase):
         self.assertEqual(sorted(plays.values()), [base] * (n - extra) + [base + 1] * extra)
 
         return courts
+
+    def test_cannot_repeat_when_only_six_matchups_fit(self):
+        roster = list(range(8))
+        pool = {p: {"rating": 1500 if p < 4 else 1800, "rating_deviation": 90} for p in roster}
+        settings = {"matchCount": 8, "courtCount": 2, "maxRatingDifference": 0}
+        result = solve(roster, pool, settings, {}, seed=1, deadline=time.perf_counter() + 1)
+        self.assertEqual(result, {"status": "INFEASIBLE", "games": []})
 
     def test_full_courts_allow_back_to_back_games(self):
         self.assertEqual(self.schedule(8, 12, 1), Counter({r: 2 for r in range(1, 7)}))

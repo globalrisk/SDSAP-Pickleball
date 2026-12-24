@@ -5,7 +5,8 @@ import { useMatches } from '../hooks/useMatches'
 import { usePlayerPool } from '../hooks/usePlayerPool'
 import { useConfirm } from '../lib/confirmation'
 import { mixerBetCount, replaceMixerPlayer } from '../lib/mixerApi'
-import { mixerLimits, mixerMetrics } from '../lib/mixer'
+import { currentLineup } from '../lib/mixerPlayers'
+import { mixerLimits, mixerMatchupKey, mixerMetrics } from '../lib/mixer'
 import type { MatchWithTeams, Season } from '../types'
 import { Button } from './ui'
 
@@ -47,6 +48,11 @@ function Replacement({ match, season, close }: { match: MatchWithTeams; season: 
         const swap = (id: string) => i === index && id === from ? to : id
         return { id: i + 1, round: i + 1, homePoolPlayerIds: m.home_pool_player_ids!.map(swap), awayPoolPlayerIds: m.away_pool_player_ids!.map(swap) }
       })
+      const key = mixerMatchupKey(games[index]!)
+      // Cancelled matches can be restored, so reserve their pairings too.
+      if (fixtures.data.some(other => other.id !== match.id && mixerMatchupKey(currentLineup(other)) === key)) {
+        throw new Error('MIXER_DUPLICATE')
+      }
       const metrics = mixerMetrics({ ...plan, games }, pool.data)
       const counts = metrics.players.map(p => p.games)
       const warnings: string[] = []
@@ -112,7 +118,8 @@ function Replacement({ match, season, close }: { match: MatchWithTeams; season: 
     {(replacement.isError || pool.isError || fixtures.isError) && (
       <p role="alert" className="text-amber-300">
         {t(
-          replacement.error && /BET_LINEUP/i.test(String((replacement.error as Error).message))
+          replacement.error?.message?.includes('MIXER_DUPLICATE') ? 'mixer.duplicate'
+          : replacement.error && /BET_LINEUP/i.test(String((replacement.error as Error).message))
             ? 'mixer.replaceSettledBet'
             : replacement.error && /MIXER_STALE/i.test(String((replacement.error as Error).message))
               ? 'mixer.replaceStale'

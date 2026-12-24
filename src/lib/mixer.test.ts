@@ -5,6 +5,7 @@ import {
   isValidMixerSettings,
   mixerDistribution,
   mixerMetrics,
+  mixerMatchupKey,
   validateMixerPlan,
   type MixerPlan,
   type MixerSettings,
@@ -104,6 +105,18 @@ describe('mixer scheduling helpers', () => {
       ['p4', 1, 1, 2],
       ['p5', 1, 1, 2],
     ])
+  })
+
+  it('rejects repeat matchups in either order but permits new partners', () => {
+    const plan = makePlan()
+    const first = plan.games[0]!
+    const second = plan.games[1]!
+    const rematch = { ...second, homePoolPlayerIds: ['p4', 'p3'], awayPoolPlayerIds: ['p2', 'p1'] }
+    expect(mixerMatchupKey(first)).toBe(mixerMatchupKey(rematch))
+    expect(mixerMatchupKey(first)).not.toBe(mixerMatchupKey({
+      homePoolPlayerIds: ['p1', 'p3'], awayPoolPlayerIds: ['p2', 'p4'],
+    }))
+    expect(() => validateMixerPlan({ ...plan, games: [first, rematch] }, makePool(5))).toThrow('MIXER_DUPLICATE')
   })
 
   it('rejects wrong version, bad game IDs, round conflicts, unequal totals, and exceeded caps', () => {

@@ -88,6 +88,7 @@ export function MixerSetup({ season, rosterIds, pool, editable, refresh }: Props
     (settings.maxOpponentMeetings ?? Infinity) * (size - 1) < 2 * games
   )
   const errorKey = !error ? null
+    : /MIXER_DUPLICATE/.test(error.message) ? 'mixer.duplicate'
     : /Ratings changed/i.test(error.message) ? 'mixer.staleRatings'
       : /already generated/i.test(error.message) ? 'mixer.staleSaved'
         : /roster/i.test(error.message) ? 'mixer.staleRoster'
@@ -102,6 +103,7 @@ export function MixerSetup({ season, rosterIds, pool, editable, refresh }: Props
 
   return <section className="space-y-4 rounded-2xl border border-[#2B3D58] bg-[#111C2E] p-5 text-[#F8FAFC] shadow-md">
     <h2 className="ds-section-title text-[#F8FAFC]">{t('mixer.title')}</h2>
+    <p className="text-sm text-[#B6C2D4]">{t('mixer.unique')}</p>
     <form onSubmit={event => {
       event.preventDefault()
       save.reset()

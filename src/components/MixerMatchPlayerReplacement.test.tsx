@@ -143,6 +143,36 @@ afterEach(async () => {
 })
 
 describe('MixerMatchPlayerReplacement', () => {
+  it('blocks a swap that recreates a reversed matchup before confirming', async () => {
+    mocks.matches[1] = makeMatch('m2', 2, 2, ['p4', 'p3'], ['p5', 'p1'])
+    await act(async () => {
+      root.render(
+        <QueryClientProvider client={client}>
+          <I18nextProvider i18n={i18n}>
+            <MixerMatchPlayerReplacement match={mocks.matches[0]!} season={season} />
+          </I18nextProvider>
+        </QueryClientProvider>,
+      )
+    })
+
+    const openBtn = container.querySelector('button')!
+    await act(async () => { openBtn.click() })
+
+    const [outgoing, incoming] = [...container.querySelectorAll('select')]
+    expect([...incoming!.options].map(o => o.value)).toEqual(['', 'p5', 'p6'])
+
+    await selectValue(outgoing!, 'p2')
+    await selectValue(incoming!, 'p5')
+
+    const submit = [...container.querySelectorAll('button')].find(b => b.textContent === en.matchReplacement.action)!
+    await act(async () => { submit.click() })
+    await flush()
+
+    expect(container.querySelector('[role="alert"]')?.textContent).toBe(en.mixer.duplicate)
+    expect(mocks.confirm).not.toHaveBeenCalled()
+    expect(mocks.replaceMixerPlayer).not.toHaveBeenCalled()
+  })
+
   it('excludes busy players, shows counts, exceeded limits, and bet count before saving', async () => {
     mocks.matches = [
       makeMatch('m1', 1, 1, ['p1', 'p2'], ['p3', 'p4']),
