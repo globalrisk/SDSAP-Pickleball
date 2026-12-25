@@ -26,10 +26,10 @@ vi.mock('../context/SeasonContext', () => ({ useSeason: () => ({ selectedSeason:
 vi.mock('../hooks/useMatches', () => ({ useMatches: () => ({ data: state.matches, isSuccess: true }) }))
 vi.mock('../hooks/usePlayerPool', () => ({ usePlayerPool: () => ({ data: state.pool, isSuccess: true }) }))
 vi.mock('../hooks/useTeams', () => ({ useTeams: () => ({ data: [] }), useTeamsWithPlayers: () => ({ data: [] }) }))
-vi.mock('../hooks/usePlayerPreference', () => ({ usePlayerPreference: () => ({ playerId: state.playerId, remember: true, storageAvailable: true, selectPlayer: vi.fn(), setRemember: vi.fn() }) }))
+vi.mock('../hooks/usePlayerPreference', () => ({ usePlayerPreference: () => ({ playerId: 'b', remember: true, storageAvailable: true, selectPlayer: vi.fn(), setRemember: vi.fn() }) }))
 vi.mock('../hooks/usePlayerProfile', () => ({ usePlayerProfile: () => ({ data: { history: [], rivalries: { byOpponent: [] } } }) }))
 vi.mock('../hooks/useTournamentRealtime', () => ({ useTournamentRealtime: vi.fn() }))
-vi.mock('../hooks/useBets', () => ({ useBetData: () => ({ account: {}, wallet: {}, bets: { data: [] } }) }))
+vi.mock('../hooks/useBets', () => ({ useBetData: () => ({ account: { data: { playerId: state.playerId } }, wallet: {}, bets: { data: [] } }) }))
 vi.mock('../lib/confirmation', () => ({ useConfirm: () => async () => false }))
 vi.mock('../components/PlayerPicker', () => ({ PlayerPicker: ({players,value}:{players:{id:string,name:string}[],value:string}) => <select value={value} onChange={()=>{}}><option value="" />{players.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select> }))
 vi.mock('../components/Select', () => ({ Select: ({ children, onValueChange, ...props }: ComponentProps<'select'> & { onValueChange: (value: string) => void }) => <select {...props} onChange={e => onValueChange(e.target.value)}>{children}</select> }))
@@ -69,6 +69,8 @@ function render(page: 'Home' | 'Matches', path = '/') {
   return container
 }
 function optionIds(container: HTMLDivElement) {
+  const avatars = [...container.querySelectorAll('button[aria-pressed][aria-label]')]
+  if (avatars.length) return avatars.map(el => state.pool.find(p => p.name === el.getAttribute('aria-label'))!.id)
   return [...container.querySelectorAll('select option')].map(option => (option as HTMLOptionElement).value).filter(id => id && id !== 'all')
 }
 
@@ -108,13 +110,22 @@ describe('season participant filters', () => {
     expect(home.querySelectorAll('[data-home-match]')).toHaveLength(10)
     expect(home.querySelectorAll('button[aria-expanded=false]')).toHaveLength(10)
   })
-  it('Home ignores a remembered nonparticipant and restores them in their season', () => {
+  it('defaults to the first participant until the linked account plays in this season', () => {
     state.playerId = 'e'
     const home = render('Home')
-    expect(home.querySelector('select')?.value).toBe('')
-    expect(home.textContent).toContain(en.personal.playerUnavailable)
+    expect(home.querySelector('select')).toBeNull()
+    expect(home.querySelector('[aria-pressed=true]')?.getAttribute('aria-label')).toBe('A')
+    expect(home.querySelector('a[href="/me?tab=overview"]')).toBeTruthy()
+    expect(home.textContent).not.toContain(en.personal.playerUnavailable)
     state.seasonId = 's2'
-    expect(render('Home').querySelector('select')?.value).toBe('e')
+    expect(render('Home').querySelector('[aria-pressed=true]')?.getAttribute('aria-label')).toBe('E')
+  })
+  it('shows tournament-wide progress with a segment per match, excluding cancelled games', () => {
+    state.matches = [fixture('a'), fixture('b', { status: 'completed' }), fixture('c', { status: 'cancelled' })]
+    const bar = render('Home').querySelector('[role=progressbar]')!
+    expect(bar.getAttribute('aria-valuenow')).toBe('50')
+    expect(bar.getAttribute('aria-valuetext')).toBe('1/2 played')
+    expect(bar.lastElementChild?.children).toHaveLength(2)
   })
   it('keeps archived participants even if now inactive and resolves snapshot names from the pool', () => {
     state.pool[0]!.status = 'inactive'; state.pool[0]!.name = 'Renamed player'
@@ -122,7 +133,7 @@ describe('season participant filters', () => {
     for (const page of ['Home', 'Matches'] as const) {
       const view = render(page)
       expect(optionIds(view)).toEqual(['b', 'c', 'd', 'a'])
-      expect(view.querySelector('option[value="a"]')?.textContent).toBe('Renamed player')
+      expect(view.querySelector('option[value="a"], button[aria-label="Renamed player"]')?.textContent).toContain('Renamed player')
     }
   })
   it('retains fixed-pair legacy fixtures and never falls back to the whole league', () => {

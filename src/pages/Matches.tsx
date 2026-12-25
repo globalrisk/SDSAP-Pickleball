@@ -238,8 +238,8 @@ export function MatchesPage() {
               />
             ) : (
               <div className="grid grid-cols-2 gap-2">
-                <ButtonLink to={leaguePath('/')} variant="secondary" size="md" showArrow className="px-3 text-xs sm:text-sm">
-                  {t('personal.chooseName')}
+                <ButtonLink to={leaguePath('/me?tab=overview')} variant="secondary" size="md" showArrow className="px-3 text-xs sm:text-sm">
+                  {t('nav.account')}
                 </ButtonLink>
                 <SegmentedControl<'all'>
                   ariaLabel={t('matches.title')}
