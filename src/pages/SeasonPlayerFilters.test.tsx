@@ -53,6 +53,12 @@ function fixture(id: string, overrides: Partial<MatchWithTeams> = {}): MatchWith
   }
 }
 
+function matchLabel(row: Element) {
+  const copy = row.cloneNode(true) as Element
+  copy.querySelectorAll('[aria-hidden="true"]').forEach(node => node.remove())
+  return copy.textContent
+}
+
 function render(page: 'Home' | 'Matches', path = '/') {
   const i18n = createInstance()
   void i18n.init({ lng: 'en', initAsync: false, resources: { en: { translation: en } } })
@@ -130,7 +136,7 @@ describe('season participant filters', () => {
     state.matches = [fixture('mine'),fixture('other',{away_pool_player_ids:['e','f']})]
     const view = render('Matches')
     expect(view.querySelectorAll('[data-scroll-row]')).toHaveLength(2)
-    expect(view.querySelector('[data-scroll-row=mine] button')?.textContent).toBe('DCvsAB')
+    expect(matchLabel(view.querySelector('[data-scroll-row=mine] button')!)).toBe('DCvsAB')
     expect(render('Matches','/matches?match=mine').querySelector('[role=region] article')).toBeTruthy()
   })
   it('keeps one completed list when switching players after finishing all seven matches', () => {
@@ -157,7 +163,7 @@ describe('season participant filters', () => {
         expect(avatar.getAttribute('aria-pressed')).toBe('true')
         const rows = [...host.querySelectorAll<HTMLElement>('[data-home-match]')]
         expect(rows.map(row => row.dataset.homeMatch)).toEqual(state.matches.map(m => m.id))
-        expect(rows.every(row => row.textContent?.startsWith(name))).toBe(true)
+        expect(rows.every(row => matchLabel(row)?.startsWith(name))).toBe(true)
       }
     } finally {
       root.unmount()
@@ -227,7 +233,7 @@ describe('season participant filters', () => {
       status: 'completed', winner_team_id: 'home', home_score: 11, away_score: 7, mixer_sequence_number: mixerSequence,
     })]
     const home = render('Home')
-    expect(home.querySelector('[data-home-match] button')?.textContent).toBe('DC7 – 11LossAB')
+    expect(matchLabel(home.querySelector('[data-home-match] button')!)).toBe('DC7 – 11LossAB')
     expect(home.querySelector('[aria-pressed=true]')?.textContent).toContain('D')
     expect(home.textContent).toContain('0% win rate')
   })

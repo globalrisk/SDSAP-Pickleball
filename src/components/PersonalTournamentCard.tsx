@@ -52,13 +52,13 @@ function PlayerStoryStrip({ players, selected, avatars, onSelect, scope }: {
     return () => window.removeEventListener('scroll', scroll)
   }, [])
   return <div ref={rail} onScroll={e => offsets.set(scope, e.currentTarget.scrollLeft)}
-    className={`sticky top-[var(--league-header-height)] z-10 flex gap-1 overflow-x-auto bg-[#080D16] py-2 motion-safe:transition-opacity has-[:focus-visible]:pointer-events-auto has-[:focus-visible]:opacity-100 ${hidden ? 'pointer-events-none opacity-0' : ''}`}>
+    className={`[scrollbar-width:none] sticky top-[var(--league-header-height)] z-10 flex gap-1 overflow-x-auto bg-[#080D16] py-2 motion-safe:transition-opacity has-[:focus-visible]:pointer-events-auto has-[:focus-visible]:opacity-100 ${hidden ? 'pointer-events-none opacity-0' : ''}`}>
     {players.map(p => <button key={p.id} type="button" aria-label={p.name} aria-pressed={p.id === selected}
       className="flex w-16 shrink-0 flex-col items-center gap-1 py-1 text-xs" onClick={() => onSelect(p.id)}>
       <span className={`flex rounded-full p-0.5 ${p.id === selected ? 'ring-2 ring-[#34D399]' : ''}`}>
         <PlayerAvatar name={p.name} avatarUrl={avatars.get(p.id)} size="md" />
       </span>
-      <span className="w-full truncate">{p.name}</span>
+      <span className={`w-full truncate font-medium ${p.id === selected ? 'text-[#6EE7B7]' : 'text-[#CBD5E1]'}`}>{p.name}</span>
     </button>)}
   </div>
 }
@@ -147,7 +147,7 @@ export function PersonalTournamentCard() {
       <ProgressBar percent={personal.percent} />
     </section>
     {preference.playerId && !mine && <p>{t('personal.playerUnavailable')}</p>}
-    <MatchFeed key={'feed:' + player.id} home honors={meta.honors} matches={matches} visible={visible} names={names} playerId={player.id}
+    <MatchFeed key={'feed:' + player.id} home players={details} honors={meta.honors} matches={matches} visible={visible} names={names} playerId={player.id}
       open={open} toggle={id => setOpen(open === id ? undefined : id)}
       details={match => <HomeFixtureCard match={match} names={names} players={details} playerId={player.id} viewerId={mine ?? null}
         playing={isSelectedSeasonActive && match.live_status === 'playing'} showLogin={isSelectedSeasonActive}

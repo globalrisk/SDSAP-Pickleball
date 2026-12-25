@@ -17,7 +17,7 @@ const TONE_CLASSES = {
 } as const
 
 function initialLetter(name: string): string {
-  const first = Array.from(name.trim())[0]
+  const first = name.match(/[\p{L}\p{N}]/u)?.[0]
   return first ? first.toUpperCase() : '?'
 }
 

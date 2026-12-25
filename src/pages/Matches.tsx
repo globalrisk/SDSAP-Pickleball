@@ -370,6 +370,7 @@ export function MatchesPage() {
         />
       ) : (
         <MatchFeed honors={honors} matches={matches ?? []} visible={filtered} playerId={personal.player?.id}
+          players={new Map(pool.data?.map(p => [p.id, p]))}
           names={new Map(players.map(p => [p.id, p.name]))}
           open={betMatchId ?? reveal ?? expanded}
           toggle={toggleDetails}
