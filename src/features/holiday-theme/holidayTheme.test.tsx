@@ -8,6 +8,11 @@ import i18n from '../../i18n'
 import { ConfirmationProvider } from '../../components/ConfirmationProvider'
 import {
   AdminHolidayThemesPage,
+  HolidayAvatarAccessory,
+  HolidayBottomNavTrim,
+  HolidayHeaderTrim,
+  HolidayLogoAccessory,
+  HolidayNavIcon,
   LeagueHolidayThemeProvider,
   PlayerThemeSettings,
   QuickThemeSwitcher,
@@ -120,7 +125,7 @@ describe('holiday theme registry & resolution', () => {
 })
 
 describe('LeagueHolidayThemeProvider and player switcher', () => {
-  it('applies data-holiday-theme while mounted, renders snow/lights, and cleans up on unmount', async () => {
+  it('applies data-holiday-theme, renders custom nav icons, trims, Santa hats, snow, and cleans up on unmount', async () => {
     vi.spyOn(api, 'fetchMyHolidayThemeState').mockResolvedValue({
       playerId: 'p-1',
       grantedThemes: ['christmas'],
@@ -130,6 +135,15 @@ describe('LeagueHolidayThemeProvider and player switcher', () => {
 
     const el = mount(
       <LeagueHolidayThemeProvider>
+        <HolidayHeaderTrim />
+        <HolidayLogoAccessory />
+        <HolidayAvatarAccessory size="md" />
+        <HolidayBottomNavTrim />
+        <HolidayNavIcon slot="/" active fallback={<span data-testid="fallback-home" />} />
+        <HolidayNavIcon slot="/live" fallback={<span data-testid="fallback-live" />} />
+        <HolidayNavIcon slot="/matches" fallback={<span data-testid="fallback-matches" />} />
+        <HolidayNavIcon slot="/standings" fallback={<span data-testid="fallback-standings" />} />
+        <HolidayNavIcon slot="more" fallback={<span data-testid="fallback-more" />} />
         <PlayerThemeSettings />
         <QuickThemeSwitcher />
       </LeagueHolidayThemeProvider>,
@@ -138,7 +152,16 @@ describe('LeagueHolidayThemeProvider and player switcher', () => {
 
     expect(document.documentElement.dataset.holidayTheme).toBe('christmas')
     expect(el.querySelector('[data-testid="christmas-lights"]')).not.toBeNull()
+    expect(el.querySelector('[data-testid="christmas-logo-hat"]')).not.toBeNull()
+    expect(el.querySelector('[data-testid="christmas-avatar-hat"]')).not.toBeNull()
+    expect(el.querySelector('[data-testid="christmas-bottom-trim"]')).not.toBeNull()
     expect(el.querySelector('[data-testid="christmas-snow"]')).not.toBeNull()
+    expect(el.querySelector('[data-holiday-icon="christmas-home"]')).not.toBeNull()
+    expect(el.querySelector('[data-holiday-icon="christmas-live"]')).not.toBeNull()
+    expect(el.querySelector('[data-holiday-icon="christmas-matches"]')).not.toBeNull()
+    expect(el.querySelector('[data-holiday-icon="christmas-standings"]')).not.toBeNull()
+    expect(el.querySelector('[data-holiday-icon="christmas-more"]')).not.toBeNull()
+    expect(el.querySelector('[data-testid="fallback-home"]')).toBeNull()
     expect(el.querySelector('[data-testid="player-theme-settings"]')).not.toBeNull()
     expect(el.querySelector('[data-testid="quick-theme-switcher"]')).not.toBeNull()
 
@@ -148,7 +171,7 @@ describe('LeagueHolidayThemeProvider and player switcher', () => {
     expect(document.documentElement.dataset.holidayTheme).toBeUndefined()
   })
 
-  it('hides theme switchers when player has no grants', async () => {
+  it('hides theme switchers and uses fallback icons when player has no grants', async () => {
     vi.spyOn(api, 'fetchMyHolidayThemeState').mockResolvedValue({
       playerId: 'p-1',
       grantedThemes: [],
@@ -158,6 +181,9 @@ describe('LeagueHolidayThemeProvider and player switcher', () => {
 
     const el = mount(
       <LeagueHolidayThemeProvider>
+        <HolidayHeaderTrim />
+        <HolidayBottomNavTrim />
+        <HolidayNavIcon slot="/" fallback={<span data-testid="fallback-home" />} />
         <PlayerThemeSettings />
         <QuickThemeSwitcher />
       </LeagueHolidayThemeProvider>,
@@ -165,6 +191,9 @@ describe('LeagueHolidayThemeProvider and player switcher', () => {
     await flush()
 
     expect(document.documentElement.dataset.holidayTheme).toBeUndefined()
+    expect(el.querySelector('[data-testid="christmas-lights"]')).toBeNull()
+    expect(el.querySelector('[data-testid="christmas-bottom-trim"]')).toBeNull()
+    expect(el.querySelector('[data-testid="fallback-home"]')).not.toBeNull()
     expect(el.querySelector('[data-testid="player-theme-settings"]')).toBeNull()
     expect(el.querySelector('[data-testid="quick-theme-switcher"]')).toBeNull()
   })

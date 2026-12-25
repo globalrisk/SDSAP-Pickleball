@@ -23,19 +23,19 @@ function TournamentProgress({ done, total, percent }: ReturnType<typeof progress
   const { leaguePath } = useLeague()
   const segments = Math.min(total, 32)
   return (
-    <div className="flex items-center gap-3 rounded-2xl border border-[#30455C] bg-[#111C2E] px-3 py-2.5">
+    <div data-holiday-card="" className="flex items-center gap-3 rounded-2xl border border-[#30455C] bg-[#111C2E] px-3 py-2.5">
       <div className="min-w-0 flex-1" role="progressbar" aria-label={t('live.progress')}
         aria-valuenow={percent} aria-valuetext={t('feed.progress', { done, total })}>
         <div className="flex items-baseline justify-between gap-1 tabular-nums">
           <span className="text-xs text-[#B6C2D4]">
             <strong className="text-lg text-white">{done}</strong> / {total} {t('ux.played')}
           </span>
-          <span className="text-sm font-bold text-emerald-300">{percent}%</span>
+          <span data-holiday-progress-pct="" className="text-sm font-bold text-emerald-300">{percent}%</span>
         </div>
         <div className="mt-1 flex gap-0.5">
           {Array.from({ length: segments }, (_, index) => (
             <span key={index} className="h-2 flex-1 overflow-hidden rounded-sm bg-[#405571]">
-              <span className="block h-full bg-emerald-400 motion-safe:transition-[width]"
+              <span data-holiday-progress-fill="" className="block h-full bg-emerald-400 motion-safe:transition-[width]"
                 style={{ width: Math.max(0, Math.min(1, done * segments / total - index)) * 100 + '%' }} />
             </span>
           ))}

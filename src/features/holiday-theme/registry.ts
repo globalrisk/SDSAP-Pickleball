@@ -1,12 +1,19 @@
 import { lazy } from 'react'
 import type { HolidayThemeDefinition, HolidayThemeId } from './types'
+import {
+  ChristmasAvatarAccessory,
+  ChristmasBottomNavTrim,
+  ChristmasHeaderTrim,
+  ChristmasLogoAccessory,
+  renderChristmasNavIcon,
+} from './themes/christmas/ChristmasIcons'
 import './surface-bridge.css'
 import './themes/christmas/christmas.css'
 
 /**
  * Central registry of holiday themes.
  * To add a future holiday (e.g. 'tet', 'halloween'), add a folder under `./themes/<id>/`,
- * import its stylesheet here, and append its definition to `HOLIDAY_THEMES`.
+ * import its stylesheet & optional icon/trim slots here, and append its definition to `HOLIDAY_THEMES`.
  * Removing an entry safely falls back any saved preference to the default theme.
  */
 export const HOLIDAY_THEMES: readonly HolidayThemeDefinition[] = [
@@ -15,8 +22,13 @@ export const HOLIDAY_THEMES: readonly HolidayThemeDefinition[] = [
     labelKey: 'holidayThemes.themes.christmas.name',
     descriptionKey: 'holidayThemes.themes.christmas.description',
     emoji: '🎄',
-    swatches: ['#07130F', '#163126', '#F5C451', '#DC2626'],
+    swatches: ['#1A0B10', '#122E23', '#F5C451', '#DC2626'],
     Decorations: lazy(() => import('./themes/christmas/ChristmasDecorations')),
+    HeaderTrim: ChristmasHeaderTrim,
+    BottomNavTrim: ChristmasBottomNavTrim,
+    LogoAccessory: ChristmasLogoAccessory,
+    AvatarAccessory: ChristmasAvatarAccessory,
+    renderNavIcon: renderChristmasNavIcon,
   },
 ] as const
 

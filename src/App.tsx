@@ -14,7 +14,15 @@ import { useSeason } from './context/SeasonContext'
 import { resolveSetupSection, visibleSetupSections } from './lib/setupWorkspace'
 import { visiblePrimaryNavItems } from './lib/navigation'
 import { SetupSectionIcon } from './components/SetupWorkspace'
-import { LeagueHolidayThemeProvider, QuickThemeSwitcher } from './features/holiday-theme'
+import {
+  HolidayBottomNavTrim,
+  HolidayHeaderTrim,
+  HolidayLogoAccessory,
+  HolidayNavIcon,
+  LeagueHolidayThemeProvider,
+  QuickThemeSwitcher,
+  type HolidayNavIconSlot,
+} from './features/holiday-theme'
 
 const globalManageItems = [
   { to: '/players', labelKey: 'nav.players' },
@@ -155,18 +163,22 @@ export function AppLayout() {
       <GlobalLoadingOverlay />
       <header
         ref={header}
+        data-holiday-header=""
         className="sticky top-0 z-20 border-b border-ds-border-subtle bg-ds-header/95 backdrop-blur supports-[backdrop-filter]:bg-ds-header/88"
       >
         <div className="mx-auto max-w-5xl px-4 sm:px-6">
           <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2.5 gap-y-2 py-2.5 lg:flex lg:min-h-16">
             <div className="order-1 flex min-w-0 items-center gap-2.5">
-              {league.logo_url ? (
-                <img src={league.logo_url} alt="" className="h-9 w-9 shrink-0 rounded-xl object-cover ring-1 ring-white/20" />
-              ) : (
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-ds-accent to-ds-accent-active text-sm font-black text-ds-accent-ink shadow-[var(--shadow-primary)]" aria-hidden="true">
-                  {league.name.slice(0, 2).toUpperCase()}
-                </span>
-              )}
+              <span className="relative inline-flex shrink-0">
+                {league.logo_url ? (
+                  <img src={league.logo_url} alt="" className="h-9 w-9 shrink-0 rounded-xl object-cover ring-1 ring-white/20" />
+                ) : (
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-ds-accent to-ds-accent-active text-sm font-black text-ds-accent-ink shadow-[var(--shadow-primary)]" aria-hidden="true">
+                    {league.name.slice(0, 2).toUpperCase()}
+                  </span>
+                )}
+                <HolidayLogoAccessory />
+              </span>
               <Dialog.Root open={switching} onOpenChange={setSwitching}>
                 <Dialog.Trigger className="ds-interactive flex min-h-11 min-w-0 items-center gap-1.5 rounded-xl border border-ds-border/75 bg-ds-secondary px-3 text-sm font-bold text-ds-text hover:border-ds-muted hover:bg-ds-secondary-hover lg:hidden">
                   <span className="truncate">{league.name}</span>
@@ -205,22 +217,53 @@ export function AppLayout() {
             </div>
           </div>
           <nav aria-label={t('nav.primary')} className="hidden gap-1.5 overflow-x-auto pb-3 pt-0.5 lg:flex">
-            {navItems.map((item) => (
-              <NavLink
-                key={item.to}
-                to={itemPath(item)}
-                onClick={item.to === '/' && location.pathname === itemPath(item) ? returnHome : undefined}
-                end={'end' in item ? item.end : undefined}
-                className={({ isActive }) => navClassName(isActive || (item.to === '/standings' && location.pathname === leaguePath('/rankings')))}
-              >
-                {t(item.desktopKey)}
-              </NavLink>
-            ))}
-            <button type="button" onClickCapture={e => { moreTrigger.current = e.currentTarget }} className={navClassName(moreOpen || moreActive)} aria-expanded={moreOpen} onClick={() => setMoreOpen(!moreOpen)}>{t('nav.more')}</button>
+            {navItems.map((item) => {
+              const standingsAlias = item.to === '/standings' && location.pathname === leaguePath('/rankings')
+              return (
+                <NavLink
+                  key={item.to}
+                  to={itemPath(item)}
+                  onClick={item.to === '/' && location.pathname === itemPath(item) ? returnHome : undefined}
+                  end={'end' in item ? item.end : undefined}
+                  className={({ isActive }) => `${navClassName(isActive || standingsAlias)} gap-2`}
+                  data-holiday-nav-item={
+                    (item.to === '/'
+                      ? location.pathname === itemPath(item)
+                      : location.pathname.startsWith(itemPath(item)) || standingsAlias)
+                      ? 'active'
+                      : 'inactive'
+                  }
+                >
+                  {({ isActive }) => (
+                    <>
+                      <HolidayNavIcon
+                        slot={item.to}
+                        active={isActive || standingsAlias}
+                        className="h-4.5 w-4.5 shrink-0"
+                        fallback={null}
+                      />
+                      <span>{t(item.desktopKey)}</span>
+                    </>
+                  )}
+                </NavLink>
+              )
+            })}
+            <button
+              type="button"
+              onClickCapture={e => { moreTrigger.current = e.currentTarget }}
+              data-holiday-nav-item={moreOpen || moreActive ? 'active' : 'inactive'}
+              className={`${navClassName(moreOpen || moreActive)} gap-2`}
+              aria-expanded={moreOpen}
+              onClick={() => setMoreOpen(!moreOpen)}
+            >
+              <HolidayNavIcon slot="more" active={moreOpen || moreActive} className="h-4.5 w-4.5 shrink-0" fallback={null} />
+              <span>{t('nav.more')}</span>
+            </button>
             {isAdmin ? (
               <button
                 ref={manageTrigger}
                 type="button"
+                data-holiday-nav-item={manageActive || manageOpen ? 'active' : 'inactive'}
                 className={navClassName(manageActive || manageOpen)}
                 aria-expanded={manageOpen}
                 aria-controls={manageOpen ? 'desktop-manage-menu' : undefined}
@@ -247,6 +290,7 @@ export function AppLayout() {
             </div>
           </>
         ) : null}
+        <HolidayHeaderTrim />
       </header>
 
       <main id="league-main" ref={main} tabIndex={-1} className="mx-auto max-w-5xl px-4 pt-5 pb-[calc(var(--league-nav-height,4.5rem)+1.5rem)] sm:px-6 sm:pt-6">
@@ -264,23 +308,41 @@ export function AppLayout() {
         <Outlet />
       </main>
 
-      <nav ref={bottomNav} aria-label={t('nav.primary')} className="fixed inset-x-0 bottom-0 z-20 border-t border-ds-border-subtle bg-ds-header/96 px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 backdrop-blur lg:hidden">
+      <nav
+        ref={bottomNav}
+        data-holiday-bottom-nav=""
+        aria-label={t('nav.primary')}
+        className="fixed inset-x-0 bottom-0 z-20 border-t border-ds-border-subtle bg-ds-header/96 px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2.5 backdrop-blur lg:hidden"
+      >
+        <HolidayBottomNavTrim />
         <div className="mx-auto flex max-w-lg items-stretch justify-between gap-1">
-          {mobilePrimaryItems.map((item) => (
-            <NavLink
-              key={item.to}
-              to={itemPath(item)}
-              onClick={item.to === '/' && location.pathname === itemPath(item) ? returnHome : undefined}
-              end={'end' in item ? item.end : undefined}
-              className={({ isActive }) => navClassName(isActive || (item.to === '/standings' && location.pathname === leaguePath('/rankings')), true)}
-            >
-              <NavIcon to={item.to} />
-              <span className="max-w-full [overflow-wrap:anywhere]">{t(item.labelKey)}</span>
-            </NavLink>
-          ))}
+          {mobilePrimaryItems.map((item) => {
+            const standingsAlias = item.to === '/standings' && location.pathname === leaguePath('/rankings')
+            const isItemActive = item.to === '/'
+              ? location.pathname === itemPath(item)
+              : location.pathname.startsWith(itemPath(item)) || standingsAlias
+            return (
+              <NavLink
+                key={item.to}
+                to={itemPath(item)}
+                onClick={item.to === '/' && location.pathname === itemPath(item) ? returnHome : undefined}
+                end={'end' in item ? item.end : undefined}
+                data-holiday-nav-item={isItemActive ? 'active' : 'inactive'}
+                className={({ isActive }) => navClassName(isActive || standingsAlias, true)}
+              >
+                {({ isActive }) => (
+                  <>
+                    <NavIcon to={item.to} active={isActive || standingsAlias} mobile />
+                    <span className="max-w-full [overflow-wrap:anywhere]">{t(item.labelKey)}</span>
+                  </>
+                )}
+              </NavLink>
+            )
+          })}
           <button
             onClickCapture={e => { moreTrigger.current = e.currentTarget }}
             type="button"
+            data-holiday-nav-item={moreActive || moreOpen ? 'active' : 'inactive'}
             className={navClassName(moreActive || moreOpen, true)}
             aria-expanded={moreOpen}
             aria-controls={moreOpen ? 'mobile-more-menu' : undefined}
@@ -290,7 +352,7 @@ export function AppLayout() {
               setMoreOpen(!moreOpen)
             }}
           >
-            <MoreIcon />
+            <MoreIcon active={moreActive || moreOpen} />
             <span>{t('nav.more')}</span>
           </button>
         </div>
@@ -440,17 +502,18 @@ function ManageLinks({ onNavigate }: { onNavigate: () => void }) {
   )
 }
 
-function MoreIcon() {
-  return (
+function MoreIcon({ active = false }: { active?: boolean }) {
+  const fallback = (
     <svg className="h-5 w-5" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
       <circle cx="5" cy="12" r="1.75" />
       <circle cx="12" cy="12" r="1.75" />
       <circle cx="19" cy="12" r="1.75" />
     </svg>
   )
+  return <HolidayNavIcon slot="more" active={active} className="h-6 w-6" fallback={fallback} />
 }
 
-function NavIcon({ to }: { to: string }) {
+function DefaultNavIcon({ to }: { to: string }) {
   const className = 'h-5 w-5'
   switch (to) {
     case '/':
@@ -521,4 +584,15 @@ function NavIcon({ to }: { to: string }) {
     default:
       return null
   }
+}
+
+function NavIcon({ to, active = false, mobile = false }: { to: string; active?: boolean; mobile?: boolean }) {
+  return (
+    <HolidayNavIcon
+      slot={to as HolidayNavIconSlot}
+      active={active}
+      className={mobile ? 'h-6 w-6' : 'h-5 w-5'}
+      fallback={<DefaultNavIcon to={to} />}
+    />
+  )
 }

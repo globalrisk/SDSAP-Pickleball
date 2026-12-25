@@ -1,61 +1,133 @@
 /*
- * Bridge legacy hardcoded dark-slate utility classes inside league routes and portals
- * to semantic theme tokens whenever a holiday theme is active on <html>.
+ * Comprehensive bridge mapping legacy dark-slate/teal utility classes inside league routes
+ * and Radix portals to semantic holiday theme tokens whenever `html[data-holiday-theme]` is set.
  * Zero rules match when no holiday theme is active (default theme, Team Duel, Match Planner).
  */
-:root[data-holiday-theme] .league-app,
-:root[data-holiday-theme] .themed-dialog,
-:root[data-holiday-theme] .themed-popover {
-  --holiday-bridge-active: 1;
-}
 
+/* Base canvas & deep recessed surfaces */
 :root[data-holiday-theme] .league-app .bg-\[\#080D16\],
+:root[data-holiday-theme] .league-app .bg-\[\#070C15\],
+:root[data-holiday-theme] .league-app .bg-\[\#09101C\],
 :root[data-holiday-theme] .themed-dialog .bg-\[\#080D16\],
 :root[data-holiday-theme] .themed-popover .bg-\[\#080D16\] {
   background-color: var(--color-ds-bg);
 }
 
+:root[data-holiday-theme] .league-app .bg-\[\#080D16\]\/95 {
+  background-color: color-mix(in srgb, var(--color-ds-bg) 95%, transparent);
+}
+:root[data-holiday-theme] .league-app .bg-\[\#080D16\]\/90 {
+  background-color: color-mix(in srgb, var(--color-ds-bg) 90%, transparent);
+}
+:root[data-holiday-theme] .league-app .bg-\[\#080D16\]\/85 {
+  background-color: color-mix(in srgb, var(--color-ds-bg) 85%, transparent);
+}
+:root[data-holiday-theme] .league-app .bg-\[\#080D16\]\/45 {
+  background-color: color-mix(in srgb, var(--color-ds-bg) 50%, transparent);
+}
+
+/* Header & inset panel surfaces */
 :root[data-holiday-theme] .league-app .bg-\[\#0B1422\],
 :root[data-holiday-theme] .league-app .bg-\[\#0B1220\],
+:root[data-holiday-theme] .league-app .bg-\[\#0F172A\]\/90,
 :root[data-holiday-theme] .themed-dialog .bg-\[\#0B1422\],
 :root[data-holiday-theme] .themed-popover .bg-\[\#0B1422\] {
   background-color: var(--color-ds-header);
 }
 
+/* Primary cards & feed rows */
 :root[data-holiday-theme] .league-app .bg-\[\#111C2E\],
 :root[data-holiday-theme] .themed-dialog .bg-\[\#111C2E\],
 :root[data-holiday-theme] .themed-popover .bg-\[\#111C2E\] {
   background-color: var(--color-ds-surface);
 }
 
+/* Elevated surfaces, headers, and expanded rows */
 :root[data-holiday-theme] .league-app .bg-\[\#19283D\],
+:root[data-holiday-theme] .league-app .bg-\[\#122638\],
 :root[data-holiday-theme] .themed-dialog .bg-\[\#19283D\],
 :root[data-holiday-theme] .themed-popover .bg-\[\#19283D\] {
   background-color: var(--color-ds-elevated);
 }
 
+:root[data-holiday-theme] .league-app .bg-\[\#19283D\]\/85,
+:root[data-holiday-theme] .league-app .bg-\[\#19283D\]\/75,
+:root[data-holiday-theme] .league-app .bg-\[\#19283D\]\/70 {
+  background-color: color-mix(in srgb, var(--color-ds-elevated) 86%, transparent);
+}
+
+/* Secondary controls & tracks */
 :root[data-holiday-theme] .league-app .bg-\[\#263750\],
 :root[data-holiday-theme] .themed-dialog .bg-\[\#263750\],
 :root[data-holiday-theme] .themed-popover .bg-\[\#263750\] {
   background-color: var(--color-ds-secondary);
 }
 
-:root[data-holiday-theme] .league-app .bg-\[\#132537\] {
+:root[data-holiday-theme] .league-app .bg-\[\#304564\],
+:root[data-holiday-theme] .league-app .bg-\[\#173047\] {
+  background-color: var(--color-ds-secondary-hover);
+}
+
+:root[data-holiday-theme] .league-app .bg-\[\#405571\],
+:root[data-holiday-theme] .league-app .bg-\[\#2B3D58\] {
+  background-color: var(--ds-progress-track, var(--color-ds-border-subtle));
+}
+
+:root[data-holiday-theme] .league-app .bg-\[\#132537\],
+:root[data-holiday-theme] .league-app .bg-emerald-400\/10 {
   background-color: var(--color-ds-accent-surface);
 }
 
+/* Hover / active bridges for legacy interactive cards & match rows */
+:root[data-holiday-theme] .league-app .hover\:bg-\[\#19283D\]:hover {
+  background-color: var(--color-ds-elevated);
+}
+:root[data-holiday-theme] .league-app .hover\:bg-\[\#263750\]:hover,
+:root[data-holiday-theme] .league-app .active\:bg-\[\#263750\]:active {
+  background-color: var(--color-ds-secondary);
+}
+:root[data-holiday-theme] .league-app .hover\:bg-\[\#304564\]:hover,
+:root[data-holiday-theme] .league-app .hover\:bg-\[\#173047\]:hover {
+  background-color: var(--color-ds-secondary-hover);
+}
+
+/* Borders & dividers */
 :root[data-holiday-theme] .league-app .border-\[\#2B3D58\],
 :root[data-holiday-theme] .league-app .border-\[\#273750\],
+:root[data-holiday-theme] .league-app .border-\[\#30455C\],
+:root[data-holiday-theme] .league-app .border-\[\#304158\],
 :root[data-holiday-theme] .themed-dialog .border-\[\#2B3D58\],
 :root[data-holiday-theme] .themed-popover .border-\[\#2B3D58\] {
   border-color: var(--color-ds-border-subtle);
 }
 
-:root[data-holiday-theme] .league-app .border-\[\#40516B\] {
+:root[data-holiday-theme] .league-app .divide-\[\#304158\] > :not(:last-child),
+:root[data-holiday-theme] .league-app .divide-\[\#2B3D58\] > :not(:last-child) {
+  border-color: var(--color-ds-border-subtle);
+}
+
+:root[data-holiday-theme] .league-app .border-\[\#40516B\],
+:root[data-holiday-theme] .league-app .border-\[\#4C627E\] {
   border-color: var(--color-ds-border-elevated);
 }
 
+:root[data-holiday-theme] .league-app .border-\[\#34D399\]\/70,
+:root[data-holiday-theme] .league-app .border-\[\#34D399\]\/65,
+:root[data-holiday-theme] .league-app .border-\[\#34D399\]\/35 {
+  border-color: color-mix(in srgb, var(--color-ds-accent) 65%, transparent);
+}
+
+/* Rings & outlines */
+:root[data-holiday-theme] .league-app .ring-\[\#34D399\] {
+  --tw-ring-color: var(--color-ds-accent);
+}
+:root[data-holiday-theme] .league-app .outline-\[\#34D399\] {
+  outline-color: var(--color-ds-accent);
+}
+
+/* Text & accent bridges */
 :root[data-holiday-theme] .league-app .text-\[\#B6C2D4\],
+:root[data-holiday-theme] .league-app .text-\[\#CBD5E1\],
 :root[data-holiday-theme] .themed-dialog .text-\[\#B6C2D4\],
 :root[data-holiday-theme] .themed-popover .text-\[\#B6C2D4\] {
   color: var(--color-ds-muted);
@@ -65,4 +137,8 @@
 :root[data-holiday-theme] .themed-dialog .text-\[\#34D399\],
 :root[data-holiday-theme] .themed-popover .text-\[\#34D399\] {
   color: var(--color-ds-accent);
+}
+
+:root[data-holiday-theme] .league-app .text-\[\#6EE7B7\] {
+  color: var(--color-ds-accent-soft);
 }

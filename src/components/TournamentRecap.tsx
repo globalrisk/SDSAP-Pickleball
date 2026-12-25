@@ -4,13 +4,14 @@ import { useLeague } from '../context/LeagueContext'
 import type { progress } from '../lib/matchFeed'
 import type { buildPersonalTournament } from '../lib/personalTournament'
 import { PlayerAvatar } from './PlayerAvatar'
+import { HolidayAvatarAccessory } from '../features/holiday-theme'
 
 type RecordStats = Pick<ReturnType<typeof buildPersonalTournament>, 'wins' | 'losses' | 'played'>
 
 export function RecordBar({ stats }: { stats: RecordStats }) {
   return (
     <div aria-hidden="true" className="flex h-1.5 gap-0.5 overflow-hidden rounded-full bg-[#2B3D58]">
-      {stats.wins > 0 && <span className="bg-[#34D399]" style={{ flex: stats.wins }} />}
+      {stats.wins > 0 && <span className="bg-ds-accent" style={{ flex: stats.wins }} />}
       {stats.losses > 0 && <span className="bg-rose-400" style={{ flex: stats.losses }} />}
     </div>
   )
@@ -31,18 +32,21 @@ export function TournamentRecap({ player, avatarUrl, rank, teamRank, stats, pers
   const rate = stats.played ? Math.round(stats.wins * 100 / stats.played) + '%' : '—'
   return (
     <section aria-live="polite" className="overflow-hidden rounded-2xl border border-[#30455C] bg-[#111C2E]">
-      <div className="relative isolate flex overflow-hidden items-center justify-between gap-2 bg-linear-to-r from-[#142639] to-[#11433F] px-3 py-2">
-        <svg aria-hidden="true" viewBox="0 0 220 100" className="pointer-events-none absolute -right-5 -z-10 w-56 -rotate-12 text-emerald-200/15" fill="none" stroke="currentColor" strokeWidth="2">
+      <div data-holiday-recap-banner="" className="relative isolate flex overflow-hidden items-center justify-between gap-2 bg-linear-to-r from-[#142639] to-[#11433F] px-3 py-2.5">
+        <svg aria-hidden="true" viewBox="0 0 220 100" className="pointer-events-none absolute -right-5 -z-10 w-56 -rotate-12 text-amber-200/15" fill="none" stroke="currentColor" strokeWidth="2">
           <path d="M1 1H219V99H1Z M75 1V99 M145 1V99 M1 50H75 M145 50H219" />
           <path d="M110 0V100" strokeWidth="4" />
         </svg>
-        <Link to={leaguePath('/players/' + player.id)} className="ds-interactive flex min-h-11 min-w-0 items-center gap-2 rounded-lg hover:text-emerald-300">
-          <PlayerAvatar size="md" name={player.name} avatarUrl={avatarUrl} className="outline outline-offset-2 outline-emerald-300/60" />
+        <Link to={leaguePath('/players/' + player.id)} className="ds-interactive flex min-h-11 min-w-0 items-center gap-2.5 rounded-lg hover:text-ds-accent-soft">
+          <span className="relative shrink-0">
+            <PlayerAvatar size="md" name={player.name} avatarUrl={avatarUrl} className="outline outline-offset-2 outline-ds-accent/70" />
+            <HolidayAvatarAccessory size="md" />
+          </span>
           <h2 className="min-w-0 wrap-anywhere text-base leading-tight font-bold">{player.name}</h2>
           <span aria-hidden="true" className="text-lg text-slate-300">›</span>
         </Link>
         <Link to={leaguePath('/standings')} className="ds-interactive flex min-h-11 shrink-0 items-center rounded-lg">
-          <span className="flex items-center gap-1.5 rounded-full border border-emerald-300/30 bg-[#09242B]/90 px-2.5 py-1.5 text-xs font-semibold text-emerald-200 hover:bg-[#14453F]">
+          <span data-holiday-recap-rank="" className="flex items-center gap-1.5 rounded-full border border-emerald-300/30 bg-[#09242B]/90 px-2.5 py-1.5 text-xs font-semibold text-emerald-200 hover:bg-[#14453F]">
             <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round">
               <path d="M6 3h12v6a6 6 0 0 1-12 0z M6 5H2v2a5 5 0 0 0 5 5 M18 5h4v2a5 5 0 0 1-5 5 M12 15v5 M7 21h10" />
             </svg>
@@ -58,8 +62,8 @@ export function TournamentRecap({ player, avatarUrl, rank, teamRank, stats, pers
         <div className="flex flex-col items-center gap-1">
           <span className="relative grid size-12 place-items-center text-sm font-bold">
             <svg aria-hidden="true" viewBox="0 0 40 40" className="absolute inset-0 -rotate-90" fill="none" strokeWidth="3">
-              <circle cx="20" cy="20" r="18" stroke="#2B3D58" />
-              <circle cx="20" cy="20" r="18" stroke="#34D399" pathLength="100" strokeDasharray={personal.percent + ' 100'} />
+              <circle cx="20" cy="20" r="18" stroke="var(--color-ds-border-subtle)" />
+              <circle cx="20" cy="20" r="18" stroke="var(--color-ds-accent)" pathLength="100" strokeDasharray={personal.percent + ' 100'} />
             </svg>
             {personal.done}/{personal.total}
           </span>
