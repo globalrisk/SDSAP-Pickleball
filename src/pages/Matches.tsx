@@ -187,7 +187,7 @@ export function MatchesPage() {
         </Card>
       )}
       {showScheduler && !isMixer && (
-        <section id="create-fixtures" ref={scheduleSection} tabIndex={-1} className="scroll-mt-2 rounded-2xl border border-[#34D399]/50 bg-[#111C2E] p-4 shadow-[0_12px_32px_-12px_rgba(2,6,23,0.75)] sm:p-5">
+        <section id="create-fixtures" ref={scheduleSection} tabIndex={-1} className="scroll-mt-2 rounded-2xl border border-[#2B3D58] bg-[#111C2E] p-4 sm:p-5">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <h2 className="ds-section-title">{t('matches.createTitle')}</h2>
@@ -219,7 +219,7 @@ export function MatchesPage() {
       )}
 
       <details>
-        <summary className="min-h-11 cursor-pointer py-3 text-sm font-bold">
+        <summary className="ds-interactive min-h-11 cursor-pointer rounded-xl border border-[#64748B] bg-[#263750] px-4 py-3 text-sm font-semibold hover:bg-[#304564]">
           {t('feed.filters')} · {filtered.length}/{matchCount}
         </summary>
         <div
@@ -268,6 +268,7 @@ export function MatchesPage() {
               {!isDuel && (
                 <Select
                   value={teamFilterId}
+                  aria-label={t('matches.filterByTeam')}
                   onValueChange={team => change({ team, scope: 'all', player: '' })}
                   className="min-w-0 flex-1"
                 >
@@ -290,15 +291,14 @@ export function MatchesPage() {
           </div>
         </div>
 
-        <details className="rounded-2xl border border-[#2B3D58] bg-[#111C2E]">
-          <summary className="ds-interactive flex min-h-12 cursor-pointer items-center justify-between gap-3 rounded-2xl px-4 py-3 text-sm font-bold text-[#F8FAFC] hover:bg-[#19283D]/70">
+        <details className="group rounded-2xl border border-[#2B3D58] bg-[#111C2E]">
+          <summary className="ds-interactive flex min-h-12 cursor-pointer items-center justify-between gap-3 rounded-2xl px-4 py-3 ds-card-title text-[#F8FAFC] hover:bg-[#19283D]/70">
             <span>{t('matchBets.heading')}</span>
-            <span aria-hidden="true" className="text-xs font-semibold text-[#B6C2D4]">▾</span>
+            <span aria-hidden="true" className="text-xl text-[#B6C2D4] group-open:rotate-90">›</span>
           </summary>
           <div className="border-t border-[#2B3D58] p-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="min-w-0 flex-1">
-                <h2 className="ds-card-title">{t('matchBets.heading')}</h2>
                 <p className="mt-1 text-sm text-[#B6C2D4]">{t('matchBets.help')}</p>
               </div>
               <ButtonLink to={leaguePath('/bets?tab=mine')} variant="secondary" size="md" showArrow>

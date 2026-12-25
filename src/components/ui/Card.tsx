@@ -51,7 +51,7 @@ export function CardLink({
       {showChevron ? (
         <span
           aria-hidden="true"
-          className="ds-interactive flex size-9 shrink-0 items-center justify-center rounded-xl border border-[#64748B]/60 bg-[#263750] text-[#F8FAFC] group-hover:border-[#34D399] group-hover:bg-[#34D399] group-hover:text-[#052E24]"
+          className="flex size-6 shrink-0 items-center justify-center text-[#B6C2D4] group-hover:text-[#34D399]"
         >
           <svg className="size-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.25}>
             <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />

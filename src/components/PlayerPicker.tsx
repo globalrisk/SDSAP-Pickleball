@@ -58,7 +58,7 @@ export function PlayerPicker({ id, players, personal, value, disabled, onValueCh
         id={id}
         disabled={disabled}
         aria-label={label + (selected ? ' · ' + selected.name : '')}
-        className="ds-interactive flex min-h-11 min-w-0 flex-1 items-center justify-between gap-2 rounded-xl border border-[#64748B] bg-[#263750] px-3.5 text-sm font-semibold text-[#F8FAFC] shadow-[0_2px_8px_-2px_rgba(2,6,23,0.55)] hover:border-[#94A3B8] hover:bg-[#304564] active:translate-y-px focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#34D399] focus-visible:ring-offset-2 focus-visible:ring-offset-[#080D16] disabled:cursor-not-allowed disabled:border-[#334155]/70 disabled:bg-[#162235] disabled:text-[#64748B] disabled:shadow-none"
+        className="ds-interactive flex min-h-11 min-w-0 flex-1 items-center justify-between gap-2 rounded-xl border border-[#64748B] bg-[#263750] px-3.5 text-sm font-semibold text-[#F8FAFC] hover:border-[#94A3B8] hover:bg-[#304564] active:translate-y-px focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#34D399] focus-visible:ring-offset-2 focus-visible:ring-offset-[#080D16] disabled:cursor-not-allowed disabled:border-[#334155]/70 disabled:bg-[#162235] disabled:text-[#64748B] disabled:shadow-none"
       >
         <span className="truncate">{selected?.name ?? label}</span>
         <svg

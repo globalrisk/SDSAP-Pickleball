@@ -221,10 +221,10 @@ function HomeBoard({ rows, firstColumn, valueColumn, centerValue = false, roster
           </a>
         ) : null}
       </div>
-      <div className="overflow-hidden rounded-xl border border-[#2B3D58]">
+      <div className="overflow-hidden border-y border-[#2B3D58]">
         <table className="w-full table-fixed border-separate border-spacing-0 text-left text-sm">
           <thead>
-            <tr className="bg-[#19283D] text-xs font-bold tracking-wider text-[#B6C2D4] uppercase">
+            <tr className="bg-[#19283D] text-xs font-semibold text-[#B6C2D4]">
               <th hidden={roster} scope="col" className="w-10 border-b border-[#64748B]/40 px-2 py-2.5 text-center">
                 <span aria-hidden="true">#</span>
                 <span className="sr-only">{t('rankings.rank')}</span>
@@ -244,7 +244,7 @@ function HomeBoard({ rows, firstColumn, valueColumn, centerValue = false, roster
                   key={row.id}
                   id={row.selected ? selectedId : undefined}
                   style={{ scrollMarginTop: 140 }}
-                  className={row.selected ? 'bg-[#34D399]/12 shadow-[inset_3px_0_0_#34D399]' : 'hover:bg-[#19283D]/55'}
+                  className={row.selected ? 'bg-[#34D399]/12 shadow-[inset_3px_0_0_#34D399]' : row.route ? 'hover:bg-[#19283D]/55' : ''}
                 >
                   <td hidden={roster} className="border-t border-[#2B3D58] px-2 py-3 text-center text-sm font-extrabold text-[#F8FAFC] tabular-nums">
                     {row.rank ?? '—'}

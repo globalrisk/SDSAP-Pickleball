@@ -104,19 +104,17 @@ export function HomeFixtureCard({
     ? 'danger'
     : queued
       ? 'warning'
-      : result === 'personal.win' || match.status === 'completed'
+      : result === 'personal.win'
         ? 'success'
-        : match.status === 'cancelled'
-          ? 'neutral'
-          : 'info'
+        : 'neutral'
 
   const borderClass = playing
-    ? 'border-[#F87171]/80 shadow-[0_14px_34px_-12px_rgba(248,113,113,0.3)]'
+    ? 'border-[#F87171]/80'
     : queued
-      ? 'border-amber-400/75 shadow-[0_14px_34px_-12px_rgba(251,191,36,0.22)]'
+      ? 'border-amber-400/75'
       : featured
-        ? 'border-[#34D399]/70 shadow-[0_14px_36px_-12px_rgba(52,211,153,0.24)]'
-        : 'border-[#2B3D58] shadow-[0_10px_28px_-12px_rgba(2,6,23,0.7)]'
+        ? 'border-[#34D399]/70'
+        : 'border-[#2B3D58]'
 
   return (
     <article

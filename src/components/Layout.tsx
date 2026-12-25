@@ -38,10 +38,10 @@ export function PageHeader({
   return (
     <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between">
       <div className="min-w-0">
-        <h1 ref={headingRef} tabIndex={-1} className="ds-page-title break-words">
+        <h1 ref={headingRef} tabIndex={-1} className="ds-page-title wrap-anywhere">
           {title}
         </h1>
-        {subtitle && <p className="mt-1.5 text-sm text-[#B6C2D4] sm:text-base">{subtitle}</p>}
+        {subtitle && <p className="mt-1 text-sm leading-relaxed text-[#B6C2D4]">{subtitle}</p>}
       </div>
       {action && (
         <ButtonLink to={action.to} variant="primary" size="lg" className="w-full sm:w-auto">

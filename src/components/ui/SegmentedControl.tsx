@@ -75,7 +75,7 @@ export function SegmentedControl<T extends string = string>({
             onKeyDown={(event) => handleKeyDown(event, index)}
             className={`ds-interactive relative flex min-h-11 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-[10px] border px-3 py-2 text-center text-sm leading-tight select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#34D399] focus-visible:ring-offset-1 focus-visible:ring-offset-[#080D16] disabled:cursor-not-allowed disabled:opacity-45 ${
               selected
-                ? 'border-[#34D399] bg-[#263750] font-bold text-[#F8FAFC] shadow-[0_2px_10px_-2px_rgba(2,6,23,0.65),inset_0_-2px_0_#34D399]'
+                ? 'border-[#34D399]/70 bg-[#34D399]/10 font-semibold text-[#6EE7B7]'
                 : 'border-transparent bg-transparent font-medium text-[#B6C2D4] hover:border-[#64748B]/50 hover:bg-[#19283D] hover:text-[#F8FAFC] active:bg-[#263750]/80'
             }`}
           >
@@ -122,7 +122,7 @@ export function SegmentedNav({
           className={({ isActive }) =>
             `ds-interactive relative flex min-h-11 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-[10px] border px-3 py-2 text-center text-sm leading-tight focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#34D399] focus-visible:ring-offset-1 focus-visible:ring-offset-[#080D16] ${
               isActive
-                ? 'border-[#34D399] bg-[#263750] font-bold text-[#F8FAFC] shadow-[0_2px_10px_-2px_rgba(2,6,23,0.65),inset_0_-2px_0_#34D399]'
+                ? 'border-[#34D399]/70 bg-[#34D399]/10 font-semibold text-[#6EE7B7]'
                 : 'border-transparent bg-transparent font-medium text-[#B6C2D4] hover:border-[#64748B]/50 hover:bg-[#19283D] hover:text-[#F8FAFC]'
             }`
           }

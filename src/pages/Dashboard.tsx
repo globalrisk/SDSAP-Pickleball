@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { PersonalTournamentCard } from '../components/PersonalTournamentCard'
 import { ArchivedSeasonBanner } from '../components/ArchivedSeasonBanner'
-import { ErrorState, SetupBanner } from '../components/Layout'
+import { ErrorState, PageHeader, SetupBanner } from '../components/Layout'
 import { ButtonLink, Card, StatusBadge } from '../components/ui'
 import { useSeason } from '../context/SeasonContext'
 import { useMatches } from '../hooks/useMatches'
@@ -25,9 +25,9 @@ export function Dashboard() {
 
   return (
     <div className="space-y-6">
-      <h1 tabIndex={-1} className="sr-only">{selectedSeason?.name ?? t('dashboard.title')}</h1>
       <SetupBanner />
       <ArchivedSeasonBanner />
+      <PageHeader title={selectedSeason?.name || league.name} />
       {isError ? (
         <ErrorState message={error?.message ?? t('error.title')} />
       ) : (

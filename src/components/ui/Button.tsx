@@ -103,7 +103,7 @@ export interface IconButtonProps extends Omit<ComponentPropsWithoutRef<'button'>
 
 const iconVariantClasses: Record<'secondary' | 'ghost' | 'danger', string> = {
   secondary:
-    'border border-[#64748B] bg-[#263750] text-[#F8FAFC] shadow-[0_2px_8px_-2px_rgba(2,6,23,0.55)] hover:border-[#94A3B8] hover:bg-[#304564] active:translate-y-px active:bg-[#1E2D43]',
+    'border border-[#64748B] bg-[#263750] text-[#F8FAFC] hover:border-[#94A3B8] hover:bg-[#304564] active:translate-y-px active:bg-[#1E2D43]',
   ghost:
     'border border-[#64748B]/70 bg-[#19283D]/80 text-[#F8FAFC] hover:border-[#94A3B8] hover:bg-[#263750] active:translate-y-px active:bg-[#1E2D43]',
   danger:

@@ -106,7 +106,7 @@ export function PersonalTournamentCard() {
   const rank = individual?.rank ?? team?.rank
   return <div className="min-w-0 space-y-3">
     <details className="text-sm" ref={options}>
-      <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 text-[#B6C2D4]">
+      <summary className="ds-interactive flex min-h-11 cursor-pointer items-center justify-between gap-2 rounded-xl border border-[#2B3D58] bg-[#111C2E] px-3 py-2 text-[#B6C2D4] hover:bg-[#19283D]">
         <span className="grow">{t('feed.progress', overall)} · {overall.percent}%</span>
         <span className="font-semibold text-[#34D399]">{t(mine ? 'home.options' : 'personal.chooseName')} ▾</span>
       </summary>

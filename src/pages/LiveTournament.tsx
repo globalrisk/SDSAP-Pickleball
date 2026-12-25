@@ -8,7 +8,7 @@ import { ArchivedSeasonBanner } from '../components/ArchivedSeasonBanner'
 import { LiveMatchCard } from '../components/LiveMatchCard'
 import { MixerStandings } from '../components/MixerStandings'
 import { LeagueTeamDuelScoreboard } from '../components/LeagueTeamDuelScoreboard'
-import { ErrorState, LoadingState, SetupBanner } from '../components/Layout'
+import { ErrorState, LoadingState, PageHeader, SetupBanner } from '../components/Layout'
 import type { SavedMatchResult } from '../components/RecordResultForm'
 import { useSeason } from '../context/SeasonContext'
 import { useMatches } from '../hooks/useMatches'
@@ -202,38 +202,34 @@ export function LiveTournamentPage() {
         </NoticeBanner>
       ) : null}
 
-      <section className="relative mb-6 overflow-hidden rounded-2xl border border-[#34D399]/40 bg-gradient-to-br from-[#13293A] via-[#111C2E] to-[#111C2E] px-5 py-6 text-[#F8FAFC] shadow-[0_12px_32px_-12px_rgba(2,6,23,0.8)] sm:px-7 sm:py-7">
-        <div className="relative">
-          <div className="flex flex-wrap items-center gap-2">
-            <StatusBadge tone="danger" pulse>
-              {t('live.badge')}
-            </StatusBadge>
-            {selectedSeason ? <span className="text-sm font-semibold text-[#B6C2D4]">{selectedSeason.name}</span> : null}
-            <ConnectionBadge
-              status={connection.status}
-              lastSyncedAt={connection.lastSyncedAt}
-            />
+      <PageHeader title={t('live.title')} />
+      <Card as="section" className="mb-6">
+        <div className="flex flex-wrap items-center gap-2">
+          <StatusBadge tone="danger" pulse>
+            {t('live.badge')}
+          </StatusBadge>
+          {selectedSeason ? <span className="text-sm font-semibold text-[#B6C2D4]">{selectedSeason.name}</span> : null}
+          <ConnectionBadge
+            status={connection.status}
+            lastSyncedAt={connection.lastSyncedAt}
+          />
+        </div>
+        <div className="mt-4 grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
+          <div>
+            <div className="mb-2 flex items-center justify-between text-xs font-semibold text-[#F8FAFC]">
+              <span>{t('live.progress')}</span>
+              <span className="tabular-nums">{t('live.completedOf', { completed: tournament.completedCount, total: tournament.totalCount })}</span>
+            </div>
+            <div className="h-2 overflow-hidden rounded-full bg-[#080D16] ring-1 ring-[#2B3D58]">
+              <div className="h-full rounded-full bg-[#34D399] transition-[width] duration-500" style={{ width: `${tournament.progressPercent}%` }} />
+            </div>
           </div>
-          <h1 className="ds-page-title mt-4 text-[#F8FAFC]">{t('live.title')}</h1>
-          <p className="mt-1 max-w-xl text-sm text-[#B6C2D4] sm:text-base">{t('live.flexibleCourtSubtitle')}</p>
-
-          <div className="mt-6 grid gap-4 sm:grid-cols-[1fr_auto] sm:items-end">
-            <div>
-              <div className="mb-2 flex items-center justify-between text-xs font-semibold text-[#F8FAFC]">
-                <span>{t('live.progress')}</span>
-                <span className="tabular-nums">{t('live.completedOf', { completed: tournament.completedCount, total: tournament.totalCount })}</span>
-              </div>
-              <div className="h-3 overflow-hidden rounded-full bg-[#080D16] ring-1 ring-[#2B3D58]">
-                <div className="h-full rounded-full bg-[#34D399] transition-[width] duration-500" style={{ width: `${tournament.progressPercent}%` }} />
-              </div>
-            </div>
-            <div className="rounded-xl border border-[#2B3D58] bg-[#0B1422] px-5 py-3 text-center">
-              <p className="text-xs font-semibold uppercase tracking-wide text-[#B6C2D4]">{t('live.matchesRemaining')}</p>
-              <p className="mt-0.5 text-lg font-black text-[#F8FAFC] tabular-nums">{t('live.remaining', { count: remainingCount })}</p>
-            </div>
+          <div className="flex items-center justify-between gap-2 sm:flex-col sm:gap-0">
+            <p className="text-xs font-semibold text-[#B6C2D4]">{t('live.matchesRemaining')}</p>
+            <p className="text-base font-semibold text-[#F8FAFC] tabular-nums">{remainingCount}</p>
           </div>
         </div>
-      </section>
+      </Card>
 
       <LeagueTeamDuelScoreboard />
 
@@ -251,10 +247,7 @@ export function LiveTournamentPage() {
 
       {selectedSeason && canManage ? (
         <Card as="section" className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <h2 className="ds-card-title text-[#F8FAFC]">{t('live.numberOfCourts')}</h2>
-            <p className="mt-0.5 text-xs text-[#B6C2D4]">{t('live.courtCountHint')}</p>
-          </div>
+          <h2 className="ds-card-title text-[#F8FAFC]">{t('live.numberOfCourts')}</h2>
           <Select
             value={courtCount}
             disabled={courtCountMutation.isPending}
@@ -328,12 +321,14 @@ export function LiveTournamentPage() {
                       onSaved={handleSaved}
                     />
                   ) : (
-                    <div key={courtNumber} className="rounded-2xl border-2 border-dashed border-[#64748B]/60 bg-[#111C2E]/70 p-6 text-center">
-                      <p className="text-xs font-bold uppercase tracking-wider text-[#34D399]">{t('live.court', { number: courtNumber })}</p>
-                      <p className="mt-1 font-bold text-[#F8FAFC]">{t('live.courtEmpty')}</p>
-                      <p className="mt-1 text-sm text-[#B6C2D4]">{mixer
-                        ? t(waitingForPlayers.length ? 'mixer.absent' : 'mixer.busy')
-                        : t('live.chooseAvailable')}</p>
+                    <div key={courtNumber} className="self-start rounded-xl border border-dashed border-[#64748B]/60 px-4 py-3">
+                      <p className="text-sm font-medium text-[#B6C2D4]">
+                        {t('live.court', { number: courtNumber })}
+                        <span className="sr-only"> · {t('live.courtEmpty')}</span>
+                      </p>
+                      {mixer && (
+                        <p className="mt-1 text-sm text-[#B6C2D4]">{t(waitingForPlayers.length ? 'mixer.absent' : 'mixer.busy')}</p>
+                      )}
                     </div>
                   )
                 })}
@@ -341,7 +336,7 @@ export function LiveTournamentPage() {
             </section>
 
             {teamsQuery.data && teamsQuery.data.length > 0 ? (
-              <details id="live-attendance" className="group rounded-2xl border border-[#2B3D58] bg-[#111C2E] p-4 shadow-[0_8px_24px_-12px_rgba(2,6,23,0.72)] sm:p-5">
+              <details id="live-attendance" className="group rounded-2xl border border-[#2B3D58] bg-[#111C2E] p-4 sm:p-5">
                 <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#34D399] [&::-webkit-details-marker]:hidden">
                   <span>
                     <span className="ds-card-title block text-[#F8FAFC]">{t('live.playerAttendance')}</span>
@@ -355,7 +350,7 @@ export function LiveTournamentPage() {
                     <div key={team.id} className={`rounded-xl border border-[#2B3D58] bg-[#0B1422] p-3 ${mixer ? 'sm:col-span-full' : ''}`}>
                       {!mixer && <div className="mb-2 flex items-center gap-2">
                         <span className="h-2.5 w-2.5 rounded-full ring-1 ring-white/25" style={{ backgroundColor: team.color }} />
-                        <p className="truncate text-xs font-bold uppercase tracking-wide text-[#B6C2D4]">{team.name}</p>
+                        <p className="truncate text-xs font-bold text-[#B6C2D4]">{team.name}</p>
                       </div>}
                       <div className={mixer ? 'grid grid-cols-2 gap-2 sm:grid-cols-4' : 'grid grid-cols-2 gap-2'}>
                         {[...team.players].sort((a, b) => (a.duel_rank ?? 0) - (b.duel_rank ?? 0)).map((player) => {
@@ -377,7 +372,7 @@ export function LiveTournamentPage() {
                               aria-pressed={isPresent}
                             >
                               <span className="block truncate">{player.duel_rank ? `#${player.duel_rank} ` : ''}{player.name}</span>
-                              <span className="mt-0.5 block text-[10px] font-semibold uppercase tracking-wide opacity-85">
+                              <span className="mt-0.5 block text-[10px] font-semibold opacity-85">
                                 {isThisPending ? t('common.loading') : isPresent ? t('live.present') : t('live.notPresent')}
                               </span>
                             </button>
@@ -408,11 +403,14 @@ export function LiveTournamentPage() {
             <section>
               <div className="mb-3 flex items-end justify-between gap-3">
                 <div>
-                  <p className="text-xs font-bold uppercase tracking-wider text-[#34D399]">{t('live.anyRound')}</p>
+                  <p className="text-xs font-medium text-[#B6C2D4]">{t('live.anyRound')}</p>
                   <h2 className="ds-section-title text-[#F8FAFC]">{t('live.availableMatches')}</h2>
                 </div>
                 <span className="text-xs font-semibold text-[#B6C2D4]">{t('live.matchCount', { count: availableMatches.length })}</span>
               </div>
+              {!mixer && openCourts.length > 0 && availableMatches.length > 0 && (
+                <p className="mb-3 text-sm text-[#B6C2D4]">{t('live.chooseAvailable')}</p>
+              )}
               <div className="space-y-3">
                 {availableMatches.map((match) => (
                   <LiveMatchCard key={match.id} match={match} label={t('live.ready')} actions={canManage ? queueActions(match) : null} allowPlayerReplacement={canManage} />
@@ -445,7 +443,7 @@ export function LiveTournamentPage() {
             <Card as="section" className="self-start lg:sticky lg:top-24">
               <div className="mb-3 flex items-center justify-between gap-2">
                 <div>
-                  <p className="text-xs font-bold uppercase tracking-wider text-[#34D399]">{t('live.liveStandings')}</p>
+                  <p className="text-xs font-medium text-[#B6C2D4]">{t('live.liveStandings')}</p>
                   <h2 className="ds-section-title text-[#F8FAFC]">{t('standings.title')}</h2>
                 </div>
                 <ConnectionBadge

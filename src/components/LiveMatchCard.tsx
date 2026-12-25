@@ -25,8 +25,8 @@ interface LiveMatchCardProps {
 }
 
 const toneClasses = {
-  playing: 'border-[#F87171]/60 ring-1 ring-[#F87171]/30 shadow-[0_12px_30px_-10px_rgba(248,113,113,0.22)]',
-  next: 'border-amber-400/50 ring-1 ring-amber-400/20',
+  playing: 'border-[#F87171]/60',
+  next: 'border-amber-400/50',
   available: 'border-[#2B3D58]',
   waiting: 'border-[#2B3D58]/70 opacity-85',
 }
@@ -34,7 +34,7 @@ const toneClasses = {
 const headerToneClasses = {
   playing: 'border-[#F87171]/35 bg-[#31161C] text-rose-100',
   next: 'border-amber-400/30 bg-[#261E13] text-amber-100',
-  available: 'border-[#2B3D58] bg-[#19283D]/75 text-[#34D399]',
+  available: 'border-[#2B3D58] bg-[#19283D]/75 text-[#F8FAFC]',
   waiting: 'border-[#2B3D58] bg-[#19283D]/45 text-[#B6C2D4]',
 }
 
@@ -68,7 +68,7 @@ export function LiveMatchCard({
   return (
     <article
       ref={cardRef}
-      className={`relative isolate overflow-hidden rounded-2xl border bg-[#111C2E] text-[#F8FAFC] shadow-[0_10px_28px_-12px_rgba(2,6,23,0.72)] ${toneClasses[tone]}`}
+      className={`relative isolate overflow-hidden rounded-2xl border bg-[#111C2E] text-[#F8FAFC] ${toneClasses[tone]}`}
       style={
         hasHonor
           ? ({
@@ -80,8 +80,8 @@ export function LiveMatchCard({
       {hasHonor ? <MatchCardTrim left={leftHonor} right={rightHonor} /> : null}
 
       <div className={`relative z-20 flex items-center border-b px-4 py-2.5 ${headerToneClasses[tone]}`}>
-        <span className="text-xs font-bold uppercase tracking-wider [overflow-wrap:anywhere]">
-          {tone === 'playing' ? <span aria-hidden="true" className="mr-2 inline-block size-2 animate-pulse rounded-full bg-[#F87171] align-middle shadow-[0_0_8px_#F87171]" /> : null}
+        <span className="text-sm font-semibold [overflow-wrap:anywhere]">
+          {tone === 'playing' ? <span aria-hidden="true" className="mr-2 inline-block size-2 animate-pulse rounded-full bg-[#F87171] align-middle" /> : null}
           {label}
           {gameLabel ? <span className="normal-case opacity-85"> · {gameLabel}</span> : null}
         </span>

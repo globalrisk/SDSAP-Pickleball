@@ -24,7 +24,7 @@ export function SectionHeader({
     <div className={`mb-4 flex flex-wrap items-end justify-between gap-x-4 gap-y-2 ${className}`.trim()}>
       <div className="min-w-0 flex-1">
         {eyebrow ? (
-          <p className="mb-1 text-xs font-bold tracking-wider text-[#34D399] uppercase">
+          <p className="mb-1 text-xs font-medium text-[#B6C2D4]">
             {eyebrow}
           </p>
         ) : null}

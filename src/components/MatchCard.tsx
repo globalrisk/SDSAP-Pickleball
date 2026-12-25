@@ -53,8 +53,8 @@ function RestoreMatchButton({ match }: { match: MatchWithTeams }) {
 function MatchStatusBadge({ status }: { status: MatchWithTeams['status'] }) {
   const { t } = useTranslation()
   const tones: Record<MatchWithTeams['status'], StatusTone> = {
-    scheduled: 'info',
-    completed: 'success',
+    scheduled: 'neutral',
+    completed: 'neutral',
     forfeit: 'danger',
     cancelled: 'neutral',
   }
@@ -94,18 +94,18 @@ export function MatchCard({ match, focusPlayer, showForm = true, waitingForFirst
   const hasExecutioner = leftHonor.executionerStage > 0 || rightHonor.executionerStage > 0
   const hasOracle = Boolean(leftHonor.primaryEntry?.betting || rightHonor.primaryEntry?.betting)
   const borderClass = hasSupreme
-    ? 'border-amber-300/55 shadow-[0_12px_32px_rgba(0,0,0,0.58)]'
+    ? 'border-amber-300/55'
     : hasReaper
-      ? 'border-red-400/55 shadow-[0_12px_32px_rgba(0,0,0,0.62)]'
+      ? 'border-red-400/55'
       : hasFrostbite
-        ? 'border-sky-400/55 shadow-[0_12px_32px_rgba(2,132,199,0.28)]'
+        ? 'border-sky-400/55'
         : hasExecutioner
-          ? 'border-violet-400/55 shadow-[0_12px_32px_rgba(126,34,206,0.30)]'
+          ? 'border-violet-400/55'
           : hasOracle
-            ? 'border-[#34D399]/60 shadow-[0_12px_32px_rgba(6,78,59,0.34)]'
+            ? 'border-[#34D399]/60'
             : hasHonor
-              ? 'border-[#c8aa6e]/50 shadow-[0_10px_26px_rgba(0,0,0,0.52)]'
-              : 'border-[#2B3D58] shadow-[0_10px_28px_-12px_rgba(2,6,23,0.72)]'
+              ? 'border-[#c8aa6e]/50'
+              : 'border-[#2B3D58]'
 
   const hasFooterControls = Boolean(
     probability ||
