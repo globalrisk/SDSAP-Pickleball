@@ -189,7 +189,10 @@ describe('season participant filters', () => {
     const view = render('Matches')
     expect(view.querySelectorAll('[data-scroll-row]')).toHaveLength(2)
     expect(matchLabel(view.querySelector('[data-scroll-row=mine] button')!)).toBe('DCvsAB')
-    expect(render('Matches','/matches?match=mine').querySelector('[role=region] article')).toBeTruthy()
+    const expandedView = render('Matches','/matches?match=mine')
+    expect(expandedView.querySelector('[data-scroll-row=mine]')?.getAttribute('data-expanded')).toBe('true')
+    expect(expandedView.querySelector('[data-scroll-row=other]')?.hasAttribute('data-expanded')).toBe(false)
+    expect(expandedView.querySelector('[data-scroll-row=mine] [role=region] article')).toBeTruthy()
   })
   it('keeps one completed list when switching players after finishing all seven matches', () => {
     state.leagueId = 'completed-feed'

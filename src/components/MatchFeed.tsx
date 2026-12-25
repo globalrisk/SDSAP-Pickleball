@@ -52,11 +52,22 @@ function CompactMatchRow({ match, feed }: { match: MatchWithTeams; feed: Props }
     </span>
   )
   return (
-    <div id={'match-' + match.id} data-scroll-row={match.id} data-match-id={match.id}
-      data-home-match={feed.home ? match.id : undefined} tabIndex={-1}>
+    <div
+      id={'match-' + match.id}
+      data-scroll-row={match.id}
+      data-match-id={match.id}
+      data-home-match={feed.home ? match.id : undefined}
+      data-expanded={expanded || undefined}
+      tabIndex={-1}
+      className={expanded ? 'overflow-hidden rounded-2xl border border-[#34D399]/65 bg-[#0B1422] shadow-[0_12px_30px_-14px_rgba(52,211,153,0.35)] ring-1 ring-[#34D399]/20' : undefined}
+    >
       <button type="button" aria-expanded={expanded} onClick={() => feed.toggle(match.id)}
         data-match-honor={decorated || undefined}
-        className={`ds-interactive relative isolate grid min-h-16 w-full grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-1 overflow-hidden rounded-xl px-2.5 py-2.5 text-sm hover:bg-[#19283D] active:bg-[#263750] sm:gap-3 sm:px-4 ${personal && !feed.home ? 'bg-emerald-400/10' : 'bg-[#111C2E]'}`}>
+        className={`ds-interactive relative isolate grid min-h-16 w-full grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-1 overflow-hidden px-2.5 py-2.5 text-sm sm:gap-3 sm:px-4 ${
+          expanded
+            ? 'rounded-none border-b border-[#34D399]/35 bg-[#122638] hover:bg-[#173047] active:bg-[#1C3A55]'
+            : `rounded-xl hover:bg-[#19283D] active:bg-[#263750] ${personal && !feed.home ? 'bg-emerald-400/10' : 'bg-[#111C2E]'}`
+        }`}>
         {decorated && (feed.home ? (
           <span aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 grid grid-cols-2">
             {[leftHonor, rightHonor].map((honor, index) => (
@@ -73,16 +84,26 @@ function CompactMatchRow({ match, feed }: { match: MatchWithTeams; feed: Props }
         ))}
         {decorated && <span aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 bg-[#080D16]/45" />}
         {side(left)}
-        <span className={`min-w-8 max-w-20 wrap-anywhere text-center font-bold tabular-nums ${decorated ? 'rounded-lg bg-[#080D16]/85 px-1 py-1' : ''} ${result === 'win' ? 'text-[#34D399]' : result ? 'text-[#F87171]' : ''}`}>
+        <span className={`flex min-w-8 max-w-20 flex-col items-center wrap-anywhere text-center font-bold tabular-nums ${decorated ? 'rounded-lg bg-[#080D16]/85 px-1 py-1' : ''} ${result === 'win' ? 'text-[#34D399]' : result ? 'text-[#F87171]' : ''}`}>
           {match.status === 'scheduled'
             ? live ? <span className="text-xs text-[#34D399]">{t('personal.playing')} {match.live_court_number != null && t('live.court', { number: match.live_court_number })}</span>
               : <span className="text-xs text-[#B6C2D4]">vs</span>
             : match.status === 'completed' && left.score != null && right.score != null ? <>{left.score} – {right.score}</> : t('status.' + match.status)}
           {result && <span className="block text-[11px] leading-tight">{t('personal.' + result)}</span>}
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 16 16"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            className={`mt-0.5 size-3 transition-transform ${expanded ? 'rotate-180 text-[#34D399]' : 'text-[#64748B]'}`}
+          >
+            <path d="M4 6l4 4 4-4" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
         </span>
         {side(right, true)}
       </button>
-      {expanded && <div role="region" aria-label={t('personal.matchDetails')} className="py-2">{feed.details(match)}</div>}
+      {expanded && <div role="region" aria-label={t('personal.matchDetails')} className="p-2">{feed.details(match)}</div>}
     </div>
   )
 }
