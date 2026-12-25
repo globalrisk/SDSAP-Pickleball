@@ -1,6 +1,6 @@
 import { useMatchPlayerMeta } from '../hooks/useMatchPlayerMeta'
 import { MatchFeed } from '../components/MatchFeed'
-import { PlayerPicker } from '../components/PlayerPicker'
+import { PlayerStoryStrip } from '../components/PlayerStoryStrip'
 import { usesRanked } from '../lib/ranked'
 import { Select } from '../components/Select'
 import { useConfirm } from '../lib/confirmation'
@@ -26,7 +26,6 @@ import { betErrorMessage } from '../lib/betsApi'
 import { MatchBetPanel } from '../components/MatchBetPanel'
 import { useTournamentRealtime } from '../hooks/useTournamentRealtime'
 import { blockedDuelGameIds } from '../lib/duelFixtureGames'
-import { usePersonalPlayer } from '../hooks/usePersonalPlayer'
 import { filterQuery, matchFilters } from '../lib/matchFilters'
 import { Button, ButtonLink, Card, EmptyPanel, LoadingPanel, NoticeBanner, SegmentedControl } from '../components/ui'
 export function MatchesPage() {
@@ -86,10 +85,11 @@ export function MatchesPage() {
     () => seasonMatchPlayers(matches ?? [], selectedSeason?.id, pool.data ?? [], i18n.language),
     [matches, selectedSeason?.id, pool.data, i18n.language],
   )
-  const personal = usePersonalPlayer(players, playerId)
-  const filters = matchFilters(params, personal.player?.id)
+  const mine = players.find(p => p.id === playerId)
+  const stripPlayers = mine ? [mine, ...players.filter(p => p.id !== mine.id)] : players
+  const filters = matchFilters(params, mine?.id)
   const lookup = players.find(p => p.id === filters.player)
-  const playerFilterId = filters.scope === 'mine' ? personal.player?.id : lookup?.id
+  const playerFilterId = filters.scope === 'mine' ? mine?.id : lookup?.id
   const teamFilterId = !isDuel && teams?.some(team => team.id === filters.team) ? filters.team : 'all'
   const activeStatusFilter = filters.status
   const matchCount = matches?.length ?? 0
@@ -101,6 +101,10 @@ export function MatchesPage() {
   }, [selectedSeason, setParams])
   function change(patch: Record<string, string>) {
     setParams(filterQuery(params, { ...filters, ...patch }))
+  }
+  const hasFilters = !!playerFilterId || teamFilterId !== 'all' || activeStatusFilter !== 'all' || bettingOnly
+  function resetFilters() {
+    change({ scope: 'all', player: '', team: 'all', status: 'all', betting: '', betMatch: '', betView: '' })
   }
   const reveal = params.get('match')
   const [expanded, setExpanded] = useState<string>()
@@ -174,10 +178,13 @@ export function MatchesPage() {
     <div className="space-y-6">
       <SetupBanner />
       <ArchivedSeasonBanner />
-      <PageHeader
-        title={t('matches.title')}
-        subtitle={t(isMixer ? 'mixer.matchesSubtitle' : isDuel ? 'matches.duelSubtitle' : 'matches.subtitle', { count: matchCount })}
-      />
+      <div className="flex items-start justify-between gap-2 [&>div]:mb-0">
+        <PageHeader
+          title={t('matches.title')}
+          subtitle={t(isMixer ? 'mixer.matchesSubtitle' : isDuel ? 'matches.duelSubtitle' : 'matches.subtitle', { count: matchCount })}
+        />
+        {hasFilters && <Button variant="tertiary" size="md" onClick={resetFilters}>{t('feed.reset')}</Button>}
+      </div>
 
       {showScheduler && isMixer && (
         <Card tone="accent">
@@ -214,137 +221,96 @@ export function MatchesPage() {
         </section>
       )}
 
-      {personal.playerId && !personal.player && !isLoading && !pool.isLoading && (
-        <NoticeBanner tone="warning">{t('personal.playerUnavailable')}</NoticeBanner>
+      {matchCount > 0 && (
+        <div className="space-y-2">
+          <PlayerStoryStrip
+            showAll
+            players={stripPlayers}
+            selected={playerFilterId ?? ''}
+            avatars={new Map(pool.data?.map(p => [p.id, p.avatar_url]))}
+            onSelect={id => change({
+              scope: id === mine?.id ? 'mine' : 'all',
+              player: id === mine?.id ? '' : id,
+              team: 'all', betMatch: '', betView: '',
+            })}
+          />
+          <SegmentedControl<'all' | 'upcoming' | 'results'>
+            ariaLabel={t('feed.matchStatus')}
+            value={activeStatusFilter as 'all' | 'upcoming' | 'results'}
+            onValueChange={status => change({ status, betMatch: '', betView: '' })}
+            options={[
+              { value: 'all', label: t('filter.all') },
+              { value: 'upcoming', label: t('ux.upcoming') },
+              { value: 'results', label: t('ux.results') },
+            ]}
+          />
+          {!isDuel && teamCount > 0 && (
+            <Select
+              value={teamFilterId}
+              aria-label={t('matches.filterByTeam')}
+              onValueChange={team => change({ team, scope: 'all', player: '', betMatch: '', betView: '' })}
+            >
+              <option value="all">{t('matches.filterByTeam')}</option>
+              {teams?.map(team => <option key={team.id} value={team.id}>{team.name}</option>)}
+            </Select>
+          )}
+        </div>
       )}
 
-      <details>
-        <summary className="ds-interactive min-h-11 cursor-pointer rounded-xl border border-[#64748B] bg-[#263750] px-4 py-3 text-sm font-semibold hover:bg-[#304564]">
-          {t('feed.filters')} · {filtered.length}/{matchCount}
+      <details className="group rounded-2xl border border-[#2B3D58] bg-[#111C2E]">
+        <summary className="ds-interactive flex min-h-12 cursor-pointer items-center justify-between gap-3 rounded-2xl px-4 py-3 ds-card-title text-[#F8FAFC] hover:bg-[#19283D]/70">
+          <span>{t('matchBets.heading')}</span>
+          {bettingOnly && <span className="text-xs text-emerald-300">{t('matchBets.eligibleOnly')}</span>}
+          <span aria-hidden="true" className="text-xl text-[#B6C2D4] group-open:rotate-90">›</span>
         </summary>
-        <div
-          className="-mx-4 border-y border-[#2B3D58] bg-[#080D16]/95 px-4 py-3 backdrop-blur sm:mx-0 sm:rounded-2xl sm:border sm:bg-[#111C2E]/95 sm:p-3.5"
-        >
-          <div className="grid gap-2.5">
-            {personal.player ? (
-              <SegmentedControl<'mine' | 'all'>
-                ariaLabel={t('matches.title')}
-                value={lookup ? null : (filters.scope as 'mine' | 'all')}
-                onValueChange={(scope) => change({ scope, player: '', team: 'all', betting: '', betMatch: '', betView: '' })}
-                options={[
-                  { value: 'mine', label: t('ux.mine') },
-                  { value: 'all', label: t('ux.all') },
-                ]}
-              />
-            ) : (
-              <div className="grid grid-cols-2 gap-2">
-                <ButtonLink to={leaguePath('/me?tab=overview')} variant="secondary" size="md" showArrow className="px-3 text-xs sm:text-sm">
-                  {t('nav.account')}
-                </ButtonLink>
-                <SegmentedControl<'all'>
-                  ariaLabel={t('matches.title')}
-                  value={lookup ? null : 'all'}
-                  onValueChange={() => change({ scope: 'all', player: '', team: 'all', betting: '', betMatch: '', betView: '' })}
-                  options={[{ value: 'all', label: t('ux.all') }]}
-                />
-              </div>
-            )}
-
-            <div className="flex flex-wrap gap-2">
-              <PlayerPicker
-                id="match-player-filter"
-                players={players}
-                personal={personal.player?.id}
-                value={lookup?.id ?? ''}
-                onValueChange={player => change({
-                  player: player === personal.player?.id ? '' : player,
-                  scope: player === personal.player?.id ? 'mine' : 'all',
-                  team: 'all',
-                  betMatch: '',
-                  betView: '',
-                  betting: '',
-                })}
-              />
-              {!isDuel && (
-                <Select
-                  value={teamFilterId}
-                  aria-label={t('matches.filterByTeam')}
-                  onValueChange={team => change({ team, scope: 'all', player: '' })}
-                  className="min-w-0 flex-1"
-                >
-                  <option value="all">{t('matches.filterByTeam')}</option>
-                  {teams?.map(team => <option key={team.id} value={team.id}>{team.name}</option>)}
-                </Select>
-              )}
+        <div className="border-t border-[#2B3D58] p-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="min-w-0 flex-1">
+              <p className="mt-1 text-sm text-[#B6C2D4]">{t('matchBets.help')}</p>
             </div>
-
-            <SegmentedControl<'all' | 'upcoming' | 'results'>
-              ariaLabel={t('filter.all')}
-              value={activeStatusFilter as 'all' | 'upcoming' | 'results'}
-              onValueChange={(status) => change({ status, betMatch: '', betView: '' })}
-              options={[
-                { value: 'all', label: t('filter.all') },
-                { value: 'upcoming', label: t('ux.upcoming') },
-                { value: 'results', label: t('ux.results') },
-              ]}
-            />
+            <ButtonLink to={leaguePath('/bets?tab=mine')} variant="secondary" size="md" showArrow>
+              {t('matchBets.manage')}
+            </ButtonLink>
           </div>
-        </div>
-
-        <details className="group rounded-2xl border border-[#2B3D58] bg-[#111C2E]">
-          <summary className="ds-interactive flex min-h-12 cursor-pointer items-center justify-between gap-3 rounded-2xl px-4 py-3 ds-card-title text-[#F8FAFC] hover:bg-[#19283D]/70">
-            <span>{t('matchBets.heading')}</span>
-            <span aria-hidden="true" className="text-xl text-[#B6C2D4] group-open:rotate-90">›</span>
-          </summary>
-          <div className="border-t border-[#2B3D58] p-4">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="min-w-0 flex-1">
-                <p className="mt-1 text-sm text-[#B6C2D4]">{t('matchBets.help')}</p>
-              </div>
-              <ButtonLink to={leaguePath('/bets?tab=mine')} variant="secondary" size="md" showArrow>
-                {t('matchBets.manage')}
+          {user ? account.isLoading || pool.isLoading || (playerId && wallet.isLoading) ? (
+            <p className="mt-3 text-sm text-[#B6C2D4]">{t('common.loading')}</p>
+          ) : account.error || pool.error || wallet.error ? (
+            <div className="mt-3"><ErrorState message={betErrorMessage(account.error ?? pool.error ?? wallet.error, t)} /></div>
+          ) : !playerId ? (
+            <p className="mt-3 text-sm text-amber-200">{t('bets.unlinked')}</p>
+          ) : !activeMember ? (
+            <p className="mt-3 text-sm text-amber-200">{t('bets.inactive')}</p>
+          ) : wallet.data ? (
+            <p className="mt-3 text-sm text-[#B6C2D4]">
+              {t('bets.available')}: <strong className="text-[#34D399]">{formatPicklePoints(wallet.data.available)}</strong>
+            </p>
+          ) : null : (
+            <div className="mt-3">
+              <ButtonLink to={leaguePath('/login')} variant="secondary" size="md" showArrow>
+                {t('matchBets.signIn')}
               </ButtonLink>
             </div>
-            {user ? account.isLoading || pool.isLoading || (playerId && wallet.isLoading) ? (
-              <p className="mt-3 text-sm text-[#B6C2D4]">{t('common.loading')}</p>
-            ) : account.error || pool.error || wallet.error ? (
-              <div className="mt-3"><ErrorState message={betErrorMessage(account.error ?? pool.error ?? wallet.error, t)} /></div>
-            ) : !playerId ? (
-              <p className="mt-3 text-sm text-amber-200">{t('bets.unlinked')}</p>
-            ) : !activeMember ? (
-              <p className="mt-3 text-sm text-amber-200">{t('bets.inactive')}</p>
-            ) : wallet.data ? (
-              <p className="mt-3 text-sm text-[#B6C2D4]">
-                {t('bets.available')}: <strong className="text-[#34D399]">{formatPicklePoints(wallet.data.available)}</strong>
-              </p>
-            ) : null : (
-              <div className="mt-3">
-                <ButtonLink to={leaguePath('/login')} variant="secondary" size="md" showArrow>
-                  {t('matchBets.signIn')}
-                </ButtonLink>
-              </div>
-            )}
-            {canBet ? (
-              <label className="mt-3 flex min-h-11 cursor-pointer items-center gap-2.5 text-sm font-semibold text-[#F8FAFC]">
-                <input
-                  type="checkbox"
-                  checked={bettingOnly}
-                  onChange={event => { change(event.target.checked ? { betting: 'open', scope: 'all', status: 'all', team: 'all', player: '' } : { betting: '' }) }}
-                  className="size-5 accent-[#34D399]"
-                />
-                {t('matchBets.eligibleOnly')}
-              </label>
-            ) : null}
-            {bets.error ? (
-              <div className="mt-3">
-                <ErrorState
-                  message={betErrorMessage(bets.error, t)}
-                  action={<Button variant="secondary" size="md" onClick={() => void bets.refetch()}>{t('workspace.retry')}</Button>}
-                />
-              </div>
-            ) : null}
-          </div>
-        </details>
+          )}
+          {canBet ? (
+            <label className="mt-3 flex min-h-11 cursor-pointer items-center gap-2.5 text-sm font-semibold text-[#F8FAFC]">
+              <input
+                type="checkbox"
+                checked={bettingOnly}
+                onChange={event => { change(event.target.checked ? { betting: 'open', scope: 'all', status: 'all', team: 'all', player: '' } : { betting: '' }) }}
+                className="size-5 accent-[#34D399]"
+              />
+              {t('matchBets.eligibleOnly')}
+            </label>
+          ) : null}
+          {bets.error ? (
+            <div className="mt-3">
+              <ErrorState
+                message={betErrorMessage(bets.error, t)}
+                action={<Button variant="secondary" size="md" onClick={() => void bets.refetch()}>{t('workspace.retry')}</Button>}
+              />
+            </div>
+          ) : null}
+        </div>
       </details>
 
       {isLoading || (bettingOnly && (account.isLoading || pool.isLoading || (!!playerId && wallet.isLoading))) ? (
@@ -357,7 +323,7 @@ export function MatchesPage() {
               <Button
                 variant="secondary"
                 size="md"
-                onClick={() => change(activeStatusFilter === 'upcoming' ? { status: 'results' } : { scope: 'all', player: '', team: 'all', status: 'all', betting: '' })}
+                onClick={activeStatusFilter === 'upcoming' ? () => change({ status: 'results' }) : resetFilters}
               >
                 {t(activeStatusFilter === 'upcoming' ? 'ux.results' : 'ux.all')}
               </Button>
@@ -369,14 +335,14 @@ export function MatchesPage() {
           }
         />
       ) : (
-        <MatchFeed honors={honors} matches={matches ?? []} visible={filtered} playerId={personal.player?.id}
+        <MatchFeed honors={honors} matches={matches ?? []} visible={filtered} playerId={mine?.id}
           players={new Map(pool.data?.map(p => [p.id, p]))}
           names={new Map(players.map(p => [p.id, p.name]))}
           open={betMatchId ?? reveal ?? expanded}
           toggle={toggleDetails}
           details={match => (
               <MatchCard
-                focusPlayer={personal.player?.id}
+                focusPlayer={mine?.id}
                 match={match}
                 waitingForFirstGame={blockedGames.has(match.id)}
                 showForm={!bettingOnly && betMatchId !== match.id}

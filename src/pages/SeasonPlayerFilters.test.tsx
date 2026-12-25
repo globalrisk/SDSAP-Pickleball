@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import type { ComponentProps } from 'react'
+import { act, type ComponentProps } from 'react'
 import { createRoot } from 'react-dom/client'
 import { flushSync } from 'react-dom'
 import { renderToStaticMarkup } from 'react-dom/server'
@@ -31,7 +31,6 @@ vi.mock('../hooks/usePlayerProfile', () => ({ usePlayerProfile: () => ({ data: {
 vi.mock('../hooks/useTournamentRealtime', () => ({ useTournamentRealtime: vi.fn() }))
 vi.mock('../hooks/useBets', () => ({ useBetData: () => ({ account: { data: { playerId: state.playerId } }, wallet: {}, bets: { data: [] } }) }))
 vi.mock('../lib/confirmation', () => ({ useConfirm: () => async () => false }))
-vi.mock('../components/PlayerPicker', () => ({ PlayerPicker: ({players,value}:{players:{id:string,name:string}[],value:string}) => <select value={value} onChange={()=>{}}><option value="" />{players.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select> }))
 vi.mock('../components/Select', () => ({ Select: ({ children, onValueChange, ...props }: ComponentProps<'select'> & { onValueChange: (value: string) => void }) => <select {...props} onChange={e => onValueChange(e.target.value)}>{children}</select> }))
 vi.mock('../components/MatchCard', () => ({ MatchCard: ({ match }: { match: MatchWithTeams }) => <article data-match-id={match.id} /> }))
 vi.mock('../components/LeagueTeamDuelScoreboard', () => ({ LeagueTeamDuelScoreboard: () => null }))
@@ -69,9 +68,8 @@ function render(page: 'Home' | 'Matches', path = '/') {
   return container
 }
 function optionIds(container: HTMLDivElement) {
-  const avatars = [...container.querySelectorAll('button[aria-pressed][aria-label]')]
-  if (avatars.length) return avatars.map(el => state.pool.find(p => p.name === el.getAttribute('aria-label'))!.id)
-  return [...container.querySelectorAll('select option')].map(option => (option as HTMLOptionElement).value).filter(id => id && id !== 'all')
+  return [...container.querySelectorAll<HTMLButtonElement>('button[data-player-id]')]
+    .map(button => button.dataset.playerId).filter(Boolean)
 }
 
 beforeEach(() => {
@@ -90,6 +88,49 @@ describe('season participant filters', () => {
       expect(optionIds(render(page))).toEqual([])
     })
   }
+  it('keeps status when switching avatars and resets both controls', async () => {
+    state.playerId = 'd'
+    state.matches = [
+      fixture('scheduled'), fixture('done', { status: 'completed' }),
+      fixture('other', { status: 'completed', away_pool_player_ids: ['e', 'f'] }),
+    ]
+    const i18n = createInstance()
+    await i18n.init({ lng: 'en', resources: { en: { translation: en } } })
+    const client = new QueryClient()
+    const host = document.createElement('div')
+    const root = createRoot(host)
+    const click = async (button: HTMLButtonElement) => { await act(async () => button.click()) }
+    const avatar = (id: string) => host.querySelector<HTMLButtonElement>(`button[data-player-id="${id}"]`)!
+    const rows = () => [...host.querySelectorAll<HTMLElement>('[data-scroll-row]')].map(row => row.dataset.scrollRow)
+    vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
+    try {
+      await act(async () => root.render(
+        <QueryClientProvider client={client}>
+          <I18nextProvider i18n={i18n}><MemoryRouter><MatchesPage /></MemoryRouter></I18nextProvider>
+        </QueryClientProvider>,
+      ))
+      expect(avatar('').getAttribute('aria-pressed')).toBe('true')
+      expect(avatar('').nextElementSibling).toBe(avatar('d'))
+      const statuses = host.querySelector('[aria-label="Match status"]')!
+      expect(statuses.closest('details')).toBeNull()
+      expect(host.textContent).not.toContain(en.feed.reset)
+      await click([...statuses.querySelectorAll('button')].find(b => b.textContent === en.ux.results)!)
+      await click(avatar('d'))
+      expect(rows()).toEqual(['done'])
+      await click(avatar('e'))
+      expect(rows()).toEqual(['other'])
+      await click(avatar(''))
+      expect(rows().sort()).toEqual(['done', 'other'])
+      await click(avatar('e'))
+      await click([...host.querySelectorAll('button')].find(b => b.textContent === en.feed.reset)!)
+      expect(rows()).toHaveLength(3)
+      expect(avatar('').getAttribute('aria-pressed')).toBe('true')
+    } finally {
+      await act(async () => root.unmount())
+      vi.unstubAllGlobals()
+      client.clear()
+    }
+  })
   it('scopes results to the lookup without replacing the personal schedule', () => {
     state.playerId = 'a'
     state.matches = [
@@ -133,7 +174,7 @@ describe('season participant filters', () => {
     for (const page of ['Home', 'Matches'] as const) {
       const view = render(page)
       expect(optionIds(view)).toEqual(['b', 'c', 'd', 'a'])
-      expect(view.querySelector('option[value="a"], button[aria-label="Renamed player"]')?.textContent).toContain('Renamed player')
+      expect(view.querySelector('button[aria-label="Renamed player"]')?.textContent).toContain('Renamed player')
     }
   })
   it('retains fixed-pair legacy fixtures and never falls back to the whole league', () => {

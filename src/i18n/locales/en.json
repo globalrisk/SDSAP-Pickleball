@@ -1,5 +1,8 @@
 {
   "feed": {
+    "allPlayers": "All players",
+    "matchStatus": "Match status",
+    "reset": "Reset",
     "winRate": "Win rate",
     "winLoss": "Wins – Losses",
     "unplayed": "Unplayed",

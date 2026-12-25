@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { TournamentRecap } from './TournamentRecap'
 import { useLeague } from '../context/LeagueContext'
@@ -9,55 +9,14 @@ import { useMatches } from '../hooks/useMatches'
 import { usePlayerPool } from '../hooks/usePlayerPool'
 import { useStandings } from '../hooks/useStandings'
 import { buildPersonalTournament } from '../lib/personalTournament'
-import { seasonMatchPlayers, type NamedPoolPlayer } from '../lib/playerMatches'
+import { seasonMatchPlayers } from '../lib/playerMatches'
 import { progress } from '../lib/matchFeed'
 import { HomeFixtureCard } from './HomeFixtureCard'
 import { PersonalTournamentDetails } from './PersonalTournamentDetails'
 import { Link } from 'react-router-dom'
-import { PlayerAvatar } from './PlayerAvatar'
+import { PlayerStoryStrip } from './PlayerStoryStrip'
 import { MatchFeed } from './MatchFeed'
 import { Button, ButtonLink, EmptyPanel, ErrorPanel, LoadingPanel } from './ui'
-
-
-function PlayerStoryStrip({ players, selected, avatars, onSelect, scope }: {
-  players: NamedPoolPlayer[]
-  selected: string
-  avatars: Map<string,string | null | undefined>
-  onSelect: (id: string) => void
-  scope: string
-}) {
-  const rail = useRef<HTMLDivElement>(null)
-  const [hidden, setHidden] = useState(false)
-  useLayoutEffect(() => {
-    const el = rail.current!
-    const active = el.querySelector<HTMLElement>('[aria-pressed=true]')
-    if (active) {
-      const delta = active.getBoundingClientRect().left - el.getBoundingClientRect().left
-      if (delta < 0 || delta + active.offsetWidth > el.clientWidth) el.scrollLeft += delta - (el.clientWidth - active.offsetWidth) / 2
-    }
-  }, [scope, selected, players.length])
-  useEffect(() => {
-    let last = window.scrollY
-    function scroll() {
-      const y = window.scrollY
-      if (Math.abs(y - last) < 10 && y > 0) return
-      setHidden(y > last && y > 80)
-      last = y
-    }
-    window.addEventListener('scroll', scroll, { passive: true })
-    return () => window.removeEventListener('scroll', scroll)
-  }, [])
-  return <div ref={rail}
-    className={`[scrollbar-width:none] sticky top-[var(--league-header-height)] z-10 flex gap-1 overflow-x-auto bg-[#080D16] py-2 motion-safe:transition-opacity has-[:focus-visible]:pointer-events-auto has-[:focus-visible]:opacity-100 ${hidden ? 'pointer-events-none opacity-0' : ''}`}>
-    {players.map(p => <button key={p.id} type="button" aria-label={p.name} aria-pressed={p.id === selected}
-      className="flex w-16 shrink-0 flex-col items-center gap-1 py-1 text-xs" onClick={() => onSelect(p.id)}>
-      <span className={`flex rounded-full p-0.5 ${p.id === selected ? 'ring-2 ring-[#34D399]' : ''}`}>
-        <PlayerAvatar name={p.name} avatarUrl={avatars.get(p.id)} size="md" />
-      </span>
-      <span className={`w-full truncate font-medium ${p.id === selected ? 'text-[#6EE7B7]' : 'text-[#CBD5E1]'}`}>{p.name}</span>
-    </button>)}
-  </div>
-}
 
 function TournamentProgress({ done, total, percent }: ReturnType<typeof progress>) {
   const { t } = useTranslation()
@@ -127,7 +86,7 @@ export function PersonalTournamentCard() {
   const rank = individual?.rank ?? team?.rank
   return <div className="min-w-0 space-y-3">
     <TournamentProgress {...overall} />
-    <PlayerStoryStrip key={scope} scope={scope} players={choices} selected={player.id}
+    <PlayerStoryStrip key={scope} players={choices} selected={player.id}
       avatars={new Map(pool.data?.map(p => [p.id,p.avatar_url]))}
       onSelect={id => {
         setSelection({ scope, id })

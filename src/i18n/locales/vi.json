@@ -1,5 +1,8 @@
 {
   "feed": {
+    "allPlayers": "Mọi người",
+    "matchStatus": "Trạng thái trận",
+    "reset": "Đặt lại",
     "winRate": "Tỉ lệ thắng",
     "winLoss": "Thắng – Thua",
     "unplayed": "Chưa đấu",
