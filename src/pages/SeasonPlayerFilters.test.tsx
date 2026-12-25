@@ -9,9 +9,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { MatchWithTeams, PoolPlayer } from '../types'
 import en from '../i18n/locales/en.json'
 import { seasonMatchPlayers } from '../lib/playerMatches'
+import { matchFeed, orientedMatch, progress } from '../lib/matchFeed'
 import { rankedLeague } from '../lib/ranked'
-import { useRankingHonors } from '../hooks/useRankingHonors'
-import { EMPTY_RANKING_HONORS } from '../lib/rankingHonors'
 
 vi.mock('../hooks/useRankingHonors', () => ({ useRankingHonors: vi.fn() }))
 
@@ -21,7 +20,7 @@ vi.mock('../context/LeagueContext', () => ({ useLeague: () => ({ league: { id: s
 vi.mock('../context/SeasonContext', () => ({ useSeason: () => ({ selectedSeason: { id: state.seasonId, name: 'Selected season', status: 'active', format: 'team_duel' }, seasons: [], isSelectedSeasonActive: true }) }))
 vi.mock('../hooks/useMatches', () => ({ useMatches: () => ({ data: state.matches, isSuccess: true }) }))
 vi.mock('../hooks/usePlayerPool', () => ({ usePlayerPool: () => ({ data: state.pool, isSuccess: true }) }))
-vi.mock('../hooks/useTeams', () => ({ useTeams: () => ({ data: [] }) }))
+vi.mock('../hooks/useTeams', () => ({ useTeams: () => ({ data: [] }), useTeamsWithPlayers: () => ({ data: [] }) }))
 vi.mock('../hooks/usePlayerPreference', () => ({ usePlayerPreference: () => ({ playerId: state.playerId, remember: true, storageAvailable: true, selectPlayer: vi.fn(), setRemember: vi.fn() }) }))
 vi.mock('../hooks/usePlayerProfile', () => ({ usePlayerProfile: () => ({ data: { history: [], rivalries: { byOpponent: [] } } }) }))
 vi.mock('../hooks/useTournamentRealtime', () => ({ useTournamentRealtime: vi.fn() }))
@@ -89,16 +88,14 @@ describe('season participant filters', () => {
     expect(render('Home').querySelector('[data-home-match]')?.getAttribute('data-home-match')).toBe('mine')
     expect(render('Matches','/matches?scope=mine&status=results').querySelector('[data-match-id]')?.getAttribute('data-match-id')).toBe('win')
   })
-  it('limits the dashboard while keeping direct fixture and filtered links', () => {
+  it('shows the complete schedule and history without opening Matches', () => {
     state.playerId = 'a'
     state.matches = Array.from({length:10},(_,index)=>fixture('game'+index, {
       round_number:index, status:index<5?'completed':'scheduled',
     }))
     const home = render('Home')
-    expect(home.querySelectorAll('[data-home-match]')).toHaveLength(6)
-    expect(home.querySelector('a[href*="match=game5"]')).toBeTruthy()
-    expect(home.querySelector('a[href*="status=results"]')).toBeTruthy()
-    expect(home.querySelector('a[href*="status=upcoming"]')).toBeTruthy()
+    expect(home.querySelectorAll('[data-home-match]')).toHaveLength(10)
+    expect(home.querySelectorAll('button[aria-expanded=false]')).toHaveLength(10)
   })
   it('Home ignores a remembered nonparticipant and restores them in their season', () => {
     state.playerId = 'e'
@@ -123,23 +120,13 @@ describe('season participant filters', () => {
     expect(seasonMatchPlayers([legacy], 's1', state.pool).map(player => player.id)).toEqual(['a', 'b', 'c', 'd'])
     expect(seasonMatchPlayers([legacy], undefined, state.pool)).toEqual([])
   })
-  it('shows both sides on fire even before a fixture is up next', () => {
-    state.playerId = 'a'
-    vi.mocked(useRankingHonors).mockReturnValueOnce({
-      ...EMPTY_RANKING_HONORS,
-      byPlayerId: {
-        a: { podium: null, streak: { count: 6, stage: 3 } },
-        c: { podium: null, streak: { count: 4, stage: 1 } },
-      },
-    })
-    const home = render('Home')
-    const match = home.querySelector('[data-home-match="scheduled"]')
-    expect(match?.querySelector('[data-on-fire-stage="3"] canvas')).toBeTruthy()
-    expect(match?.querySelector('[data-on-fire-stage="1"] canvas')).toBeTruthy()
-    expect(match?.querySelectorAll('[data-fire-mode="subtle"]')).toHaveLength(2)
-    const completed = home.querySelector('[data-home-match="completed"]')
-    expect(completed?.querySelectorAll('[data-fire-mode="glow"]')).toHaveLength(2)
-    expect(completed?.querySelector('canvas')).toBeNull()
+  it('defaults to all games and keeps personal matches oriented when browsing Matches', () => {
+    state.playerId = 'd'
+    state.matches = [fixture('mine'),fixture('other',{away_pool_player_ids:['e','f']})]
+    const view = render('Matches')
+    expect(view.querySelectorAll('[data-scroll-row]')).toHaveLength(2)
+    expect(view.querySelector('[data-scroll-row=mine] button')?.textContent).toBe('DCvsAB')
+    expect(render('Matches','/matches?match=mine').querySelector('[role=region] article')).toBeTruthy()
   })
   it('offers the full personal schedule before play without labelling a fixture Up next', () => {
     state.playerId = 'a'
@@ -152,17 +139,11 @@ describe('season participant filters', () => {
     const home = render('Home')
     expect(home.querySelector('[data-home-match]')?.getAttribute('data-home-match')).toBe('first')
     expect(home.querySelectorAll('[data-home-match]')).toHaveLength(2)
-    expect(home.querySelectorAll('a[href="/login"]')).toHaveLength(1)
-    expect(home.textContent).toContain('2 matches left')
-    expect(home.textContent).toContain(en.personal.flexibleOrder)
+    expect(home.textContent).toContain('0/2 played')
     expect(home.querySelectorAll('[data-home-match]')[1].getAttribute('data-home-match')).toBe('later')
     expect(home.textContent).not.toContain(en.personal.upNext)
   })
   it('prioritizes a live court and keeps completed games below the schedule', () => {
-    vi.mocked(useRankingHonors).mockReturnValueOnce({
-      ...EMPTY_RANKING_HONORS,
-      byPlayerId: { a: { podium: null, streak: { count: 6, stage: 3 } } },
-    })
     state.playerId = 'a'
     state.matches = [
       fixture('done', { status: 'completed', home_score: 11, away_score: 9, winner_team_id: 'home' }),
@@ -172,8 +153,6 @@ describe('season participant filters', () => {
     const home = render('Home')
     expect([...home.querySelectorAll('[data-home-match]')].map(card => card.getAttribute('data-home-match'))).toEqual(['live', 'later', 'done'])
     expect(home.querySelector('[data-home-match="live"]')?.textContent).toContain('Court 2')
-    expect(home.querySelector('[data-home-match="live"] [data-on-fire-stage="3"]')).toBeTruthy()
-    expect(home.querySelector('[data-home-match="live"] [data-fire-mode="subtle"]')).toBeNull()
     expect(home.querySelector('[data-home-match="done"]')?.textContent).toContain(en.personal.win)
   })
   it.each([null, 5])('puts the selected player first on the left with the correct score (mixer sequence %s)', mixerSequence => {
@@ -182,12 +161,9 @@ describe('season participant filters', () => {
       status: 'completed', winner_team_id: 'home', home_score: 11, away_score: 7, mixer_sequence_number: mixerSequence,
     })]
     const home = render('Home')
-    const left = home.querySelector('[data-home-match-side="left"]')
-    const right = home.querySelector('[data-home-match-side="right"]')
-    expect(left?.textContent).toContain(en.personal.yourPair)
-    expect(left?.querySelector('li')?.textContent).toContain('D')
-    expect(left?.querySelector('[aria-label="Away, score 7"]')?.textContent).toBe('7')
-    expect(right?.querySelector('[aria-label="Home, score 11"]')?.textContent).toBe('11')
+    expect(home.querySelector('[data-home-match] button')?.textContent).toBe('DC7 – 11LossAB')
+    expect(home.querySelector('[aria-pressed=true]')?.textContent).toContain('D')
+    expect(home.textContent).toContain('0% win rate')
   })
   it('lets ranked players copy a recap without exposing rating or waiting for rating history', () => {
     state.leagueId = rankedLeague
@@ -197,5 +173,32 @@ describe('season participant filters', () => {
     expect(home.textContent).not.toContain(en.personal.ratingChange)
     const copy = [...home.querySelectorAll('button')].find(button => button.textContent === en.personal.copyRecap)
     expect(copy?.disabled).toBe(false)
+  })
+})
+
+describe('match presentation', () => {
+  it('mirrors both score and lineup without changing score-entry data', () => {
+    const original = fixture('away', { home_score: 7, away_score: 11, winner_team_id: 'away', status: 'completed' })
+    const display = orientedMatch(original, 'd')
+    expect(display.home_team_id).toBe(display.winner_team_id)
+    expect(display.home_team.players?.map(p => p.pool_player_id)).toEqual(['d','c'])
+    expect([display.home_score, display.away_score]).toEqual([11,7])
+    expect([original.home_score, original.away_score]).toEqual([7,11])
+    expect(original.away_pool_player_ids).toEqual(['c','d'])
+  })
+  it('keeps forfeits in history, excludes cancellations from progress and sorts newest first', () => {
+    const matches = [
+      fixture('old', { status: 'completed', result_recorded_at: '2026-01-01' }),
+      fixture('void', { status: 'cancelled' }),
+      fixture('new', { status: 'forfeit', result_recorded_at: '2026-02-01' }),
+      fixture('later'),
+      fixture('queue', { live_status: 'up_next', round_number: 2, home_team: { ...fixture('q').home_team, players: [] }, away_team: { ...fixture('q').away_team, players: [] } }),
+    ]
+    const feed = matchFeed(matches, [])
+    expect(feed.completed.map(m => m.id)).toEqual(['new','old'])
+    expect(feed.scheduled.map(m => m.id)).toEqual(['queue','later'])
+    expect(feed.cancelled.map(m => m.id)).toEqual(['void'])
+    expect(progress(matches)).toEqual({ done: 2, total: 4, percent: 50 })
+    expect(progress([]).percent).toBe(0)
   })
 })

@@ -1,4 +1,13 @@
 {
+  "feed": {
+    "unplayed": "Chưa đấu",
+    "progress": "Đã đấu {{done}}/{{total}}",
+    "teamRank": "Hạng đội",
+    "rank": "Hạng",
+    "rate": "Tỉ lệ thắng {{rate}}",
+    "record": "{{wins}} thắng · {{losses}} thua",
+    "filters": "Bộ lọc"
+  },
   "ux": {
     "tables": "Bảng hạng",
     "mine": "Trận của tôi",

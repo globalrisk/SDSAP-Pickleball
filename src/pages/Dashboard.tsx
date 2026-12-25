@@ -1,11 +1,8 @@
-import { useStandings } from '../hooks/useStandings'
-import { getLeagueDuelProgress } from '../lib/leagueTeamDuel'
 import { useTranslation } from 'react-i18next'
 import { PersonalTournamentCard } from '../components/PersonalTournamentCard'
-import { HomeCompetition } from '../components/HomeCompetition'
 import { ArchivedSeasonBanner } from '../components/ArchivedSeasonBanner'
 import { ErrorState, SetupBanner } from '../components/Layout'
-import { ButtonLink, Card, SectionHeader, StatusBadge } from '../components/ui'
+import { ButtonLink, Card, StatusBadge } from '../components/ui'
 import { useSeason } from '../context/SeasonContext'
 import { useMatches } from '../hooks/useMatches'
 import { useTeamsWithPlayers } from '../hooks/useTeams'
@@ -34,8 +31,8 @@ export function Dashboard() {
       {isError ? (
         <ErrorState message={error?.message ?? t('error.title')} />
       ) : (
-        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
-          <PersonalTournamentCard overview={id => id ? <MyStanding id={id} /> : <HomeCompetition compact />} />
+        <div className="mx-auto max-w-2xl">
+          <PersonalTournamentCard key={selectedSeason?.id} />
         </div>
       )}
       {canManage ? (
@@ -70,56 +67,5 @@ export function Dashboard() {
         </Card>
       ) : null}
     </div>
-  )
-}
-
-function MyStanding({ id }: { id: string }) {
-  const { t } = useTranslation()
-  const { leaguePath } = useLeague()
-  const { selectedSeason } = useSeason()
-  const { standings, mixerStandings } = useStandings()
-  const { data: matches = [] } = useMatches()
-  const team = standings.find(row => row.players.some(p => p.poolPlayerId === id))
-  const individual = mixerStandings.find(row => row.playerId === id)
-  const duel = selectedSeason?.format === 'team_duel' ? getLeagueDuelProgress(matches) : null
-  const rank = individual?.rank ?? team?.rank
-  const wins = individual?.wins ?? team?.wins ?? 0
-  const losses = individual ? individual.played - individual.wins : (team?.losses ?? 0)
-  const points = team?.points
-
-  return (
-    <Card as="section" tone="default" className="space-y-4">
-      <SectionHeader
-        title={t('ux.standing')}
-        subtitle={individual?.name ?? team?.team.name}
-        className="mb-0"
-      />
-      <dl className="grid grid-cols-2 gap-3 rounded-xl border border-[#2B3D58] bg-[#0B1422] p-3.5 text-center">
-        <div>
-          <dt className="text-xs font-semibold tracking-wide text-[#B6C2D4] uppercase">
-            {duel && team ? t('leagueDuel.gameWins') : t('rankings.rank')}
-          </dt>
-          <dd className="ds-score mt-1 text-[#34D399]">
-            {duel && team ? duel.wins.get(team.team.id) ?? 0 : rank ? `#${rank}` : '—'}
-          </dd>
-        </div>
-        <div>
-          <dt className="text-xs font-semibold tracking-wide text-[#B6C2D4] uppercase">
-            {points != null && !duel ? t('standings.points') : t('home.record')}
-          </dt>
-          <dd className="ds-score mt-1 text-[#F8FAFC]">
-            {points != null && !duel ? points : `${wins}–${losses}`}
-          </dd>
-        </div>
-      </dl>
-      {duel ? (
-        <p className="text-sm text-[#B6C2D4]">
-          {t('leagueDuel.progress', { completed: matches.length - duel.remaining, total: matches.length })}
-        </p>
-      ) : null}
-      <ButtonLink to={leaguePath('/standings')} variant="secondary" size="md" fullWidth showArrow>
-        {t('home.openStandings')}
-      </ButtonLink>
-    </Card>
   )
 }

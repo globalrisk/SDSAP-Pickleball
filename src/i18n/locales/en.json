@@ -1,4 +1,13 @@
 {
+  "feed": {
+    "unplayed": "Unplayed",
+    "progress": "{{done}}/{{total}} played",
+    "teamRank": "Team rank",
+    "rank": "Rank",
+    "rate": "{{rate}} win rate",
+    "record": "{{wins}}W · {{losses}}L",
+    "filters": "Filters"
+  },
   "ux": {
     "tables": "Tables",
     "mine": "My matches",

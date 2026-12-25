@@ -24,6 +24,7 @@ export function HomeFixtureCard({
   names,
   players,
   playerId,
+  viewerId = playerId,
   playing = false,
   queued = false,
   featured = false,
@@ -37,6 +38,7 @@ export function HomeFixtureCard({
   names: ReadonlyMap<string, string>
   players: ReadonlyMap<string, PoolPlayer>
   playerId?: string
+  viewerId?: string | null
   playing?: boolean
   queued?: boolean
   featured?: boolean
@@ -89,7 +91,7 @@ export function HomeFixtureCard({
           {progress ? <RankCrest score={progress.rp} className="absolute -bottom-2.5 left-1/2 size-6 -translate-x-1/2 drop-shadow-md" /> : null}
         </span>
         <span className={`min-w-0 wrap-anywhere text-sm leading-snug font-bold drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)] ${selected ? 'text-[#34D399]' : 'text-[#F8FAFC]'}`}>
-          {name}{selected ? <span className="sr-only"> · {t('personal.you')}</span> : null}
+          {name}{id === viewerId ? <span className="sr-only"> · {t('personal.you')}</span> : null}
         </span>
       </li>
     })}</ul>
@@ -118,7 +120,7 @@ export function HomeFixtureCard({
 
   return (
     <article
-      data-home-match={match.id}
+      data-home-detail={match.id}
       className={`min-w-0 overflow-hidden rounded-2xl border bg-[#111C2E] ${borderClass}`}
     >
       <div className={`flex min-h-11 flex-wrap items-center justify-between gap-2 border-b border-[#2B3D58] px-4 py-2.5 ${playing ? 'bg-rose-950/55' : queued ? 'bg-amber-950/45' : 'bg-[#19283D]/85'}`}>
@@ -178,7 +180,7 @@ export function HomeFixtureCard({
                   </>}
                 <div className="absolute inset-0 bg-linear-to-t from-[#080D16]/75 via-[#080D16]/30 to-transparent" />
               </div>
-              {personal ? <span className="sr-only">{t(right ? 'personal.opponents' : 'personal.yourPair')}</span> : null}
+              {personal && playerId === viewerId ? <span className="sr-only">{t(right ? 'personal.opponents' : 'personal.yourPair')}</span> : null}
               {!mixer ? <p className="wrap-anywhere text-xs font-bold tracking-wide text-[#B6C2D4] uppercase">{side.team.name}</p> : null}
               {lineup(side, right)}
               {scored ? (

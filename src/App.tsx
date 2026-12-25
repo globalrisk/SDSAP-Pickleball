@@ -1,6 +1,6 @@
 import { useLeagueScroll } from './hooks/useLeagueScroll'
 import * as Dialog from '@radix-ui/react-dialog'
-import { useEffect, useLayoutEffect, useRef, useState, type FocusEvent, type KeyboardEvent } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type FocusEvent, type MouseEvent, type KeyboardEvent } from 'react'
 import { Link, NavLink, Outlet, useLocation, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { GlobalLoadingOverlay } from './components/GlobalLoadingOverlay'
@@ -64,6 +64,11 @@ export function AppLayout() {
   const mobilePrimaryItems = navItems.slice(0, 4)
   const mobileMoreItems = [{ to: '/bets', labelKey: 'bets.title' }] as const
   const itemPath = (item: { to: string }) => leaguePath(item.to === '/' ? '' : item.to)
+  function returnHome(event: MouseEvent<HTMLAnchorElement>) {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+    event.preventDefault()
+    window.scrollTo(0, 0)
+  }
   const globalManagement = globalManageItems.some(item => location.pathname === leaguePath(item.to))
   const manageActive = globalManagement || location.pathname === leaguePath('/setup')
   const showLogoWarning = isAdmin && params.get('logoWarning') === '1' && !league.logo_url
@@ -201,6 +206,7 @@ export function AppLayout() {
               <NavLink
                 key={item.to}
                 to={itemPath(item)}
+                onClick={item.to === '/' && location.pathname === itemPath(item) ? returnHome : undefined}
                 end={'end' in item ? item.end : undefined}
                 className={({ isActive }) => navClassName(isActive || (item.to === '/standings' && location.pathname === leaguePath('/rankings')))}
               >
@@ -261,6 +267,7 @@ export function AppLayout() {
             <NavLink
               key={item.to}
               to={itemPath(item)}
+              onClick={item.to === '/' && location.pathname === itemPath(item) ? returnHome : undefined}
               end={'end' in item ? item.end : undefined}
               className={({ isActive }) => navClassName(isActive || (item.to === '/standings' && location.pathname === leaguePath('/rankings')), true)}
             >

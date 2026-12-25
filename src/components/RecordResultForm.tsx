@@ -32,6 +32,7 @@ interface RecordResultFormProps {
   editing?: boolean
   onDone?: () => void
   compact?: boolean
+  awayFirst?: boolean
   onSaved?: (result: SavedMatchResult) => void
 }
 
@@ -56,6 +57,7 @@ export function RecordResultForm({
   editing = false,
   onDone,
   compact = false,
+  awayFirst = false,
   onSaved,
 }: RecordResultFormProps) {
   const confirm = useConfirm()
@@ -336,52 +338,34 @@ export function RecordResultForm({
       )}
 
       <div className="mb-4 grid grid-cols-2 gap-3">
-        <label className="min-w-0">
-          <span className="mb-1.5 block truncate text-xs font-semibold text-[#F8FAFC]">
-            {match.home_team.name}
-          </span>
-          <input
-            ref={homeInput}
-            aria-invalid={homeInvalid}
-            aria-describedby={homeInvalid ? errorId : undefined}
-            type="number"
-            inputMode="numeric"
-            min="0"
-            step="1"
-            required
-            disabled={mutation.isPending}
-            placeholder={t('record.scorePlaceholder')}
-            value={homeScore}
-            onChange={(e) => {
-              setHomeScore(e.target.value)
-              if (validationCode) { setValidationCode(null); setError(null) }
-            }}
-            className={`ds-interactive min-h-12 w-full rounded-xl border border-[#64748B] bg-[#080D16] px-3.5 py-2 text-center text-xl font-extrabold text-[#F8FAFC] tabular-nums placeholder:text-sm placeholder:font-medium placeholder:text-[#8E9FB8] hover:border-[#94A3B8] focus:border-[#34D399] focus:outline-none focus:ring-2 focus:ring-[#34D399]/30 disabled:opacity-50 ${homeInvalid ? 'border-[#F87171] bg-[#22131A] ring-1 ring-[#F87171]' : ''}`}
-          />
-        </label>
-        <label className="min-w-0">
-          <span className="mb-1.5 block truncate text-xs font-semibold text-[#F8FAFC]">
-            {match.away_team.name}
-          </span>
-          <input
-            ref={awayInput}
-            aria-invalid={awayInvalid}
-            aria-describedby={awayInvalid ? errorId : undefined}
-            type="number"
-            inputMode="numeric"
-            min="0"
-            step="1"
-            required
-            disabled={mutation.isPending}
-            placeholder={t('record.scorePlaceholder')}
-            value={awayScore}
-            onChange={(e) => {
-              setAwayScore(e.target.value)
-              if (validationCode) { setValidationCode(null); setError(null) }
-            }}
-            className={`ds-interactive min-h-12 w-full rounded-xl border border-[#64748B] bg-[#080D16] px-3.5 py-2 text-center text-xl font-extrabold text-[#F8FAFC] tabular-nums placeholder:text-sm placeholder:font-medium placeholder:text-[#8E9FB8] hover:border-[#94A3B8] focus:border-[#34D399] focus:outline-none focus:ring-2 focus:ring-[#34D399]/30 disabled:opacity-50 ${awayInvalid ? 'border-[#F87171] bg-[#22131A] ring-1 ring-[#F87171]' : ''}`}
-          />
-        </label>
+        {(awayFirst ? ['away', 'home'] : ['home', 'away']).map(side => {
+          const home = side === 'home'
+          const invalid = home ? homeInvalid : awayInvalid
+          return <label key={side} className="min-w-0">
+            <span className="mb-1.5 block wrap-anywhere text-xs font-semibold text-[#F8FAFC]">
+              {home ? match.home_team.name : match.away_team.name}
+            </span>
+            <input
+              ref={home ? homeInput : awayInput}
+              aria-invalid={invalid}
+              aria-describedby={invalid ? errorId : undefined}
+              type="number"
+              inputMode="numeric"
+              min="0"
+              step="1"
+              required
+              disabled={mutation.isPending}
+              placeholder={t('record.scorePlaceholder')}
+              value={home ? homeScore : awayScore}
+              onChange={(e) => {
+                const setScore = home ? setHomeScore : setAwayScore
+                setScore(e.target.value)
+                if (validationCode) { setValidationCode(null); setError(null) }
+              }}
+              className={`ds-interactive min-h-12 w-full rounded-xl border border-[#64748B] bg-[#080D16] px-3.5 py-2 text-center text-xl font-extrabold text-[#F8FAFC] tabular-nums placeholder:text-sm placeholder:font-medium placeholder:text-[#8E9FB8] hover:border-[#94A3B8] focus:border-[#34D399] focus:outline-none focus:ring-2 focus:ring-[#34D399]/30 disabled:opacity-50 ${invalid ? 'border-[#F87171] bg-[#22131A] ring-1 ring-[#F87171]' : ''}`}
+            />
+          </label>
+        })}
       </div>
 
       <button

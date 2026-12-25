@@ -1,3 +1,4 @@
+import { orientedMatch } from '../lib/matchFeed'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { restoreMatch } from '../lib/api'
 import { MixerMatchPlayerReplacement } from './MixerMatchPlayerReplacement'
@@ -24,6 +25,7 @@ import { Button, StatusBadge as UiStatusBadge, type StatusTone } from './ui'
 
 interface MatchCardProps {
   match: MatchWithTeams
+  focusPlayer?: string
   showForm?: boolean
   waitingForFirstGame?: boolean
   betting?: ReactNode
@@ -59,7 +61,7 @@ function MatchStatusBadge({ status }: { status: MatchWithTeams['status'] }) {
   return <UiStatusBadge tone={tones[status]}>{t(`status.${status}`)}</UiStatusBadge>
 }
 
-export function MatchCard({ match, showForm = true, waitingForFirstGame = false, betting }: MatchCardProps) {
+export function MatchCard({ match, focusPlayer, showForm = true, waitingForFirstGame = false, betting }: MatchCardProps) {
   const { t, i18n } = useTranslation()
   const { isAdmin } = useAuth()
   const { league } = useLeague()
@@ -71,16 +73,18 @@ export function MatchCard({ match, showForm = true, waitingForFirstGame = false,
   const isFinished = match.status === 'completed' || match.status === 'forfeit'
   const canEdit = isAdmin && league.status === 'active' && showForm && isSelectedSeasonActive && !waitingForFirstGame
   const gameLabel = duelFixtureGameLabel(t, match, selectedSeason?.duel_draft_plan?.settings.gamesPerFixture)
+  // Keep the stored sides for every write, including score entry and betting.
+  const display = focusPlayer ? orientedMatch(match, focusPlayer) : match
   const probability = match.status === 'scheduled'
-    ? calculateMatchProbability(match.home_team, match.away_team)
+    ? calculateMatchProbability(display.home_team, display.away_team)
     : null
 
   const recordedLabel = isFinished
     ? formatMatchDate(match.result_recorded_at, i18n.language)
     : null
 
-  const homeIds = (match.home_team.players ?? []).map((p) => p.pool_player_id)
-  const awayIds = (match.away_team.players ?? []).map((p) => p.pool_player_id)
+  const homeIds = (display.home_team.players ?? []).map((p) => p.pool_player_id)
+  const awayIds = (display.away_team.players ?? []).map((p) => p.pool_player_id)
   const leftHonor = resolveSideHonor(homeIds, honors)
   const rightHonor = resolveSideHonor(awayIds, honors)
   const hasHonor = leftHonor.hasHonor || rightHonor.hasHonor
@@ -148,7 +152,7 @@ export function MatchCard({ match, showForm = true, waitingForFirstGame = false,
         </div>
       </div>
 
-      <MatchTeams match={match} rankingsById={rankingsById} honors={honors} left={leftHonor} right={rightHonor} showScore={isFinished} />
+      <MatchTeams match={display} rankingsById={rankingsById} honors={honors} left={leftHonor} right={rightHonor} showScore={isFinished} />
 
       {isFinished && match.winner ? (
         <p className="relative z-20 border-t border-[#34D399]/25 bg-[#0D2726]/75 px-4 py-2 text-center text-xs font-bold text-[#34D399] [overflow-wrap:anywhere] sm:text-sm">
@@ -160,10 +164,10 @@ export function MatchCard({ match, showForm = true, waitingForFirstGame = false,
         <div className="relative z-20 space-y-3 border-t border-[#2B3D58] bg-[#0D1626] px-4 py-3.5 sm:px-5">
           {probability ? (
             <WinProbability
-              homeTeamName={match.home_team.name}
-              awayTeamName={match.away_team.name}
-              homeTeamColor={match.home_team.color}
-              awayTeamColor={match.away_team.color}
+              homeTeamName={display.home_team.name}
+              awayTeamName={display.away_team.name}
+              homeTeamColor={display.home_team.color}
+              awayTeamColor={display.away_team.color}
               homeProbability={probability.home}
               homeRating={probability.homeRating}
               awayRating={probability.awayRating}
@@ -176,7 +180,7 @@ export function MatchCard({ match, showForm = true, waitingForFirstGame = false,
           {canEdit && match.status === 'cancelled' && <RestoreMatchButton match={match} />}
           {canEdit && selectedSeason?.format === 'mixer' && <MixerMatchPlayerReplacement season={selectedSeason} match={match} />}
           {canEdit && canReplaceDuelMatchPlayer(match) && <DuelMatchPlayerReplacement match={match} />}
-          {canEdit && match.status === 'scheduled' && <RecordResultForm match={match} />}
+          {canEdit && match.status === 'scheduled' && <RecordResultForm match={match} awayFirst={display.home_team_id !== match.home_team_id} />}
 
           {canEdit && isFinished && !editing && (
             <Button variant="secondary" size="md" fullWidth onClick={() => setEditing(true)}>
@@ -187,6 +191,7 @@ export function MatchCard({ match, showForm = true, waitingForFirstGame = false,
           {canEdit && isFinished && editing && (
             <RecordResultForm
               match={match}
+              awayFirst={display.home_team_id !== match.home_team_id}
               editing
               onDone={() => setEditing(false)}
             />

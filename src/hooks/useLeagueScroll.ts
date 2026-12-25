@@ -16,7 +16,7 @@ export function useLeagueScroll(league: string, season?: string) {
   const navigation = useNavigationType()
   const lastList = useRef<string | null>(null)
   const params = new URLSearchParams(search)
-  for (const k of ['betMatch', 'betView']) params.delete(k)
+  for (const k of ['betMatch', 'betView', 'match']) params.delete(k)
   const filters = params.toString()
   useLayoutEffect(() => {
     const original = history.scrollRestoration
@@ -30,7 +30,9 @@ export function useLeagueScroll(league: string, season?: string) {
     const list = JSON.stringify([league, season, pathname, filters])
     const sameList = lastList.current === list
     lastList.current = list
-    const target = scrollTarget(hash, search, navigation === 'POP' ? positions.get(cache) : undefined)
+    const previous = navigation === 'POP' ? positions.get(cache) : undefined
+    const position = previous ?? (!sameList ? positions.get(list) : undefined)
+    const target = scrollTarget(hash, search, position)
     const main = document.getElementById('league-main')
     if (!main) return
     const rows = () => Array.from(main.querySelectorAll<HTMLElement>('[data-scroll-row]'))
@@ -41,8 +43,11 @@ export function useLeagueScroll(league: string, season?: string) {
       if (!settled) return
       const edge = top()
       const row = rows().find((r) => r.offsetHeight && r.getBoundingClientRect().bottom > edge)
-      positions.set(cache, { y: window.scrollY, row: row?.dataset.scrollRow, offset: row?.getBoundingClientRect().top })
-      if (positions.size > 100) positions.delete(positions.keys().next().value!)
+      const current = window.scrollY === 0 ? { y: 0 } :
+        { y: window.scrollY, row: row?.dataset.scrollRow, offset: row?.getBoundingClientRect().top }
+      positions.set(cache, current)
+      positions.set(list, current)
+      while (positions.size > 100) positions.delete(positions.keys().next().value!)
     }
     function restore() {
       if (settled) return
