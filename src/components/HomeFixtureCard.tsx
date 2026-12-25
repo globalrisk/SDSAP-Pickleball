@@ -157,7 +157,6 @@ export function HomeFixtureCard({
           const right = index === 1
           const won = scored && match.winner_team_id === side.team.id
           const honor = resolveSideHonor(side.ids, meta.honors)
-          const portrait = honor.portraits[0]
           return (
             <div
               key={side.team.id}
@@ -168,18 +167,7 @@ export function HomeFixtureCard({
                   : 'bg-linear-to-r from-[#0F2C2B] via-[#111C2E] to-[#111C2E] pr-6 pl-3.5'
               } ${highlight || featured ? 'min-h-32' : 'min-h-24'}`}
             >
-              <div className="pointer-events-none absolute inset-0 -z-10" aria-hidden="true">
-                {highlight ? <HonorAnimation portrait={portrait} fire={honor.fireStage || null} variant={right ? 'away' : 'home'} />
-                  : <>
-                    {portrait && <img src={portraitArt[portrait.kind]} alt="" loading="lazy" className="size-full object-cover object-[center_20%]" />}
-                    {honor.fireStage > 0 && (upcoming
-                      ? <div data-fire-mode="subtle" className="absolute inset-0 opacity-45">
-                          <HonorAnimation fire={honor.fireStage || null} overPortrait={Boolean(portrait)} variant={right ? 'away' : 'home'} />
-                        </div>
-                      : match.status === 'completed' && <div data-fire-mode="glow" className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_100%,#fb923ccc,transparent_78%)]" />)}
-                  </>}
-                <div className="absolute inset-0 bg-linear-to-t from-[#080D16]/75 via-[#080D16]/30 to-transparent" />
-              </div>
+              <HomeSideEffects honor={honor} right={right} highlight={highlight} status={match.status} />
               {personal && playerId === viewerId ? <span className="sr-only">{t(right ? 'personal.opponents' : 'personal.yourPair')}</span> : null}
               {!mixer ? <p className="wrap-anywhere text-xs font-bold tracking-wide text-[#B6C2D4] uppercase">{side.team.name}</p> : null}
               {lineup(side, right)}
@@ -222,5 +210,29 @@ export function HomeFixtureCard({
         </div>
       ) : null}
     </article>
+  )
+}
+
+export function HomeSideEffects({ honor, right, highlight, status }: {
+  honor: ReturnType<typeof resolveSideHonor>
+  right: boolean
+  highlight: boolean
+  status: MatchWithTeams['status']
+}) {
+  const portrait = honor.portraits[0]
+  const upcoming = status === 'scheduled'
+  return (
+    <div className="pointer-events-none absolute inset-0 -z-10" aria-hidden="true">
+      {highlight ? <HonorAnimation portrait={portrait} fire={honor.fireStage || null} variant={right ? 'away' : 'home'} />
+        : <>
+          {portrait && <img src={portraitArt[portrait.kind]} alt="" loading="lazy" className="size-full object-cover object-[center_20%]" />}
+          {honor.fireStage > 0 && (upcoming
+            ? <div data-fire-mode="subtle" className="absolute inset-0 opacity-45">
+                <HonorAnimation fire={honor.fireStage || null} overPortrait={Boolean(portrait)} variant={right ? 'away' : 'home'} />
+              </div>
+            : status === 'completed' && <div data-fire-mode="glow" className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_100%,#fb923ccc,transparent_78%)]" />)}
+        </>}
+      <div className="absolute inset-0 bg-linear-to-t from-[#080D16]/75 via-[#080D16]/30 to-transparent" />
+    </div>
   )
 }

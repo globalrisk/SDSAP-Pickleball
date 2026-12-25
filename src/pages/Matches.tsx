@@ -1,3 +1,4 @@
+import { useMatchPlayerMeta } from '../hooks/useMatchPlayerMeta'
 import { MatchFeed } from '../components/MatchFeed'
 import { PlayerPicker } from '../components/PlayerPicker'
 import { usesRanked } from '../lib/ranked'
@@ -29,6 +30,7 @@ import { usePersonalPlayer } from '../hooks/usePersonalPlayer'
 import { filterQuery, matchFilters } from '../lib/matchFilters'
 import { Button, ButtonLink, Card, EmptyPanel, LoadingPanel, NoticeBanner, SegmentedControl } from '../components/ui'
 export function MatchesPage() {
+  const { honors } = useMatchPlayerMeta()
   const confirm = useConfirm()
   const { t, i18n } = useTranslation()
   const queryClient = useQueryClient()
@@ -367,7 +369,7 @@ export function MatchesPage() {
           }
         />
       ) : (
-        <MatchFeed matches={matches ?? []} visible={filtered} playerId={personal.player?.id}
+        <MatchFeed honors={honors} matches={matches ?? []} visible={filtered} playerId={personal.player?.id}
           names={new Map(players.map(p => [p.id, p.name]))}
           open={betMatchId ?? reveal ?? expanded}
           toggle={toggleDetails}

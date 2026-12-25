@@ -123,9 +123,9 @@ export function MatchSideBackdrop({
   )
 }
 
-export function MatchHonorBackdrop({ left, right }: { left: SideHonorSummary; right: SideHonorSummary }) {
+export function MatchHonorBackdrop({ left, right, inline = false }: { left: SideHonorSummary; right: SideHonorSummary; inline?: boolean }) {
   return (
-    <div aria-hidden="true" className="pointer-events-none absolute inset-0 hidden sm:block">
+    <div aria-hidden="true" className={`pointer-events-none absolute inset-0 ${inline ? '-z-10' : 'hidden sm:block'}`}>
       <div className="grid h-full w-full grid-cols-2">
         {left.hasHonor ? <MatchSideBackdrop honor={left} side="home" /> : <div />}
         {right.hasHonor ? <MatchSideBackdrop honor={right} side="away" /> : <div />}

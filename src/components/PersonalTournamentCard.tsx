@@ -147,7 +147,7 @@ export function PersonalTournamentCard() {
       <ProgressBar percent={personal.percent} />
     </section>
     {preference.playerId && !mine && <p>{t('personal.playerUnavailable')}</p>}
-    <MatchFeed key={player.id} home matches={matches} visible={visible} names={names} playerId={player.id}
+    <MatchFeed key={player.id} home honors={meta.honors} matches={matches} visible={visible} names={names} playerId={player.id}
       open={open} toggle={id => setOpen(open === id ? undefined : id)}
       details={match => <HomeFixtureCard match={match} names={names} players={details} playerId={player.id} viewerId={mine ?? null}
         playing={isSelectedSeasonActive && match.live_status === 'playing'} showLogin={isSelectedSeasonActive}

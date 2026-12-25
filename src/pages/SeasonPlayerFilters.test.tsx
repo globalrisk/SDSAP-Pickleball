@@ -12,6 +12,9 @@ import { seasonMatchPlayers } from '../lib/playerMatches'
 import { matchFeed, orientedMatch, progress } from '../lib/matchFeed'
 import { rankedLeague } from '../lib/ranked'
 
+import { useRankingHonors } from '../hooks/useRankingHonors'
+import { EMPTY_RANKING_HONORS } from '../lib/rankingHonors'
+
 vi.mock('../hooks/useRankingHonors', () => ({ useRankingHonors: vi.fn() }))
 
 const state = vi.hoisted(() => ({ leagueId: 'league', matches: [] as MatchWithTeams[], pool: [] as PoolPlayer[], seasonId: 's1', playerId: null as string | null }))
@@ -127,6 +130,35 @@ describe('season participant filters', () => {
     expect(view.querySelectorAll('[data-scroll-row]')).toHaveLength(2)
     expect(view.querySelector('[data-scroll-row=mine] button')?.textContent).toBe('DCvsAB')
     expect(render('Matches','/matches?match=mine').querySelector('[role=region] article')).toBeTruthy()
+  })
+  it('shows both sides on fire even before a fixture is up next', () => {
+    state.playerId = 'a'
+    vi.mocked(useRankingHonors).mockReturnValueOnce({
+      ...EMPTY_RANKING_HONORS,
+      byPlayerId: {
+        a: { podium: null, streak: { count: 6, stage: 3 } },
+        c: { podium: null, streak: { count: 4, stage: 1 } },
+      },
+    })
+    const home = render('Home')
+    const match = home.querySelector('[data-home-match="scheduled"]')
+    expect(match?.querySelector('[data-on-fire-stage="3"] canvas')).toBeTruthy()
+    expect(match?.querySelector('[data-on-fire-stage="1"] canvas')).toBeTruthy()
+    expect(match?.querySelectorAll('[data-fire-mode="subtle"]')).toHaveLength(2)
+    const completed = home.querySelector('[data-home-match="completed"]')
+    expect(completed?.querySelectorAll('[data-fire-mode="glow"]')).toHaveLength(2)
+    expect(completed?.querySelector('canvas')).toBeNull()
+  })
+  it('renders the away player’s fire on the left before opening Matches details', () => {
+    state.playerId = 'd'
+    vi.mocked(useRankingHonors).mockReturnValueOnce({
+      ...EMPTY_RANKING_HONORS,
+      byPlayerId: { d: { podium: null, streak: { count: 6, stage: 3 } } },
+    })
+    const row = render('Matches').querySelector('[data-scroll-row="scheduled"] button')
+    expect(row?.getAttribute('aria-expanded')).toBe('false')
+    expect(row?.querySelector('[data-on-fire-stage="3"] canvas')).toBeTruthy()
+    expect(row?.querySelector('.honor-edge-gleam')).toBeTruthy()
   })
   it('offers the full personal schedule before play without labelling a fixture Up next', () => {
     state.playerId = 'a'
