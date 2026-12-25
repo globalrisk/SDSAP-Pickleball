@@ -14,28 +14,30 @@ import { useSeason } from './context/SeasonContext'
 import { resolveSetupSection, visibleSetupSections } from './lib/setupWorkspace'
 import { visiblePrimaryNavItems } from './lib/navigation'
 import { SetupSectionIcon } from './components/SetupWorkspace'
+import { LeagueHolidayThemeProvider, QuickThemeSwitcher } from './features/holiday-theme'
 
 const globalManageItems = [
   { to: '/players', labelKey: 'nav.players' },
+  { to: '/admin/themes', labelKey: 'nav.holidayThemes' },
   { to: '/admin/leagues/new', labelKey: 'league.create' },
   { to: '/account', labelKey: 'nav.account' },
 ] as const
 
 function navClassName(isActive: boolean, mobile = false) {
   const base = mobile
-    ? 'ds-interactive flex min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl border px-1 py-2 text-center text-[11px] leading-tight sm:text-xs min-h-13 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#34D399] focus-visible:ring-offset-1 focus-visible:ring-offset-[#080D16]'
-    : 'ds-interactive whitespace-nowrap rounded-xl border px-3.5 py-2 text-sm min-h-11 inline-flex items-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#34D399] focus-visible:ring-offset-1 focus-visible:ring-offset-[#080D16]'
+    ? 'ds-interactive flex min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl border px-1 py-2 text-center text-[11px] leading-tight sm:text-xs min-h-13 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-accent focus-visible:ring-offset-1 focus-visible:ring-offset-ds-bg'
+    : 'ds-interactive whitespace-nowrap rounded-xl border px-3.5 py-2 text-sm min-h-11 inline-flex items-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-accent focus-visible:ring-offset-1 focus-visible:ring-offset-ds-bg'
 
   return isActive
     ? `${base} ${
         mobile
-          ? 'border-[#34D399]/80 bg-[#263750] font-bold text-[#34D399] shadow-[inset_0_2px_0_#34D399]'
-          : 'border-[#34D399]/85 bg-[#263750] font-bold text-[#F8FAFC] shadow-[inset_0_-2px_0_#34D399]'
+          ? 'border-ds-accent/80 bg-ds-secondary font-bold text-ds-accent shadow-[inset_0_2px_0_var(--color-ds-accent)]'
+          : 'border-ds-accent/85 bg-ds-secondary font-bold text-ds-text shadow-[inset_0_-2px_0_var(--color-ds-accent)]'
       }`
     : `${base} ${
         mobile
-          ? 'border-transparent font-medium text-[#B6C2D4] hover:bg-[#19283D]/70 hover:text-[#F8FAFC] active:bg-[#263750]'
-          : 'border-transparent font-semibold text-[#B6C2D4] hover:border-[#64748B]/45 hover:bg-[#19283D] hover:text-[#F8FAFC]'
+          ? 'border-transparent font-medium text-ds-muted hover:bg-ds-elevated/70 hover:text-ds-text active:bg-ds-secondary'
+          : 'border-transparent font-semibold text-ds-muted hover:border-ds-border/45 hover:bg-ds-elevated hover:text-ds-text'
       }`
 }
 
@@ -138,21 +140,22 @@ export function AppLayout() {
   }, [league.name])
 
   return (
+    <LeagueHolidayThemeProvider>
     <div
-      className="league-app min-h-dvh bg-[#080D16] text-[#F8FAFC]"
+      className="league-app min-h-dvh bg-ds-bg text-ds-text"
       style={{
         backgroundImage:
-          'radial-gradient(ellipse at 14% 0%, rgba(52, 211, 153, 0.09), transparent 46%), radial-gradient(ellipse at 86% 4%, rgba(56, 189, 248, 0.06), transparent 44%)',
+          'radial-gradient(ellipse at 14% 0%, var(--ds-glow-1), transparent 46%), radial-gradient(ellipse at 86% 4%, var(--ds-glow-2), transparent 44%)',
       }}
     >
       <a href="#league-main" onClick={event => {
         event.preventDefault()
         main.current?.focus()
-      }} className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[85] focus:rounded-xl focus:border focus:border-[#34D399] focus:bg-[#19283D] focus:px-4 focus:py-3 focus:font-bold focus:text-[#34D399] focus:shadow-xl">{t('nav.skipToContent')}</a>
+      }} className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[85] focus:rounded-xl focus:border focus:border-ds-accent focus:bg-ds-elevated focus:px-4 focus:py-3 focus:font-bold focus:text-ds-accent focus:shadow-xl">{t('nav.skipToContent')}</a>
       <GlobalLoadingOverlay />
       <header
         ref={header}
-        className="sticky top-0 z-20 border-b border-[#2B3D58] bg-[#0B1220]/95 backdrop-blur supports-[backdrop-filter]:bg-[#0B1220]/88"
+        className="sticky top-0 z-20 border-b border-ds-border-subtle bg-ds-header/95 backdrop-blur supports-[backdrop-filter]:bg-ds-header/88"
       >
         <div className="mx-auto max-w-5xl px-4 sm:px-6">
           <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2.5 gap-y-2 py-2.5 lg:flex lg:min-h-16">
@@ -160,33 +163,33 @@ export function AppLayout() {
               {league.logo_url ? (
                 <img src={league.logo_url} alt="" className="h-9 w-9 shrink-0 rounded-xl object-cover ring-1 ring-white/20" />
               ) : (
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#34D399] to-[#059669] text-sm font-black text-[#052E24] shadow-[0_2px_12px_rgba(52,211,153,0.32)]" aria-hidden="true">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-ds-accent to-ds-accent-active text-sm font-black text-ds-accent-ink shadow-[var(--shadow-primary)]" aria-hidden="true">
                   {league.name.slice(0, 2).toUpperCase()}
                 </span>
               )}
               <Dialog.Root open={switching} onOpenChange={setSwitching}>
-                <Dialog.Trigger className="ds-interactive flex min-h-11 min-w-0 items-center gap-1.5 rounded-xl border border-[#64748B]/75 bg-[#263750] px-3 text-sm font-bold text-[#F8FAFC] hover:border-[#94A3B8] hover:bg-[#304564] lg:hidden">
+                <Dialog.Trigger className="ds-interactive flex min-h-11 min-w-0 items-center gap-1.5 rounded-xl border border-ds-border/75 bg-ds-secondary px-3 text-sm font-bold text-ds-text hover:border-ds-muted hover:bg-ds-secondary-hover lg:hidden">
                   <span className="truncate">{league.name}</span>
-                  <span aria-hidden="true" className="text-[#64748B]">·</span>
-                  <span className="truncate text-[#34D399]">{selectedSeason?.name ?? t('season.label')}</span>
-                  <span aria-hidden="true" className="shrink-0 text-xs text-[#B6C2D4]">▾</span>
+                  <span aria-hidden="true" className="text-ds-border">·</span>
+                  <span className="truncate text-ds-accent">{selectedSeason?.name ?? t('season.label')}</span>
+                  <span aria-hidden="true" className="shrink-0 text-xs text-ds-muted">▾</span>
                 </Dialog.Trigger>
                 <Dialog.Portal>
                   <Dialog.Overlay className="themed-overlay fixed inset-0 z-40 bg-black/70 backdrop-blur-[2px]" />
-                  <Dialog.Content aria-describedby={undefined} className="themed-dialog fixed inset-x-0 bottom-0 z-50 grid gap-4 rounded-t-2xl border-t border-[#64748B]/80 bg-[#19283D] p-5 pb-[calc(1.5rem+env(safe-area-inset-bottom))] text-[#F8FAFC] shadow-2xl">
+                  <Dialog.Content aria-describedby={undefined} className="themed-dialog fixed inset-x-0 bottom-0 z-50 grid gap-4 rounded-t-2xl border-t border-ds-border/80 bg-ds-elevated p-5 pb-[calc(1.5rem+env(safe-area-inset-bottom))] text-ds-text shadow-2xl">
                     <Dialog.Title className="ds-section-title wrap-anywhere pr-12">{league.name}</Dialog.Title>
-                    <Dialog.Close aria-label={t('common.close')} className="ds-interactive absolute right-3 top-3 grid size-11 place-items-center rounded-xl border border-[#64748B]/70 bg-[#263750] text-lg font-bold text-[#F8FAFC] hover:bg-[#304564]">×</Dialog.Close>
+                    <Dialog.Close aria-label={t('common.close')} className="ds-interactive absolute right-3 top-3 grid size-11 place-items-center rounded-xl border border-ds-border/70 bg-ds-secondary text-lg font-bold text-ds-text hover:bg-ds-secondary-hover">×</Dialog.Close>
                     <LeagueSelector />
                     {!globalManagement && <SeasonSelector />}
                   </Dialog.Content>
                 </Dialog.Portal>
               </Dialog.Root>
-              <span className="hidden lg:block truncate text-base font-extrabold tracking-tight text-[#F8FAFC] sm:text-lg">{league.name}</span>
+              <span className="hidden lg:block truncate text-base font-extrabold tracking-tight text-ds-text sm:text-lg">{league.name}</span>
             </div>
             <div className="order-3 col-span-2 hidden lg:flex min-w-0 items-center gap-2 lg:order-2 lg:ml-auto">
               <LeagueSelector />
               {globalManagement
-                ? <span className="inline-flex min-h-11 items-center rounded-xl border border-[#64748B]/70 bg-[#19283D] px-3.5 text-sm font-bold text-[#34D399]">{t('workspace.globalGroup')}</span>
+                ? <span className="inline-flex min-h-11 items-center rounded-xl border border-ds-border/70 bg-ds-elevated px-3.5 text-sm font-bold text-ds-accent">{t('workspace.globalGroup')}</span>
                 : <SeasonSelector />}
             </div>
             <div className="order-2 flex shrink-0 items-center gap-2 lg:order-3">
@@ -194,7 +197,7 @@ export function AppLayout() {
               {user ? (
                 <ProfileMenu />
               ) : (
-                <NavLink to={leaguePath('/login')} className="ds-interactive inline-flex min-h-11 min-w-11 justify-center items-center rounded-xl border border-[#64748B] bg-[#263750] px-3 text-sm font-bold text-[#F8FAFC] shadow-[0_2px_8px_-2px_rgba(2,6,23,0.55)] hover:border-[#94A3B8] hover:bg-[#304564] sm:inline-flex">
+                <NavLink to={leaguePath('/login')} className="ds-interactive inline-flex min-h-11 min-w-11 justify-center items-center rounded-xl border border-ds-border bg-ds-secondary px-3 text-sm font-bold text-ds-text shadow-[0_2px_8px_-2px_rgba(2,6,23,0.55)] hover:border-ds-muted hover:bg-ds-secondary-hover sm:inline-flex">
                   <span className="sr-only sm:not-sr-only">{t('auth.signIn')}</span>
                   <svg aria-hidden className="sm:hidden" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1"><circle cx="12" cy="7" r="4" /><path d="M4 22v-2a8 8 0 0 1 16 0v2" /></svg>
                 </NavLink>
@@ -238,7 +241,7 @@ export function AppLayout() {
               ref={managePanel}
               onKeyDown={event => closeOnEscape(event, closeManage)}
               onBlur={event => { if (leavesPanel(event, manageTrigger.current)) setManageOpen(false) }}
-              className="themed-popover absolute right-4 top-full z-30 hidden max-h-[calc(100dvh-var(--league-header-height,8rem)-1rem)] w-[min(46rem,calc(100vw-2rem))] overflow-y-auto rounded-b-2xl border border-[#64748B]/80 bg-[#19283D] p-3 text-[#F8FAFC] shadow-[0_20px_44px_-12px_rgba(2,6,23,0.9)] lg:block"
+              className="themed-popover absolute right-4 top-full z-30 hidden max-h-[calc(100dvh-var(--league-header-height,8rem)-1rem)] w-[min(46rem,calc(100vw-2rem))] overflow-y-auto rounded-b-2xl border border-ds-border/80 bg-ds-elevated p-3 text-ds-text shadow-[0_20px_44px_-12px_rgba(2,6,23,0.9)] lg:block"
             >
               <ManageLinks onNavigate={closeManage} />
             </div>
@@ -255,13 +258,13 @@ export function AppLayout() {
               const next = new URLSearchParams(previous)
               next.delete('logoWarning')
               return next
-            }, { replace: true })} className="ds-interactive min-h-11 rounded-xl border border-[#64748B] bg-[#263750] px-3.5 font-bold text-[#F8FAFC] hover:bg-[#304564]">{t('common.close')}</button>
+            }, { replace: true })} className="ds-interactive min-h-11 rounded-xl border border-ds-border bg-ds-secondary px-3.5 font-bold text-ds-text hover:bg-ds-secondary-hover">{t('common.close')}</button>
           </div>
         )}
         <Outlet />
       </main>
 
-      <nav ref={bottomNav} aria-label={t('nav.primary')} className="fixed inset-x-0 bottom-0 z-20 border-t border-[#2B3D58] bg-[#0B1220]/96 px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 backdrop-blur lg:hidden">
+      <nav ref={bottomNav} aria-label={t('nav.primary')} className="fixed inset-x-0 bottom-0 z-20 border-t border-ds-border-subtle bg-ds-header/96 px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 backdrop-blur lg:hidden">
         <div className="mx-auto flex max-w-lg items-stretch justify-between gap-1">
           {mobilePrimaryItems.map((item) => (
             <NavLink
@@ -301,21 +304,21 @@ export function AppLayout() {
             ref={morePanel}
             onKeyDown={event => closeOnEscape(event, closeMore)}
             onBlur={event => { if (leavesPanel(event, moreTrigger.current)) setMoreOpen(false) }}
-            className="themed-popover fixed inset-x-3 bottom-[calc(var(--league-nav-height,4.5rem)+0.5rem)] z-30 mx-auto max-h-[calc(100dvh-var(--league-nav-height,4.5rem)-1rem)] max-w-sm overflow-y-auto overscroll-contain rounded-2xl border border-[#64748B]/80 bg-[#19283D] p-2.5 text-[#F8FAFC] shadow-[0_20px_44px_-12px_rgba(2,6,23,0.9)] lg:bottom-auto lg:top-[var(--league-header-height)]"
+            className="themed-popover fixed inset-x-3 bottom-[calc(var(--league-nav-height,4.5rem)+0.5rem)] z-30 mx-auto max-h-[calc(100dvh-var(--league-nav-height,4.5rem)-1rem)] max-w-sm overflow-y-auto overscroll-contain rounded-2xl border border-ds-border/80 bg-ds-elevated p-2.5 text-ds-text shadow-[0_20px_44px_-12px_rgba(2,6,23,0.9)] lg:bottom-auto lg:top-[var(--league-header-height)]"
           >
             {user ? (
-              <div className="mb-1 border-b border-[#2B3D58] pb-1">
-                <NavLink to={leaguePath('/me?tab=overview')} onClick={closeMore} className="ds-interactive flex min-h-12 items-center gap-3 rounded-xl px-4 py-3 text-sm font-bold text-[#F8FAFC] hover:bg-[#263750] focus-visible:ring-2 focus-visible:ring-[#34D399]">
+              <div className="mb-1 border-b border-ds-border-subtle pb-1">
+                <NavLink to={leaguePath('/me?tab=overview')} onClick={closeMore} className="ds-interactive flex min-h-12 items-center gap-3 rounded-xl px-4 py-3 text-sm font-bold text-ds-text hover:bg-ds-secondary focus-visible:ring-2 focus-visible:ring-ds-accent">
                   <NavIcon to="/account" />{t('me.title')}
                 </NavLink>
               </div>
             ) : (
-              <NavLink to={leaguePath('/login')} onClick={closeMore} className="ds-interactive flex min-h-12 items-center gap-3 rounded-xl px-4 py-3 text-sm font-bold text-[#F8FAFC] hover:bg-[#263750]">
+              <NavLink to={leaguePath('/login')} onClick={closeMore} className="ds-interactive flex min-h-12 items-center gap-3 rounded-xl px-4 py-3 text-sm font-bold text-ds-text hover:bg-ds-secondary">
                 <span aria-hidden="true">↳</span>{t('auth.signIn')}
               </NavLink>
             )}
             {isAdmin && showRosterShortcut && (
-              <Link to={leaguePath('/setup?section=roster')} onClick={closeMore} className="ds-interactive flex min-h-11 items-center gap-2 rounded-xl px-4 text-sm font-bold text-[#34D399] underline underline-offset-4 hover:bg-[#263750]">
+              <Link to={leaguePath('/setup?section=roster')} onClick={closeMore} className="ds-interactive flex min-h-11 items-center gap-2 rounded-xl px-4 text-sm font-bold text-ds-accent underline underline-offset-4 hover:bg-ds-secondary">
                 <SetupSectionIcon section="roster" />{t('workspace.sections.roster')}
               </Link>
             )}
@@ -325,10 +328,10 @@ export function AppLayout() {
                 to={itemPath(item)}
                 onClick={closeMore}
                 className={({ isActive }) =>
-                  `ds-interactive flex min-h-12 items-center gap-3 rounded-xl border px-4 py-3 text-sm font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#34D399] ${
+                  `ds-interactive flex min-h-12 items-center gap-3 rounded-xl border px-4 py-3 text-sm font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-accent ${
                     isActive
-                      ? 'border-[#34D399]/80 bg-[#263750] text-[#34D399]'
-                      : 'border-transparent text-[#F8FAFC] hover:bg-[#263750]'
+                      ? 'border-ds-accent/80 bg-ds-secondary text-ds-accent'
+                      : 'border-transparent text-ds-text hover:bg-ds-secondary'
                   }`
                 }
               >
@@ -336,15 +339,16 @@ export function AppLayout() {
                 {t(item.labelKey)}
               </NavLink>
             ))}
-            <div className="my-1 flex items-center justify-between gap-2 rounded-xl border border-[#2B3D58] bg-[#111C2E] px-3.5 py-2 text-sm font-semibold text-[#F8FAFC]">
+            <QuickThemeSwitcher />
+            <div className="my-1 flex items-center justify-between gap-2 rounded-xl border border-ds-border-subtle bg-ds-surface px-3.5 py-2 text-sm font-semibold text-ds-text">
               <span>{t('language.label')}</span>
               <LanguageSwitcher />
             </div>
             {isAdmin && (
-              <div className="mb-1 border-b border-[#2B3D58] pb-1">
+              <div className="mb-1 border-b border-ds-border-subtle pb-1">
                 <button
                   type="button"
-                  className={`ds-interactive flex min-h-12 w-full items-center gap-3 rounded-xl px-4 py-3 text-left text-sm font-bold ${manageActive || mobileManageOpen ? 'bg-[#263750] text-[#34D399]' : 'text-[#F8FAFC] hover:bg-[#263750]'}`}
+                  className={`ds-interactive flex min-h-12 w-full items-center gap-3 rounded-xl px-4 py-3 text-left text-sm font-bold ${manageActive || mobileManageOpen ? 'bg-ds-secondary text-ds-accent' : 'text-ds-text hover:bg-ds-secondary'}`}
                   aria-expanded={mobileManageOpen}
                   aria-controls="mobile-manage-menu"
                   onClick={() => setMobileManageOpen((open) => !open)}
@@ -354,7 +358,7 @@ export function AppLayout() {
                   <span aria-hidden="true">{mobileManageOpen ? '▴' : '▾'}</span>
                 </button>
                 {mobileManageOpen ? (
-                  <div id="mobile-manage-menu" className="mt-1 border-l-2 border-[#64748B]/70 pl-2">
+                  <div id="mobile-manage-menu" className="mt-1 border-l-2 border-ds-border/70 pl-2">
                     <ManageLinks onNavigate={closeMore} />
                   </div>
                 ) : null}
@@ -369,6 +373,7 @@ export function AppLayout() {
         </>
       ) : null}
     </div>
+    </LeagueHolidayThemeProvider>
   )
 }
 
@@ -409,7 +414,7 @@ function ManageLinks({ onNavigate }: { onNavigate: () => void }) {
     <nav aria-label={t('nav.manage')} className="grid gap-4 p-2 lg:grid-cols-[repeat(auto-fit,minmax(10rem,1fr))]">
       {groups.map((group, index) => (
         <div key={index}>
-          <p className="mb-1.5 break-words px-3 text-xs font-bold uppercase tracking-wider text-[#34D399]">{group.label}</p>
+          <p className="mb-1.5 break-words px-3 text-xs font-bold uppercase tracking-wider text-ds-accent">{group.label}</p>
           <ul className="space-y-1">
             {group.items.map(item => (
               <li key={item.to}>
@@ -419,8 +424,8 @@ function ManageLinks({ onNavigate }: { onNavigate: () => void }) {
                   aria-current={item.active ? 'page' : undefined}
                   className={`ds-interactive flex min-h-11 items-center gap-2.5 rounded-xl border px-3 py-2 text-sm font-semibold ${
                     item.active
-                      ? 'border-[#34D399]/80 bg-[#263750] font-bold text-[#34D399]'
-                      : 'border-transparent text-[#F8FAFC] hover:bg-[#263750]'
+                      ? 'border-ds-accent/80 bg-ds-secondary font-bold text-ds-accent'
+                      : 'border-transparent text-ds-text hover:bg-ds-secondary'
                   }`}
                 >
                   <span aria-hidden="true" className="shrink-0">{item.icon}</span>
@@ -498,6 +503,13 @@ function NavIcon({ to }: { to: string }) {
       return (
         <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
           <path strokeLinecap="round" strokeLinejoin="round" d="M16 20H4a2 2 0 01-2-2v-1a5 5 0 015-5h4a5 5 0 015 5v1a2 2 0 01-2 2zM9 9a3 3 0 100-6 3 3 0 000 6zM20 8v6m-3-3h6" />
+        </svg>
+      )
+    case '/admin/themes':
+      return (
+        <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+          <path strokeLinecap="round" strokeLinejoin="round" d="M12 3l2.2 4.8L19 10l-4.8 2.2L12 17l-2.2-4.8L5 10l4.8-2.2L12 3z" />
+          <path strokeLinecap="round" strokeLinejoin="round" d="M19 16l.9 2.1L22 19l-2.1.9L19 22l-.9-2.1L16 19l2.1-.9L19 16z" />
         </svg>
       )
     case '/admin/leagues/new':

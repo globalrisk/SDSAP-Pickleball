@@ -28,6 +28,7 @@ import { CreateLeaguePage } from './pages/CreateLeague'
 import { NotFoundPage } from './pages/NotFound'
 import { AdminRoute } from './components/AdminRoute'
 import { LazyTeamDuelLoginPage, LazyTeamDuelPage } from './components/LazyTeamDuelRoutes'
+import { AdminHolidayThemesPage } from './features/holiday-theme'
 import './i18n'
 import './index.css'
 
@@ -70,6 +71,7 @@ const router = createBrowserRouter(createRoutesFromElements(
         <Route path="setup" element={<AdminRoute><SetupPage /></AdminRoute>} />
         <Route path="account" element={<AdminRoute><AdminAccountPage /></AdminRoute>} />
         <Route path="admin/leagues/new" element={<AdminRoute><CreateLeaguePage /></AdminRoute>} />
+        <Route path="admin/themes" element={<AdminRoute><AdminHolidayThemesPage /></AdminRoute>} />
       </Route>
       <Route path="match-planner" element={<MatchPlannerPage />} />
     </Route>

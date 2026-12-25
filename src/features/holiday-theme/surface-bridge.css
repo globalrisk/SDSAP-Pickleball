@@ -1,0 +1,68 @@
+/*
+ * Bridge legacy hardcoded dark-slate utility classes inside league routes and portals
+ * to semantic theme tokens whenever a holiday theme is active on <html>.
+ * Zero rules match when no holiday theme is active (default theme, Team Duel, Match Planner).
+ */
+:root[data-holiday-theme] .league-app,
+:root[data-holiday-theme] .themed-dialog,
+:root[data-holiday-theme] .themed-popover {
+  --holiday-bridge-active: 1;
+}
+
+:root[data-holiday-theme] .league-app .bg-\[\#080D16\],
+:root[data-holiday-theme] .themed-dialog .bg-\[\#080D16\],
+:root[data-holiday-theme] .themed-popover .bg-\[\#080D16\] {
+  background-color: var(--color-ds-bg);
+}
+
+:root[data-holiday-theme] .league-app .bg-\[\#0B1422\],
+:root[data-holiday-theme] .league-app .bg-\[\#0B1220\],
+:root[data-holiday-theme] .themed-dialog .bg-\[\#0B1422\],
+:root[data-holiday-theme] .themed-popover .bg-\[\#0B1422\] {
+  background-color: var(--color-ds-header);
+}
+
+:root[data-holiday-theme] .league-app .bg-\[\#111C2E\],
+:root[data-holiday-theme] .themed-dialog .bg-\[\#111C2E\],
+:root[data-holiday-theme] .themed-popover .bg-\[\#111C2E\] {
+  background-color: var(--color-ds-surface);
+}
+
+:root[data-holiday-theme] .league-app .bg-\[\#19283D\],
+:root[data-holiday-theme] .themed-dialog .bg-\[\#19283D\],
+:root[data-holiday-theme] .themed-popover .bg-\[\#19283D\] {
+  background-color: var(--color-ds-elevated);
+}
+
+:root[data-holiday-theme] .league-app .bg-\[\#263750\],
+:root[data-holiday-theme] .themed-dialog .bg-\[\#263750\],
+:root[data-holiday-theme] .themed-popover .bg-\[\#263750\] {
+  background-color: var(--color-ds-secondary);
+}
+
+:root[data-holiday-theme] .league-app .bg-\[\#132537\] {
+  background-color: var(--color-ds-accent-surface);
+}
+
+:root[data-holiday-theme] .league-app .border-\[\#2B3D58\],
+:root[data-holiday-theme] .league-app .border-\[\#273750\],
+:root[data-holiday-theme] .themed-dialog .border-\[\#2B3D58\],
+:root[data-holiday-theme] .themed-popover .border-\[\#2B3D58\] {
+  border-color: var(--color-ds-border-subtle);
+}
+
+:root[data-holiday-theme] .league-app .border-\[\#40516B\] {
+  border-color: var(--color-ds-border-elevated);
+}
+
+:root[data-holiday-theme] .league-app .text-\[\#B6C2D4\],
+:root[data-holiday-theme] .themed-dialog .text-\[\#B6C2D4\],
+:root[data-holiday-theme] .themed-popover .text-\[\#B6C2D4\] {
+  color: var(--color-ds-muted);
+}
+
+:root[data-holiday-theme] .league-app .text-\[\#34D399\],
+:root[data-holiday-theme] .themed-dialog .text-\[\#34D399\],
+:root[data-holiday-theme] .themed-popover .text-\[\#34D399\] {
+  color: var(--color-ds-accent);
+}

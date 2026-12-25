@@ -11,6 +11,7 @@ import { fetchPlayerTitlesMap } from '../lib/api'
 import { PlayerBadgeEditor } from './PlayerBadgeEditor'
 import { PlayerTitleBadge } from './PlayerTitleBadge'
 import { Button, ButtonLink, Card, FormField, NoticeBanner, TextInput } from './ui'
+import { PlayerThemeSettings } from '../features/holiday-theme'
 
 export function MyAccountSettings({ playerId, playerName, avatarUrl, isLeagueMember = false }: { playerId?: string; playerName?: string; avatarUrl?: string | null; isLeagueMember?: boolean }) {
   const { t } = useTranslation()
@@ -63,6 +64,7 @@ export function MyAccountSettings({ playerId, playerName, avatarUrl, isLeagueMem
         {playerId && playerName !== undefined ? <PlayerAvatarForm key={`avatar:${playerId}`} playerId={playerId} playerName={playerName} avatarUrl={avatarUrl} /> : null}
         {playerId && playerName !== undefined ? <PlayerNameForm key={playerId} playerId={playerId} playerName={playerName} /> : null}
         {playerId && isLeagueMember ? <PlayerBadgeSettings key={`${league.id}:${playerId}`} playerId={playerId} /> : null}
+        <PlayerThemeSettings />
         <div className="border-t border-[#2B3D58] pt-4">
           <h3 className="mb-2 text-sm font-bold text-[#F8FAFC]">{t('language.label')}</h3>
           <div className="inline-flex"><LanguageSwitcher /></div>

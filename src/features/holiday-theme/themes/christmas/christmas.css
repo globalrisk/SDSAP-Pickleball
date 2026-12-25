@@ -1,0 +1,151 @@
+/*
+ * Christmas Full Festive Skin
+ * Deep winter evergreen surfaces, frosty pine borders, warm champagne-gold primary accents,
+ * and cranberry-red holiday highlights. Scoped strictly to :root[data-holiday-theme='christmas'].
+ */
+:root[data-holiday-theme='christmas'] {
+  --color-ds-bg: #07130f;
+  --color-ds-header: #0a1b14;
+  --color-ds-surface: #0f241c;
+  --color-ds-elevated: #163328;
+  --color-ds-secondary: #214536;
+  --color-ds-secondary-hover: #2b5745;
+  --color-ds-secondary-active: #19362a;
+  --color-ds-border: #628c7b;
+  --color-ds-border-subtle: #274a3b;
+  --color-ds-border-elevated: #3d6b58;
+  --color-ds-accent: #f5c451;
+  --color-ds-accent-hover: #f9d478;
+  --color-ds-accent-active: #d9a326;
+  --color-ds-accent-soft: #fde68a;
+  --color-ds-accent-ink: #231702;
+  --color-ds-accent-surface: #251916;
+  --color-ds-text: #f8faf8;
+  --color-ds-muted: #bdd2c8;
+
+  --ds-bg: var(--color-ds-bg);
+  --ds-surface: var(--color-ds-surface);
+  --ds-elevated: var(--color-ds-elevated);
+  --ds-secondary: var(--color-ds-secondary);
+  --ds-border: var(--color-ds-border);
+  --ds-border-subtle: var(--color-ds-border-subtle);
+  --ds-accent: var(--color-ds-accent);
+  --ds-accent-ink: var(--color-ds-accent-ink);
+  --ds-text: var(--color-ds-text);
+  --ds-muted: var(--color-ds-muted);
+
+  --ds-glow-1: rgba(220, 38, 38, 0.17);
+  --ds-glow-2: rgba(245, 196, 81, 0.14);
+  --shadow-primary: 0 4px 16px -2px rgba(245, 196, 81, 0.36), 0 1px 0 rgba(255, 255, 255, 0.32) inset;
+}
+
+:root[data-holiday-theme='christmas'] .league-app header {
+  border-bottom-color: rgba(245, 196, 81, 0.32);
+  box-shadow: 0 8px 28px -12px rgba(0, 0, 0, 0.72), 0 1px 0 rgba(220, 38, 38, 0.28);
+}
+
+:root[data-holiday-theme='christmas'] .league-app nav.fixed {
+  border-top-color: rgba(245, 196, 81, 0.32);
+  box-shadow: 0 -8px 24px -12px rgba(0, 0, 0, 0.75);
+}
+
+/* Twinkling holiday string lights along the very top edge */
+.christmas-lights-bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 16px;
+  pointer-events: none;
+  z-index: 35;
+  display: flex;
+  justify-content: space-around;
+  align-items: flex-start;
+  overflow: hidden;
+}
+
+.christmas-lights-wire {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: linear-gradient(
+    90deg,
+    rgba(220, 38, 38, 0.55),
+    rgba(245, 196, 81, 0.65),
+    rgba(52, 211, 153, 0.55),
+    rgba(220, 38, 38, 0.55)
+  );
+}
+
+.christmas-bulb {
+  position: relative;
+  width: 6px;
+  height: 9px;
+  margin-top: 2px;
+  border-radius: 50% 50% 55% 55%;
+  background: var(--bulb-color);
+  box-shadow: 0 0 8px 1px var(--bulb-glow);
+  opacity: 0.9;
+}
+
+/* Gentle CSS snowfall */
+.christmas-snow-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 15;
+  overflow: hidden;
+}
+
+.christmas-flake {
+  position: absolute;
+  top: -12px;
+  left: var(--flake-x);
+  width: var(--flake-size);
+  height: var(--flake-size);
+  border-radius: 9999px;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.95) 0%, rgba(226, 245, 238, 0.45) 70%, transparent 100%);
+  opacity: var(--flake-opacity);
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes christmas-twinkle {
+    0%, 100% {
+      opacity: 0.48;
+      transform: scale(0.92);
+    }
+    50% {
+      opacity: 1;
+      transform: scale(1.08);
+    }
+  }
+
+  @keyframes christmas-snowfall {
+    0% {
+      transform: translate3d(0, -10px, 0);
+    }
+    50% {
+      transform: translate3d(var(--flake-drift), 52vh, 0);
+    }
+    100% {
+      transform: translate3d(calc(var(--flake-drift) * -0.5), 106vh, 0);
+    }
+  }
+
+  .christmas-bulb {
+    animation: christmas-twinkle var(--bulb-dur, 2.8s) ease-in-out var(--bulb-delay, 0s) infinite;
+  }
+
+  .christmas-flake {
+    animation: christmas-snowfall var(--flake-dur, 14s) linear var(--flake-delay, 0s) infinite;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .christmas-snow-layer {
+    display: none;
+  }
+}

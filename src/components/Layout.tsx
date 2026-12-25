@@ -41,7 +41,7 @@ export function PageHeader({
         <h1 ref={headingRef} tabIndex={-1} className="ds-page-title wrap-anywhere">
           {title}
         </h1>
-        {subtitle && <p className="mt-1 text-sm leading-relaxed text-[#B6C2D4]">{subtitle}</p>}
+        {subtitle && <p className="mt-1 text-sm leading-relaxed text-ds-muted">{subtitle}</p>}
       </div>
       {action && (
         <ButtonLink to={action.to} variant="primary" size="lg" className="w-full sm:w-auto">

@@ -10,7 +10,7 @@ export function LanguageSwitcher() {
 
   return (
     <div
-      className="inline-flex items-center gap-1 rounded-xl border border-[#64748B]/80 bg-[#080D16] p-0.5"
+      className="inline-flex items-center gap-1 rounded-xl border border-ds-border/80 bg-ds-bg p-0.5"
       role="group"
       aria-label={t('language.label')}
     >
@@ -22,10 +22,10 @@ export function LanguageSwitcher() {
             type="button"
             aria-pressed={active}
             onClick={() => setLanguage(lang)}
-            className={`ds-interactive inline-flex min-h-11 min-w-11 items-center justify-center rounded-[10px] border px-3 text-xs font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#34D399] ${
+            className={`ds-interactive inline-flex min-h-11 min-w-11 items-center justify-center rounded-[10px] border px-3 text-xs font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-accent ${
               active
-                ? 'border-[#34D399] bg-[#263750] text-[#F8FAFC] shadow-[inset_0_-2px_0_#34D399]'
-                : 'border-transparent bg-transparent text-[#B6C2D4] hover:bg-[#19283D] hover:text-[#F8FAFC]'
+                ? 'border-ds-accent bg-ds-secondary text-ds-text shadow-[inset_0_-2px_0_var(--color-ds-accent)]'
+                : 'border-transparent bg-transparent text-ds-muted hover:bg-ds-elevated hover:text-ds-text'
             }`}
           >
             {t(`language.${lang}`)}

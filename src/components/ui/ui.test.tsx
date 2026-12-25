@@ -51,10 +51,10 @@ describe('Dark Sports UI primitives', () => {
       </div>,
     )
     const buttons = Array.from(el.querySelectorAll('button'))
-    expect(buttons[0].className).toContain('bg-[#34D399]')
-    expect(buttons[0].className).toContain('text-[#052E24]')
+    expect(buttons[0].className).toContain('bg-ds-accent')
+    expect(buttons[0].className).toContain('text-ds-accent-ink')
     expect(buttons[0].className).toContain('min-h-12')
-    expect(buttons[1].className).toContain('bg-[#263750]')
+    expect(buttons[1].className).toContain('bg-ds-secondary')
     expect(buttons[1].className).toContain('min-h-11')
     expect(buttons[2].className).toContain('border-[#F87171]')
     expect(buttons[3].disabled).toBe(true)

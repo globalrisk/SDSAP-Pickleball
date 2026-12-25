@@ -446,6 +446,7 @@
     "setup": "League setup",
     "manage": "Manage",
     "account": "Account",
+    "holidayThemes": "Holiday themes",
     "more": "More"
   },
   "language": {
@@ -1915,5 +1916,57 @@
     "setLimit": "Set limit",
     "ratingDifferencePoints": "Ranking points",
     "ratingDifferenceHelp": "Each match’s highest and lowest player ratings must differ by no more than this limit. Uses current, unrounded ratings."
+  },
+  "holidayThemes": {
+    "playerTitle": "App theme",
+    "playerHelp": "Choose a theme granted to your account. Your choice is remembered across devices.",
+    "defaultTheme": "Default",
+    "defaultDescription": "Standard dark pickleball theme",
+    "effectsLabel": "Festive animations",
+    "effectsHelp": "Show gentle snowfall and holiday effects when using a holiday theme.",
+    "effectsOn": "On",
+    "effectsOff": "Off",
+    "saveError": "Could not save your theme preference. Please try again.",
+    "themes": {
+      "christmas": {
+        "name": "Christmas",
+        "description": "Deep evergreen surfaces, warm gold accents, holiday lights, and gentle snowfall."
+      }
+    },
+    "admin": {
+      "title": "Holiday themes",
+      "subtitle": "Grant or revoke festive app themes for players across all leagues. Players choose their preferred theme in Settings.",
+      "chooseTheme": "Select holiday theme",
+      "preview": "Preview theme",
+      "stopPreview": "Stop preview",
+      "previewActive": "Previewing locally",
+      "grantedCount": "{{count}} / {{total}} players granted",
+      "usingCount": "{{count}} currently using",
+      "grantCurrentLeague": "Grant to {{league}} ({{count}})",
+      "grantAllPlayers": "Grant to all players ({{count}})",
+      "revokeAll": "Revoke from all",
+      "revokeAllConfirm": "Revoke {{theme}} from all {{count}} granted players? Anyone currently using it will return to the default theme.",
+      "grantedPlayer": "Granted {{theme}} to {{name}}.",
+      "revokedPlayer": "Revoked {{theme}} from {{name}}.",
+      "grantedLeague": "Granted {{theme}} to {{count}} players in {{league}}.",
+      "grantedAll": "Granted {{theme}} to {{count}} players.",
+      "revokedAll": "Revoked {{theme}} from all players.",
+      "actionError": "Could not update holiday theme access. Please try again.",
+      "loadError": "Could not load player holiday theme grants.",
+      "searchPlayers": "Search players",
+      "searchPlaceholder": "Filter by player name",
+      "filterLeague": "League",
+      "allLeagues": "All leagues",
+      "filterAccess": "Access",
+      "accessAll": "All",
+      "accessGranted": "Granted",
+      "accessNotGranted": "Not granted",
+      "empty": "No players match the current filters.",
+      "grant": "Grant",
+      "revoke": "Revoke",
+      "grantedBadge": "Granted",
+      "equippedBadge": "Using",
+      "noAccount": "No login linked"
+    }
   }
 }

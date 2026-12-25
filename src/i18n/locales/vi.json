@@ -445,6 +445,7 @@
     "setup": "Cài đặt giải",
     "manage": "Quản lý",
     "account": "Tài khoản",
+    "holidayThemes": "Giao diện lễ hội",
     "more": "Thêm"
   },
   "language": {
@@ -1909,5 +1910,57 @@
     "setLimit": "Đặt giới hạn",
     "ratingDifferencePoints": "Điểm xếp hạng",
     "ratingDifferenceHelp": "Điểm xếp hạng cao nhất và thấp nhất trong mỗi trận không được chênh lệch quá giới hạn này. Sử dụng điểm hiện tại, không làm tròn."
+  },
+  "holidayThemes": {
+    "playerTitle": "Giao diện ứng dụng",
+    "playerHelp": "Chọn giao diện đã được cấp cho tài khoản của bạn. Lựa chọn sẽ được ghi nhớ trên mọi thiết bị.",
+    "defaultTheme": "Mặc định",
+    "defaultDescription": "Giao diện tối tiêu chuẩn",
+    "effectsLabel": "Hiệu ứng lễ hội",
+    "effectsHelp": "Hiển thị tuyết rơi nhẹ và hiệu ứng trang trí khi dùng giao diện lễ hội.",
+    "effectsOn": "Bật",
+    "effectsOff": "Tắt",
+    "saveError": "Không lưu được lựa chọn giao diện. Vui lòng thử lại.",
+    "themes": {
+      "christmas": {
+        "name": "Giáng sinh",
+        "description": "Nền xanh thông trầm ấm, điểm nhấn vàng kim, đèn nhấp nháy và tuyết rơi nhẹ."
+      }
+    },
+    "admin": {
+      "title": "Giao diện lễ hội",
+      "subtitle": "Cấp hoặc thu hồi giao diện lễ hội cho người chơi trên toàn bộ các giải. Người chơi tự chọn giao diện muốn dùng trong Cài đặt.",
+      "chooseTheme": "Chọn giao diện lễ hội",
+      "preview": "Xem thử giao diện",
+      "stopPreview": "Tắt xem thử",
+      "previewActive": "Đang xem thử",
+      "grantedCount": "Đã cấp {{count}} / {{total}} người chơi",
+      "usingCount": "{{count}} đang sử dụng",
+      "grantCurrentLeague": "Cấp cho {{league}} ({{count}})",
+      "grantAllPlayers": "Cấp cho tất cả ({{count}})",
+      "revokeAll": "Thu hồi tất cả",
+      "revokeAllConfirm": "Thu hồi giao diện {{theme}} của tất cả {{count}} người chơi? Những người đang dùng sẽ quay về giao diện mặc định.",
+      "grantedPlayer": "Đã cấp giao diện {{theme}} cho {{name}}.",
+      "revokedPlayer": "Đã thu hồi giao diện {{theme}} của {{name}}.",
+      "grantedLeague": "Đã cấp giao diện {{theme}} cho {{count}} người chơi trong {{league}}.",
+      "grantedAll": "Đã cấp giao diện {{theme}} cho {{count}} người chơi.",
+      "revokedAll": "Đã thu hồi giao diện {{theme}} của tất cả người chơi.",
+      "actionError": "Không cập nhật được quyền giao diện lễ hội. Vui lòng thử lại.",
+      "loadError": "Không tải được danh sách quyền giao diện lễ hội.",
+      "searchPlayers": "Tìm người chơi",
+      "searchPlaceholder": "Lọc theo tên người chơi",
+      "filterLeague": "Giải đấu",
+      "allLeagues": "Tất cả giải",
+      "filterAccess": "Trạng thái",
+      "accessAll": "Tất cả",
+      "accessGranted": "Đã cấp",
+      "accessNotGranted": "Chưa cấp",
+      "empty": "Không có người chơi nào khớp bộ lọc.",
+      "grant": "Cấp quyền",
+      "revoke": "Thu hồi",
+      "grantedBadge": "Đã cấp",
+      "equippedBadge": "Đang dùng",
+      "noAccount": "Chưa liên kết tài khoản"
+    }
   }
 }

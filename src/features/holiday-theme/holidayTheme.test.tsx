@@ -1,0 +1,298 @@
+// @vitest-environment jsdom
+import { act } from 'react'
+import { createRoot, type Root } from 'react-dom/client'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { MemoryRouter } from 'react-router-dom'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import i18n from '../../i18n'
+import { ConfirmationProvider } from '../../components/ConfirmationProvider'
+import {
+  AdminHolidayThemesPage,
+  LeagueHolidayThemeProvider,
+  PlayerThemeSettings,
+  QuickThemeSwitcher,
+  resolveAvailableHolidayThemes,
+  resolveEffectiveHolidayTheme,
+} from './index'
+import * as api from './api'
+
+;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
+
+let mockAuth = {
+  user: { id: 'user-1', email: 'player@example.test' } as { id: string; email: string } | null,
+  isAdmin: false,
+}
+
+vi.mock('../../context/AuthContext', () => ({
+  useAuth: () => mockAuth,
+}))
+
+vi.mock('../../context/LeagueContext', () => ({
+  useLeague: () => ({
+    league: { id: 'league-1', slug: 'sdsap', name: 'SDSAP Main', status: 'active' },
+    leagues: [
+      { id: 'league-1', slug: 'sdsap', name: 'SDSAP Main', status: 'active' },
+      { id: 'league-2', slug: 'weekend', name: 'Weekend Club', status: 'active' },
+    ],
+    leaguePath: (path: string) => `/leagues/sdsap${path}`,
+  }),
+}))
+
+let root: Root | null = null
+let container: HTMLDivElement | null = null
+
+async function flush() {
+  for (let i = 0; i < 4; i += 1) {
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 15))
+    })
+  }
+}
+
+function mount(node: React.ReactNode) {
+  container = document.createElement('div')
+  document.body.appendChild(container)
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+  })
+  root = createRoot(container)
+  act(() => {
+    root!.render(
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter>
+          <ConfirmationProvider>{node}</ConfirmationProvider>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    )
+  })
+  return container
+}
+
+beforeEach(async () => {
+  await i18n.changeLanguage('en')
+  mockAuth = {
+    user: { id: 'user-1', email: 'player@example.test' },
+    isAdmin: false,
+  }
+  delete document.documentElement.dataset.holidayTheme
+})
+
+afterEach(() => {
+  if (root) {
+    act(() => root!.unmount())
+    root = null
+  }
+  if (container) {
+    container.remove()
+    container = null
+  }
+  delete document.documentElement.dataset.holidayTheme
+  vi.restoreAllMocks()
+})
+
+describe('holiday theme registry & resolution', () => {
+  it('filters granted keys to registered themes without duplicates', () => {
+    const resolved = resolveAvailableHolidayThemes(['christmas', 'unknown_removed', 'christmas'])
+    expect(resolved.map((item) => item.id)).toEqual(['christmas'])
+  })
+
+  it('falls back to null when active theme is revoked or unregistered', () => {
+    expect(
+      resolveEffectiveHolidayTheme({ activeTheme: 'christmas', grantedThemes: [] }),
+    ).toBeNull()
+    expect(
+      resolveEffectiveHolidayTheme({ activeTheme: 'removed_holiday', grantedThemes: ['removed_holiday'] }),
+    ).toBeNull()
+    expect(
+      resolveEffectiveHolidayTheme({ activeTheme: 'christmas', grantedThemes: ['christmas'] }),
+    ).toBe('christmas')
+  })
+
+  it('honors admin local preview override', () => {
+    expect(
+      resolveEffectiveHolidayTheme({
+        activeTheme: null,
+        grantedThemes: [],
+        adminPreviewTheme: 'christmas',
+      }),
+    ).toBe('christmas')
+  })
+})
+
+describe('LeagueHolidayThemeProvider and player switcher', () => {
+  it('applies data-holiday-theme while mounted, renders snow/lights, and cleans up on unmount', async () => {
+    vi.spyOn(api, 'fetchMyHolidayThemeState').mockResolvedValue({
+      playerId: 'p-1',
+      grantedThemes: ['christmas'],
+      activeTheme: 'christmas',
+      reducedEffects: false,
+    })
+
+    const el = mount(
+      <LeagueHolidayThemeProvider>
+        <PlayerThemeSettings />
+        <QuickThemeSwitcher />
+      </LeagueHolidayThemeProvider>,
+    )
+    await flush()
+
+    expect(document.documentElement.dataset.holidayTheme).toBe('christmas')
+    expect(el.querySelector('[data-testid="christmas-lights"]')).not.toBeNull()
+    expect(el.querySelector('[data-testid="christmas-snow"]')).not.toBeNull()
+    expect(el.querySelector('[data-testid="player-theme-settings"]')).not.toBeNull()
+    expect(el.querySelector('[data-testid="quick-theme-switcher"]')).not.toBeNull()
+
+    // Unmounting league layout cleans up the global html attribute
+    act(() => root!.unmount())
+    root = null
+    expect(document.documentElement.dataset.holidayTheme).toBeUndefined()
+  })
+
+  it('hides theme switchers when player has no grants', async () => {
+    vi.spyOn(api, 'fetchMyHolidayThemeState').mockResolvedValue({
+      playerId: 'p-1',
+      grantedThemes: [],
+      activeTheme: null,
+      reducedEffects: false,
+    })
+
+    const el = mount(
+      <LeagueHolidayThemeProvider>
+        <PlayerThemeSettings />
+        <QuickThemeSwitcher />
+      </LeagueHolidayThemeProvider>,
+    )
+    await flush()
+
+    expect(document.documentElement.dataset.holidayTheme).toBeUndefined()
+    expect(el.querySelector('[data-testid="player-theme-settings"]')).toBeNull()
+    expect(el.querySelector('[data-testid="quick-theme-switcher"]')).toBeNull()
+  })
+
+  it('lets a granted player choose Christmas and toggle festive animations', async () => {
+    vi.spyOn(api, 'fetchMyHolidayThemeState').mockResolvedValue({
+      playerId: 'p-1',
+      grantedThemes: ['christmas'],
+      activeTheme: null,
+      reducedEffects: false,
+    })
+    const saveSpy = vi.spyOn(api, 'saveMyHolidayTheme').mockImplementation(async ({ themeKey, reducedEffects }) => ({
+      playerId: 'p-1',
+      grantedThemes: ['christmas'],
+      activeTheme: themeKey,
+      reducedEffects: reducedEffects ?? false,
+    }))
+
+    const el = mount(
+      <LeagueHolidayThemeProvider>
+        <PlayerThemeSettings />
+      </LeagueHolidayThemeProvider>,
+    )
+    await flush()
+
+    const radios = Array.from(el.querySelectorAll<HTMLButtonElement>('[role="radio"]'))
+    expect(radios).toHaveLength(2)
+    expect(radios[0].getAttribute('aria-checked')).toBe('true')
+    expect(radios[1].getAttribute('aria-checked')).toBe('false')
+
+    await act(async () => {
+      radios[1].click()
+    })
+    await flush()
+
+    expect(saveSpy).toHaveBeenCalledWith({ themeKey: 'christmas', reducedEffects: false })
+    expect(document.documentElement.dataset.holidayTheme).toBe('christmas')
+
+    const effectsSwitch = el.querySelector<HTMLButtonElement>('[role="switch"]')
+    expect(effectsSwitch).not.toBeNull()
+    await act(async () => {
+      effectsSwitch!.click()
+    })
+    await flush()
+
+    expect(saveSpy).toHaveBeenCalledWith({ themeKey: 'christmas', reducedEffects: true })
+    expect(el.querySelector('[data-testid="christmas-snow"]')).toBeNull()
+  })
+})
+
+describe('AdminHolidayThemesPage', () => {
+  it('lists players, grants/revokes access, and toggles local admin preview', async () => {
+    mockAuth = {
+      user: { id: 'admin-1', email: 'admin@example.test' },
+      isAdmin: true,
+    }
+    vi.spyOn(api, 'fetchMyHolidayThemeState').mockResolvedValue({
+      playerId: null,
+      grantedThemes: [],
+      activeTheme: null,
+      reducedEffects: false,
+    })
+    vi.spyOn(api, 'fetchAdminHolidayThemeGrants').mockResolvedValue([
+      {
+        playerId: 'p-1',
+        name: 'Alice',
+        status: 'active',
+        avatarUrl: null,
+        hasAccount: true,
+        leagueIds: ['league-1'],
+        grantedThemes: ['christmas'],
+        activeTheme: 'christmas',
+      },
+      {
+        playerId: 'p-2',
+        name: 'Bob',
+        status: 'active',
+        avatarUrl: null,
+        hasAccount: false,
+        leagueIds: ['league-1'],
+        grantedThemes: [],
+        activeTheme: null,
+      },
+    ])
+    const grantSpy = vi.spyOn(api, 'grantHolidayThemeToPlayers').mockResolvedValue(1)
+    const revokeSpy = vi.spyOn(api, 'revokeHolidayThemeFromPlayers').mockResolvedValue(1)
+
+    const el = mount(
+      <LeagueHolidayThemeProvider>
+        <AdminHolidayThemesPage />
+      </LeagueHolidayThemeProvider>,
+    )
+    await flush()
+
+    expect(el.textContent).toContain('Alice')
+    expect(el.textContent).toContain('Bob')
+
+    // Local admin preview applies christmas theme immediately
+    const previewBtn = Array.from(el.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('Preview theme'),
+    )
+    expect(previewBtn).toBeDefined()
+    await act(async () => {
+      previewBtn!.click()
+    })
+    await flush()
+    expect(document.documentElement.dataset.holidayTheme).toBe('christmas')
+
+    // Click Grant on Bob's row
+    const grantButtons = Array.from(el.querySelectorAll('button')).filter(
+      (b) => b.textContent?.trim() === 'Grant',
+    )
+    expect(grantButtons).toHaveLength(1)
+    await act(async () => {
+      grantButtons[0].click()
+    })
+    await flush()
+    expect(grantSpy).toHaveBeenCalledWith('christmas', ['p-2'])
+
+    // Click Revoke on Alice's row
+    const revokeButtons = Array.from(el.querySelectorAll('button')).filter(
+      (b) => b.textContent?.trim() === 'Revoke',
+    )
+    expect(revokeButtons).toHaveLength(1)
+    await act(async () => {
+      revokeButtons[0].click()
+    })
+    await flush()
+    expect(revokeSpy).toHaveBeenCalledWith('christmas', ['p-1'])
+  })
+})

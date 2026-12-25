@@ -4,8 +4,8 @@ export type StatusTone = 'neutral' | 'info' | 'success' | 'warning' | 'danger'
 
 const badgeToneClasses: Record<StatusTone, { wrapper: string; dot: string }> = {
   neutral: {
-    wrapper: 'bg-[#19283D] text-[#B6C2D4]',
-    dot: 'bg-[#94A3B8]',
+    wrapper: 'bg-ds-elevated text-ds-muted',
+    dot: 'bg-ds-border',
   },
   info: {
     wrapper: 'bg-sky-950/75 text-sky-100',
