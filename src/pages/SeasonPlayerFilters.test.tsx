@@ -1,5 +1,7 @@
 // @vitest-environment jsdom
 import type { ComponentProps } from 'react'
+import { createRoot } from 'react-dom/client'
+import { flushSync } from 'react-dom'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { MemoryRouter } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -130,6 +132,38 @@ describe('season participant filters', () => {
     expect(view.querySelectorAll('[data-scroll-row]')).toHaveLength(2)
     expect(view.querySelector('[data-scroll-row=mine] button')?.textContent).toBe('DCvsAB')
     expect(render('Matches','/matches?match=mine').querySelector('[role=region] article')).toBeTruthy()
+  })
+  it('keeps one completed list when switching players after finishing all seven matches', () => {
+    state.leagueId = 'completed-feed'
+    state.playerId = 'a'
+    state.matches = Array.from({ length: 7 }, (_, i) => fixture('result-' + i, {
+      status: 'completed', winner_team_id: 'home', home_score: 11, away_score: 7,
+    }))
+    const i18n = createInstance()
+    void i18n.init({ lng: 'en', initAsync: false, resources: { en: { translation: en } } })
+    const client = new QueryClient()
+    const host = document.createElement('div')
+    const root = createRoot(host)
+    const scroll = vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
+    try {
+      flushSync(() => root.render(
+        <QueryClientProvider client={client}>
+          <I18nextProvider i18n={i18n}><MemoryRouter><PersonalTournamentCard /></MemoryRouter></I18nextProvider>
+        </QueryClientProvider>,
+      ))
+      for (const name of ['D', 'A']) {
+        const avatar = host.querySelector<HTMLButtonElement>(`button[aria-label="${name}"]`)!
+        flushSync(() => avatar.click())
+        expect(avatar.getAttribute('aria-pressed')).toBe('true')
+        const rows = [...host.querySelectorAll<HTMLElement>('[data-home-match]')]
+        expect(rows.map(row => row.dataset.homeMatch)).toEqual(state.matches.map(m => m.id))
+        expect(rows.every(row => row.textContent?.startsWith(name))).toBe(true)
+      }
+    } finally {
+      root.unmount()
+      client.clear()
+      scroll.mockRestore()
+    }
   })
   it('shows both sides on fire even before a fixture is up next', () => {
     state.playerId = 'a'
