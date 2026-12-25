@@ -14,18 +14,31 @@ interface MatchTeamsProps {
   left: SideHonorSummary
   right: SideHonorSummary
   showScore?: boolean
+  muted?: boolean
+  showPresence?: boolean
 }
 
-export function MatchTeams({ match, rankingsById, honors, left, right, showScore = false }: MatchTeamsProps) {
+export function MatchTeams({
+  match,
+  rankingsById,
+  honors,
+  left,
+  right,
+  showScore = false,
+  muted = false,
+  showPresence = false,
+}: MatchTeamsProps) {
   const { t } = useTranslation()
   const { selectedSeason } = useSeason()
-  const themed = left.hasHonor || right.hasHonor
+  const themed = !muted && (left.hasHonor || right.hasHonor)
   const homeScore = match.home_score ?? '–'
   const awayScore = match.away_score ?? '–'
 
   return (
     <div
-      className="relative isolate overflow-hidden bg-[#111C2E] sm:grid sm:min-h-[128px] sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] sm:items-center sm:gap-4 sm:px-5 sm:py-4"
+      className={`relative isolate overflow-hidden sm:grid sm:min-h-[128px] sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] sm:items-center sm:gap-4 sm:px-5 sm:py-4 ${
+        muted ? 'bg-[#09101C]' : 'bg-[#111C2E]'
+      }`}
       style={
         themed
           ? ({
@@ -42,13 +55,15 @@ export function MatchTeams({ match, rankingsById, honors, left, right, showScore
         const team = home ? match.home_team : match.away_team
         const score = home ? homeScore : awayScore
         const winner = showScore && match.winner_team_id === team.id
-        const accentColor = team.color || (home ? '#34D399' : '#38BDF8')
+        const accentColor = muted ? '#475569' : (team.color || (home ? '#34D399' : '#38BDF8'))
 
         return (
           <Fragment key={side}>
             <div
               data-match-side={side}
-              className={`relative isolate z-10 flex min-w-0 items-center justify-between gap-3 overflow-hidden bg-[#111C2E] border-l-[3px] px-4 py-3.5 sm:block sm:overflow-visible sm:bg-transparent sm:py-0 ${
+              className={`relative isolate z-10 flex min-w-0 items-center justify-between gap-3 overflow-hidden border-l-[3px] px-4 py-3.5 sm:block sm:overflow-visible sm:bg-transparent sm:py-0 ${
+                muted ? 'bg-[#09101C]' : 'bg-[#111C2E]'
+              } ${
                 home
                   ? 'sm:col-start-1 sm:row-start-1 sm:border-l-[3px] sm:pl-3 sm:pr-0'
                   : 'sm:col-start-3 sm:row-start-1 sm:border-l-0 sm:border-r-[3px] sm:pl-0 sm:pr-3 sm:text-right'
@@ -59,8 +74,8 @@ export function MatchTeams({ match, rankingsById, honors, left, right, showScore
                   : { borderLeftColor: accentColor, borderRightColor: accentColor }
               }
             >
-              <MatchSideBackdrop honor={home ? left : right} side={side} compact />
-              <div className={`relative z-10 min-w-0 flex-1 ${(home ? left : right).hasHonor ? 'max-w-[65%] sm:max-w-none' : ''}`}>
+              {!muted ? <MatchSideBackdrop honor={home ? left : right} side={side} compact /> : null}
+              <div className={`relative z-10 min-w-0 flex-1 ${!muted && (home ? left : right).hasHonor ? 'max-w-[65%] sm:max-w-none' : ''}`}>
                 {match.mixer_sequence_number == null && <div
                   className={`mb-1.5 flex items-center gap-1.5 text-xs font-extrabold tracking-wider uppercase [overflow-wrap:anywhere] drop-shadow-[0_1px_5px_rgba(0,0,0,0.95)] ${
                     !home ? 'sm:justify-end' : ''
@@ -88,6 +103,7 @@ export function MatchTeams({ match, rankingsById, honors, left, right, showScore
                         honor={id ? honors.byPlayerId[id] : undefined}
                         executioner={id && honors.executioner?.playerId === id ? honors.executioner : undefined}
                         alignEnd={!home}
+                        presence={showPresence ? (player.is_present ? 'present' : 'absent') : undefined}
                       />
                     )
                   })}

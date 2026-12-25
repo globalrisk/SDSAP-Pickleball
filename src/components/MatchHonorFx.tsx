@@ -242,6 +242,7 @@ export function MatchPlayerRow({
   executioner,
   compact = false,
   alignEnd = false,
+  presence,
 }: {
   name: string
   poolPlayerId?: string
@@ -250,7 +251,9 @@ export function MatchPlayerRow({
   executioner?: RankingHonors['executioner']
   compact?: boolean
   alignEnd?: boolean
+  presence?: 'present' | 'absent'
 }) {
+  const { t } = useTranslation()
   const { league, leaguePath } = useLeague()
   const isRankedLeague = usesRanked(league.id)
   const theme = honor ? getExclusiveHonorTheme(honor) : null
@@ -320,7 +323,21 @@ export function MatchPlayerRow({
     return null
   })()
 
-  const layout = `ds-interactive relative flex min-h-11 min-w-0 items-center gap-2 rounded-lg px-1 ${alignEnd ? 'sm:flex-row-reverse sm:text-right' : ''}`
+  const layout = `ds-interactive relative flex min-h-11 min-w-0 items-center gap-2 rounded-lg px-1 ${alignEnd ? 'sm:flex-row-reverse sm:text-right' : ''} ${presence === 'absent' ? 'opacity-50' : ''}`
+  const presenceDot = presence ? (
+    <>
+      <span
+        aria-hidden="true"
+        data-player-presence={presence}
+        className={`size-2 shrink-0 rounded-full ${
+          presence === 'present'
+            ? 'bg-[#34D399] shadow-[0_0_6px_rgba(52,211,153,0.75)]'
+            : 'bg-[#F87171] ring-2 ring-[#F87171]/30'
+        }`}
+      />
+      <span className="sr-only"> ({t(presence === 'present' ? 'live.present' : 'live.notPresent')})</span>
+    </>
+  ) : null
   const content = (
     <>
       <span className={`inline-flex shrink-0 items-center gap-1.5 ${alignEnd ? 'sm:flex-row-reverse' : ''}`}>
@@ -334,7 +351,8 @@ export function MatchPlayerRow({
         />
       </span>
       <span className={`flex min-w-0 flex-1 flex-wrap items-center gap-x-1.5 gap-y-0.5 ${alignEnd ? 'sm:justify-end' : ''}`}>
-        <span className="flex min-w-0 items-center gap-1.5">
+        <span className={`flex min-w-0 items-center gap-1.5 ${alignEnd ? 'sm:flex-row-reverse' : ''}`}>
+          {presenceDot}
           <span data-match-player-name className="min-w-0 text-[15px] leading-snug font-bold text-[#F8FAFC] [overflow-wrap:anywhere] drop-shadow-[0_1px_5px_rgba(0,0,0,.98)] sm:truncate">
             {name}
           </span>

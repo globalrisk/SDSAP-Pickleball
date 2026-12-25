@@ -320,9 +320,6 @@ export function LiveTournamentPage() {
                         {t('live.court', { number: courtNumber })}
                         <span className="sr-only"> · {t('live.courtEmpty')}</span>
                       </p>
-                      {mixer && (
-                        <p className="mt-1 text-sm text-[#B6C2D4]">{t(waitingForPlayers.length ? 'mixer.absent' : 'mixer.busy')}</p>
-                      )}
                     </div>
                   )
                 })}
@@ -416,17 +413,14 @@ export function LiveTournamentPage() {
               <section aria-labelledby="live-waiting-players">
                 <h2 id="live-waiting-players" className="ds-section-title mb-3 text-[#F8FAFC]">{t('live.waitingForPlayers')}</h2>
                 <div className="space-y-3">
-                  {waitingForPlayers.map((match) => {
-                    const missing = [...(match.home_team.players ?? []), ...(match.away_team.players ?? [])]
-                      .filter((player) => !player.is_present).map((player) => player.name)
-                    return <LiveMatchCard
+                  {waitingForPlayers.map((match) => (
+                    <LiveMatchCard
                       key={match.id}
                       match={match}
-                      label={t('live.waitingForNames', { names: missing.join(', ') })}
                       tone="waiting"
                       allowPlayerReplacement={canManage}
                     />
-                  })}
+                  ))}
                 </div>
               </section>
             )}

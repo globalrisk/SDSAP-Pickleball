@@ -103,9 +103,7 @@
     "teammates": "Số trận cùng đội",
     "opponents": "Số trận đối đầu",
     "courtList": "Sân và trận đề xuất",
-    "ready": "Đề xuất cho sân trống",
-    "absent": "Chưa có trận nào khác sẵn sàng. Kiểm tra điểm danh và người đang thi đấu.",
-    "busy": "Không đủ người đang rảnh để bắt đầu trận khác."
+    "ready": "Đề xuất cho sân trống"
   },
   "mixerResults": {
     "dashboard": "Free Style · {{players}} người chơi",
@@ -797,7 +795,6 @@
     "ready": "Sẵn sàng",
     "waitingForPlayers": "Đang chờ người chơi",
     "waiting": "Đang chờ",
-    "waitingForNames": "Đang chờ {{names}}",
     "playNow": "Đấu ngay",
     "returnToAvailable": "Đưa về danh sách sẵn sàng",
     "confirmReturnToAvailable": "Đưa trận {{home}} gặp {{away}} về danh sách trận sẵn sàng?",

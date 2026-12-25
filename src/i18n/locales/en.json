@@ -103,9 +103,7 @@
     "teammates": "Games together",
     "opponents": "Games against",
     "courtList": "Courts and suggested matches",
-    "ready": "Suggested for an open court",
-    "absent": "No other match is ready. Check attendance and players already on court.",
-    "busy": "No other match can start with the players still free."
+    "ready": "Suggested for an open court"
   },
   "mixerResults": {
     "dashboard": "Free Style · {{players}} players",
@@ -800,7 +798,6 @@
     "ready": "Ready",
     "waitingForPlayers": "Waiting for players",
     "waiting": "Waiting",
-    "waitingForNames": "Waiting for {{names}}",
     "playNow": "Play now",
     "returnToAvailable": "Return to available",
     "confirmReturnToAvailable": "Return {{home}} vs {{away}} to the available matches?",
