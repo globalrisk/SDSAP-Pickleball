@@ -10,7 +10,7 @@ import { useRankingHonors } from '../hooks/useRankingHonors'
 import { useSearchParams } from 'react-router-dom'
 import { PicklePointsRankings } from '../components/PicklePointsRankings'
 import { useLeague } from '../context/LeagueContext'
-import { Card, EmptyPanel, LoadingPanel, NoticeBanner, SegmentedControl } from '../components/ui'
+import { Card, EmptyPanel, LoadingPanel, SegmentedControl } from '../components/ui'
 
 function RatingRankings() {
   const { activeSeason } = useSeason()
@@ -30,7 +30,6 @@ function RatingRankings() {
 
   return (
     <div className="space-y-4">
-      <NoticeBanner tone="info">{t('rankings.methodNote')}</NoticeBanner>
       {isLoading ? (
         <LoadingPanel label={t('common.loading')} />
       ) : (

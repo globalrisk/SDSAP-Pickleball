@@ -49,8 +49,7 @@ export function PlayerNameForm({ playerId, playerName }: { playerId: string; pla
     <label htmlFor="my-player-name" className="block text-sm font-semibold text-[#F8FAFC]">{t('me.playerName')}</label>
     <TextInput id="my-player-name" type="text" required autoComplete="nickname" disabled={pending} value={name}
       onChange={event => { setName(event.target.value); setSaved(false); setError(null) }}
-      aria-describedby="my-player-name-help" invalid={Boolean(error)} />
-    <p id="my-player-name-help" className="text-xs text-[#B6C2D4]">{t('me.playerNameHelp')}</p>
+      invalid={Boolean(error)} />
     <Button type="submit" variant="primary" disabled={pending || name.trim() === playerName}>
       {t(pending ? 'common.loading' : 'me.savePlayerName')}
     </Button>

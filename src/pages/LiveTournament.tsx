@@ -335,8 +335,7 @@ export function LiveTournamentPage() {
                   </span>
                   <span aria-hidden="true" className="text-[#34D399] transition-transform group-open:rotate-180">⌄</span>
                 </summary>
-                <p className="mb-4 mt-3 text-sm text-[#B6C2D4]">{t('live.attendanceHint')}</p>
-                <div className={`grid gap-3 sm:grid-cols-2 ${selectedSeason?.format === 'team_duel' ? '' : 'lg:grid-cols-3'}`}>
+                <div className={`mt-3 grid gap-3 sm:grid-cols-2 ${selectedSeason?.format === 'team_duel' ? '' : 'lg:grid-cols-3'}`}>
                   {attendanceGroups.map((team) => (
                     <div key={team.id} className={`rounded-xl border border-[#2B3D58] bg-[#0B1422] p-3 ${mixer ? 'sm:col-span-full' : ''}`}>
                       {!mixer && <div className="mb-2 flex items-center gap-2">
@@ -355,15 +354,25 @@ export function LiveTournamentPage() {
                               type="button"
                               disabled={!canManage || presenceMutation.isPending}
                               onClick={() => presenceMutation.mutate({ playerId: player.id, isPresent: !isPresent })}
-                              className={`ds-interactive min-h-11 rounded-xl border px-2.5 py-2 text-left text-xs font-bold disabled:opacity-50 ${
+                              className={`ds-interactive flex min-h-11 items-center gap-2 rounded-xl border px-3 py-2 text-left text-xs font-bold disabled:opacity-50 ${
                                 isPresent
                                   ? 'border-[#34D399]/60 bg-[#0B2320] text-[#A7F3D0] hover:bg-[#11332E]'
                                   : 'border-[#F87171]/50 bg-[#2C161D] text-[#FECACA] hover:bg-[#3B1D26]'
                               }`}
                               aria-pressed={isPresent}
                             >
-                              <span className="block truncate">{player.duel_rank ? `#${player.duel_rank} ` : ''}{player.name}</span>
-                              <span className="mt-0.5 block text-[10px] font-semibold opacity-85">
+                              <span
+                                aria-hidden="true"
+                                className={`size-2 shrink-0 rounded-full ${
+                                  isThisPending
+                                    ? 'animate-pulse bg-[#B6C2D4]'
+                                    : isPresent
+                                      ? 'bg-[#34D399] shadow-[0_0_6px_rgba(52,211,153,0.75)]'
+                                      : 'bg-[#F87171]'
+                                }`}
+                              />
+                              <span className="min-w-0 flex-1 truncate">{player.duel_rank ? `#${player.duel_rank} ` : ''}{player.name}</span>
+                              <span className="sr-only">
                                 {isThisPending ? t('common.loading') : isPresent ? t('live.present') : t('live.notPresent')}
                               </span>
                             </button>
@@ -392,16 +401,10 @@ export function LiveTournamentPage() {
             </section>}
 
             <section>
-              <div className="mb-3 flex items-end justify-between gap-3">
-                <div>
-                  <p className="text-xs font-medium text-[#B6C2D4]">{t('live.anyRound')}</p>
-                  <h2 className="ds-section-title text-[#F8FAFC]">{t('live.availableMatches')}</h2>
-                </div>
+              <div className="mb-3 flex items-baseline justify-between gap-3">
+                <h2 className="ds-section-title text-[#F8FAFC]">{t('live.availableMatches')}</h2>
                 <span className="text-xs font-semibold text-[#B6C2D4]">{t('live.matchCount', { count: availableMatches.length })}</span>
               </div>
-              {!mixer && openCourts.length > 0 && availableMatches.length > 0 && (
-                <p className="mb-3 text-sm text-[#B6C2D4]">{t('live.chooseAvailable')}</p>
-              )}
               <div className="space-y-3">
                 {availableMatches.map((match) => (
                   <LiveMatchCard key={match.id} match={match} label={t('live.ready')} actions={canManage ? queueActions(match) : null} allowPlayerReplacement={canManage} />
@@ -430,10 +433,7 @@ export function LiveTournamentPage() {
           {selectedSeason?.format !== 'team_duel' ? (
             <Card as="section" className="self-start lg:sticky lg:top-24">
               <div className="mb-3 flex items-center justify-between gap-2">
-                <div>
-                  <p className="text-xs font-medium text-[#B6C2D4]">{t('live.liveStandings')}</p>
-                  <h2 className="ds-section-title text-[#F8FAFC]">{t('standings.title')}</h2>
-                </div>
+                <h2 className="ds-section-title text-[#F8FAFC]">{t('standings.title')}</h2>
                 <ConnectionBadge
                   status={connection.status}
                   lastSyncedAt={connection.lastSyncedAt}

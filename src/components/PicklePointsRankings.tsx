@@ -23,7 +23,7 @@ import { useLeague } from '../context/LeagueContext'
 import { useAuth } from '../context/AuthContext'
 import { PicklePayoutForm } from './PicklePayoutForm'
 import { PicklePayoutHistory } from './PicklePayoutHistory'
-import { Button, EmptyPanel, LoadingPanel, NoticeBanner, SegmentedControl } from './ui'
+import { Button, EmptyPanel, LoadingPanel, SegmentedControl } from './ui'
 
 function PlayerContributions({ playerId }: { playerId: string }) {
   const { t } = useTranslation()
@@ -202,7 +202,6 @@ export function PicklePointsRankings() {
         />
       ) : (
         <>
-          <NoticeBanner tone="success">{t('pickle.leagueHelp')}</NoticeBanner>
           {!rankings.data?.length ? (
             <EmptyPanel title={t('rankings.empty')} />
           ) : (
@@ -292,7 +291,6 @@ export function PicklePointsRankings() {
               })}
             </ol>
           )}
-          <p className="text-xs text-[#B6C2D4]">{t('pickle.displayHelp')}</p>
         </>
       )}
     </div>

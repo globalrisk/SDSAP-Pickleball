@@ -198,7 +198,6 @@ export function MatchesPage() {
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <h2 className="ds-section-title">{t('matches.createTitle')}</h2>
-              <p className="mt-1 text-sm text-[#B6C2D4]">{t(isDuel ? 'leagueDuel.generateDescription' : 'matches.createDescription')}</p>
               {matchCount === 0 && teamCount < 2 && (
                 <p className="mt-1.5 text-sm font-semibold text-amber-200">{t('matches.createNeedTeams')}</p>
               )}
@@ -264,10 +263,7 @@ export function MatchesPage() {
           <span aria-hidden="true" className="text-xl text-[#B6C2D4] group-open:rotate-90">›</span>
         </summary>
         <div className="border-t border-[#2B3D58] p-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="min-w-0 flex-1">
-              <p className="mt-1 text-sm text-[#B6C2D4]">{t('matchBets.help')}</p>
-            </div>
+          <div className="flex flex-wrap items-center justify-end gap-3">
             <ButtonLink to={leaguePath('/bets?tab=mine')} variant="secondary" size="md" showArrow>
               {t('matchBets.manage')}
             </ButtonLink>

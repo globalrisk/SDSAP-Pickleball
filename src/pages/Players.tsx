@@ -111,10 +111,9 @@ export function PlayersPage() {
   return (
     <div className="space-y-6">
         <SetupBanner />
-        <PageHeader title={t('players.title')} subtitle={t('players.subtitle')} />
+        <PageHeader title={t('players.title')} />
         <section className="rounded-2xl border border-[#2B3D58] bg-[#111C2E] p-5 shadow-md">
           <h2 className="ds-section-title text-[#F8FAFC]">{t('players.addTitle')}</h2>
-          <p className="mt-1 text-sm text-[#B6C2D4]">{t('players.addHelp')}</p>
           <form onSubmit={submitNewPlayer} className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-end">
             <label className="flex-1 text-sm font-semibold text-[#F8FAFC]">
               {t('players.name')}
@@ -144,10 +143,7 @@ export function PlayersPage() {
 
         <section className="rounded-2xl border border-[#2B3D58] bg-[#111C2E] p-5 shadow-md">
           <div className="flex flex-wrap items-end justify-between gap-3">
-            <div>
-              <h2 className="ds-section-title text-[#F8FAFC]">{t('players.directory')}</h2>
-              <p className="text-sm text-[#B6C2D4]">{t('players.directoryHelp')}</p>
-            </div>
+            <h2 className="ds-section-title text-[#F8FAFC]">{t('players.directory')}</h2>
             <label className="w-full min-w-0 text-sm font-semibold text-[#F8FAFC] sm:w-auto">
               {t('players.search')}
               <input type="search" ref={directorySearch} value={search} onChange={(event) => setSearch(event.target.value)} className={`${fieldClass} block`} />

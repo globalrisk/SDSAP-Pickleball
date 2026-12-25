@@ -191,12 +191,9 @@ export function BalancedTeamsBuilder({
 
           <div>
             <div className="flex flex-wrap items-end justify-between gap-2">
-              <div>
-                <h4 className="text-sm font-semibold text-[#F8FAFC]">
-                  {t('setup.balancedTeamsPreviewTitle')}
-                </h4>
-                <p className="text-xs text-[#B6C2D4]">{t('setup.balancedTeamsSwapHint')}</p>
-              </div>
+              <h4 className="text-sm font-semibold text-[#F8FAFC]">
+                {t('setup.balancedTeamsPreviewTitle')}
+              </h4>
               {summary ? (
                 <p className="text-xs font-semibold text-[#34D399]">
                   {t('setup.balancedTeamsOptionStats', {

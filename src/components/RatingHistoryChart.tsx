@@ -60,7 +60,6 @@ export function RatingHistoryChart({ points }: RatingHistoryChartProps) {
 
   return (
     <div className="w-full">
-      <p className="mb-2 text-xs text-[#B6C2D4] sm:hidden">{t('profile.chartTapHint')}</p>
       <div className="overflow-x-auto">
         <svg
           viewBox={`0 0 ${chart.width} ${chart.height}`}

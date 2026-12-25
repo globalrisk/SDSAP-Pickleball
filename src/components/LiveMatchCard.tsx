@@ -129,10 +129,9 @@ export function LiveMatchCard({
           {allowPlayerReplacement && canReplaceDuelMatchPlayer(match) && <DuelMatchPlayerReplacement match={match} />}
 
           {showResultForm ? (
-            <>
-              <p className={`text-center text-xs text-[#B6C2D4] ${actions ? 'mt-3' : ''}`}>{t('live.quickEntryHint')}</p>
+            <div className={actions ? 'mt-3' : undefined}>
               <RecordResultForm match={match} compact onSaved={onSaved} />
-            </>
+            </div>
           ) : null}
         </div>
       ) : null}

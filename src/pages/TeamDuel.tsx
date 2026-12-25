@@ -483,7 +483,6 @@ function TeamDuelHub() {
       <section className="overflow-hidden rounded-2xl border border-[#34D399]/30 bg-gradient-to-br from-[#111C2E] via-[#132539] to-[#0D2B27] p-6 text-[#F8FAFC] shadow-xl sm:p-8">
         <p className="text-xs font-bold uppercase tracking-[0.22em] text-[#34D399]">{t('teamDuel.eyebrow')}</p>
         <h1 className="mt-2 ds-page-title text-[#F8FAFC]">{t('teamDuel.heroTitle')}</h1>
-        <p className="mt-2 max-w-2xl text-sm text-[#B6C2D4] sm:text-base">{t('teamDuel.heroBody')}</p>
       </section>
       <div className="mt-5">
         <SegmentedControl

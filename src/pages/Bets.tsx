@@ -82,7 +82,7 @@ export function BetsPage() {
   if (!user) {
     return (
       <div className="space-y-6">
-        <PageHeader title={t('bets.title')} subtitle={t('bets.description')} />
+        <PageHeader title={t('bets.title')} />
         <Card tone="default" className="space-y-4">
           <p className="text-sm text-[#B6C2D4]">{t('bets.loginHelp')}</p>
           <div className="flex flex-wrap gap-3">
@@ -100,7 +100,7 @@ export function BetsPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title={t('bets.title')} subtitle={t('bets.description')} />
+      <PageHeader title={t('bets.title')} />
 
       {account.isLoading ? (
         <LoadingPanel label={t('common.loading')} />
@@ -136,10 +136,7 @@ export function BetsPage() {
 
       {canBet && tab !== 'history' ? (
         <Card as="section" tone="accent" className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="min-w-0">
-            <h2 className="ds-card-title">{t('matchBets.startTitle')}</h2>
-            <p className="mt-1 text-sm text-[#B6C2D4]">{t('matchBets.startHelp')}</p>
-          </div>
+          <h2 className="ds-card-title min-w-0">{t('matchBets.startTitle')}</h2>
           <ButtonLink to={leaguePath('/matches?betting=open')} variant="primary" size="lg" showArrow className="w-full shrink-0 sm:w-auto">
             {t('bets.create')}
           </ButtonLink>

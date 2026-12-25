@@ -1690,10 +1690,7 @@ export function SetupPage() {
           ) : teams.length < 2 ? (
             <p className="mt-1 text-sm text-[#B6C2D4]">{t('matches.createNeedTeams')}</p>
           ) : (
-            <>
-              <p className="mt-1 text-sm text-[#B6C2D4]">{t('matches.createDescription')}</p>
-              <ButtonLink to={leaguePath('/matches#create-fixtures')} variant="primary" className="mt-3">{t('workspace.generateInMatches')}</ButtonLink>
-            </>
+            <ButtonLink to={leaguePath('/matches#create-fixtures')} variant="primary" className="mt-3">{t('workspace.generateInMatches')}</ButtonLink>
           )}
         </section>
       )}
@@ -1735,7 +1732,6 @@ export function SetupPage() {
       {activeSection === 'teams' && !isMixer && !isDuel && isSelectedSeasonActive && (
         <section className="mb-8 rounded-2xl border border-[#2B3D58] bg-[#111C2E] p-5 shadow-md">
           <h2 className="ds-section-title text-[#F8FAFC]">{t('setup.createTeamTitle')}</h2>
-          <p className="mt-1 text-sm text-[#B6C2D4]">{t('setup.createTeamDescription')}</p>
           <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#2B3D58] bg-[#19283D] p-3.5">
             <p className="text-sm font-semibold text-[#F8FAFC]">{t('setup.seasonRosterTeamSummary', { count: seasonRosterIds.size, available: activeUnassigned.length })}</p>
             <Button type="button" variant="tertiary" onClick={() => navigateSection('roster')}>

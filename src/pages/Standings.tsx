@@ -19,10 +19,7 @@ export function StandingsPage() {
     <div>
       <SetupBanner />
       <ArchivedSeasonBanner />
-      <PageHeader
-        title={t('standings.leagueTitle')}
-        subtitle={t(mixer ? 'mixerResults.help' : selectedSeason?.format === 'team_duel' ? 'leagueDuel.standingsHelp' : 'standings.subtitle')}
-      />
+      <PageHeader title={t('standings.leagueTitle')} />
       <LeagueTeamDuelScoreboard />
       {mixer ? <MixerStandings rows={mixerStandings} /> : <StandingsTable rows={standings} />}
     </div>
