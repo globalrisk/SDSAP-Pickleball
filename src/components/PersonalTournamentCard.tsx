@@ -94,6 +94,7 @@ export function PersonalTournamentCard() {
         window.scrollTo(0, 0)
       }} />
     <TournamentRecap player={player} avatarUrl={details.get(player.id)?.avatar_url}
+      honors={meta.honors}
       rank={rank} teamRank={Boolean(team)} stats={summary} personal={personal} />
     <MatchFeed key={'feed:' + player.id} home players={details} honors={meta.honors} matches={matches} visible={visible} names={names} playerId={player.id}
       open={open} toggle={id => setOpen(open === id ? undefined : id)}
