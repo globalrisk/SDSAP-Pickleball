@@ -24,10 +24,10 @@ function Schedule({ plan, pool, preview }: { plan: MixerPlan; pool: PoolPlayer[]
     {metrics && <>
       <dl className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
         {Object.entries({
-          totalGames: plan.games.length, rounds: metrics.rounds,
-          utilization: percent(metrics.utilization), unused: metrics.unused,
           avgTeammates: metrics.avgTeammates.toFixed(1), avgOpponents: metrics.avgOpponents.toFixed(1),
           average: percent(metrics.average), worst: percent(metrics.maxMatchProbability),
+          totalGames: plan.games.length, rounds: metrics.rounds,
+          utilization: percent(metrics.utilization), unused: metrics.unused,
         }).map(([key, value]) =>
           <div key={key} className="rounded-xl border border-[#2B3D58] bg-[#0B1422] p-3">
             <dt className="text-xs font-medium text-[#B6C2D4]">{t('mixer.' + key)}</dt>

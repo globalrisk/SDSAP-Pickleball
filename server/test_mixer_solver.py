@@ -9,7 +9,7 @@ from unittest.mock import patch
 from ortools.sat.python import cp_model
 
 from server.mixer_service import generate, load_context
-from server.mixer_solver import run, solve
+from server.mixer_solver import Game, refine, run, schedule_score, solve
 from server.solver_common import ApiError
 from server.test_duel_service import Reader
 
@@ -66,6 +66,23 @@ class MixerTest(unittest.TestCase):
         settings = {"matchCount": 8, "courtCount": 2, "maxRatingDifference": 0}
         result = solve(roster, pool, settings, {}, seed=1, deadline=time.perf_counter() + 1)
         self.assertEqual(result, {"status": "INFEASIBLE", "games": []})
+
+    def test_variety_then_balance_then_courts(self):
+        def game(ids, imbalance=0):
+            return Game(tuple(ids[:2]), tuple(ids[2:]), imbalance, 0)
+
+        compact = [[game("0123"), game("4567")], [game("0213"), game("4657")]]
+        # Every two of these games share a player, so they need four rounds.
+        varied = [game("0123"), game("0456", .2), game("1247"), game("3756")]
+        balanced = game("0546")
+        options = [g for slot in compact for g in slot] + varied[1:] + [balanced]
+        result, proven = refine(list("01234567"), {"matchCount": 4, "courtCount": 2},
+                                options, compact, time.perf_counter() + 2, 1)
+        self.assertTrue(proven)
+        self.assertLess(schedule_score([[g] for g in varied]), schedule_score(compact))
+        self.assertEqual(len(result), 4)
+        self.assertIn(balanced, [g for slot in result for g in slot])
+        self.assertLess(schedule_score(compact), schedule_score([[g] for slot in compact for g in slot]))
 
     def test_full_courts_allow_back_to_back_games(self):
         self.assertEqual(self.schedule(8, 12, 1), Counter({r: 2 for r in range(1, 7)}))

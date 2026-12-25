@@ -192,13 +192,14 @@ def schedule_score(schedule):
             pairs.update(("against", frozenset(pair)) for pair in product(game.home, game.away))
             balance += round(game.imbalance * 200)
             history += game.history
-    return (len(schedule), -len(pairs), sum(n * (n - 1) // 2 for n in pairs.values()), balance, history)
+    return (-len(pairs), sum(n * (n - 1) // 2 for n in pairs.values()), balance, history, len(schedule))
 
 
 def refine(roster, settings, eligible, incumbent, deadline, seed):
     """Improve the best valid packing within the remaining search budget."""
     total = settings["matchCount"]
-    rounds = len(incumbent)
+    # A better set of matchups may require one round per game.
+    rounds = total
     courts = settings["courtCount"]
     # Bound the assignment matrix on large rosters. Keep all incumbent games.
     chosen = {game for slot in incumbent for game in slot}
@@ -217,7 +218,7 @@ def refine(roster, settings, eligible, incumbent, deadline, seed):
         slots = [model.new_bool_var("") for _ in range(rounds)]
         assignments[game] = slots
         for r, slot in enumerate(slots):
-            model.add_hint(slot, int(game in incumbent[r]))
+            model.add_hint(slot, int(r < len(incumbent) and game in incumbent[r]))
             by_round[r].append(slot)
             for player in game.players:
                 appearances[player, r].append(slot)
@@ -240,9 +241,9 @@ def refine(roster, settings, eligible, incumbent, deadline, seed):
     concentration = sum(cost for _, cost in penalties)
     balance = sum(round(game.imbalance * 200) * count for game, count in counts.items())
     history = sum(game.history * count for game, count in counts.items())
-    objective = sum(used)
-    for term, bound in ((repeats, 6 * total), (concentration, 33 * total),
-                        (balance, 100 * total), (history, 6 * total)):
+    objective = repeats
+    for term, bound in ((concentration, 33 * total),
+                        (balance, 100 * total), (history, 6 * total), (sum(used), rounds)):
         objective = objective * (bound + 1) + term
     model.minimize(objective)
     status, solver = run(model, deadline, seed)
@@ -250,7 +251,6 @@ def refine(roster, settings, eligible, incumbent, deadline, seed):
         return incumbent, False
     schedule = [[game for game, slots in assignments.items() if solver.value(slots[r])]
                 for r in range(rounds) if solver.value(used[r])]
-    # More rounds than the incumbent cannot improve the primary objective.
     complete = len(chosen) == len(eligible)
     if schedule_score(incumbent) < schedule_score(schedule):
         return incumbent, False

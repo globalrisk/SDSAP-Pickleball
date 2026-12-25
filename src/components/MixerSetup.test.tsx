@@ -203,7 +203,10 @@ describe('MixerSetup', () => {
     await flush()
 
     expect(container.textContent).toContain(en.mixer.preview)
-    expect(container.textContent).toContain(en.mixer.utilization)
+    expect([...container.querySelectorAll('dl dt')].map(label => label.textContent)).toEqual([
+      en.mixer.avgTeammates, en.mixer.avgOpponents, en.mixer.average, en.mixer.worst,
+      en.mixer.totalGames, en.mixer.rounds, en.mixer.utilization, en.mixer.unused,
+    ])
     expect(container.textContent).toContain('100.0%')
     expect(container.textContent).toContain(en.mixer.partnerHelp)
     expect(container.textContent).toContain(en.mixer.opponentHelp)
