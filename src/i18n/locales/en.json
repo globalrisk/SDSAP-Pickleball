@@ -1,5 +1,7 @@
 {
   "feed": {
+    "winRate": "Win rate",
+    "winLoss": "Wins – Losses",
     "unplayed": "Unplayed",
     "progress": "{{done}}/{{total}} played",
     "teamRank": "Team rank",

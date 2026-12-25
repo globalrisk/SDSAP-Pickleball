@@ -1,5 +1,7 @@
 {
   "feed": {
+    "winRate": "Tỉ lệ thắng",
+    "winLoss": "Thắng – Thua",
     "unplayed": "Chưa đấu",
     "progress": "Đã đấu {{done}}/{{total}}",
     "teamRank": "Hạng đội",

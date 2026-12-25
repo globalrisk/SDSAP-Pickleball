@@ -235,7 +235,9 @@ describe('season participant filters', () => {
     const home = render('Home')
     expect(matchLabel(home.querySelector('[data-home-match] button')!)).toBe('DC7 – 11LossAB')
     expect(home.querySelector('[aria-pressed=true]')?.textContent).toContain('D')
-    expect(home.textContent).toContain('0% win rate')
+    const recap = home.querySelector('section[aria-live="polite"]')!
+    expect(recap.textContent).toContain('0% win rate')
+    expect(recap.textContent).toContain('0W · 1L')
   })
   it('lets ranked players copy a recap without exposing rating or waiting for rating history', () => {
     state.leagueId = rankedLeague

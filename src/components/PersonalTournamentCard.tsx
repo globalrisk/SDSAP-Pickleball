@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link } from 'react-router-dom'
+import { TournamentRecap } from './TournamentRecap'
 import { useLeague } from '../context/LeagueContext'
 import { useSeason } from '../context/SeasonContext'
 import { useBetData } from '../hooks/useBets'
@@ -133,19 +133,8 @@ export function PersonalTournamentCard() {
         setOpen(undefined)
         window.scrollTo(0, 0)
       }} />
-    <section aria-live="polite">
-      <div className="flex items-center justify-between gap-2">
-        <Link className="flex min-h-11 items-center text-xl font-bold [overflow-wrap:anywhere]" to={leaguePath('/players/' + player.id)}>{player.name}</Link>
-        <Link className="flex min-h-11 shrink-0 items-center text-sm font-semibold text-[#34D399]" to={leaguePath('/standings')}>
-          {t(team ? 'feed.teamRank' : 'feed.rank')} {rank ? '#' + rank : '—'} ›
-        </Link>
-      </div>
-      <div className="flex flex-wrap justify-between gap-2 text-sm">
-        <strong>{t('feed.rate', { rate: summary.played ? Math.round(summary.wins * 100 / summary.played) + '%' : '—' })}</strong>
-        <span>{t('feed.record', summary)}</span><span>{t('feed.progress', personal)}</span>
-      </div>
-      <ProgressBar percent={personal.percent} />
-    </section>
+    <TournamentRecap player={player} avatarUrl={details.get(player.id)?.avatar_url}
+      rank={rank} teamRank={Boolean(team)} stats={summary} personal={personal} />
     {preference.playerId && !mine && <p>{t('personal.playerUnavailable')}</p>}
     <MatchFeed key={'feed:' + player.id} home players={details} honors={meta.honors} matches={matches} visible={visible} names={names} playerId={player.id}
       open={open} toggle={id => setOpen(open === id ? undefined : id)}

@@ -1,3 +1,4 @@
+import { RecordBar } from './TournamentRecap'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLeague } from '../context/LeagueContext'
@@ -46,6 +47,7 @@ export function PersonalTournamentDetails({ player, season, matches }: {
         <h3 className="ds-card-title">{t('personal.results', { count: summary.results.length })}</h3>
         <p className="text-sm font-semibold text-[#F8FAFC]">{t('personal.recapRecord', { wins: summary.wins, losses: summary.losses })}</p>
       </div>
+      <RecordBar stats={summary} />
       {showRatings && (
         profile.isError ? (
           <div className="flex flex-wrap items-center gap-2 text-xs text-amber-200">
