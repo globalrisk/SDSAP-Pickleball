@@ -102,8 +102,6 @@
     "avgOpponents": "Different opponents per player (avg.)",
     "teammates": "Games together",
     "opponents": "Games against",
-    "played": "Completed games",
-    "full": "Full schedule",
     "courtList": "Courts and suggested matches",
     "ready": "Suggested for an open court",
     "absent": "No other match is ready. Check attendance and players already on court.",

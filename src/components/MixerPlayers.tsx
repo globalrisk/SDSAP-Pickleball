@@ -1,7 +1,5 @@
-import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { liveMixerPlayers, type mixerPlayers } from '../lib/mixerPlayers'
-import type { MatchWithTeams } from '../types'
+import type { mixerPlayers } from '../lib/mixerPlayers'
 
 interface Props {
   names: Map<string, string>
@@ -37,19 +35,4 @@ export function MixerPlayers({ names, players }: Props) {
       </details>
     ))}
   </div>
-}
-
-export function LiveMixerPlayers({ matches, names }: { matches: MatchWithTeams[]; names: Props['names'] }) {
-  const { t } = useTranslation()
-  const [full, setFull] = useState(false)
-  const players = liveMixerPlayers([...names.keys()], matches, full)
-  return <details className="mb-5 rounded-xl border border-[#2B3D58] bg-[#111C2E] px-4 py-2">
-    <summary className="min-h-11 cursor-pointer content-center font-bold text-[#34D399]">{t('mixer.players')}</summary>
-    <div className="my-2 grid grid-cols-2 gap-2">
-      {[false, true].map(value => <button key={String(value)} type="button" aria-pressed={full === value}
-        className="min-h-11 rounded-xl bg-[#263750] px-2 text-sm font-bold text-white aria-pressed:bg-[#34D399] aria-pressed:text-[#052E24]"
-        onClick={() => setFull(value)}>{t(value ? 'mixer.full' : 'mixer.played')}</button>)}
-    </div>
-    <MixerPlayers names={names} players={players} />
-  </details>
 }

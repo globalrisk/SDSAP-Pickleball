@@ -1,4 +1,3 @@
-import { LiveMixerPlayers } from '../components/MixerPlayers'
 import { Select } from '../components/Select'
 import { useConfirm } from '../lib/confirmation'
 import { useMemo, useState } from 'react'
@@ -274,11 +273,6 @@ export function LiveTournamentPage() {
           <h2 className="ds-section-title mt-2 text-amber-100">{t('live.tournamentComplete')}</h2>
         </Card>
       ) : null}
-
-      {mixer && tournament.totalCount > 0 && (
-        <LiveMixerPlayers key={selectedSeason?.id} matches={tournament.matches}
-          names={new Map(attendancePlayers.map(p => [p.pool_player_id, p.name]))} />
-      )}
 
       {tournament.totalCount > 0 && !tournament.isComplete ? (
         <div className={`grid gap-6 ${selectedSeason?.format === 'team_duel' ? '' : 'lg:grid-cols-[minmax(0,1fr)_19rem]'}`}>
