@@ -119,14 +119,14 @@ export function HomeFixtureCard({
   return (
     <article
       data-home-detail={match.id}
-      className={`min-w-0 overflow-hidden rounded-2xl border bg-[#111C2E] ${borderClass}`}
+      className={`ds-card-surface ds-hex-frame min-w-0 overflow-hidden rounded-lg border bg-ds-surface ${borderClass}`}
     >
-      <div className={`flex min-h-11 flex-wrap items-center justify-between gap-2 border-b border-[#2B3D58] px-4 py-2.5 ${playing ? 'bg-rose-950/55' : queued ? 'bg-amber-950/45' : 'bg-[#19283D]/85'}`}>
+      <div className={`flex min-h-11 flex-wrap items-center justify-between gap-2 border-b border-ds-gold/30 px-4 py-2.5 ${playing ? 'bg-rose-950/55' : queued ? 'bg-amber-950/45' : 'bg-ds-elevated/85'}`}>
         <div className="flex min-w-0 flex-wrap items-center gap-2">
           <StatusBadge tone={badgeTone} pulse={playing}>
             {t(result)}
           </StatusBadge>
-          <span className="text-xs font-semibold text-[#B6C2D4] sm:text-sm">
+          <span className="font-[var(--font-display)] text-xs font-bold tracking-wide text-ds-gold-bright sm:text-sm">
             {playing && match.live_court_number ? t('live.court', { number: match.live_court_number }) : label}
           </span>
         </div>
@@ -161,18 +161,18 @@ export function HomeFixtureCard({
               data-home-match-side={right ? 'right' : 'left'}
               className={`relative isolate flex min-w-0 flex-col justify-center gap-2 overflow-hidden ${featured ? 'py-5' : 'py-4'} ${
                 right
-                  ? 'bg-linear-to-l from-[#102741] via-[#111C2E] to-[#111C2E] pr-3.5 pl-6 text-right'
-                  : 'bg-linear-to-r from-[#0F2C2B] via-[#111C2E] to-[#111C2E] pr-6 pl-3.5'
+                  ? 'bg-linear-to-l from-[#102741] via-[#0e1726] to-[#0e1726] pr-3.5 pl-6 text-right'
+                  : 'bg-linear-to-r from-[#0e2a2c] via-[#0e1726] to-[#0e1726] pr-6 pl-3.5'
               } ${highlight || featured ? 'min-h-32' : 'min-h-24'}`}
             >
               <HomeSideEffects honor={honor} right={right} highlight={highlight} status={match.status} />
               {personal && playerId === viewerId ? <span className="sr-only">{t(right ? 'personal.opponents' : 'personal.yourPair')}</span> : null}
-              {!mixer ? <p className="wrap-anywhere text-xs font-bold tracking-wide text-[#B6C2D4] uppercase">{side.team.name}</p> : null}
+              {!mixer ? <p className="wrap-anywhere font-[var(--font-display)] text-xs font-bold tracking-wider text-ds-gold/90 uppercase">{side.team.name}</p> : null}
               {lineup(side, right)}
               {scored ? (
                 <p
                   aria-label={t('matches.teamScore', { name: side.team.name, score: side.score })}
-                  className={`ds-score mt-1 ${won ? 'text-[#34D399]' : 'text-[#F8FAFC]'}`}
+                  className={`ds-score mt-1 ${won ? 'text-ds-accent-soft' : 'text-ds-text'}`}
                 >
                   {side.score}
                 </p>
@@ -180,10 +180,10 @@ export function HomeFixtureCard({
             </div>
           )
         })}
-        <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-1/2 w-px bg-linear-to-b from-transparent via-[#64748B]/70 to-transparent" />
+        <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-1/2 w-px bg-linear-to-b from-transparent via-ds-gold/65 to-transparent" />
         <span
           aria-hidden="true"
-          className="font-serif-crest pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 rounded-lg border border-[#64748B] bg-[#080D16] px-2 py-1 text-xs font-black tracking-wider text-[#F8FAFC] uppercase shadow-lg"
+          className="ds-hex-vs pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 px-2.5 py-1 text-xs"
         >
           {scored ? '–' : t('common.vs')}
         </span>

@@ -131,18 +131,12 @@ export function MatchTeams({
                 className="relative z-20 flex h-px items-center justify-center sm:hidden"
                 style={{
                   background: themed
-                    ? 'linear-gradient(90deg, rgba(148,163,184,0.16), rgba(234,183,106,0.58) 50%, rgba(148,163,184,0.16))'
-                    : 'rgba(100, 116, 139, 0.35)',
+                    ? 'linear-gradient(90deg, rgba(148,163,184,0.16), rgba(234,183,106,0.72) 50%, rgba(148,163,184,0.16))'
+                    : 'linear-gradient(90deg, rgba(200,170,110,0.08), rgba(200,170,110,0.48) 50%, rgba(200,170,110,0.08))',
                 }}
               >
                 {!showScore ? (
-                  <span
-                    className={`font-serif-crest rounded-lg border bg-[#080D16] px-2.5 py-0.5 text-[10px] font-black tracking-widest uppercase shadow-md ${
-                      themed
-                        ? 'border-[#eab76a]/65 text-[#fef3c7]'
-                        : 'border-[#64748B] text-[#B6C2D4]'
-                    }`}
-                  >
+                  <span className="ds-hex-vs px-2.5 py-0.5 text-[10px]">
                     {t('common.vs')}
                   </span>
                 ) : null}
@@ -154,18 +148,14 @@ export function MatchTeams({
 
       {showScore ? (
         <div
-          className={`ds-score relative z-20 hidden rounded-xl border bg-[#080D16]/95 px-4 py-2.5 text-center text-[#F8FAFC] shadow-lg sm:col-start-2 sm:row-start-1 sm:block ${
-            themed ? 'border-[#eab76a]/65' : 'border-[#64748B]/80'
+          className={`ds-score relative z-20 hidden rounded-md border bg-[#060c17]/95 px-4 py-2 text-center text-ds-gold-bright shadow-[0_6px_18px_-4px_rgba(0,0,0,0.9),inset_0_1px_0_rgba(240,230,210,0.22)] sm:col-start-2 sm:row-start-1 sm:block ${
+            themed ? 'border-[#eab76a]/75' : 'border-ds-gold/55'
           }`}
         >
           {homeScore} : {awayScore}
         </div>
       ) : (
-        <span
-          className={`font-serif-crest relative z-20 hidden size-10 place-items-center rounded-xl border bg-[#080D16]/95 text-xs font-black tracking-wider uppercase shadow-lg sm:col-start-2 sm:row-start-1 sm:grid ${
-            themed ? 'border-[#eab76a]/65 text-[#fef3c7]' : 'border-[#64748B] text-[#B6C2D4]'
-          }`}
-        >
+        <span className="ds-hex-vs relative z-20 hidden size-10 text-xs sm:col-start-2 sm:row-start-1 sm:inline-flex">
           {t('common.vs')}
         </span>
       )}

@@ -33,19 +33,19 @@ const globalManageItems = [
 
 function navClassName(isActive: boolean, mobile = false) {
   const base = mobile
-    ? 'ds-interactive flex min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl border px-1 py-2 text-center text-[11px] leading-tight sm:text-xs min-h-13 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-accent focus-visible:ring-offset-1 focus-visible:ring-offset-ds-bg'
-    : 'ds-interactive whitespace-nowrap rounded-xl border px-3.5 py-2 text-sm min-h-11 inline-flex items-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-accent focus-visible:ring-offset-1 focus-visible:ring-offset-ds-bg'
+    ? 'ds-interactive flex min-w-0 flex-1 flex-col items-center justify-center gap-1 border-transparent px-1 pt-2.5 pb-2 text-center font-[var(--font-display)] text-[11px] tracking-wide leading-tight sm:text-xs min-h-14 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-accent focus-visible:ring-offset-1 focus-visible:ring-offset-ds-bg'
+    : 'ds-interactive whitespace-nowrap rounded-md border px-3.5 py-2 font-[var(--font-display)] text-sm tracking-wide uppercase min-h-11 inline-flex items-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-accent focus-visible:ring-offset-1 focus-visible:ring-offset-ds-bg'
 
   return isActive
     ? `${base} ${
         mobile
-          ? 'border-ds-gold/55 bg-ds-elevated/95 font-bold text-ds-gold-bright shadow-[inset_0_2px_0_var(--color-ds-gold),0_6px_16px_-8px_rgba(200,170,110,0.45)]'
-          : 'border-ds-gold/60 bg-ds-elevated/95 font-bold text-ds-gold-bright shadow-[inset_0_-2px_0_var(--color-ds-gold),0_6px_16px_-10px_rgba(200,170,110,0.4)]'
+          ? 'ds-hex-dock-active font-bold text-ds-gold-bright'
+          : 'border-ds-gold/75 bg-gradient-to-b from-[#1e314e] to-[#111e33] font-bold text-ds-gold-bright shadow-[inset_0_-2px_0_var(--color-ds-gold),0_6px_18px_-10px_rgba(200,170,110,0.55)]'
       }`
     : `${base} ${
         mobile
-          ? 'border-transparent font-medium text-ds-muted hover:bg-ds-elevated/70 hover:text-ds-text active:bg-ds-secondary'
-          : 'border-transparent font-semibold text-ds-muted hover:border-ds-gold/30 hover:bg-ds-elevated/80 hover:text-ds-text'
+          ? 'font-semibold text-ds-muted hover:bg-ds-elevated/50 hover:text-ds-text active:bg-ds-secondary'
+          : 'border-transparent font-semibold text-ds-muted hover:border-ds-gold/35 hover:bg-ds-elevated/80 hover:text-ds-text'
       }`
 }
 
@@ -171,10 +171,12 @@ export function AppLayout() {
             <div className="order-1 flex min-w-0 items-center gap-2.5">
               <span className="relative inline-flex shrink-0">
                 {league.logo_url ? (
-                  <img src={league.logo_url} alt="" className="h-9 w-9 shrink-0 rounded-xl object-cover ring-1 ring-ds-gold/60 shadow-[0_4px_14px_-4px_rgba(200,170,110,0.45)]" />
+                  <img src={league.logo_url} alt="" className="h-9 w-9 shrink-0 rounded-lg object-cover ring-1 ring-ds-gold/75 shadow-[0_4px_14px_-4px_rgba(200,170,110,0.55)]" />
                 ) : (
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-ds-gold/65 bg-gradient-to-br from-[#193048] via-[#0F1E32] to-[#1D2D27] font-[var(--font-display)] text-sm font-bold tracking-wide text-ds-gold-bright shadow-[0_4px_14px_-4px_rgba(200,170,110,0.42),inset_0_1px_0_rgba(240,230,210,0.25)]" aria-hidden="true">
-                    {league.name.slice(0, 2).toUpperCase()}
+                  <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center bg-gradient-to-b from-[#f0e6d2] via-[#c8aa6e] to-[#785a28] p-[1.5px] ds-hex-shield drop-shadow-[0_4px_10px_rgba(200,170,110,0.42)]" aria-hidden="true">
+                    <span className="flex h-full w-full items-center justify-center bg-gradient-to-b from-[#173049] via-[#0d1c30] to-[#0a2326] font-[var(--font-display)] text-xs font-bold tracking-wider text-ds-gold-bright ds-hex-shield">
+                      {league.name.slice(0, 2).toUpperCase()}
+                    </span>
                   </span>
                 )}
                 <HolidayLogoAccessory />
@@ -312,10 +314,10 @@ export function AppLayout() {
         ref={bottomNav}
         data-holiday-bottom-nav=""
         aria-label={t('nav.primary')}
-        className="fixed inset-x-0 bottom-0 z-20 border-t border-ds-border-subtle bg-ds-header/96 px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2.5 backdrop-blur lg:hidden"
+        className="fixed inset-x-0 bottom-0 z-20 border-t border-ds-border-subtle bg-ds-header/96 px-1 pb-[max(0.4rem,env(safe-area-inset-bottom))] pt-0 backdrop-blur lg:hidden"
       >
         <HolidayBottomNavTrim />
-        <div className="mx-auto flex max-w-lg items-stretch justify-between gap-1">
+        <div className="mx-auto flex max-w-lg items-stretch justify-between gap-0">
           {mobilePrimaryItems.map((item) => {
             const standingsAlias = item.to === '/standings' && location.pathname === leaguePath('/rankings')
             const isItemActive = item.to === '/'

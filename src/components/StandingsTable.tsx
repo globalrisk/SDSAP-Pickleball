@@ -12,30 +12,30 @@ function getPodiumStyles(rank: number, points: number) {
   if (points <= 0) {
     return {
       row: '',
-      rankBadge: 'border border-[#64748B]/60 bg-[#19283D] text-[#B6C2D4]',
+      rankBadge: 'border border-ds-border-elevated bg-ds-elevated text-ds-muted',
     }
   }
   if (rank === 1) {
     return {
-      row: 'bg-amber-950/25 border-amber-400/50',
-      rankBadge: 'border border-amber-300/75 bg-amber-400/20 text-amber-100',
+      row: 'ds-hex-frame bg-gradient-to-r from-[#241c10] via-[#131a29] to-[#0e1726]',
+      rankBadge: 'border border-[#f0e6d2]/85 bg-gradient-to-b from-[#d9b86c] via-[#b0873b] to-[#6e501f] text-[#0b0e14] shadow-[0_0_12px_rgba(200,170,110,0.55)]',
     }
   }
   if (rank === 2) {
     return {
-      row: 'bg-[#19283D]/70 border-[#94A3B8]/50',
-      rankBadge: 'border border-slate-300/60 bg-slate-300/20 text-[#F8FAFC]',
+      row: 'border-slate-300/45 bg-gradient-to-r from-[#1c2638] via-[#111c2d] to-[#0e1726]',
+      rankBadge: 'border border-slate-200/80 bg-gradient-to-b from-[#e2e8f0] via-[#94a3b8] to-[#475569] text-[#090d16]',
     }
   }
   if (rank === 3) {
     return {
-      row: 'bg-orange-950/20 border-orange-400/45',
-      rankBadge: 'border border-orange-300/60 bg-orange-500/20 text-orange-100',
+      row: 'border-orange-400/45 bg-gradient-to-r from-[#261710] via-[#131a29] to-[#0e1726]',
+      rankBadge: 'border border-orange-300/75 bg-gradient-to-b from-[#f0a56b] via-[#b86730] to-[#6e3814] text-[#0c0a09]',
     }
   }
   return {
     row: '',
-    rankBadge: 'border border-[#64748B]/60 bg-[#19283D] text-[#B6C2D4]',
+    rankBadge: 'border border-ds-gold/30 bg-ds-elevated text-ds-gold-bright',
   }
 }
 
@@ -53,13 +53,13 @@ function StandingCard({
     <div
       data-scroll-row={row.team.id}
       data-members={row.players.map(p => p.poolPlayerId).join(' ')}
-      className={`flex items-center justify-between gap-3 rounded-2xl border border-[#2B3D58] bg-[#111C2E] p-4 shadow-[0_10px_28px_-12px_rgba(2,6,23,0.72)] ${podium.row}`}
+      className={`ds-card-surface flex items-center justify-between gap-3 rounded-lg border border-ds-gold/28 bg-ds-surface p-3.5 ${podium.row}`}
     >
       <div className="flex min-w-0 flex-1 items-start gap-3">
         <span
-          className={`flex size-9 shrink-0 items-center justify-center rounded-xl text-sm font-extrabold tabular-nums ${podium.rankBadge}`}
+          className={`flex size-9 shrink-0 items-center justify-center rounded-md font-[var(--font-display)] text-sm font-bold tabular-nums ${podium.rankBadge}`}
         >
-          {row.rank}
+          #{row.rank}
         </span>
         <div className="min-w-0 flex-1">
           <TeamNameWithPlayers
@@ -67,7 +67,7 @@ function StandingCard({
             color={row.team.color}
             players={row.players}
           />
-          <p className="mt-1.5 pl-5 text-xs font-medium text-[#B6C2D4] tabular-nums">
+          <p className="mt-1.5 pl-5 text-xs font-medium text-ds-muted tabular-nums">
             {compact
               ? t('standings.record', { wins: row.wins, losses: row.losses })
               : t('standings.recordWithPlayed', {
@@ -78,9 +78,9 @@ function StandingCard({
           </p>
         </div>
       </div>
-      <div className="shrink-0 rounded-xl border border-[#2B3D58] bg-[#0B1422] px-3 py-2 text-right">
-        <p className="text-2xl leading-none font-extrabold text-[#34D399] tabular-nums">{row.points}</p>
-        <p className="mt-1 text-[11px] font-semibold tracking-wider text-[#B6C2D4] uppercase">
+      <div className="ds-hex-stat-tile shrink-0 px-3 py-2 text-right">
+        <p className="font-[var(--font-display)] text-2xl leading-none font-bold text-ds-accent-soft tabular-nums">{row.points}</p>
+        <p className="mt-1 font-[var(--font-display)] text-[10px] font-bold tracking-widest text-ds-gold uppercase">
           {t('common.pts')}
         </p>
       </div>

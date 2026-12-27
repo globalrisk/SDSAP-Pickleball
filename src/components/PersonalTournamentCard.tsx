@@ -23,26 +23,26 @@ function TournamentProgress({ done, total, percent }: ReturnType<typeof progress
   const { leaguePath } = useLeague()
   const segments = Math.min(total, 32)
   return (
-    <div data-holiday-card="" className="ds-card-surface ds-hex-frame flex items-center gap-3 rounded-2xl border border-ds-border-subtle bg-ds-surface px-3.5 py-2.5">
+    <div data-holiday-card="" className="ds-card-surface ds-hex-frame flex items-center gap-3 rounded-lg border border-ds-gold/45 bg-ds-surface px-3.5 py-3">
       <div className="min-w-0 flex-1" role="progressbar" aria-label={t('live.progress')}
         aria-valuenow={percent} aria-valuetext={t('feed.progress', { done, total })}>
         <div className="flex items-baseline justify-between gap-1 tabular-nums">
           <span className="text-xs text-ds-muted">
-            <strong className="font-[var(--font-display)] text-lg text-ds-text">{done}</strong> / {total} {t('ux.played')}
+            <strong className="font-[var(--font-display)] text-lg text-ds-gold-bright">{done}</strong> / {total} {t('ux.played')}
           </span>
-          <span data-holiday-progress-pct="" className="font-[var(--font-display)] text-sm font-bold text-ds-gold-bright">{percent}%</span>
+          <span data-holiday-progress-pct="" className="font-[var(--font-display)] text-sm font-bold text-ds-accent-soft">{percent}%</span>
         </div>
-        <div className="mt-1.5 flex gap-0.5">
+        <div className="mt-1.5 flex gap-0.5 rounded border border-ds-gold/25 bg-[#050a14] p-1 shadow-[inset_0_2px_6px_rgba(0,0,0,0.8)]">
           {Array.from({ length: segments }, (_, index) => (
-            <span key={index} className="h-2 flex-1 overflow-hidden rounded-sm bg-ds-secondary/80">
+            <span key={index} className="h-2 flex-1 overflow-hidden rounded-[2px] bg-ds-secondary/65">
               <span data-holiday-progress-fill="" className="ds-hex-progress-fill block h-full bg-ds-accent motion-safe:transition-[width]"
                 style={{ width: Math.max(0, Math.min(1, done * segments / total - index)) * 100 + '%' }} />
             </span>
           ))}
         </div>
       </div>
-      <Link to={leaguePath('/me?tab=overview')} className="ds-interactive ds-btn-secondary flex min-h-11 items-center gap-1.5 rounded-xl border border-ds-gold/40 bg-ds-secondary px-2.5 text-xs font-bold text-ds-gold-bright hover:border-ds-gold/75 hover:bg-ds-secondary-hover">
-        <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" className="text-ds-gold">
+      <Link to={leaguePath('/me?tab=overview')} className="ds-interactive ds-btn-secondary flex min-h-11 items-center gap-1.5 rounded-md border border-ds-gold/55 bg-ds-secondary px-3 font-[var(--font-display)] text-xs font-bold tracking-wide uppercase text-ds-gold-bright hover:border-ds-gold-bright">
+        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" className="text-ds-gold">
           <circle cx="12" cy="7" r="4" />
           <path d="M4 21v-2a8 8 0 0 1 16 0v2" />
         </svg>

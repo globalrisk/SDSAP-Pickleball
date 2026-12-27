@@ -40,11 +40,11 @@ export function getButtonClasses({
 export type CardTone = 'default' | 'elevated' | 'accent' | 'warning' | 'danger'
 
 export const cardToneClasses: Record<CardTone, string> = {
-  default: 'ds-card-surface border-ds-border-subtle bg-ds-surface text-ds-text',
-  elevated: 'ds-card-elevated ds-hex-frame border-ds-border-elevated bg-ds-elevated text-ds-text',
-  accent: 'ds-card-surface ds-hex-frame border-ds-gold/45 bg-ds-accent-surface text-ds-text',
-  warning: 'border-amber-400/45 bg-[#201A12] text-amber-100 shadow-[var(--shadow-card)]',
-  danger: 'border-[#F87171]/50 bg-[#24131B] text-rose-100 shadow-[var(--shadow-card)]',
+  default: 'ds-card-surface border-ds-gold/30 bg-ds-surface text-ds-text',
+  elevated: 'ds-card-elevated ds-hex-frame border-ds-gold/55 bg-ds-elevated text-ds-text',
+  accent: 'ds-card-surface ds-hex-frame border-ds-gold/60 bg-ds-accent-surface text-ds-text',
+  warning: 'ds-hex-frame border-amber-400/55 bg-[#1D170E] text-amber-100 shadow-[var(--shadow-card)]',
+  danger: 'border-[#F87171]/55 bg-[#24121A] text-rose-100 shadow-[var(--shadow-card)]',
 }
 
 export const fieldInputBaseClass =

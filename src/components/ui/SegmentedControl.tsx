@@ -55,7 +55,7 @@ export function SegmentedControl<T extends string = string>({
     <div
       role={isTabs ? 'tablist' : 'group'}
       aria-label={ariaLabel}
-      className={`inline-flex min-w-0 items-stretch gap-1 rounded-xl border border-ds-border-subtle bg-ds-bg/95 p-1 shadow-[inset_0_2px_8px_rgba(1,5,14,0.75)] ${fullWidth ? 'w-full' : ''} ${className}`.trim()}
+      className={`inline-flex min-w-0 items-stretch gap-1 rounded-lg border border-ds-gold/35 bg-ds-bg/95 p-1 shadow-[inset_0_2px_8px_rgba(1,5,14,0.85)] ${fullWidth ? 'w-full' : ''} ${className}`.trim()}
     >
       {options.map((option, index) => {
         const selected = option.value === value
@@ -73,16 +73,16 @@ export function SegmentedControl<T extends string = string>({
             disabled={option.disabled}
             onClick={() => onValueChange(option.value)}
             onKeyDown={(event) => handleKeyDown(event, index)}
-            className={`ds-interactive relative flex min-h-11 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-[10px] border px-3 py-2 text-center text-sm leading-tight select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-accent focus-visible:ring-offset-1 focus-visible:ring-offset-ds-bg disabled:cursor-not-allowed disabled:opacity-45 ${
+            className={`ds-interactive relative flex min-h-11 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-md border px-3 py-2 text-center font-[var(--font-display)] text-sm tracking-wide leading-tight select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-accent focus-visible:ring-offset-1 focus-visible:ring-offset-ds-bg disabled:cursor-not-allowed disabled:opacity-45 ${
               selected
-                ? 'border-ds-gold/60 bg-ds-elevated font-bold text-ds-gold-bright shadow-[0_4px_14px_-6px_rgba(200,170,110,0.45),inset_0_1px_0_rgba(240,230,210,0.16)]'
-                : 'border-transparent bg-transparent font-medium text-ds-muted hover:border-ds-border-subtle hover:bg-ds-surface/80 hover:text-ds-text active:bg-ds-secondary/80'
+                ? 'border-ds-gold/75 bg-gradient-to-b from-[#1e314e] to-[#111e33] font-bold text-ds-gold-bright shadow-[0_6px_16px_-6px_rgba(200,170,110,0.5),inset_0_1px_0_rgba(240,230,210,0.28)]'
+                : 'border-transparent bg-transparent font-semibold text-ds-muted hover:border-ds-gold/25 hover:bg-ds-surface/80 hover:text-ds-text active:bg-ds-secondary/80'
             }`}
           >
             {selected ? (
               <span
                 aria-hidden="true"
-                className="inline-block size-2 shrink-0 rounded-full bg-ds-accent shadow-[0_0_8px_var(--color-ds-accent)]"
+                className="inline-block size-1.5 shrink-0 rotate-45 bg-ds-gold-bright shadow-[0_0_8px_var(--color-ds-gold)]"
               />
             ) : null}
             <span className="min-w-0 break-words">{option.label}</span>
@@ -112,7 +112,7 @@ export function SegmentedNav({
   return (
     <nav
       aria-label={ariaLabel}
-      className={`flex min-w-0 items-stretch gap-1 rounded-xl border border-ds-border-subtle bg-ds-bg/95 p-1 shadow-[inset_0_2px_8px_rgba(1,5,14,0.75)] ${className}`.trim()}
+      className={`flex min-w-0 items-stretch gap-1 rounded-lg border border-ds-gold/35 bg-ds-bg/95 p-1 shadow-[inset_0_2px_8px_rgba(1,5,14,0.85)] ${className}`.trim()}
     >
       {items.map((item) => (
         <NavLink
@@ -120,17 +120,17 @@ export function SegmentedNav({
           to={item.to}
           end={item.end}
           className={({ isActive }) =>
-            `ds-interactive relative flex min-h-11 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-[10px] border px-3 py-2 text-center text-sm leading-tight focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-accent focus-visible:ring-offset-1 focus-visible:ring-offset-ds-bg ${
+            `ds-interactive relative flex min-h-11 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-md border px-3 py-2 text-center font-[var(--font-display)] text-sm tracking-wide leading-tight focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-accent focus-visible:ring-offset-1 focus-visible:ring-offset-ds-bg ${
               isActive
-                ? 'border-ds-gold/60 bg-ds-elevated font-bold text-ds-gold-bright shadow-[0_4px_14px_-6px_rgba(200,170,110,0.45),inset_0_1px_0_rgba(240,230,210,0.16)]'
-                : 'border-transparent bg-transparent font-medium text-ds-muted hover:border-ds-border-subtle hover:bg-ds-surface/80 hover:text-ds-text'
+                ? 'border-ds-gold/75 bg-gradient-to-b from-[#1e314e] to-[#111e33] font-bold text-ds-gold-bright shadow-[0_6px_16px_-6px_rgba(200,170,110,0.5),inset_0_1px_0_rgba(240,230,210,0.28)]'
+                : 'border-transparent bg-transparent font-semibold text-ds-muted hover:border-ds-gold/25 hover:bg-ds-surface/80 hover:text-ds-text'
             }`
           }
         >
           {({ isActive }) => (
             <>
               {isActive ? (
-                <span aria-hidden="true" className="inline-block size-2 shrink-0 rounded-full bg-ds-accent shadow-[0_0_8px_var(--color-ds-accent)]" />
+                <span aria-hidden="true" className="inline-block size-1.5 shrink-0 rotate-45 bg-ds-gold-bright shadow-[0_0_8px_var(--color-ds-gold)]" />
               ) : null}
               <span className="min-w-0 break-words">{item.label}</span>
             </>

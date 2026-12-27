@@ -106,17 +106,17 @@ export function TournamentRecap({ player, avatarUrl, honors, rank, teamRank, sta
             <path d="M110 0V100" strokeWidth="3.5" />
           </svg>
         )}
-        <Link to={leaguePath('/players/' + player.id)} className="ds-interactive relative z-20 flex min-h-11 min-w-0 items-center gap-2.5 rounded-lg hover:text-ds-gold-bright">
+        <Link to={leaguePath('/players/' + player.id)} className="ds-interactive relative z-20 flex min-h-11 min-w-0 items-center gap-2.5 rounded-md hover:text-ds-gold-bright">
           <span className="relative shrink-0">
-            <PlayerAvatar size="md" name={player.name} avatarUrl={avatarUrl} className="outline outline-offset-2 outline-ds-gold/80" />
+            <PlayerAvatar size="md" name={player.name} avatarUrl={avatarUrl} className="ring-2 ring-ds-gold/85 shadow-[0_0_12px_rgba(200,170,110,0.45)]" />
             <HolidayAvatarAccessory size="md" />
           </span>
-          <h2 className={`min-w-0 wrap-anywhere font-[var(--font-display)] text-base leading-tight font-bold ${hasHonor ? 'text-white drop-shadow-[0_1px_5px_rgba(0,0,0,0.98)]' : 'text-ds-gold-bright'}`}>{player.name}</h2>
+          <h2 className={`min-w-0 wrap-anywhere font-[var(--font-display)] text-lg leading-tight font-bold tracking-wide ${hasHonor ? 'text-white drop-shadow-[0_1px_5px_rgba(0,0,0,0.98)]' : 'text-ds-gold-bright drop-shadow-[0_1px_4px_rgba(0,0,0,0.8)]'}`}>{player.name}</h2>
           <span aria-hidden="true" className={`text-lg ${hasHonor ? 'text-slate-200 drop-shadow-[0_1px_4px_rgba(0,0,0,0.95)]' : 'text-ds-gold'}`}>›</span>
         </Link>
-        <Link to={leaguePath('/standings')} className="ds-interactive relative z-20 flex min-h-11 shrink-0 items-center rounded-lg">
-          <span data-holiday-recap-rank="" className="flex items-center gap-1.5 rounded-full border border-ds-gold/55 bg-ds-bg/85 px-2.5 py-1.5 text-xs font-bold text-ds-gold-bright shadow-[0_4px_12px_-4px_rgba(0,0,0,0.7),inset_0_1px_0_rgba(240,230,210,0.16)] hover:border-ds-gold/85 hover:bg-ds-elevated">
-            <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" className="text-ds-gold">
+        <Link to={leaguePath('/standings')} className="ds-interactive relative z-20 flex min-h-11 shrink-0 items-center rounded-md">
+          <span data-holiday-recap-rank="" className="flex items-center gap-1.5 rounded-md border border-ds-gold/75 bg-gradient-to-b from-[#251f15] via-[#131722] to-[#0a0f1a] px-3 py-1.5 font-[var(--font-display)] text-xs font-bold tracking-wider uppercase text-ds-gold-bright shadow-[0_6px_14px_-4px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(240,230,210,0.3)] hover:border-ds-gold-bright">
+            <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinejoin="round" className="text-ds-gold">
               <path d="M6 3h12v6a6 6 0 0 1-12 0z M6 5H2v2a5 5 0 0 0 5 5 M18 5h4v2a5 5 0 0 1-5 5 M12 15v5 M7 21h10" />
             </svg>
             {t(teamRank ? 'feed.teamRank' : 'feed.rank')} {rank ? '#' + rank : '—'}
@@ -127,29 +127,29 @@ export function TournamentRecap({ player, avatarUrl, honors, rank, teamRank, sta
       <p className="sr-only">
         {t('feed.progress', personal)} · {t('feed.rate', { rate })} · {t('feed.record', stats)}
       </p>
-      <div aria-hidden="true" className="grid grid-cols-[1.1fr_1fr_1fr] items-stretch divide-x divide-ds-border-subtle py-3 text-center tabular-nums">
-        <div className="flex flex-col items-center gap-1">
-          <span className="relative grid size-12 place-items-center font-[var(--font-display)] text-sm font-bold text-ds-text">
+      <div aria-hidden="true" className="grid grid-cols-3 gap-2 p-3 text-center tabular-nums">
+        <div className="ds-hex-stat-tile flex flex-col items-center justify-center gap-1 px-1.5 py-2.5">
+          <span className="relative grid size-11 place-items-center font-[var(--font-display)] text-sm font-bold text-ds-text">
             <svg aria-hidden="true" viewBox="0 0 40 40" className="absolute inset-0 -rotate-90" fill="none" strokeWidth="3">
-              <circle cx="20" cy="20" r="18" stroke="var(--color-ds-border-subtle)" />
+              <circle cx="20" cy="20" r="18" stroke="rgba(200,170,110,0.2)" />
               <circle cx="20" cy="20" r="18" stroke="var(--color-ds-accent)" pathLength="100" strokeDasharray={personal.percent + ' 100'} />
             </svg>
             {personal.done}/{personal.total}
           </span>
-          <span className="text-xs text-ds-muted">{t('ux.played')}</span>
+          <span className="font-[var(--font-display)] text-[10px] font-bold tracking-wider uppercase text-ds-gold/90">{t('ux.played')}</span>
         </div>
-        <div>
-          <span className="mb-1 grid h-12 place-items-center font-[var(--font-display)] text-xl font-bold text-ds-gold-bright">{rate}</span>
-          <span className="block text-xs text-ds-muted">{t('feed.winRate')}</span>
+        <div className="ds-hex-stat-tile flex flex-col items-center justify-center gap-1 px-1.5 py-2.5">
+          <span className="grid h-11 place-items-center font-[var(--font-display)] text-2xl font-bold text-ds-gold-bright drop-shadow-[0_0_8px_rgba(200,170,110,0.3)]">{rate}</span>
+          <span className="font-[var(--font-display)] text-[10px] font-bold tracking-wider uppercase text-ds-gold/90">{t('feed.winRate')}</span>
         </div>
-        <div className="flex flex-col justify-end px-2 sm:px-6">
-          <div className="mb-1.5 flex justify-center gap-2 font-[var(--font-display)] text-xl font-bold">
+        <div className="ds-hex-stat-tile flex flex-col justify-center gap-1.5 px-2 py-2.5 sm:px-4">
+          <div className="flex justify-center gap-1.5 font-[var(--font-display)] text-xl font-bold leading-none">
             <span className="text-ds-accent-soft">{stats.wins}</span>
-            <span aria-hidden="true" className="text-ds-border">–</span>
+            <span aria-hidden="true" className="text-ds-gold/50">–</span>
             <span className="text-rose-300">{stats.losses}</span>
           </div>
           <RecordBar stats={stats} />
-          <span className="mt-1 block text-xs text-ds-muted">{t('feed.winLoss')}</span>
+          <span className="font-[var(--font-display)] text-[10px] font-bold tracking-wider uppercase text-ds-gold/90">{t('feed.winLoss')}</span>
         </div>
       </div>
     </section>
