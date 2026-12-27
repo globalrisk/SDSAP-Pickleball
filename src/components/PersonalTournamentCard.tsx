@@ -23,30 +23,30 @@ function TournamentProgress({ done, total, percent }: ReturnType<typeof progress
   const { leaguePath } = useLeague()
   const segments = Math.min(total, 32)
   return (
-    <div data-holiday-card="" className="flex items-center gap-3 rounded-2xl border border-[#30455C] bg-[#111C2E] px-3 py-2.5">
+    <div data-holiday-card="" className="ds-card-surface ds-hex-frame flex items-center gap-3 rounded-2xl border border-ds-border-subtle bg-ds-surface px-3.5 py-2.5">
       <div className="min-w-0 flex-1" role="progressbar" aria-label={t('live.progress')}
         aria-valuenow={percent} aria-valuetext={t('feed.progress', { done, total })}>
         <div className="flex items-baseline justify-between gap-1 tabular-nums">
-          <span className="text-xs text-[#B6C2D4]">
-            <strong className="text-lg text-white">{done}</strong> / {total} {t('ux.played')}
+          <span className="text-xs text-ds-muted">
+            <strong className="font-[var(--font-display)] text-lg text-ds-text">{done}</strong> / {total} {t('ux.played')}
           </span>
-          <span data-holiday-progress-pct="" className="text-sm font-bold text-emerald-300">{percent}%</span>
+          <span data-holiday-progress-pct="" className="font-[var(--font-display)] text-sm font-bold text-ds-gold-bright">{percent}%</span>
         </div>
-        <div className="mt-1 flex gap-0.5">
+        <div className="mt-1.5 flex gap-0.5">
           {Array.from({ length: segments }, (_, index) => (
-            <span key={index} className="h-2 flex-1 overflow-hidden rounded-sm bg-[#405571]">
-              <span data-holiday-progress-fill="" className="block h-full bg-emerald-400 motion-safe:transition-[width]"
+            <span key={index} className="h-2 flex-1 overflow-hidden rounded-sm bg-ds-secondary/80">
+              <span data-holiday-progress-fill="" className="ds-hex-progress-fill block h-full bg-ds-accent motion-safe:transition-[width]"
                 style={{ width: Math.max(0, Math.min(1, done * segments / total - index)) * 100 + '%' }} />
             </span>
           ))}
         </div>
       </div>
-      <Link to={leaguePath('/me?tab=overview')} className="ds-interactive flex min-h-11 items-center gap-1.5 rounded-xl border border-[#4C627E] bg-[#263750] px-2.5 text-xs font-semibold hover:bg-[#304564]">
-        <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+      <Link to={leaguePath('/me?tab=overview')} className="ds-interactive ds-btn-secondary flex min-h-11 items-center gap-1.5 rounded-xl border border-ds-gold/40 bg-ds-secondary px-2.5 text-xs font-bold text-ds-gold-bright hover:border-ds-gold/75 hover:bg-ds-secondary-hover">
+        <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" className="text-ds-gold">
           <circle cx="12" cy="7" r="4" />
-          <path d="M4 21v-2a8 6 0 0 1 16 0v2" />
+          <path d="M4 21v-2a8 8 0 0 1 16 0v2" />
         </svg>
-        {t('nav.account')} <span aria-hidden="true">›</span>
+        {t('nav.account')} <span aria-hidden="true" className="text-ds-gold">›</span>
       </Link>
     </div>
   )

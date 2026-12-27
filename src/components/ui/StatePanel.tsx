@@ -6,9 +6,9 @@ export function LoadingPanel({ label }: { label: string }) {
     <Card tone="default" role="status" aria-live="polite" className="flex flex-col items-center justify-center gap-3 py-10 text-center">
       <div
         aria-hidden="true"
-        className="size-8 animate-spin rounded-full border-3 border-[#263750] border-t-[#34D399]"
+        className="size-8 animate-spin rounded-full border-3 border-ds-secondary border-t-ds-gold"
       />
-      <p className="text-sm font-medium text-[#B6C2D4]">{label}</p>
+      <p className="text-sm font-medium text-ds-muted">{label}</p>
     </Card>
   )
 }
@@ -27,7 +27,7 @@ export function EmptyPanel({
   return (
     <Card tone="default" className={`flex flex-col items-start gap-3 sm:items-center sm:text-center ${className}`.trim()}>
       <p className="ds-card-title">{title}</p>
-      {description ? <p className="max-w-md text-sm text-[#B6C2D4]">{description}</p> : null}
+      {description ? <p className="max-w-md text-sm text-ds-muted">{description}</p> : null}
       {action ? <div className="mt-1 flex flex-wrap gap-2">{action}</div> : null}
     </Card>
   )
@@ -56,10 +56,10 @@ export function ErrorPanel({
 export type NoticeTone = 'info' | 'success' | 'warning' | 'danger'
 
 const noticeClasses: Record<NoticeTone, string> = {
-  info: 'border-sky-400/45 bg-[#112238] text-sky-100',
-  success: 'border-[#34D399]/50 bg-[#0D2726] text-emerald-100',
-  warning: 'border-amber-400/50 bg-[#251E12] text-amber-100',
-  danger: 'border-[#F87171]/55 bg-[#27151D] text-rose-100',
+  info: 'border-sky-400/40 bg-[#0F2034] text-sky-100',
+  success: 'border-ds-accent/45 bg-[#0C2425] text-emerald-100',
+  warning: 'border-ds-gold/50 bg-[#211B11] text-amber-100',
+  danger: 'border-[#F87171]/50 bg-[#25131B] text-rose-100',
 }
 
 export function NoticeBanner({

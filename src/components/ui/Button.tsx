@@ -103,11 +103,11 @@ export interface IconButtonProps extends Omit<ComponentPropsWithoutRef<'button'>
 
 const iconVariantClasses: Record<'secondary' | 'ghost' | 'danger', string> = {
   secondary:
-    'border border-[#64748B] bg-[#263750] text-[#F8FAFC] hover:border-[#94A3B8] hover:bg-[#304564] active:translate-y-px active:bg-[#1E2D43]',
+    'ds-btn-secondary border border-ds-border-elevated bg-ds-secondary text-ds-text hover:border-ds-gold/65 hover:bg-ds-secondary-hover active:translate-y-px active:bg-ds-secondary-active',
   ghost:
-    'border border-[#64748B]/70 bg-[#19283D]/80 text-[#F8FAFC] hover:border-[#94A3B8] hover:bg-[#263750] active:translate-y-px active:bg-[#1E2D43]',
+    'border border-ds-border-subtle bg-ds-elevated/75 text-ds-text hover:border-ds-gold/55 hover:bg-ds-secondary active:translate-y-px active:bg-ds-secondary-active',
   danger:
-    'border border-[#F87171] bg-[#19283D]/80 text-[#F87171] hover:bg-[#F87171]/15 hover:text-[#FECACA] active:translate-y-px focus-visible:ring-[#F87171]',
+    'border border-[#F87171] bg-ds-elevated/80 text-[#F87171] hover:bg-[#F87171]/15 hover:text-[#FECACA] active:translate-y-px focus-visible:ring-[#F87171]',
 }
 
 export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(function IconButton(

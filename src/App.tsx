@@ -39,13 +39,13 @@ function navClassName(isActive: boolean, mobile = false) {
   return isActive
     ? `${base} ${
         mobile
-          ? 'border-ds-accent/80 bg-ds-secondary font-bold text-ds-accent shadow-[inset_0_2px_0_var(--color-ds-accent)]'
-          : 'border-ds-accent/85 bg-ds-secondary font-bold text-ds-text shadow-[inset_0_-2px_0_var(--color-ds-accent)]'
+          ? 'border-ds-gold/55 bg-ds-elevated/95 font-bold text-ds-gold-bright shadow-[inset_0_2px_0_var(--color-ds-gold),0_6px_16px_-8px_rgba(200,170,110,0.45)]'
+          : 'border-ds-gold/60 bg-ds-elevated/95 font-bold text-ds-gold-bright shadow-[inset_0_-2px_0_var(--color-ds-gold),0_6px_16px_-10px_rgba(200,170,110,0.4)]'
       }`
     : `${base} ${
         mobile
           ? 'border-transparent font-medium text-ds-muted hover:bg-ds-elevated/70 hover:text-ds-text active:bg-ds-secondary'
-          : 'border-transparent font-semibold text-ds-muted hover:border-ds-border/45 hover:bg-ds-elevated hover:text-ds-text'
+          : 'border-transparent font-semibold text-ds-muted hover:border-ds-gold/30 hover:bg-ds-elevated/80 hover:text-ds-text'
       }`
 }
 
@@ -171,37 +171,37 @@ export function AppLayout() {
             <div className="order-1 flex min-w-0 items-center gap-2.5">
               <span className="relative inline-flex shrink-0">
                 {league.logo_url ? (
-                  <img src={league.logo_url} alt="" className="h-9 w-9 shrink-0 rounded-xl object-cover ring-1 ring-white/20" />
+                  <img src={league.logo_url} alt="" className="h-9 w-9 shrink-0 rounded-xl object-cover ring-1 ring-ds-gold/60 shadow-[0_4px_14px_-4px_rgba(200,170,110,0.45)]" />
                 ) : (
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-ds-accent to-ds-accent-active text-sm font-black text-ds-accent-ink shadow-[var(--shadow-primary)]" aria-hidden="true">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-ds-gold/65 bg-gradient-to-br from-[#193048] via-[#0F1E32] to-[#1D2D27] font-[var(--font-display)] text-sm font-bold tracking-wide text-ds-gold-bright shadow-[0_4px_14px_-4px_rgba(200,170,110,0.42),inset_0_1px_0_rgba(240,230,210,0.25)]" aria-hidden="true">
                     {league.name.slice(0, 2).toUpperCase()}
                   </span>
                 )}
                 <HolidayLogoAccessory />
               </span>
               <Dialog.Root open={switching} onOpenChange={setSwitching}>
-                <Dialog.Trigger className="ds-interactive flex min-h-11 min-w-0 items-center gap-1.5 rounded-xl border border-ds-border/75 bg-ds-secondary px-3 text-sm font-bold text-ds-text hover:border-ds-muted hover:bg-ds-secondary-hover lg:hidden">
+                <Dialog.Trigger className="ds-interactive ds-btn-secondary flex min-h-11 min-w-0 items-center gap-1.5 rounded-xl border border-ds-gold/35 bg-ds-secondary px-3 text-sm font-bold text-ds-text hover:border-ds-gold/65 hover:bg-ds-secondary-hover lg:hidden">
                   <span className="truncate">{league.name}</span>
-                  <span aria-hidden="true" className="text-ds-border">·</span>
-                  <span className="truncate text-ds-accent">{selectedSeason?.name ?? t('season.label')}</span>
-                  <span aria-hidden="true" className="shrink-0 text-xs text-ds-muted">▾</span>
+                  <span aria-hidden="true" className="text-ds-gold/70">·</span>
+                  <span className="truncate text-ds-accent-soft">{selectedSeason?.name ?? t('season.label')}</span>
+                  <span aria-hidden="true" className="shrink-0 text-xs text-ds-gold">▾</span>
                 </Dialog.Trigger>
                 <Dialog.Portal>
-                  <Dialog.Overlay className="themed-overlay fixed inset-0 z-40 bg-black/70 backdrop-blur-[2px]" />
-                  <Dialog.Content aria-describedby={undefined} className="themed-dialog fixed inset-x-0 bottom-0 z-50 grid gap-4 rounded-t-2xl border-t border-ds-border/80 bg-ds-elevated p-5 pb-[calc(1.5rem+env(safe-area-inset-bottom))] text-ds-text shadow-2xl">
+                  <Dialog.Overlay className="themed-overlay fixed inset-0 z-40 bg-black/75 backdrop-blur-[3px]" />
+                  <Dialog.Content aria-describedby={undefined} className="themed-dialog ds-card-elevated fixed inset-x-0 bottom-0 z-50 grid gap-4 rounded-t-2xl border-t border-ds-gold/45 bg-ds-elevated p-5 pb-[calc(1.5rem+env(safe-area-inset-bottom))] text-ds-text shadow-2xl">
                     <Dialog.Title className="ds-section-title wrap-anywhere pr-12">{league.name}</Dialog.Title>
-                    <Dialog.Close aria-label={t('common.close')} className="ds-interactive absolute right-3 top-3 grid size-11 place-items-center rounded-xl border border-ds-border/70 bg-ds-secondary text-lg font-bold text-ds-text hover:bg-ds-secondary-hover">×</Dialog.Close>
+                    <Dialog.Close aria-label={t('common.close')} className="ds-interactive ds-btn-secondary absolute right-3 top-3 grid size-11 place-items-center rounded-xl border border-ds-border-elevated bg-ds-secondary text-lg font-bold text-ds-text hover:border-ds-gold/65 hover:bg-ds-secondary-hover">×</Dialog.Close>
                     <LeagueSelector />
                     {!globalManagement && <SeasonSelector />}
                   </Dialog.Content>
                 </Dialog.Portal>
               </Dialog.Root>
-              <span className="hidden lg:block truncate text-base font-extrabold tracking-tight text-ds-text sm:text-lg">{league.name}</span>
+              <span className="hidden lg:block truncate font-[var(--font-display)] text-lg font-bold tracking-tight text-ds-gold-bright">{league.name}</span>
             </div>
             <div className="order-3 col-span-2 hidden lg:flex min-w-0 items-center gap-2 lg:order-2 lg:ml-auto">
               <LeagueSelector />
               {globalManagement
-                ? <span className="inline-flex min-h-11 items-center rounded-xl border border-ds-border/70 bg-ds-elevated px-3.5 text-sm font-bold text-ds-accent">{t('workspace.globalGroup')}</span>
+                ? <span className="inline-flex min-h-11 items-center rounded-xl border border-ds-gold/45 bg-ds-elevated px-3.5 text-sm font-bold text-ds-gold-bright">{t('workspace.globalGroup')}</span>
                 : <SeasonSelector />}
             </div>
             <div className="order-2 flex shrink-0 items-center gap-2 lg:order-3">
@@ -209,7 +209,7 @@ export function AppLayout() {
               {user ? (
                 <ProfileMenu />
               ) : (
-                <NavLink to={leaguePath('/login')} className="ds-interactive inline-flex min-h-11 min-w-11 justify-center items-center rounded-xl border border-ds-border bg-ds-secondary px-3 text-sm font-bold text-ds-text shadow-[0_2px_8px_-2px_rgba(2,6,23,0.55)] hover:border-ds-muted hover:bg-ds-secondary-hover sm:inline-flex">
+                <NavLink to={leaguePath('/login')} className="ds-interactive ds-btn-secondary inline-flex min-h-11 min-w-11 justify-center items-center rounded-xl border border-ds-gold/45 bg-ds-secondary px-3 text-sm font-bold text-ds-gold-bright hover:border-ds-gold/75 hover:bg-ds-secondary-hover sm:inline-flex">
                   <span className="sr-only sm:not-sr-only">{t('auth.signIn')}</span>
                   <svg aria-hidden className="sm:hidden" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1"><circle cx="12" cy="7" r="4" /><path d="M4 22v-2a8 8 0 0 1 16 0v2" /></svg>
                 </NavLink>
@@ -284,7 +284,7 @@ export function AppLayout() {
               ref={managePanel}
               onKeyDown={event => closeOnEscape(event, closeManage)}
               onBlur={event => { if (leavesPanel(event, manageTrigger.current)) setManageOpen(false) }}
-              className="themed-popover absolute right-4 top-full z-30 hidden max-h-[calc(100dvh-var(--league-header-height,8rem)-1rem)] w-[min(46rem,calc(100vw-2rem))] overflow-y-auto rounded-b-2xl border border-ds-border/80 bg-ds-elevated p-3 text-ds-text shadow-[0_20px_44px_-12px_rgba(2,6,23,0.9)] lg:block"
+              className="themed-popover ds-card-elevated absolute right-4 top-full z-30 hidden max-h-[calc(100dvh-var(--league-header-height,8rem)-1rem)] w-[min(46rem,calc(100vw-2rem))] overflow-y-auto rounded-b-2xl border border-ds-gold/40 bg-ds-elevated p-3 text-ds-text lg:block"
             >
               <ManageLinks onNavigate={closeManage} />
             </div>
@@ -366,7 +366,7 @@ export function AppLayout() {
             ref={morePanel}
             onKeyDown={event => closeOnEscape(event, closeMore)}
             onBlur={event => { if (leavesPanel(event, moreTrigger.current)) setMoreOpen(false) }}
-            className="themed-popover fixed inset-x-3 bottom-[calc(var(--league-nav-height,4.5rem)+0.5rem)] z-30 mx-auto max-h-[calc(100dvh-var(--league-nav-height,4.5rem)-1rem)] max-w-sm overflow-y-auto overscroll-contain rounded-2xl border border-ds-border/80 bg-ds-elevated p-2.5 text-ds-text shadow-[0_20px_44px_-12px_rgba(2,6,23,0.9)] lg:bottom-auto lg:top-[var(--league-header-height)]"
+            className="themed-popover ds-card-elevated fixed inset-x-3 bottom-[calc(var(--league-nav-height,4.5rem)+0.5rem)] z-30 mx-auto max-h-[calc(100dvh-var(--league-nav-height,4.5rem)-1rem)] max-w-sm overflow-y-auto overscroll-contain rounded-2xl border border-ds-gold/40 bg-ds-elevated p-2.5 text-ds-text lg:bottom-auto lg:top-[var(--league-header-height)]"
           >
             {user ? (
               <div className="mb-1 border-b border-ds-border-subtle pb-1">

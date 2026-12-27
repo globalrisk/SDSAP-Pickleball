@@ -44,14 +44,14 @@ export function CardLink({
 }: CardLinkProps) {
   return (
     <Link
-      className={`ds-interactive group relative flex min-w-0 items-center justify-between gap-3 rounded-2xl border border-[#64748B]/70 hover:border-[#34D399]/75 hover:bg-[#19283D] active:translate-y-px focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#34D399] focus-visible:ring-offset-2 focus-visible:ring-offset-[#080D16] ${cardToneClasses[tone]} ${padded ? 'p-4 sm:p-5' : ''} ${className}`.trim()}
+      className={`ds-interactive group relative flex min-w-0 items-center justify-between gap-3 rounded-2xl border border-ds-border-elevated/80 hover:border-ds-gold/70 hover:bg-ds-elevated active:translate-y-px focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-accent focus-visible:ring-offset-2 focus-visible:ring-offset-ds-bg ${cardToneClasses[tone]} ${padded ? 'p-4 sm:p-5' : ''} ${className}`.trim()}
       {...props}
     >
       <div className="min-w-0 flex-1">{children}</div>
       {showChevron ? (
         <span
           aria-hidden="true"
-          className="flex size-6 shrink-0 items-center justify-center text-[#B6C2D4] group-hover:text-[#34D399]"
+          className="flex size-6 shrink-0 items-center justify-center text-ds-muted group-hover:text-ds-gold-bright"
         >
           <svg className="size-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.25}>
             <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />

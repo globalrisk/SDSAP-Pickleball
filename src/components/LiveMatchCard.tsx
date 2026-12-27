@@ -25,17 +25,17 @@ interface LiveMatchCardProps {
 }
 
 const toneClasses = {
-  playing: 'border-[#F87171]/60 bg-[#111C2E]',
-  next: 'border-amber-400/50 bg-[#111C2E]',
-  available: 'border-[#34D399]/35 bg-[#111C2E]',
-  waiting: 'border-dashed border-[#64748B]/75 bg-[#09101C]',
+  playing: 'ds-card-surface ds-hex-frame border-[#F87171]/60 bg-ds-surface',
+  next: 'ds-card-surface ds-hex-frame border-ds-gold/55 bg-ds-surface',
+  available: 'ds-card-surface border-ds-accent/35 bg-ds-surface',
+  waiting: 'border-dashed border-ds-border/70 bg-ds-bg/85',
 }
 
 const headerToneClasses = {
-  playing: 'border-[#F87171]/35 bg-[#31161C] text-rose-100',
-  next: 'border-amber-400/30 bg-[#261E13] text-amber-100',
-  available: 'border-[#2B3D58] bg-[#19283D]/75 text-[#F8FAFC]',
-  waiting: 'border-dashed border-[#475569]/70 bg-[#0F172A]/90 bg-[repeating-linear-gradient(-45deg,rgba(100,116,139,0.14)_0px,rgba(100,116,139,0.14)_6px,transparent_6px,transparent_12px)] text-[#94A3B8]',
+  playing: 'border-[#F87171]/35 bg-gradient-to-r from-[#2E131B] via-[#22121D] to-[#151828] text-rose-100',
+  next: 'border-ds-gold/35 bg-gradient-to-r from-[#241C11] via-[#1B1A1E] to-[#121D2D] text-ds-gold-bright',
+  available: 'border-ds-border-subtle bg-ds-elevated/80 text-ds-text',
+  waiting: 'border-dashed border-ds-border-subtle bg-ds-header/90 bg-[repeating-linear-gradient(-45deg,rgba(100,116,139,0.12)_0px,rgba(100,116,139,0.12)_6px,transparent_6px,transparent_12px)] text-ds-muted',
 }
 
 export function LiveMatchCard({
@@ -71,7 +71,7 @@ export function LiveMatchCard({
     <article
       ref={cardRef}
       data-live-tone={tone}
-      className={`relative isolate overflow-hidden rounded-2xl border text-[#F8FAFC] ${toneClasses[tone]}`}
+      className={`relative isolate overflow-hidden rounded-2xl border text-ds-text ${toneClasses[tone]}`}
       style={
         hasHonor
           ? ({
@@ -85,9 +85,9 @@ export function LiveMatchCard({
       {showHeader ? (
         <div className={`relative z-20 flex items-center gap-2 border-b px-4 py-2.5 ${headerToneClasses[tone]}`}>
           {tone === 'playing' ? (
-            <span aria-hidden="true" className="inline-block size-2 shrink-0 animate-pulse rounded-full bg-[#F87171]" />
+            <span aria-hidden="true" className="inline-block size-2 shrink-0 animate-pulse rounded-full bg-[#F87171] shadow-[0_0_8px_rgba(248,113,113,0.85)]" />
           ) : tone === 'available' ? (
-            <span aria-hidden="true" className="inline-block size-2 shrink-0 rounded-full bg-[#34D399]" />
+            <span aria-hidden="true" className="inline-block size-2 shrink-0 rounded-full bg-ds-accent shadow-[0_0_8px_rgba(46,229,165,0.75)]" />
           ) : isWaiting ? (
             <svg
               aria-hidden="true"
@@ -95,15 +95,15 @@ export function LiveMatchCard({
               fill="none"
               stroke="currentColor"
               strokeWidth="1.75"
-              className="size-3.5 shrink-0 text-[#94A3B8]"
+              className="size-3.5 shrink-0 text-ds-muted"
             >
               <circle cx="8" cy="8" r="6.25" />
               <path d="M8 4.75V8l2.25 1.5" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
           ) : null}
-          <span className="text-sm font-semibold [overflow-wrap:anywhere]">
+          <span className="font-[var(--font-display)] text-sm font-bold tracking-wide [overflow-wrap:anywhere]">
             {label}
-            {label && gameLabel ? <span className="normal-case opacity-85"> · {gameLabel}</span> : gameLabel}
+            {label && gameLabel ? <span className="font-sans font-medium normal-case opacity-85"> · {gameLabel}</span> : gameLabel}
           </span>
         </div>
       ) : null}
@@ -121,7 +121,7 @@ export function LiveMatchCard({
       {hasFooter ? (
         <div
           className={`relative z-20 border-t p-3.5 sm:p-4 ${
-            isWaiting ? 'border-dashed border-[#475569]/60 bg-[#070C15]' : 'border-[#2B3D58] bg-[#0B1422]'
+            isWaiting ? 'border-dashed border-ds-border-subtle bg-ds-bg/90' : 'border-ds-border-subtle bg-ds-header/90'
           }`}
         >
           {actions ? <div className="flex flex-wrap gap-2.5">{actions}</div> : null}
