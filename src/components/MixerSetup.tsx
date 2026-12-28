@@ -127,10 +127,16 @@ export function MixerSetup({ season, rosterIds, pool, editable, refresh }: Props
         </div>
         <div>
           <p className="text-[#B6C2D4]">{t('mixer.equal')}</p>
-          <div className="mt-2 flex flex-wrap gap-2">{equal.map(count =>
-            <button type="button" key={count} aria-pressed={count === settings.matchCount}
-              className="ds-interactive min-h-11 min-w-11 cursor-pointer rounded-xl border border-[#64748B] bg-[#263750] px-3 font-semibold text-[#F8FAFC] hover:bg-[#2F4361] aria-pressed:border-[#34D399] aria-pressed:bg-[#34D399] aria-pressed:text-[#052E24]"
-              onClick={() => change({ matchCount: count })}>{count}</button>)}</div>
+          <div className="mt-2 flex flex-wrap gap-2">{equal.map(count => {
+            const selected = count === settings.matchCount
+            return <button type="button" key={count} aria-pressed={selected}
+              className={`ds-interactive min-h-11 min-w-11 cursor-pointer rounded-xl border px-3 font-semibold tabular-nums ${
+                selected
+                  ? 'border-ds-accent bg-ds-accent text-ds-accent-ink shadow-sm'
+                  : 'border-[#64748B] bg-ds-secondary text-ds-text hover:bg-ds-secondary-hover'
+              }`}
+              onClick={() => change({ matchCount: count })}>{count}</button>
+          })}</div>
         </div>
         {!invalid && <p aria-live="polite" className="font-medium text-[#34D399]">
           {t('mixer.distribution', { players: size - extra, games: base })}

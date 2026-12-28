@@ -116,8 +116,15 @@ describe('MixerSetup', () => {
   it('previews equal-time recommendations and custom match distribution for 11 players', async () => {
     await renderSetup()
     expect(container.textContent).toContain('11 players × 4 games')
-    const equalButtons = [...container.querySelectorAll('button[aria-pressed]')].map(b => b.textContent)
-    expect(equalButtons).toEqual(['11', '22', '33'])
+    const buttons = [...container.querySelectorAll<HTMLButtonElement>('button[aria-pressed]')]
+    expect(buttons.map(b => b.textContent)).toEqual(['11', '22', '33'])
+    expect(buttons[0]?.getAttribute('aria-pressed')).toBe('true')
+    expect(buttons[0]?.className).toContain('bg-ds-accent')
+    expect(buttons[0]?.className).toContain('text-ds-accent-ink')
+    expect(buttons[0]?.className).not.toContain('bg-[#263750]')
+    expect(buttons[1]?.getAttribute('aria-pressed')).toBe('false')
+    expect(buttons[1]?.className).toContain('bg-ds-secondary')
+    expect(buttons[1]?.className).toContain('text-ds-text')
 
     const matchInput = container.querySelector<HTMLInputElement>('input[type="number"]')!
     await setInputValue(matchInput, '15')
