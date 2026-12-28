@@ -18,6 +18,7 @@ export async function rankedGames(leagueId: string, active: RankedSeason): Promi
     quarter: active.number,
     finished: !open.has(match.season_id),
     winners: players.winnerPoolIds,
+    losers: players.loserPoolIds,
     resultRecordedAt: match.result_recorded_at,
   }))
 }

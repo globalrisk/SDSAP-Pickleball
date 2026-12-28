@@ -1,4 +1,4 @@
-import { buildRankingRows, PROVISIONAL_MATCH_COUNT } from './ratings'
+import { buildRankingRows, MIN_RATING_DEVIATION, PROVISIONAL_MATCH_COUNT, teamWinProbability } from './ratings'
 import { ratingActivityDate } from './ratingInactivity'
 import { toDoublesMatchPlayers, type FinishedMatchForRatings } from './ratingReplay'
 import type { League, PoolPlayer, PlayerRankingRow } from '../types'
@@ -15,7 +15,7 @@ export interface RankedSeason {
   number: number
   started_at: string
   ended_at: string | null
-  scoring_version?: 'legacy' | 'convergence' | 'climb'
+  scoring_version?: 'legacy' | 'convergence' | 'climb' | 'balanced'
   openings: Record<string, number>
   final_rows: PlayerRankingRow[] | null
 }
@@ -65,25 +65,42 @@ const viTiers = [
   'Thách Đấu',
 ] as const
 
-const BRONZE_START = 800
+const BRONZE_START = 1000
+const MASTER_START = BRONZE_START + 6 * 200
+const GRANDMASTER_START = MASTER_START + 100
+const CHALLENGER_START = GRANDMASTER_START + 100
+
+/** Representative score for each of the 10 LoL rank tiers (Iron through Challenger). */
+export const TIER_LEGEND_SCORES = [
+  BRONZE_START - 50,
+  BRONZE_START,
+  BRONZE_START + 200,
+  BRONZE_START + 400,
+  BRONZE_START + 600,
+  BRONZE_START + 800,
+  BRONZE_START + 1000,
+  MASTER_START,
+  GRANDMASTER_START,
+  CHALLENGER_START,
+] as const
 
 export function division(score: number, lang?: string) {
   const rp = Math.round(score)
   const index = rp < BRONZE_START
     ? 0
-    : rp < 2000
+    : rp < MASTER_START
       ? 1 + Math.floor((rp - BRONZE_START) / 200)
-      : rp < 2100
+      : rp < GRANDMASTER_START
         ? 7
-        : rp < 2200
+        : rp < CHALLENGER_START
           ? 8
           : 9
   const name = lang?.startsWith('vi') ? viTiers[index]! : tiers[index]!
   const span = index === 7 || index === 8 ? 100 : 50
   const next = index === 7
-    ? 2100
+    ? GRANDMASTER_START
     : index === 8
-      ? 2200
+      ? CHALLENGER_START
       : rp + 50 - ((rp % 50 + 50) % 50)
   const label = index === 0 || index >= 7
     ? name
@@ -112,6 +129,7 @@ export interface Game {
   quarter: number
   finished: boolean
   winners: string[]
+  losers?: string[]
   resultRecordedAt?: string | null
 }
 export interface Entry { pool_player_id: string; match_id: string; rating: number }
@@ -144,15 +162,26 @@ export interface Ranked {
 
 export const CONVERGENCE_SCORING = 'convergence'
 export const CLIMB_SCORING = 'climb'
+export const BALANCED_SCORING = 'balanced'
 const CLIMB_BOOST_DISPLAY_GAP = 5
+const BALANCED_K = 36
 
-/** Soft-compresses opening RP toward 1500 while ensuring every player starts at least 50 RP below skill. */
+/** Legacy 'climb' opening formula (compressed toward 1400). */
 export function climbOpening(rating: number): number {
   return Math.min(rating - 50, 1400 + 0.5 * (rating - 1500))
 }
 
+/** Soft-compresses opening RP toward 1300 (Silver II) while keeping every player at least 50 RP below skill. */
+export function balancedOpening(rating: number): number {
+  return Math.min(rating - 50, 1300 + 0.5 * (rating - 1500))
+}
+
+export function usesClimbBoost(scoringVersion?: RankedSeason['scoring_version']): boolean {
+  return scoringVersion === CLIMB_SCORING || scoringVersion === BALANCED_SCORING
+}
+
 export function usesRoundedRp(scoringVersion?: RankedSeason['scoring_version']): boolean {
-  return scoringVersion === CONVERGENCE_SCORING || scoringVersion === CLIMB_SCORING
+  return scoringVersion === CONVERGENCE_SCORING || scoringVersion === CLIMB_SCORING || scoringVersion === BALANCED_SCORING
 }
 
 export function rankedPeriods(seasons: RankedSeason[]): Period[] {
@@ -181,6 +210,46 @@ function climbChange(skillBefore: number, rpBefore: number, change: number, isPl
   return base + boost
 }
 
+function balancedWinProbability(
+  game: Game,
+  matchSkillBefore: ReadonlyMap<string, number>,
+  skills: ReadonlyMap<string, number>,
+): number | null {
+  if (!game.losers?.length || game.winners.length === 0) return null
+  const toEstablished = (ids: readonly string[]) => {
+    const out = []
+    for (const id of ids) {
+      const rating = matchSkillBefore.get(id) ?? skills.get(id)
+      if (rating === undefined || !Number.isFinite(rating)) return null
+      out.push({ rating, rd: MIN_RATING_DEVIATION, volatility: 0 })
+    }
+    return out
+  }
+  const winners = toEstablished(game.winners)
+  const losers = toEstablished(game.losers)
+  if (!winners || !losers) return null
+  return teamWinProbability(winners, losers)
+}
+
+function balancedChange(skillBefore: number, rpBefore: number, base: number, isPlacement: boolean): number {
+  if (isPlacement) {
+    return base >= 0 ? base * 1.5 : base * 0.75
+  }
+  const gap = skillBefore - rpBefore
+  if (gap > 0) {
+    const rate = Math.min(0.45, gap / 200)
+    const boost = Math.min(8, gap, Math.abs(base) * rate)
+    return base + boost
+  }
+  if (gap < -100) {
+    const excess = -gap - 100
+    const rate = Math.min(0.35, excess / 200)
+    const drag = Math.min(6, excess, Math.abs(base) * rate)
+    return base - drag
+  }
+  return base
+}
+
 export function hasRank(ranked?: Ranked): boolean {
   // Older season snapshots recorded placement as part of the tournament finish.
   return ranked?.placementRp != null || ranked?.finish != null
@@ -191,7 +260,8 @@ export function ladder(pool: PoolPlayer[], history: Entry[], games: Game[], curr
   const active = seasons.at(-1)
   const convergence = active?.scoring_version === CONVERGENCE_SCORING
   const climb = active?.scoring_version === CLIMB_SCORING
-  const modern = convergence || climb
+  const balanced = active?.scoring_version === BALANCED_SCORING
+  const modern = convergence || climb || balanced
   const streakDuringRecovery = modern || (active != null
     && Date.parse(active.started_at) >= STREAK_DURING_RECOVERY_SEASON_START)
   const periods = rankedPeriods(seasons)
@@ -232,7 +302,11 @@ export function ladder(pool: PoolPlayer[], history: Entry[], games: Game[], curr
     for (const p of pool) {
       const old = states.get(p.id)
       const openingSkill = modern ? p.initial_rating : skills.get(p.id)!
-      const fallbackRp = climb ? climbOpening(openingSkill) : openingSkill - 100
+      const fallbackRp = balanced
+        ? balancedOpening(openingSkill)
+        : climb
+          ? climbOpening(openingSkill)
+          : openingSkill - 100
       const rp = active?.openings[p.id] ?? fallbackRp
       states.set(p.id, { q, periods, rp, official: rp, placements: [], previousRank: old?.q === q-1 && hasRank(old) ? Math.round(old.rp) : undefined, wins: 0, peak: undefined, best: old?.best,
         openings: { ...old?.openings, [q]: rp }, points: old?.points ?? {}, delta: 0, movement: 0 })
@@ -266,7 +340,15 @@ export function ladder(pool: PoolPlayer[], history: Entry[], games: Game[], curr
       participants = new Set()
     }
     const bonusEnabled = modern || Date.parse(game.resultRecordedAt ?? '') >= STREAK_BONUS_START
-    for (const row of byMatch.get(game.id) ?? []) {
+    const matchEntries = byMatch.get(game.id) ?? []
+    const matchSkillBefore = balanced
+      ? new Map(matchEntries.flatMap(entry => {
+          const prev = skillBeforeEntry.get(entry)
+          return prev !== undefined ? [[entry.pool_player_id, prev] as const] : []
+        }))
+      : null
+    const winProb = balanced && matchSkillBefore ? balancedWinProbability(game, matchSkillBefore, skills) : null
+    for (const row of matchEntries) {
       const id = row.pool_player_id
       const state = states.get(id)
       if (!state) continue
@@ -283,13 +365,19 @@ export function ladder(pool: PoolPlayer[], history: Entry[], games: Game[], curr
           : Math.min(6, streak - 1)
         : 0
       const previous = state.rp
-      const matchRp = climb
-        ? climbChange(skillBefore, previous, change, state.placements.length < PLACEMENTS)
-        : convergence
-          ? convergenceChange(skillBefore, previous, change)
-          : change * (recovery ? 1 : 1.5) + (win && recovery ? 10 : 0)
+      const isPlacement = state.placements.length < PLACEMENTS
+      const balancedBase = winProb != null
+        ? (win ? 1 : -1) * BALANCED_K * (1 - winProb)
+        : Math.max(-30, Math.min(30, change * 1.2))
+      const matchRp = balanced
+        ? balancedChange(skillBefore, previous, balancedBase, isPlacement)
+        : climb
+          ? climbChange(skillBefore, previous, change, isPlacement)
+          : convergence
+            ? convergenceChange(skillBefore, previous, change)
+            : change * (recovery ? 1 : 1.5) + (win && recovery ? 10 : 0)
       state.rp += matchRp + streakBonus
-      if (state.placements.length < PLACEMENTS) {
+      if (isPlacement) {
         state.placements.push(win ? 'W' : 'L')
         if (state.placements.length === PLACEMENTS) state.placementRp = Math.round(state.rp)
       }
@@ -320,7 +408,7 @@ export function ladder(pool: PoolPlayer[], history: Entry[], games: Game[], curr
     if (row.status === 'active' && (streakDuringRecovery || ranked.wins >= RECOVERY_WINS)) {
       ranked.streakArrows = Math.max(0, Math.min(5, (winStreaks.get(row.id) ?? 0) - 2))
     }
-    if (climb && row.status === 'active' && !row.provisional) {
+    if ((climb || balanced) && row.status === 'active' && !row.provisional) {
       const currentSkill = previousSkill.get(row.id)
       ranked.climbBoost = currentSkill !== undefined && currentSkill - ranked.rp >= CLIMB_BOOST_DISPLAY_GAP
     }

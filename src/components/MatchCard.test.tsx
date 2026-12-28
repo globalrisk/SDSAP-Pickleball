@@ -106,8 +106,8 @@ it('renders dark fantasy honor backdrop, 3D rank crests, and player avatars when
         title: null,
         ranked: {
           q: 1,
-          rp: 2150,
-          official: 2150,
+          rp: 2350,
+          official: 2350,
           delta: 18,
           movement: 0,
           wins: 10,
@@ -133,8 +133,8 @@ it('renders dark fantasy honor backdrop, 3D rank crests, and player avatars when
         title: null,
         ranked: {
           q: 1,
-          rp: 1720,
-          official: 1620,
+          rp: 1920,
+          official: 1820,
           delta: 22,
           movement: 1,
           wins: 12,
@@ -200,7 +200,7 @@ it('renders dark fantasy honor backdrop, 3D rank crests, and player avatars when
   expect(html).not.toContain('4W')
   expect(html).toContain('lol_grandmaster.png')
   expect(html).toContain('lol_emerald.png')
-  expect(html).not.toContain('lol_platinum.png')
+  expect(html).not.toContain('lol_gold.png')
   expect(html).toContain('?')
 })
 

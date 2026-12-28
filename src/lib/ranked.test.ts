@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { climbOpening, division, ladder, periodAt, type Game, type Entry, type RankedSeason } from './ranked'
+import { balancedOpening, climbOpening, division, ladder, periodAt, type Game, type Entry, type RankedSeason } from './ranked'
 
 import { archivedRows, snapshot } from './rankedSeasons'
 vi.mock('./supabase',()=>({supabase:{}}))
@@ -297,12 +297,159 @@ describe('SDSAP ranked seasons',()=>{
     expect(ladder(pool,history.slice(0,-2),games.slice(0,-2),1)[0]!.rank).toBeNull()
   })
   it('uses rounded LoL tier boundaries with 10 tiers and 100-RP Master/Grandmaster spans',()=>{
-    expect([745,800,1000,1200,1399.49,1399.5,1600,1800,2000,2100,2200,2400].map(n=>division(n).label))
+    expect([945,1000,1200,1400,1599.49,1599.5,1800,2000,2200,2300,2400,2600].map(n=>division(n).label))
       .toEqual(['Iron','Bronze IV','Silver IV','Gold IV','Gold I','Platinum IV','Emerald IV','Diamond IV','Master','Grandmaster','Challenger','Challenger'])
-    expect([745,800,1000,1200,1399.49,1399.5,1600,1800,2000,2100,2200,2400].map(n=>division(n,'vi').label))
+    expect([945,1000,1200,1400,1599.49,1599.5,1800,2000,2200,2300,2400,2600].map(n=>division(n,'vi').label))
       .toEqual(['Sắt','Đồng IV','Bạc IV','Vàng IV','Vàng I','Bạch Kim IV','Lục Bảo IV','Kim Cương IV','Cao Thủ','Đại Cao Thủ','Thách Đấu','Thách Đấu'])
-    expect(division(2035)).toMatchObject({ name: 'Master', label: 'Master', next: 2100, span: 100 })
-    expect(division(2150)).toMatchObject({ name: 'Grandmaster', label: 'Grandmaster', next: 2200, span: 100 })
-    expect(division(2230)).toMatchObject({ name: 'Challenger', label: 'Challenger', next: 2250, span: 50 })
+    expect(division(2235)).toMatchObject({ name: 'Master', label: 'Master', next: 2300, span: 100 })
+    expect(division(2350)).toMatchObject({ name: 'Grandmaster', label: 'Grandmaster', next: 2400, span: 100 })
+    expect(division(2430)).toMatchObject({ name: 'Challenger', label: 'Challenger', next: 2450, span: 50 })
+  })
+})
+
+describe('balanced RP scoring', () => {
+  const season: RankedSeason = {
+    number: 1, started_at: '2027-01-01', ended_at: null,
+    openings: { a: 1300, b: 1300, c: 1300, d: 1300 }, final_rows: null, scoring_version: 'balanced',
+  }
+  const fourPool = ['a', 'b', 'c', 'd'].map(id => ({
+    id, name: id, status: 'active' as const, rating: 1500, initial_rating: 1500, rating_deviation: 275, volatility: 0, created_at: '',
+  }))
+
+  it('soft-compresses openings toward 1300 (Silver II) and caps lower players at rating minus 50', () => {
+    expect(balancedOpening(2000)).toBe(1550)
+    expect(balancedOpening(1600)).toBe(1350)
+    expect(balancedOpening(1500)).toBe(1300)
+    expect(balancedOpening(1400)).toBe(1250)
+    expect(balancedOpening(1200)).toBe(1150)
+    expect(balancedOpening(1050)).toBe(1000)
+    expect(balancedOpening(850)).toBe(800)
+  })
+
+  it('keeps placement and post-placement RP swings identical regardless of raw TrueSkill RD spikes', () => {
+    const runFirstMatch = (rawSkillJump: number) => {
+      const history: Entry[] = [
+        { pool_player_id: 'a', match_id: 'm1', rating: 1500 + rawSkillJump },
+        { pool_player_id: 'b', match_id: 'm1', rating: 1500 + rawSkillJump },
+        { pool_player_id: 'c', match_id: 'm1', rating: 1500 - rawSkillJump },
+        { pool_player_id: 'd', match_id: 'm1', rating: 1500 - rawSkillJump },
+      ]
+      const games: Game[] = [{ id: 'm1', event: 'e1', quarter: 1, finished: true, winners: ['a', 'b'], losers: ['c', 'd'] }]
+      const rows = ladder(fourPool, history, games, 1, [season])
+      return {
+        winnerDelta: rows.find(r => r.id === 'a')!.ranked!.points.m1!.delta,
+        loserDelta: rows.find(r => r.id === 'c')!.ranked!.points.m1!.delta,
+      }
+    }
+    // Fresh league (rd=275, ±81 skill swing) matches established league (rd=100, ±15 skill swing)
+    const fresh = runFirstMatch(81.2)
+    const established = runFirstMatch(14.9)
+    expect(fresh.winnerDelta).toBeCloseTo(27)
+    expect(fresh.loserDelta).toBeCloseTo(-13.5)
+    expect(fresh).toEqual(established)
+  })
+
+  it('weights favorites and upsets symmetrically using pre-match team win probability', () => {
+    const tiltedPool = [
+      { ...fourPool[0]!, initial_rating: 1700, rating: 1700 },
+      { ...fourPool[1]!, initial_rating: 1700, rating: 1700 },
+      { ...fourPool[2]!, initial_rating: 1500, rating: 1500 },
+      { ...fourPool[3]!, initial_rating: 1500, rating: 1500 },
+    ]
+    const open = { ...season, openings: { a: 1700, b: 1700, c: 1500, d: 1500 } }
+    // Seed 5 neutral placement games (zero skill change, no losers) so game 6 starts at exact zero skill/RP gap
+    const seedGames: Game[] = five.map(id => ({ id, event: id, quarter: 1, finished: true, winners: [] }))
+    const seedHistory: Entry[] = five.flatMap(id => tiltedPool.map(p => ({ pool_player_id: p.id, match_id: id, rating: p.initial_rating })))
+    const evalGame = (winners: string[], losers: string[]) => {
+      const rows = ladder(
+        tiltedPool,
+        [...seedHistory, ...tiltedPool.map(p => ({ pool_player_id: p.id, match_id: 'g6', rating: p.initial_rating }))],
+        [...seedGames, { id: 'g6', event: 'g6', quarter: 1, finished: true, winners, losers }],
+        1,
+        [open],
+      )
+      return {
+        win: rows.find(r => r.id === winners[0])!.ranked!.points.g6!.delta,
+        lose: rows.find(r => r.id === losers[0])!.ranked!.points.g6!.delta,
+      }
+    }
+    const favoriteWin = evalGame(['a', 'b'], ['c', 'd'])
+    const upsetWin = evalGame(['c', 'd'], ['a', 'b'])
+    expect(favoriteWin.win).toBeCloseTo(-favoriteWin.lose)
+    expect(upsetWin.win).toBeCloseTo(-upsetWin.lose)
+    expect(favoriteWin.win).toBeLessThan(12)
+    expect(favoriteWin.win).toBeGreaterThan(6)
+    expect(upsetWin.win).toBeGreaterThan(24)
+    expect(upsetWin.win).toBeLessThan(30)
+  })
+
+  it('scores placements (5-0 -> Gold IV, 3-2 -> Silver I, 0-5 -> Silver IV) and caps streaks at +6', () => {
+    const sweepEntries = five.map((id, i) => entry(id, 1500 + (i + 1) * 15))
+    const sweepGames = five.map(id => game(id))
+    const sweep = ladder(pool, sweepEntries, sweepGames, 1, [season]).find(p => p.id === 'a')!.ranked!
+    // 5 wins at +27 each + streak bonuses (+2, +3, +4 = +9) = +144 from 1300 -> 1444 (Gold IV)
+    expect(sweep.rp).toBeCloseTo(1444)
+    expect(sweep.placementRp).toBe(1444)
+    expect(division(sweep.rp).label).toBe('Gold IV')
+    expect(sweep.climbBoost).toBe(true) // skill 1575 > rp 1444
+
+    const mixedResults = [true, false, true, false, true]
+    let skill = 1500
+    const mixedEntries = five.map((id, i) => {
+      skill += mixedResults[i] ? 15 : -15
+      return entry(id, skill)
+    })
+    const mixedGames = five.map((id, i) => ({ ...game(id), winners: mixedResults[i] ? ['a'] : [] }))
+    const mixed = ladder(pool, mixedEntries, mixedGames, 1, [season]).find(p => p.id === 'a')!.ranked!
+    // 3 wins (+81) + 2 losses (-27) = +54 from 1300 -> 1354 (Silver I)
+    expect(mixed.rp).toBeCloseTo(1354)
+    expect(division(mixed.rp).label).toBe('Silver I')
+
+    const lossEntries = five.map((id, i) => entry(id, 1500 - (i + 1) * 15))
+    const lossGames = five.map(id => ({ ...game(id), winners: [] }))
+    const lossSweep = ladder(pool, lossEntries, lossGames, 1, [season]).find(p => p.id === 'a')!.ranked!
+    // 5 losses (-67.5) from 1300 -> 1232.5 (Silver IV)
+    expect(lossSweep.rp).toBeCloseTo(1232.5)
+    expect(division(lossSweep.rp).label).toBe('Silver IV')
+
+    const ids = Array.from({ length: 8 }, (_, i) => 'w' + i)
+    const streakHistory = ids.map(id => entry(id, 1500))
+    const streakGames = ids.map(id => game(id))
+    const streakRanked = ladder(pool, streakHistory, streakGames, 1, [{ ...season, openings: { a: 1500 } }]).find(p => p.id === 'a')!.ranked!
+    expect(ids.map(id => streakRanked.points[id]?.delta)).toEqual([0, 0, 2, 3, 4, 5, 6, 6])
+    expect(streakRanked.streakArrows).toBe(5)
+  })
+
+  it('applies gentle climb boost below skill, 100-RP free buffer above skill, and soft drag far above skill', () => {
+    const placementEntries = five.map(id => entry(id, 1500))
+    const placementGames = five.map(id => ({ ...game(id), winners: [] }))
+    const makeAfter = (openingRp: number, change: number, win: boolean) => {
+      const s = { ...season, openings: { a: openingRp } }
+      const rows = ladder(pool, [...placementEntries, entry('after', 1500 + change)], [
+        ...placementGames, { ...game('after'), winners: win ? ['a'] : [] },
+      ], 1, [s])
+      return rows.find(p => p.id === 'a')!.ranked!
+    }
+
+    // Gap 200 -> base +18 + max boost +8 = +26 on win; -18 + 8 = -10 on loss
+    const behindWin = makeAfter(1300, 15, true)
+    expect(behindWin.points.after?.delta).toBeCloseTo(26)
+    expect(behindWin.climbBoost).toBe(true)
+    expect(makeAfter(1300, -15, false).points.after?.delta).toBeCloseTo(-10)
+
+    // Within +100 buffer above skill (gap = -80) -> pure ±18, no drag
+    const buffered = makeAfter(1580, 15, true)
+    expect(buffered.points.after?.delta).toBeCloseTo(18)
+    expect(buffered.climbBoost).toBe(false)
+
+    // Well above skill (gap = -200, excess = 100) -> soft drag -6 (+12 on win, -24 on loss)
+    expect(makeAfter(1700, 15, true).points.after?.delta).toBeCloseTo(12)
+    expect(makeAfter(1700, -15, false).points.after?.delta).toBeCloseTo(-24)
+
+    // Late joiner falls back to balancedOpening(1500) = 1300
+    const late = ladder(pool, [entry('not-ranked', 1540), entry('first', 1555)], [
+      game('first'),
+    ], 1, [{ ...season, openings: {} }]).find(p => p.id === 'a')!.ranked!
+    expect(late).toMatchObject({ openings: { 1: 1300 }, rp: 1327 })
   })
 })

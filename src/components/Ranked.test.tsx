@@ -26,16 +26,16 @@ const render = ()=>renderToStaticMarkup(<MemoryRouter><LiveBoard rows={rows}/></
 it('shows the current tier publicly while keeping RP in personal progress only',()=>{
   account.playerId=''
   const publicView=render()
-  expect(publicView).toContain('Platinum I')
-  expect(publicView).not.toContain('Gold I')
+  expect(publicView).toContain('Gold I')
+  expect(publicView).not.toContain('Silver I')
   expect(publicView).not.toContain('1553 RP')
   expect(publicView).not.toContain('Projected')
   expect(publicView).not.toContain('1643')
   account.playerId='p'
   const personal=render()
   expect(personal).not.toContain('Projected')
-  expect(personal).toContain('Platinum I')
-  expect(personal).toContain('47 RP to Emerald IV')
+  expect(personal).toContain('Gold I')
+  expect(personal).toContain('47 RP to Platinum IV')
   expect(personal).toContain('3 / 50 RP')
   expect(personal).not.toContain('1553 RP')
   expect(personal).toContain('Personal best')
@@ -51,8 +51,8 @@ it('reveals the tier and next-rank progress after match five in an ongoing tourn
   const placed=ladder([player],entries,games,1)
   const result=renderToStaticMarkup(<MemoryRouter><LiveBoard rows={placed}/></MemoryRouter>)
   expect(result).toContain('Rank revealed')
-  expect(result).toContain('Platinum II')
-  expect(result).toContain('4 RP to Platinum I')
+  expect(result).toContain('Gold II')
+  expect(result).toContain('4 RP to Gold I')
   expect(result).not.toContain('1546 RP')
   expect(rankedHistory(placed[0]!.ranked!,[{matchId:'old4',rating:1596} as RatingHistoryPoint]).at(-1)).toMatchObject({legacy:false,rating:1546})
 })
@@ -74,7 +74,7 @@ it('shows convergence guidance and uses rounded RP totals for match history', ()
   }
   const html = renderToStaticMarkup(<MemoryRouter><LiveBoard rows={[{ ...row, ranked }]}/></MemoryRouter>)
   expect(html).toContain('Rank progression adjusts')
-  expect(html).toContain('46 RP to Emerald IV')
+  expect(html).toContain('46 RP to Platinum IV')
   expect(html).not.toContain('1554 RP')
   expect(html).not.toContain('Recovery wins')
   expect(html).not.toContain('1.5× RP')
@@ -82,27 +82,29 @@ it('shows convergence guidance and uses rounded RP totals for match history', ()
   expect(rankedHistory(ranked, raw).map(point => point.rating)).toEqual([1496, 1554])
 })
 
-it('shows climb guidance, rounded RP history, and the Climb Boost indicator when active', () => {
+it('shows climb and balanced guidance, rounded RP history, and the Climb Boost indicator when active', () => {
   account.playerId = 'p'
   const row = rows[0]!
-  const period = { number: 1, started_at: '2027-01-01', ended_at: null, scoring_version: 'climb' as const }
-  const ranked = {
-    ...row.ranked!, periods: [period], rp: 1453.6, openings: { 1: 1396.4 }, climbBoost: true,
-    points: { ...row.ranked!.points, live: { q: 1, rp: 1453.6, delta: 57.2 } },
-  }
-  const activeHtml = renderToStaticMarkup(<MemoryRouter><LiveBoard rows={[{ ...row, ranked }]}/></MemoryRouter>)
-  expect(activeHtml).toContain('Each season starts below your estimated matchmaking skill')
-  expect(activeHtml).toContain('Climb boost active')
-  expect(activeHtml).toContain('46 RP to Platinum II')
-  expect(activeHtml).not.toContain('1454 RP')
-  expect(activeHtml).not.toContain('Recovery wins')
-  const raw = [{ id: 'live', matchId: 'live', result: 'W', sequence: 1 }] as RatingHistoryPoint[]
-  expect(rankedHistory(ranked, raw).map(point => point.rating)).toEqual([1396, 1454])
+  for (const version of ['climb', 'balanced'] as const) {
+    const period = { number: 1, started_at: '2027-01-01', ended_at: null, scoring_version: version }
+    const ranked = {
+      ...row.ranked!, periods: [period], rp: 1453.6, openings: { 1: 1396.4 }, climbBoost: true,
+      points: { ...row.ranked!.points, live: { q: 1, rp: 1453.6, delta: 57.2 } },
+    }
+    const activeHtml = renderToStaticMarkup(<MemoryRouter><LiveBoard rows={[{ ...row, ranked }]}/></MemoryRouter>)
+    expect(activeHtml).toContain('Each season starts below your estimated matchmaking skill')
+    expect(activeHtml).toContain('Climb boost active')
+    expect(activeHtml).toContain('46 RP to Gold II')
+    expect(activeHtml).not.toContain('1454 RP')
+    expect(activeHtml).not.toContain('Recovery wins')
+    const raw = [{ id: 'live', matchId: 'live', result: 'W', sequence: 1 }] as RatingHistoryPoint[]
+    expect(rankedHistory(ranked, raw).map(point => point.rating)).toEqual([1396, 1454])
 
-  const caughtUpHtml = renderToStaticMarkup(
-    <MemoryRouter><LiveBoard rows={[{ ...row, ranked: { ...ranked, climbBoost: false } }]}/></MemoryRouter>,
-  )
-  expect(caughtUpHtml).not.toContain('Climb boost active')
+    const caughtUpHtml = renderToStaticMarkup(
+      <MemoryRouter><LiveBoard rows={[{ ...row, ranked: { ...ranked, climbBoost: false } }]}/></MemoryRouter>,
+    )
+    expect(caughtUpHtml).not.toContain('Climb boost active')
+  }
 })
 
 it('uses the actual next tier for Iron and shows completion for Challenger', () => {
@@ -111,11 +113,11 @@ it('uses the actual next tier for Iron and shows completion for Challenger', () 
   const view = (score: number) => renderToStaticMarkup(
     <MemoryRouter><LiveBoard rows={[{ ...row, ranked: { ...row.ranked!, rp: score } }]}/></MemoryRouter>,
   )
-  expect(view(745)).toContain('55 RP to Bronze IV')
-  const highest = view(2250)
+  expect(view(945)).toContain('55 RP to Bronze IV')
+  const highest = view(2450)
   expect(highest).toContain('rankings.progress.highestRank')
   expect(highest).not.toContain('role="progressbar"')
-  expect(highest).not.toContain('2250 RP')
+  expect(highest).not.toContain('2450 RP')
 })
 
 it('renders all ten LoL tier emblems and shows the current tier on the live row', () => {
@@ -125,14 +127,14 @@ it('renders all ten LoL tier emblems and shows the current tier on the live row'
     expect(html).toContain('/lol_' + tier + '.png')
   }
   const board = html.split('</details>')[1]!
-  expect(board).toContain('/lol_platinum.png')
-  expect(board).not.toContain('/lol_gold.png')
+  expect(board).toContain('/lol_gold.png')
+  expect(board).not.toContain('/lol_platinum.png')
 })
 
 it('maps every current tier to its LoL emblem in leaderboard rows, excluding placements and inactive players', () => {
   account.playerId = ''
   const sample = rows[0]!
-  const ranked = [2200, 2100, 2000, 1800, 1600, 1400, 1200, 1000, 800, 799].map((rp, i) => ({
+  const ranked = [2400, 2300, 2200, 2000, 1800, 1600, 1400, 1200, 1000, 999].map((rp, i) => ({
     ...sample, id: String(i), rank: i + 1, ranked: { ...sample.ranked!, rp },
   }))
   const board = renderToStaticMarkup(<MemoryRouter><LiveBoard rows={[
@@ -213,20 +215,20 @@ it('renders active win streak on placement rows while keeping podium empty and h
   expect(html).not.toContain('data-podium-honor=')
   expect(html).toContain('Placement 4/5')
   expect(html).not.toContain('1536 RP')
-  expect(html).not.toContain('Platinum II')
+  expect(html).not.toContain('Gold II')
 })
 
 it('renders clean LoL tier emblems without division star overlays', () => {
   const art = (score: number) => renderToStaticMarkup(<RankedBadge className="w-11" score={score}/>)
-  expect(art(799)).toContain('/lol_iron.png')
-  expect(art(800)).toContain('/lol_bronze.png')
-  expect(art(1000)).toContain('/lol_silver.png')
-  expect(art(1200)).toContain('/lol_gold.png')
-  expect(art(1400)).toContain('/lol_platinum.png')
-  expect(art(1600)).toContain('/lol_emerald.png')
-  expect(art(1800)).toContain('/lol_diamond.png')
-  expect(art(2000)).toContain('/lol_master.png')
-  expect(art(2100)).toContain('/lol_grandmaster.png')
-  expect(art(2200)).toContain('/lol_challenger.png')
+  expect(art(999)).toContain('/lol_iron.png')
+  expect(art(1000)).toContain('/lol_bronze.png')
+  expect(art(1200)).toContain('/lol_silver.png')
+  expect(art(1400)).toContain('/lol_gold.png')
+  expect(art(1600)).toContain('/lol_platinum.png')
+  expect(art(1800)).toContain('/lol_emerald.png')
+  expect(art(2000)).toContain('/lol_diamond.png')
+  expect(art(2200)).toContain('/lol_master.png')
+  expect(art(2300)).toContain('/lol_grandmaster.png')
+  expect(art(2400)).toContain('/lol_challenger.png')
   expect(art(1450)).not.toContain('rank_star')
 })

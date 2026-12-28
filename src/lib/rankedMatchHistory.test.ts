@@ -27,7 +27,7 @@ describe('ranked match history', () => {
   it('shows signed changes from the rounded pre-match and post-match scores', () => {
     expect(getRankedMatchResult(ranked, 'win')).toMatchObject({
       change: 19,
-      rankAfter: 'Platinum III',
+      rankAfter: 'Gold III',
       progress: { earned: 27, span: 50, remaining: 23 },
     })
     expect(getRankedMatchResult(ranked, 'loss')).toMatchObject({ change: -12, promoted: false })
@@ -35,7 +35,7 @@ describe('ranked match history', () => {
   })
 
   it('labels a tier crossing as a promotion only after placements', () => {
-    const expected = { rankAfter: 'Bạch Kim III' }
+    const expected = { rankAfter: 'Vàng III' }
     expect(getRankedMatchResult(ranked, 'promotion', 'vi')).toMatchObject({ ...expected, promoted: true })
     expect(getRankedMatchResult(ranked, 'promotion', 'vi', true)).toMatchObject({ ...expected, promoted: false })
   })

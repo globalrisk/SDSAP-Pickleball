@@ -31,8 +31,8 @@ BEGIN
     RAISE EXCEPTION 'Founder and late entrant did not receive equal local priors';
   END IF;
   IF (SELECT (openings->>founder::text)::numeric FROM public.ranked_seasons
-      WHERE league_id=other AND number=1) IS DISTINCT FROM 1400 THEN
-    RAISE EXCEPTION 'New league opening was not 1400 RP';
+      WHERE league_id=other AND number=1) IS DISTINCT FROM 1300 THEN
+    RAISE EXCEPTION 'New league opening was not 1300 RP';
   END IF;
   BEGIN
     PERFORM public.manage_ranked_season(league,2,rev,null);
@@ -52,8 +52,8 @@ BEGIN
   PERFORM public.manage_ranked_season(league,2,rev,null);
   IF NOT EXISTS(SELECT FROM public.ranked_seasons WHERE league_id=other AND number=1 AND ended_at IS NULL)
     THEN RAISE EXCEPTION 'Other league season changed'; END IF;
-  IF (SELECT scoring_version FROM public.ranked_seasons WHERE league_id=league AND number=2) IS DISTINCT FROM 'climb'
-    THEN RAISE EXCEPTION 'New season did not receive the climb scoring version'; END IF;
+  IF (SELECT scoring_version FROM public.ranked_seasons WHERE league_id=league AND number=2) IS DISTINCT FROM 'balanced'
+    THEN RAISE EXCEPTION 'New season did not receive the balanced scoring version'; END IF;
   IF EXISTS (
     SELECT 1
     FROM public.league_players lp
@@ -63,9 +63,9 @@ BEGIN
       WHERE league_id = league AND number = 2
     ) o
     WHERE lp.league_id = league
-      AND o.opening IS DISTINCT FROM LEAST(lp.rating::numeric - 50, 1400 + 0.5 * (lp.rating::numeric - 1500))
+      AND o.opening IS DISTINCT FROM LEAST(lp.rating::numeric - 50, 1300 + 0.5 * (lp.rating::numeric - 1500))
   ) THEN
-    RAISE EXCEPTION 'New season openings did not use soft-compressed climb formula';
+    RAISE EXCEPTION 'New season openings did not use soft-compressed balanced formula';
   END IF;
   IF NOT EXISTS(SELECT 1 FROM public.ranked_seasons WHERE league_id=league AND number=1 AND ended_at IS NOT NULL AND final_rows=finals)
     THEN RAISE EXCEPTION 'Final standings lost'; END IF;

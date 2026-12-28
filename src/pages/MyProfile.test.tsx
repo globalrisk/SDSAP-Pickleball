@@ -123,7 +123,7 @@ describe('Personal hub identity and membership boundaries', () => {
     const html = render('matches')
     expect(html).toContain(en.me.rankedHistory.title)
     expect(html).toContain(en.me.rankedHistory.completed)
-    expect(html).toContain('23 RP to Platinum II')
+    expect(html).toContain('23 RP to Gold II')
     expect(html).toContain('+19 RP')
     expect(html).toMatch(/[−-]12 RP/)
     expect(html).toContain(en.me.rankedHistory.unrated)

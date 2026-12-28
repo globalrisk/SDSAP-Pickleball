@@ -1,6 +1,6 @@
 import { supabase } from './supabase'
 import { fetchAllPages } from './pagination'
-import { CLIMB_SCORING, hasRank, rankedPeriods, type RankedSeason } from './ranked'
+import { BALANCED_SCORING, hasRank, rankedPeriods, type RankedSeason } from './ranked'
 import type { PlayerRankingRow } from '../types'
 
 const key = (id:string) => 'sdsap-ranked-preview-v1:' + id
@@ -61,7 +61,7 @@ export async function confirmSeason(id:string, decision:Decision) {
       last.ended_at=now
       last.final_rows=final
     } else if (!final && (!last || last.ended_at) && number===(last?.number ?? 0)+1) {
-      seasons.push({number,started_at:now,ended_at:null,openings,final_rows:null,scoring_version:CLIMB_SCORING})
+      seasons.push({number,started_at:now,ended_at:null,openings,final_rows:null,scoring_version:BALANCED_SCORING})
     } else throw new Error('Season changed. Refresh the page.')
     localStorage.setItem(key(id),JSON.stringify(seasons))
     return

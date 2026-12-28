@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useMyPlayerAccount } from '../hooks/useBets'
 import { useLeague } from '../context/LeagueContext'
-import { CLIMB_SCORING, CONVERGENCE_SCORING, division, hasRank, PLACEMENTS, type Ranked } from '../lib/ranked'
+import { CONVERGENCE_SCORING, division, hasRank, PLACEMENTS, TIER_LEGEND_SCORES, usesClimbBoost, usesRoundedRp, type Ranked } from '../lib/ranked'
 import {
   getExecutionerTheme,
   getExclusiveHonorTheme,
@@ -143,13 +143,13 @@ export function Progress({s,name,avatarUrl,personal,Badge=RankCrest}:{s:Ranked;n
     </div>
     {!ended && <div className="mt-3">
       <RankProgress score={s.rp} accent={rim} fill={stone} />
-      {season?.scoring_version === CLIMB_SCORING && s.climbBoost && (
+      {usesClimbBoost(season?.scoring_version) && s.climbBoost && (
         <p className="mt-2 inline-flex max-w-full flex-wrap items-center gap-1.5 rounded-full border border-emerald-400/35 bg-emerald-500/12 px-2.5 py-0.5 text-xs font-semibold text-emerald-200">
           <span aria-hidden="true" className="inline-block size-1.5 shrink-0 rounded-full bg-emerald-400" />
           <span>{copy('Climb boost active', 'Đang tăng tốc leo hạng')}</span>
         </p>
       )}
-      {season?.scoring_version !== CONVERGENCE_SCORING && season?.scoring_version !== CLIMB_SCORING && s.wins < 10 && <p className="mt-2 text-xs text-slate-300">{copy('Recovery wins','Trận thắng hồi phục')} {s.wins}/10</p>}
+      {!usesRoundedRp(season?.scoring_version) && s.wins < 10 && <p className="mt-2 text-xs text-slate-300">{copy('Recovery wins','Trận thắng hồi phục')} {s.wins}/10</p>}
     </div>}
     <dl className="mt-4 grid grid-cols-2 gap-3 border-t border-white/15 pt-3 text-sm">
       {[[copy('Season peak','Đỉnh mùa'),peak(s.peak)],[copy('Personal best','Kỷ lục cá nhân'),peak(s.best)]].map(([label,value])=><div key={label}><dt className="text-xs text-slate-300">{label}</dt><dd className="mt-0.5 font-semibold">{value}</dd></div>)}
@@ -372,13 +372,13 @@ export function LiveBoard({rows, honors}:{rows:PlayerRankingRow[]; honors?:Ranki
     <details className="mb-3 rounded-xl border border-slate-700/75 bg-slate-900/75 px-4 text-sm text-slate-300">
       <summary className="cursor-pointer py-3 font-semibold text-slate-100 hover:text-white">{copy('How ranked works','Cách hoạt động của xếp hạng')}</summary>
       <p className="pb-3">{copy('Your rank unlocks after five rated matches each season and updates after every rated result.', 'Hạng được công bố sau 5 trận tính điểm mỗi mùa và cập nhật sau mỗi trận tính điểm.')}</p>
-      {season?.scoring_version === CLIMB_SCORING
+      {usesClimbBoost(season?.scoring_version)
         ? <p className="pb-3">{copy('Each season starts below your estimated matchmaking skill. Placement wins count more, and Climb Boost helps you recover your rank after placements. Glowing arrows beside your name signal a win-streak bonus.', 'Mỗi mùa bắt đầu dưới mức kỹ năng ghép trận ước tính. Trận thắng phân hạng có trọng số cao hơn, và Tăng tốc leo hạng giúp bạn lấy lại hạng sau phân hạng. Mũi tên phát sáng bên cạnh tên báo hiệu thưởng chuỗi thắng.')}</p>
         : season?.scoring_version === CONVERGENCE_SCORING
           ? <p className="pb-3">{copy('Rank progression adjusts as your rank approaches your estimated skill. Glowing arrows beside your name signal a win-streak bonus.', 'Tiến độ leo hạng thay đổi khi hạng tiến gần đến trình độ ước tính. Mũi tên phát sáng bên cạnh tên báo hiệu thưởng chuỗi thắng.')}</p>
           : <p className="pb-3">{copy('The league administrator opens and closes each season. Your first 10 rated wins help you recover your rank.', 'Quản trị viên mở và kết thúc từng mùa. 10 trận thắng tính điểm đầu tiên giúp bạn lấy lại hạng.')}</p>}
       <p className="pb-3">{copy('Only tournament finishes set records. Bronze through Diamond have four divisions each, from IV to I.', 'Chỉ kết quả cuối giải mới xác lập kỷ lục. Từ Đồng đến Kim Cương, mỗi bậc có bốn hạng từ IV đến I.')}</p>
-      <ul className="grid grid-cols-2 gap-x-3 pb-4 text-xs text-slate-200">{[750,800,1000,1200,1400,1600,1800,2000,2100,2200].map(n=><li key={n} className="flex items-center gap-1.5 border-b border-slate-800 py-1 font-bold"><RankedBadge className="w-10 shrink-0" score={n}/>{division(n, lang).name}</li>)}</ul>
+      <ul className="grid grid-cols-2 gap-x-3 pb-4 text-xs text-slate-200">{TIER_LEGEND_SCORES.map(n=><li key={n} className="flex items-center gap-1.5 border-b border-slate-800 py-1 font-bold"><RankedBadge className="w-10 shrink-0" score={n}/>{division(n, lang).name}</li>)}</ul>
     </details>
     <p className="mb-3 text-xs text-slate-400">{season?.ended_at ? copy('Final standings','Kết quả cuối mùa') : copy('Live standings','Bảng trực tiếp')}</p>
     <RankingPodium rows={podiumRows} mode="ranked" honors={honors} meId={me?.id} playerPath={id => leaguePath('/players/' + id)} />

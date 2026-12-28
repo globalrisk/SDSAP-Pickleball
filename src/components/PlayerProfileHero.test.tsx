@@ -27,20 +27,20 @@ const placementRanked: Ranked = {
 
 const placedRanked: Ranked = {
   q: 1,
-  rp: 2150,
-  official: 2150,
+  rp: 2350,
+  official: 2350,
   delta: 18,
   movement: 0,
   wins: 12,
-  peak: 2180,
-  best: 2210,
+  peak: 2380,
+  best: 2410,
   points: {},
   placements: ['W', 'W', 'W', 'W', 'W'],
   openings: { 1: 1500 },
   finish: {
     id: 'f1',
-    score: 2150,
-    previous: 2120,
+    score: 2350,
+    previous: 2320,
     change: 30,
     reveal: false,
     promotion: false,
@@ -100,8 +100,8 @@ it('shows King and next-rank progress while hiding the overlapping Bet King', ()
   expect(html).toContain('role="progressbar"')
   expect(html).toContain('aria-label="Win streak active"')
   expect(html).toContain('50 RP to Challenger')
-  expect(html).not.toContain('2150 RP')
-  expect(html).not.toContain('2210 RP')
+  expect(html).not.toContain('2350 RP')
+  expect(html).not.toContain('2410 RP')
   expect(html).toContain('Season peak')
   expect(html).toContain('Personal best')
 })
@@ -111,7 +111,7 @@ it('renders a clean obsidian hero banner without honor attributes for a regular 
     <PlayerProfileHero
       name="Minh Tuan"
       subtitle="#8 · Master"
-      ranked={{ ...placedRanked, rp: 2099 }}
+      ranked={{ ...placedRanked, rp: 2299 }}
       honorOverride={undefined}
     />,
   )
@@ -124,7 +124,7 @@ it('renders a clean obsidian hero banner without honor attributes for a regular 
   expect(html).toContain('Minh Tuan')
   expect(html).toContain('Master')
   expect(html).toContain('1 RP to Grandmaster')
-  expect(html).not.toContain('2099 RP')
+  expect(html).not.toContain('2299 RP')
   expect(html).toContain('lol_master.png')
   expect(html).not.toContain('lol_grandmaster.png')
 })
@@ -196,25 +196,27 @@ it('renders Frostbite Lich King hero banner with stage tag and portrait', () => 
   expect(html).toContain('matchHonors.frostbite.detail:5')
 })
 
-it('shows Climb Boost status on profile stats for active climb seasons and hides it once caught up', () => {
-  const activeClimb = {
-    ...placedRanked,
-    climbBoost: true,
-    periods: [{ number: 1, started_at: '2027-01-01', ended_at: null, scoring_version: 'climb' as const }],
-  }
-  const activeHtml = renderToStaticMarkup(
-    <PlayerProfileHero name="Mai" subtitle="#2 · Platinum IV" ranked={activeClimb} honorOverride={undefined} />,
-  )
-  expect(activeHtml).toContain('Climb boost active')
-  expect(activeHtml).not.toContain('1.5× RP')
+it('shows Climb Boost status on profile stats for active climb and balanced seasons and hides it once caught up', () => {
+  for (const version of ['climb', 'balanced'] as const) {
+    const activeSeason = {
+      ...placedRanked,
+      climbBoost: true,
+      periods: [{ number: 1, started_at: '2027-01-01', ended_at: null, scoring_version: version }],
+    }
+    const activeHtml = renderToStaticMarkup(
+      <PlayerProfileHero name="Mai" subtitle="#2 · Gold IV" ranked={activeSeason} honorOverride={undefined} />,
+    )
+    expect(activeHtml).toContain('Climb boost active')
+    expect(activeHtml).not.toContain('1.5× RP')
 
-  const caughtUpHtml = renderToStaticMarkup(
-    <PlayerProfileHero
-      name="Mai"
-      subtitle="#2 · Platinum IV"
-      ranked={{ ...activeClimb, climbBoost: false }}
-      honorOverride={undefined}
-    />,
-  )
-  expect(caughtUpHtml).not.toContain('Climb boost active')
+    const caughtUpHtml = renderToStaticMarkup(
+      <PlayerProfileHero
+        name="Mai"
+        subtitle="#2 · Gold IV"
+        ranked={{ ...activeSeason, climbBoost: false }}
+        honorOverride={undefined}
+      />,
+    )
+    expect(caughtUpHtml).not.toContain('Climb boost active')
+  }
 })

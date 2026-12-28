@@ -1,7 +1,7 @@
 import { RankedStreak } from './RankedStreak'
 import { useState, type CSSProperties, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { CLIMB_SCORING, CONVERGENCE_SCORING, division, hasRank, PLACEMENTS, type Ranked } from '../lib/ranked'
+import { division, hasRank, PLACEMENTS, usesClimbBoost, usesRoundedRp, type Ranked } from '../lib/ranked'
 import {
   getExclusiveHonorTheme,
   visibleBettingHonor,
@@ -167,11 +167,11 @@ function ProfileRankStats({ ranked, personalId }: { ranked: Ranked; personalId?:
     <dl className="flex flex-wrap gap-x-6 gap-y-2.5 rounded-2xl border border-[#2B3D58] bg-[#111C2E] px-4 py-3.5 text-xs sm:text-sm">
       {hasRank(ranked) && <div><dt className="text-[#B6C2D4]">{copy('Season peak', 'Đỉnh mùa')}</dt><dd className="font-semibold text-[#F8FAFC]">{tier(ranked.peak)}</dd></div>}
       <div><dt className="text-[#B6C2D4]">{copy('Personal best', 'Kỷ lục cá nhân')}</dt><dd className="font-semibold text-[#F8FAFC]">{tier(ranked.best)}</dd></div>
-      {hasRank(ranked) && !ended && season?.scoring_version === CLIMB_SCORING && ranked.climbBoost && <div>
+      {hasRank(ranked) && !ended && usesClimbBoost(season?.scoring_version) && ranked.climbBoost && <div>
         <dt className="text-[#B6C2D4]">{copy('Climb boost', 'Tăng tốc leo hạng')}</dt>
         <dd className="font-semibold text-[#34D399]">{copy('Climb boost active', 'Đang tăng tốc leo hạng')}</dd>
       </div>}
-      {hasRank(ranked) && !ended && season?.scoring_version !== CONVERGENCE_SCORING && season?.scoring_version !== CLIMB_SCORING && ranked.wins < 10 && <div>
+      {hasRank(ranked) && !ended && !usesRoundedRp(season?.scoring_version) && ranked.wins < 10 && <div>
         <dt className="text-[#B6C2D4]">{copy('Recovery wins', 'Trận thắng hồi phục')}</dt>
         <dd className="font-semibold text-[#F8FAFC]">{ranked.wins}/10</dd>
       </div>}
