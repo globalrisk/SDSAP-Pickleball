@@ -127,6 +127,8 @@ export async function startLocalSupabase({ port = 0, seed = true, beforeMigratio
           if (beforeMigration && name === 'balancing_players' && returnsSet == null) {
             // The pre-global draft client used the local membership and player join.
             result = (await db.query('SELECT lp.*, to_jsonb(p) player_pool FROM public.league_players lp JOIN public.player_pool p ON p.id=lp.pool_player_id WHERE lp.league_id=$1 ORDER BY lp.pool_player_id OFFSET $2', [body.p_league_id, Number(url.searchParams.get('offset') ?? 0)])).rows
+          } else if (beforeMigration && name === 'season_match_win_probabilities' && returnsSet == null) {
+            result = []
           } else if (returnsSet) {
             const order = (url.searchParams.get('order') ?? '').split(',').filter(Boolean).map((item) => {
               const [key, direction] = item.split('.')

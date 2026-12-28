@@ -10,9 +10,12 @@ interface RatedTeam {
   players?: RatedPlayer[]
 }
 
-export interface MatchProbability {
+export interface MatchWinProbability {
   home: number
   away: number
+}
+
+export interface MatchProbability extends MatchWinProbability {
   homeRating: number
   awayRating: number
 }
@@ -53,5 +56,35 @@ export function calculateMatchProbability(
     away: 1 - home,
     homeRating: averageRating(homePlayers),
     awayRating: averageRating(awayPlayers),
+  }
+}
+
+/**
+ * Prefer the server-computed global TrueSkill win probability when available,
+ * falling back to local player ratings for synthetic fixtures or unit tests.
+ */
+export function resolveMatchProbability(match: {
+  home_win_probability?: number | null
+  home_team: RatedTeam
+  away_team: RatedTeam
+}): MatchWinProbability | null {
+  const precomputed = match.home_win_probability
+  if (
+    typeof precomputed === 'number' &&
+    Number.isFinite(precomputed) &&
+    precomputed >= 0 &&
+    precomputed <= 1
+  ) {
+    return {
+      home: precomputed,
+      away: 1 - precomputed,
+    }
+  }
+
+  const fallback = calculateMatchProbability(match.home_team, match.away_team)
+  if (!fallback) return null
+  return {
+    home: fallback.home,
+    away: fallback.away,
   }
 }

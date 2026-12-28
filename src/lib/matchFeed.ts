@@ -7,14 +7,15 @@ export function matchSides(m: MatchWithTeams, id?: string) {
   const { homeIds, awayIds } = resolveMatchLineups(m)
   const home = { ids: homeIds, team: m.home_team, score: m.home_score, won: m.winner_team_id === m.home_team_id }
   const away = { ids: awayIds, team: m.away_team, score: m.away_score, won: m.winner_team_id === m.away_team_id }
-  const [left, right] = id && awayIds.includes(id) ? [away, home] : [home, away]
+  const swapped = Boolean(id && awayIds.includes(id))
+  const [left, right] = swapped ? [away, home] : [home, away]
   const personal = !!id && left.ids.includes(id)
   if (personal) left.ids = [id, ...left.ids.filter(other => other !== id)]
-  return { left, right, personal }
+  return { left, right, personal, swapped }
 }
 
 export function orientedMatch(match: MatchWithTeams, id: string): MatchWithTeams {
-  const { left, right, personal } = matchSides(match, id)
+  const { left, right, personal, swapped } = matchSides(match, id)
   if (!personal) return match
   const players = left.team.players?.slice().sort((a,b) =>
     Number(b.pool_player_id === id) - Number(a.pool_player_id === id))
@@ -28,6 +29,9 @@ export function orientedMatch(match: MatchWithTeams, id: string): MatchWithTeams
     away_team_id: right.team.id,
     away_pool_player_ids: right.ids,
     away_score: right.score,
+    ...(match.home_win_probability != null
+      ? { home_win_probability: swapped ? 1 - match.home_win_probability : match.home_win_probability }
+      : {}),
   }
 }
 

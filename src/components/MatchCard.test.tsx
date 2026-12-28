@@ -354,3 +354,33 @@ it('shows the actual shutout count beyond max animation level and explains Top 3
   expect(html).toContain('matchHonors.executioner.detail:8')
   expect(html).toContain('matchHonors.giantSlayer.detail:6')
 })
+
+it('uses precomputed global win probability, flips it for away focusPlayer, and omits rating numbers and caption', () => {
+  mockMeta.rankingsById = new Map()
+  mockMeta.honors = { top1: null, top2: null, top3: null, streak: null, byPlayerId: {} }
+
+  const match: MatchWithTeams = {
+    ...sampleMatch,
+    home_win_probability: 0.32,
+  }
+
+  const defaultHtml = renderToStaticMarkup(
+    <MemoryRouter>
+      <MatchCard match={match} showForm={false} />
+    </MemoryRouter>,
+  )
+  expect(defaultHtml).toContain('32%')
+  expect(defaultHtml).toContain('68%')
+  expect(defaultHtml).not.toContain('matches.averageRating')
+  expect(defaultHtml).not.toContain('(1815)')
+  expect(defaultHtml).not.toContain('(1560)')
+
+  const flippedHtml = renderToStaticMarkup(
+    <MemoryRouter>
+      <MatchCard match={match} focusPlayer="p3" showForm={false} />
+    </MemoryRouter>,
+  )
+  expect(flippedHtml).toContain('68%')
+  expect(flippedHtml).toContain('32%')
+  expect(flippedHtml.indexOf('68%')).toBeLessThan(flippedHtml.indexOf('32%'))
+})

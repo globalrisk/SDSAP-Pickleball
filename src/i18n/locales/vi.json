@@ -712,7 +712,6 @@
     "editResult": "Sửa kết quả",
     "winProbability": "Xác suất thắng ước tính",
     "probabilityLabel": "{{homeTeam}} có {{homePercent}}% khả năng thắng, {{awayTeam}} có {{awayPercent}}%",
-    "averageRating": "Điểm trung bình của người chơi",
     "createTitle": "Lịch thi đấu",
     "createButton": "Tạo trận đấu",
     "creating": "Đang tạo…",

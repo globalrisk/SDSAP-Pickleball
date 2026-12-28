@@ -888,7 +888,7 @@ export async function fetchMatches(
   seasonId: string,
   leagueId: string,
 ): Promise<MatchWithTeams[]> {
-  const [matchesResult, ratingsResult] = await Promise.all([
+  const [matchesResult, ratingsResult, probabilitiesResult] = await Promise.all([
     fetchAllPages((from, to) => supabase
       .from('matches')
       .select(MATCH_SELECT)
@@ -902,10 +902,15 @@ export async function fetchMatches(
       .select('pool_player_id, rating, rating_deviation')
       .eq('league_id', leagueId)
       .order('pool_player_id').range(from, to)),
+    fetchAllPages((from, to) => supabase
+      .rpc('season_match_win_probabilities', { p_season_id: seasonId })
+      .order('match_id')
+      .range(from, to)),
   ])
 
   if (matchesResult.error) throw matchesResult.error
   if (ratingsResult.error) throw ratingsResult.error
+  if (probabilitiesResult.error) throw probabilitiesResult.error
 
   const ratings = new Map(
     (ratingsResult.data ?? []).map((player) => [
@@ -913,9 +918,16 @@ export async function fetchMatches(
       { rating: player.rating, ratingDeviation: player.rating_deviation },
     ]),
   )
+  const probabilities = new Map(
+    ((probabilitiesResult.data ?? []) as { match_id: string; home_win_probability: number }[]).map((row) => [
+      row.match_id,
+      row.home_win_probability,
+    ]),
+  )
   const matches = (matchesResult.data ?? []) as MatchWithTeams[]
 
   return matches.map((match) => {
+    const home_win_probability = probabilities.get(match.id) ?? null
     if (match.mixer_sequence_number != null) {
       const roster = new Map([...(match.home_team.players ?? []), ...(match.away_team.players ?? [])]
         .map(player => [player.pool_player_id, player]))
@@ -930,10 +942,11 @@ export async function fetchMatches(
       const home = side(match.home_team, match.home_pool_player_ids)
       const away = side(match.away_team, match.away_pool_player_ids)
       const winner = match.winner_team_id === home.id ? home : match.winner_team_id === away.id ? away : null
-      return { ...match, home_team: home, away_team: away, winner }
+      return { ...match, home_team: home, away_team: away, winner, home_win_probability }
     }
     return {
       ...match,
+      home_win_probability,
       home_team: {
         ...match.home_team,
         players: match.home_team.players?.filter((player) => match.duel_sequence_number == null || match.home_pool_player_ids?.includes(player.pool_player_id)).sort((a, b) => (a.duel_rank ?? 0) - (b.duel_rank ?? 0)).map((player) => ({

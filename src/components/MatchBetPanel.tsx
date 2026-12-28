@@ -5,7 +5,7 @@ import { acceptBet, betErrorMessage, createBet, isBetStake, type PickleBet, type
 import { formatPicklePoints } from '../lib/picklePoints'
 import { resolveMatchLineups } from '../lib/playerMatches'
 import { canAcceptMatchOffer, hasBetFunds, matchBettingSides, matchBettingStatus } from '../lib/matchBetting'
-import { calculateMatchProbability } from '../lib/matchProbability'
+import { resolveMatchProbability } from '../lib/matchProbability'
 import { useConfirm } from '../lib/confirmation'
 import type { MatchWithTeams, PoolPlayer } from '../types'
 import { ErrorState } from './Layout'
@@ -37,7 +37,7 @@ export function MatchBetPanel({ match, playerId, wallet, pool, offers, view, onV
   const awayNames = names(awayIds)
   const otherStake = differentStake ? opponentStake : stake
   const status = matchBettingStatus(match)
-  const probability = calculateMatchProbability(match.home_team, match.away_team)
+  const probability = resolveMatchProbability(match)
   const valid = isBetStake(stake) && isBetStake(otherStake)
   const funded = hasBetFunds(wallet?.available, stake)
   const refresh = () => Promise.all(['bets', 'pickle-points', 'matches'].map(key => client.invalidateQueries({ queryKey: [key] })))

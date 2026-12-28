@@ -1,4 +1,4 @@
-import { calculateMatchProbability } from './matchProbability'
+import { resolveMatchProbability } from './matchProbability'
 import { roundRating } from './ratings'
 import type { MatchWithTeams, RatingHistoryPoint } from '../types'
 
@@ -254,7 +254,7 @@ export function computeLeagueHighlights(
   let closestMatch: ClosestMatchHighlight | null = null
   for (const match of matches) {
     if (match.status !== 'scheduled') continue
-    const probability = calculateMatchProbability(match.home_team, match.away_team)
+    const probability = resolveMatchProbability(match)
     if (!probability) continue
     const homePercent = Math.round(probability.home * 100)
     const closeness = Math.abs(50 - homePercent)
@@ -270,7 +270,7 @@ export function computeLeagueHighlights(
   const recentCompleted = completed.slice(-8).reverse()
   for (const match of recentCompleted) {
     if (!match.winner_team_id) continue
-    const probability = calculateMatchProbability(match.home_team, match.away_team)
+    const probability = resolveMatchProbability(match)
     if (!probability) continue
     const homeWon = match.winner_team_id === match.home_team_id
     const winnerPercent = Math.round((homeWon ? probability.home : probability.away) * 100)

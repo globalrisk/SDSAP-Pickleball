@@ -2,7 +2,6 @@ import { orientedMatch } from '../lib/matchFeed'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { restoreMatch } from '../lib/api'
 import { MixerMatchPlayerReplacement } from './MixerMatchPlayerReplacement'
-import { usesRanked } from '../lib/ranked'
 import { useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { RecordResultForm } from './RecordResultForm'
@@ -17,7 +16,7 @@ import { useSeason } from '../context/SeasonContext'
 import { useAuth } from '../context/AuthContext'
 import { useLeague } from '../context/LeagueContext'
 import { formatMatchDate } from '../lib/formatDate'
-import { calculateMatchProbability } from '../lib/matchProbability'
+import { resolveMatchProbability } from '../lib/matchProbability'
 import { canReplaceDuelMatchPlayer } from '../lib/duelMatchReplacement'
 import { duelFixtureGameLabel } from '../lib/duelFixtureGames'
 import type { MatchWithTeams } from '../types'
@@ -76,7 +75,7 @@ export function MatchCard({ match, focusPlayer, showForm = true, waitingForFirst
   // Keep the stored sides for every write, including score entry and betting.
   const display = focusPlayer ? orientedMatch(match, focusPlayer) : match
   const probability = match.status === 'scheduled'
-    ? calculateMatchProbability(display.home_team, display.away_team)
+    ? resolveMatchProbability(display)
     : null
 
   const recordedLabel = isFinished
@@ -169,8 +168,6 @@ export function MatchCard({ match, focusPlayer, showForm = true, waitingForFirst
               homeTeamColor={display.home_team.color}
               awayTeamColor={display.away_team.color}
               homeProbability={probability.home}
-              homeRating={probability.homeRating}
-              awayRating={probability.awayRating}
             />
           ) : null}
 
@@ -208,19 +205,14 @@ function WinProbability({
   homeTeamColor,
   awayTeamColor,
   homeProbability,
-  homeRating,
-  awayRating,
 }: {
   homeTeamName: string
   awayTeamName: string
   homeTeamColor: string
   awayTeamColor: string
   homeProbability: number
-  homeRating: number
-  awayRating: number
 }) {
   const { t } = useTranslation()
-  const hidden = usesRanked(useLeague().league)
   const homePercent = Math.round(homeProbability * 100)
   const awayPercent = 100 - homePercent
 
@@ -229,13 +221,13 @@ function WinProbability({
       <div className="mb-1.5 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-x-2 text-xs sm:gap-x-3">
         <span className="inline-flex min-w-0 items-center gap-1.5 font-semibold text-[#F8FAFC]">
           <span aria-hidden="true" className="size-2 shrink-0 rounded-full ring-1 ring-white/25" style={{ backgroundColor: homeTeamColor }} />
-          {homePercent}% {!hidden && <span className="font-normal text-[#B6C2D4]">({Math.round(homeRating)})</span>}
+          {homePercent}%
         </span>
         <span className="text-center text-[11px] font-semibold uppercase tracking-wide text-[#B6C2D4]">
           {t('matches.winProbability')}
         </span>
         <span className="inline-flex min-w-0 items-center justify-end gap-1.5 text-right font-semibold text-[#F8FAFC]">
-          {awayPercent}% {!hidden && <span className="font-normal text-[#B6C2D4]">({Math.round(awayRating)})</span>}
+          {awayPercent}%
           <span aria-hidden="true" className="size-2 shrink-0 rounded-full ring-1 ring-white/25" style={{ backgroundColor: awayTeamColor }} />
         </span>
       </div>
@@ -255,9 +247,6 @@ function WinProbability({
         />
         <div className="flex-1" style={{ backgroundColor: awayTeamColor }} />
       </div>
-      <p className="mt-1.5 text-center text-xs text-[#B6C2D4]">
-        {t('matches.averageRating')}
-      </p>
     </div>
   )
 }

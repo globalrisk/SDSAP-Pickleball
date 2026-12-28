@@ -239,6 +239,7 @@ export interface MatchWithTeams extends Match {
     })[]
   }
   winner: Pick<Team, 'id' | 'name' | 'color'> | null
+  home_win_probability?: number | null
 }
 
 export interface StandingRow {

@@ -1,4 +1,4 @@
-import { calculateMatchProbability } from './matchProbability'
+import { resolveMatchProbability } from './matchProbability'
 import type { MatchWithTeams } from '../types'
 
 export interface SeasonForecast {
@@ -57,7 +57,7 @@ export function seasonForecastImbalance(forecast: SeasonForecast): number {
   return chances ? Math.round(Math.abs(chances.home - chances.away) * 1e12) / 1e12 : 0
 }
 
-/** Uses each frozen doubles lineup, current league ratings, and all recorded results. */
+/** Uses each frozen doubles lineup, current global win probabilities, and all recorded results. */
 export function forecastLeagueDuelSeason(matches: readonly MatchWithTeams[], teamIds: readonly [string, string]): SeasonForecast | null {
   if (!matches.length || teamIds[0] === teamIds[1]) return null
   const probabilities: number[] = []
@@ -73,8 +73,9 @@ export function forecastLeagueDuelSeason(matches: readonly MatchWithTeams[], tea
       continue
     }
     const sides = [match.home_team.players, match.away_team.players]
-    if (sides.some(players => players?.length !== 2 || players.some(player => !Number.isFinite(player.rating)))) return null
-    const probability = calculateMatchProbability(match.home_team, match.away_team)
+    if (sides.some(players => players?.length !== 2)) return null
+    if (match.home_win_probability == null && sides.some(players => players!.some(player => !Number.isFinite(player.rating)))) return null
+    const probability = resolveMatchProbability(match)
     if (!probability) return null
     probabilities.push(match.home_team_id === teamIds[0] ? probability.home : probability.away)
   }

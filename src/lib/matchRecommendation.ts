@@ -1,5 +1,5 @@
 import { currentLineup, liveMixerPlayers } from './mixerPlayers'
-import { calculateMatchProbability } from './matchProbability'
+import { resolveMatchProbability } from './matchProbability'
 import type { TournamentView } from './tournamentMode'
 import { areAllMatchPlayersPresent, buildTournamentView, matchesShareTeam } from './tournamentMode'
 import { blockedDuelGameIds, isSecondDuelGame } from './duelFixtureGames'
@@ -76,7 +76,7 @@ export function mixerRecommendations(view: TournamentView<MatchWithTeams>, court
       history.get(away[0]!)?.teammates.get(away[1]!) ?? 0,
       ...home.flatMap(a => away.map(b => history.get(a)?.opponents.get(b) ?? 0)),
     ]
-    const probability = calculateMatchProbability(match.home_team, match.away_team)
+    const probability = resolveMatchProbability(match)
     return {
       match,
       repeats: meetings.filter(n => n > 0).length,

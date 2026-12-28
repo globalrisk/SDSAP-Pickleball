@@ -714,7 +714,6 @@
     "editResult": "Edit result",
     "winProbability": "Estimated win chance",
     "probabilityLabel": "{{homeTeam}} {{homePercent}}% win chance, {{awayTeam}} {{awayPercent}}%",
-    "averageRating": "Average player rating",
     "createTitle": "Schedule",
     "createButton": "Create Matches",
     "creating": "Creating…",

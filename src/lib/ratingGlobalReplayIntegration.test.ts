@@ -2,6 +2,7 @@ import { createClient } from '@supabase/supabase-js'
 import { expect, it } from 'vitest'
 import { startLocalSupabase } from '../../scripts/test-support/local-supabase.mjs'
 import { buildRatingsReplacement } from './ratingRepository'
+import { teamWinProbability } from './ratings'
 
 it('keeps league ratings isolated and rejects competing global rebuilds without partial writes', async () => {
   const api = await startLocalSupabase()
@@ -95,6 +96,48 @@ it('keeps league ratings isolated and rejects competing global rebuilds without 
     const stored = await api.db.query('SELECT rating, rating_deviation FROM public.global_skills WHERE pool_player_id=$1', [shared.id])
     const expected = corrected.global.playerRatings.find(p => p.id === shared.id)!
     expect(stored.rows[0]).toEqual({ rating: expected.rating, rating_deviation: expected.rating_deviation })
+
+    // Verify scheduled match win probabilities use global TrueSkill for anon, player, and admin
+    // even when local league_players ratings are identical.
+    await api.db.query('UPDATE public.league_players SET rating = 1500, rating_deviation = 275 WHERE league_id = $1', [second])
+    const nextSeason = crypto.randomUUID()
+    const scheduledHome = crypto.randomUUID()
+    const scheduledAway = crypto.randomUUID()
+    const scheduledMatch = crypto.randomUUID()
+    await api.db.exec('BEGIN')
+    await api.db.query("UPDATE public.seasons SET status = 'archived', ends_at = now() WHERE id = $1", [season])
+    await api.db.query("INSERT INTO public.seasons (id, league_id, name, status) VALUES ($1, $2, 'Second season', 'active')", [nextSeason, second])
+    await api.db.query(`INSERT INTO public.teams (id, season_id, name, color)
+      VALUES ($1, $3, 'Global Home', '#008000'), ($2, $3, 'Global Away', '#0000ff')`, [scheduledHome, scheduledAway, nextSeason])
+    for (const [index, player] of four.entries()) {
+      await api.db.query('INSERT INTO public.players (season_id,team_id,pool_player_id,name) VALUES ($1,$2,$3,$4)',
+        [nextSeason, index < 2 ? scheduledHome : scheduledAway, player.id, player.name])
+    }
+    await api.db.query(`INSERT INTO public.matches
+      (id,season_id,home_team_id,away_team_id,round_number,home_pool_player_ids,away_pool_player_ids,status)
+      VALUES ($1,$2,$3,$4,1,$5,$6,'scheduled')`, [
+      scheduledMatch, nextSeason, scheduledHome, scheduledAway, four.slice(0, 2).map(p => p.id), four.slice(2).map(p => p.id),
+    ])
+    await api.db.exec('COMMIT')
+    const globalSkill = (id: string) => {
+      const row = corrected.global.playerRatings.find(p => p.id === id)!
+      return { rating: row.rating, rd: row.rating_deviation, volatility: 0 }
+    }
+    const expectedGlobalProb = teamWinProbability(
+      four.slice(0, 2).map(p => globalSkill(p.id)),
+      four.slice(2).map(p => globalSkill(p.id)),
+    )!
+    expect(Math.abs(expectedGlobalProb - 0.5)).toBeGreaterThan(0.01)
+    for (const token of [null, account.token, api.token]) {
+      const reader = createClient(api.url, 'local-anon-key', {
+        global: { headers: token ? { Authorization: `Bearer ${token}` } : {} },
+        auth: { persistSession: false, autoRefreshToken: false },
+      })
+      const { data, error } = await reader.rpc('season_match_win_probabilities', { p_season_id: nextSeason })
+      expect(error).toBeNull()
+      const row = (data as { match_id: string; home_win_probability: number }[]).find(r => r.match_id === scheduledMatch)
+      expect(row?.home_win_probability).toBeCloseTo(expectedGlobalProb, 10)
+    }
   } finally {
     await api.close()
   }
