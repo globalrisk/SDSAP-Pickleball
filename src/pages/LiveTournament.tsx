@@ -1,6 +1,6 @@
 import { Select } from '../components/Select'
 import { useConfirm } from '../lib/confirmation'
-import { useId, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { ArchivedSeasonBanner } from '../components/ArchivedSeasonBanner'
@@ -328,7 +328,7 @@ export function LiveTournamentPage() {
 
             {teamsQuery.data && teamsQuery.data.length > 0 ? (
               <details id="live-attendance" className="group rounded-2xl border border-[#2B3D58] bg-[#111C2E] p-4 sm:p-5">
-                <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#34D399] [&::-webkit-details-marker]:hidden">
+                <summary className="group/summary flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#34D399] [&::-webkit-details-marker]:hidden">
                   <span>
                     <span className="ds-card-title block text-[#F8FAFC]">{t('live.playerAttendance')}</span>
                     <span className="mt-1 block text-xs text-[#B6C2D4]">{t('live.attendanceCount', { present: presentCount, total: attendancePlayers.length })}</span>
@@ -487,43 +487,21 @@ function ConnectionBadge({
 }
 
 function AttendanceArrow() {
-  const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '')
-  const leftFacetId = `attendance-chevron-left-${uid}`
-  const rightFacetId = `attendance-chevron-right-${uid}`
-  const diamondId = `attendance-chevron-gem-${uid}`
-
   return (
-    <span aria-hidden="true" className="ds-hex-toggle ds-interactive size-10 shrink-0">
+    <span
+      aria-hidden="true"
+      className="ds-interactive inline-flex size-8 shrink-0 items-center justify-center rounded-full border border-ds-border-elevated/75 bg-ds-bg/75 text-ds-muted shadow-[inset_0_1px_2px_rgba(1,5,14,0.55)] group-hover/summary:border-ds-gold/55 group-hover/summary:text-ds-text group-active/summary:translate-y-px group-open:border-ds-accent/55 group-open:bg-ds-accent-surface/75 group-open:text-ds-accent"
+    >
       <svg
         viewBox="0 0 24 24"
         fill="none"
-        className="size-6 drop-shadow-[0_2px_4px_rgba(0,0,0,0.75)] transition-transform duration-200 ease-out group-open:rotate-180"
+        stroke="currentColor"
+        strokeWidth="2.25"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        className="size-4 transition-transform duration-150 group-open:rotate-180"
       >
-        <defs>
-          <linearGradient id={leftFacetId} x1="5" y1="8.5" x2="12" y2="18.5" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stopColor="var(--color-ds-accent-soft)" />
-            <stop offset="100%" stopColor="var(--color-ds-accent)" />
-          </linearGradient>
-          <linearGradient id={rightFacetId} x1="19" y1="8.5" x2="12" y2="18.5" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stopColor="var(--color-ds-accent)" />
-            <stop offset="100%" stopColor="var(--color-ds-accent-active)" />
-          </linearGradient>
-          <linearGradient id={diamondId} x1="12" y1="6" x2="12" y2="9.4" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stopColor="var(--color-ds-gold-bright)" />
-            <stop offset="100%" stopColor="var(--color-ds-gold)" />
-          </linearGradient>
-        </defs>
-        <path d="M12 6 L13.7 7.7 L12 9.4 L10.3 7.7 Z" fill={`url(#${diamondId})`} />
-        <path d="M4.2 10.6 L6.2 8.6 L12 14.4 L12 18.4 Z" fill={`url(#${leftFacetId})`} />
-        <path d="M19.8 10.6 L17.8 8.6 L12 14.4 L12 18.4 Z" fill={`url(#${rightFacetId})`} />
-        <path
-          d="M6.2 8.6 L12 14.4 L17.8 8.6"
-          stroke="var(--color-ds-gold-bright)"
-          strokeOpacity="0.65"
-          strokeWidth="0.75"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
+        <path d="m6 9 6 6 6-6" />
       </svg>
     </span>
   )

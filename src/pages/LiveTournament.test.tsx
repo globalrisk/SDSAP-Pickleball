@@ -134,7 +134,7 @@ vi.mock('react-i18next', () => ({
 }))
 
 describe('LiveTournamentPage player attendance arrow', () => {
-  it('renders a sculpted SVG toggle medallion instead of the flat unicode chevron', () => {
+  it('renders a stroked SVG chevron inside a subtle toggle circle instead of the flat unicode glyph', () => {
     const queryClient = new QueryClient()
     const html = renderToStaticMarkup(
       <QueryClientProvider client={queryClient}>
@@ -147,8 +147,8 @@ describe('LiveTournamentPage player attendance arrow', () => {
     const attendanceCard = html.match(/<details id="live-attendance"[\s\S]*?<\/details>/)?.[0] ?? ''
     expect(attendanceCard).toContain('live.playerAttendance')
     expect(attendanceCard).toContain('1 of 2 players present')
-    expect(attendanceCard).toContain('ds-hex-toggle')
     expect(attendanceCard).toContain('<svg')
+    expect(attendanceCard).toContain('m6 9 6 6 6-6')
     expect(attendanceCard).toContain('group-open:rotate-180')
     expect(attendanceCard).not.toContain('⌄')
   })
