@@ -157,3 +157,13 @@ export async function fetchRatingRevision(db: SupabaseClient, leagueId: string):
   if (!error) return data.revision as number
   throw error
 }
+
+export async function fetchGlobalRatingRevision(db: SupabaseClient): Promise<number> {
+  const { data, error } = await db
+    .from('global_rating_state')
+    .select('revision')
+    .eq('singleton', true)
+    .single()
+  if (!error) return data.revision as number
+  throw error
+}

@@ -47,12 +47,13 @@ export function snapshot(rows:PlayerRankingRow[]) {
 export interface Decision {
   number:number
   revision:number
+  globalRevision?:number
   openings:Record<string,number>
   final:PlayerRankingRow[] | null
 }
 
 export async function confirmSeason(id:string, decision:Decision) {
-  const {number,revision,openings,final}=decision
+  const {number,revision,globalRevision,openings,final}=decision
   if (preview) {
     const seasons = await readSeasons(id)
     const last = seasons.at(-1)
@@ -67,7 +68,11 @@ export async function confirmSeason(id:string, decision:Decision) {
     return
   }
   const {error}=await supabase.rpc('manage_ranked_season',{
-    p_league:id,p_number:number,p_revision:revision,p_final:final
+    p_league:id,
+    p_number:number,
+    p_revision:revision,
+    p_final:final,
+    ...(globalRevision != null ? { p_global_revision: globalRevision } : {}),
   })
   if (error) throw new Error(error.message)
 }

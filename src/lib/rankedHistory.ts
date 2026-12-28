@@ -1,17 +1,30 @@
 import { supabase } from './supabase'
 import { fetchAllPages } from './pagination'
 import { fetchCompletedMatchesForRatings } from './ratingRepository'
-import { hasRank, rankedSeasonMatches, usesRoundedRp, type Game, type Ranked, type RankedSeason } from './ranked'
+import { BALANCED_SCORING, hasRank, rankedSeasonMatches, usesRoundedRp, type Game, type Ranked, type RankedSeason } from './ranked'
 import type { RatingHistoryPoint } from '../types'
 
 export async function rankedGames(leagueId: string, active: RankedSeason): Promise<Game[]> {
-  const [results, pending] = await Promise.all([
+  const [results, pending, probabilities] = await Promise.all([
     fetchCompletedMatchesForRatings(supabase, leagueId),
     fetchAllPages((from,to) => supabase.from('matches').select('season_id,seasons!inner(league_id)')
-      .eq('seasons.league_id',leagueId).eq('status','scheduled').order('id').range(from,to))
+      .eq('seasons.league_id',leagueId).eq('status','scheduled').order('id').range(from,to)),
+    active.scoring_version === BALANCED_SCORING
+      ? fetchAllPages((from, to) => supabase
+          .rpc('ranked_match_win_probabilities', { p_league_id: leagueId })
+          .order('match_id')
+          .range(from, to))
+      : Promise.resolve({ data: [] as { match_id: string; winner_win_probability: number }[], error: null }),
   ])
   if (pending.error) throw pending.error
+  if (probabilities.error) throw probabilities.error
   const open = new Set(pending.data.map(m => m.season_id))
+  const winProbByMatch = new Map(
+    ((probabilities.data ?? []) as { match_id: string; winner_win_probability: number }[]).map((row) => [
+      row.match_id,
+      row.winner_win_probability,
+    ]),
+  )
   return rankedSeasonMatches(results, active).map(({ match, players }) => ({
     id: match.id,
     event: match.season_id,
@@ -20,6 +33,7 @@ export async function rankedGames(leagueId: string, active: RankedSeason): Promi
     winners: players.winnerPoolIds,
     losers: players.loserPoolIds,
     resultRecordedAt: match.result_recorded_at,
+    winProbability: winProbByMatch.get(match.id) ?? null,
   }))
 }
 

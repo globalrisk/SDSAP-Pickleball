@@ -6,6 +6,7 @@ DECLARE
   founder uuid := gen_random_uuid();
   entrant uuid := gen_random_uuid();
   rev bigint;
+  global_rev bigint;
   finals jsonb;
 BEGIN
   SELECT revision INTO STRICT rev FROM public.rating_state WHERE league_id=league;
@@ -48,7 +49,14 @@ BEGIN
   EXCEPTION WHEN raise_exception THEN
     IF SQLERRM NOT LIKE 'Results changed%' THEN RAISE; END IF;
   END;
-  PERFORM public.manage_ranked_season(league,1,rev,finals);
+  SELECT revision INTO STRICT global_rev FROM public.global_rating_state WHERE singleton;
+  BEGIN
+    PERFORM public.manage_ranked_season(league,1,rev,finals,global_rev+1);
+    RAISE EXCEPTION 'Stale global preview accepted';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM NOT LIKE 'Results changed%' THEN RAISE; END IF;
+  END;
+  PERFORM public.manage_ranked_season(league,1,rev,finals,global_rev);
   PERFORM public.manage_ranked_season(league,2,rev,null);
   IF NOT EXISTS(SELECT FROM public.ranked_seasons WHERE league_id=other AND number=1 AND ended_at IS NULL)
     THEN RAISE EXCEPTION 'Other league season changed'; END IF;

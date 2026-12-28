@@ -107,13 +107,21 @@ it('shows climb and balanced guidance, rounded RP history, and the Climb Boost i
   }
 })
 
-it('uses the actual next tier for Iron and shows completion for Challenger', () => {
+it('uses 50-RP Iron IV-I progression and shows completion for Challenger', () => {
   account.playerId = 'p'
   const row = rows[0]!
   const view = (score: number) => renderToStaticMarkup(
     <MemoryRouter><LiveBoard rows={[{ ...row, ranked: { ...row.ranked!, rp: score } }]}/></MemoryRouter>,
   )
-  expect(view(945)).toContain('55 RP to Bronze IV')
+  const ironTwo = view(945)
+  expect(ironTwo).toContain('Iron II')
+  expect(ironTwo).toContain('5 RP to Iron I')
+  expect(ironTwo).toContain('45 / 50 RP')
+  expect(ironTwo).not.toContain('1000 RP')
+  const ironOne = view(980)
+  expect(ironOne).toContain('Iron I')
+  expect(ironOne).toContain('20 RP to Bronze IV')
+  expect(ironOne).toContain('30 / 50 RP')
   const highest = view(2450)
   expect(highest).toContain('rankings.progress.highestRank')
   expect(highest).not.toContain('role="progressbar"')

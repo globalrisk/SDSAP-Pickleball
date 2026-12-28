@@ -1,6 +1,14 @@
-import { createClient } from '@supabase/supabase-js'
-import { expect, it } from 'vitest'
+import { createClient, type SupabaseClient } from '@supabase/supabase-js'
+import { expect, it, vi } from 'vitest'
 import { startLocalSupabase } from '../../scripts/test-support/local-supabase.mjs'
+
+const mocked = vi.hoisted(() => ({ client: null as SupabaseClient | null }))
+vi.mock('./supabase', () => ({ supabase: {
+  from(table: string) { return mocked.client!.from(table) },
+  rpc(name: string, args: Record<string, unknown>) { return mocked.client!.rpc(name, args) },
+} }))
+
+import { fetchPlayerRankings } from './api'
 import { buildRatingsReplacement } from './ratingRepository'
 import { teamWinProbability } from './ratings'
 
@@ -138,7 +146,92 @@ it('keeps league ratings isolated and rejects competing global rebuilds without 
       const row = (data as { match_id: string; home_win_probability: number }[]).find(r => r.match_id === scheduledMatch)
       expect(row?.home_win_probability).toBeCloseTo(expectedGlobalProb, 10)
     }
+
+    // Verify balanced ranked RP in League B uses pre-match global win probability
+    // (matching Match Card odds) even when League B local skills all start at 1500,
+    // and updates live if an earlier League A result is corrected.
+    const revB = Number((await api.db.query<{ revision: string | number }>('SELECT revision FROM public.rating_state WHERE league_id = $1', [second])).rows[0]!.revision)
+    expect((await db.rpc('manage_ranked_season', { p_league: second, p_number: 1, p_revision: revB, p_final: null })).error).toBeNull()
+    // Ensure the scheduled match is completed after the ranked season started, with the global underdog winning.
+    const rankedStartedAt = (await api.db.query<{ started_at: string }>('SELECT started_at FROM public.ranked_seasons WHERE league_id = $1 AND number = 1', [second])).rows[0]!.started_at
+    const afterStart = new Date(Date.parse(rankedStartedAt) + 60000).toISOString()
+    const laterMatch = crypto.randomUUID()
+    const afterLater = new Date(Date.parse(rankedStartedAt) + 120000).toISOString()
+    await api.db.query(`UPDATE public.matches
+      SET status = 'completed', winner_team_id = $2, home_score = 8, away_score = 11, result_recorded_at = $3
+      WHERE id = $1`, [scheduledMatch, scheduledAway, afterStart])
+    const afterFirstB = await buildRatingsReplacement(db, second)
+    expect((await replace(second, afterFirstB)).error).toBeNull()
+
+    // Record a second completed match in a follow-up season so live global_skills move away from scheduledMatch's pre-match state.
+    const laterSeason = crypto.randomUUID()
+    const laterHome = crypto.randomUUID()
+    const laterAway = crypto.randomUUID()
+    await api.db.exec('BEGIN')
+    await api.db.query("UPDATE public.seasons SET status = 'archived', ends_at = now() WHERE id = $1", [nextSeason])
+    await api.db.query("INSERT INTO public.seasons (id, league_id, name, status) VALUES ($1, $2, 'Third season', 'active')", [laterSeason, second])
+    await api.db.query(`INSERT INTO public.teams (id, season_id, name, color)
+      VALUES ($1, $3, 'Later Home', '#008000'), ($2, $3, 'Later Away', '#0000ff')`, [laterHome, laterAway, laterSeason])
+    for (const [index, player] of four.entries()) {
+      await api.db.query('INSERT INTO public.players (season_id,team_id,pool_player_id,name) VALUES ($1,$2,$3,$4)',
+        [laterSeason, index < 2 ? laterHome : laterAway, player.id, player.name])
+    }
+    await api.db.query(`INSERT INTO public.matches
+      (id,season_id,home_team_id,away_team_id,round_number,home_pool_player_ids,away_pool_player_ids,
+       status,winner_team_id,home_score,away_score,result_recorded_at)
+      VALUES ($1,$2,$3,$4,1,$5,$6,'completed',$3,11,4,$7)`, [
+      laterMatch, laterSeason, laterHome, laterAway,
+      four.slice(0, 2).map(p => p.id), four.slice(2).map(p => p.id), afterLater,
+    ])
+    await api.db.exec('COMMIT')
+    const afterSecondB = await buildRatingsReplacement(db, second)
+    expect((await replace(second, afterSecondB)).error).toBeNull()
+
+    // Pre-match probability for scheduledMatch (where away won) is 1 - expectedGlobalProb.
+    const expectedWinnerProb = 1 - expectedGlobalProb
+    for (const token of [null, account.token, api.token]) {
+      const reader = createClient(api.url, 'local-anon-key', {
+        global: { headers: token ? { Authorization: `Bearer ${token}` } : {} },
+        auth: { persistSession: false, autoRefreshToken: false },
+      })
+      const rankedProbRes = await reader.rpc('ranked_match_win_probabilities', { p_league_id: second })
+      expect(rankedProbRes.error).toBeNull()
+      const rankedRow = (rankedProbRes.data as { match_id: string; winner_win_probability: number }[])
+        .find(r => r.match_id === scheduledMatch)
+      expect(rankedRow?.winner_win_probability).toBeCloseTo(expectedWinnerProb, 10)
+
+      // season_match_win_probabilities also preserves pre-match odds for the completed match (not post-laterMatch live skills).
+      const seasonProbRes = await reader.rpc('season_match_win_probabilities', { p_season_id: nextSeason })
+      expect(seasonProbRes.error).toBeNull()
+      const seasonRow = (seasonProbRes.data as { match_id: string; home_win_probability: number }[])
+        .find(r => r.match_id === scheduledMatch)
+      expect(seasonRow?.home_win_probability).toBeCloseTo(expectedGlobalProb, 10)
+    }
+
+    // fetchPlayerRankings (called as anonymous viewer) uses that exact pre-match global probability for placement RP.
+    mocked.client = createClient(api.url, 'local-anon-key', {
+      auth: { persistSession: false, autoRefreshToken: false },
+    })
+    const rankingsBefore = await fetchPlayerRankings({ id: second, equal_ranked_start: true })
+    const awayWinner = rankingsBefore.find(r => r.id === four[2]!.id)!
+    const homeLoser = rankingsBefore.find(r => r.id === four[0]!.id)!
+    const expectedBase = 36 * (1 - expectedWinnerProb)
+    expect(awayWinner.ranked!.points[scheduledMatch]!.delta).toBeCloseTo(expectedBase * 1.5, 6)
+    expect(homeLoser.ranked!.points[scheduledMatch]!.delta).toBeCloseTo(-expectedBase * 0.75, 6)
+
+    // Correcting League A's earlier match changes global pre-match odds and live-recalculates League B's open ranked RP.
+    await api.db.query('UPDATE public.matches SET winner_team_id = away_team_id, home_score = 7, away_score = 11 WHERE id = $1', [firstMatch])
+    const afterCorrectionA = await buildRatingsReplacement(db, leagueId)
+    expect((await replace(leagueId, afterCorrectionA)).error).toBeNull()
+
+    const rankingsAfter = await fetchPlayerRankings({ id: second, equal_ranked_start: true })
+    const awayWinnerAfter = rankingsAfter.find(r => r.id === four[2]!.id)!
+    expect(awayWinnerAfter.ranked!.points[scheduledMatch]!.delta).not.toBeCloseTo(
+      awayWinner.ranked!.points[scheduledMatch]!.delta,
+      2,
+    )
   } finally {
+    mocked.client = null
     await api.close()
   }
 }, 60000)

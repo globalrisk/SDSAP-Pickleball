@@ -121,12 +121,15 @@ this saved text. Match results never generate or replace badges. Apply the
 
 The app and maintenance script replay the selected league for RP and all leagues
 for team balancing. These estimates have separate uncertainty and inactivity
-clocks. Only the league replay feeds placements, climb boosts and season resets.
-New leagues start entrants at 1,500 local skill and 275 uncertainty. The first
-ranked season still needs an admin to start it. Global replay uses each player's
-earliest membership seed and orders eligible results by activity time and match
-ID. This can differ from league replay when seasons overlap or results arrive
-late. Both skill estimates and absolute RP stay hidden in ranked profiles.
+clocks. League replay drives season openings, placements, climb boosts, and soft
+drag, while balanced RP expected win probabilities and completed-match win
+probabilities read pre-match snapshots from the global replay so Match Card odds
+and RP upset/favorite weighting agree across leagues. New leagues start entrants
+at 1,500 local skill and 275 uncertainty. The first ranked season still needs an
+admin to start it. Global replay uses each player's earliest membership seed and
+orders eligible results by activity time and match ID. This can differ from
+league replay when seasons overlap or results arrive late. Both skill estimates
+and absolute RP stay hidden in ranked profiles.
 
 For rollout, pause score entry and take a database snapshot. Apply the three
 `20261228` migrations in timestamp order and release the matching client.

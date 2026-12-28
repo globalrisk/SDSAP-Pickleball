@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { useLeague } from '../context/LeagueContext'
 import { fetchPlayerPool, fetchPlayerRankings } from '../lib/api'
-import { fetchRatingRevision } from '../lib/ratingRepository'
+import { fetchGlobalRatingRevision, fetchRatingRevision } from '../lib/ratingRepository'
 import { supabase } from '../lib/supabase'
 import { balancedOpening, division } from '../lib/ranked'
 import { confirmSeason, preview, readSeasons, snapshot, type Decision } from '../lib/rankedSeasons'
@@ -23,14 +23,20 @@ export function RankedSeasonManager({playing}:{playing:boolean}) {
   const [decision,setDecision]=useState<Decision>()
   const [names,setNames]=useState<Record<string,string>>({})
   const review=useMutation({mutationFn:async()=>{
-    const revision=await fetchRatingRevision(supabase,id)
-    const pool=await fetchPlayerPool(id)
+    const [revision, globalRevision, pool] = await Promise.all([
+      fetchRatingRevision(supabase,id),
+      closing ? fetchGlobalRatingRevision(supabase) : Promise.resolve(undefined),
+      fetchPlayerPool(id),
+    ])
     const final=closing?snapshot(await fetchPlayerRankings(league)):null
     setNames(Object.fromEntries(pool.map(p=>[p.id,p.name])))
-    setDecision({number,revision,final,openings:Object.fromEntries(pool.map(p=>[p.id,balancedOpening(p.rating)]))})
+    setDecision({number,revision,globalRevision,final,openings:Object.fromEntries(pool.map(p=>[p.id,balancedOpening(p.rating)]))})
   }})
   const save=useMutation({mutationFn:async(d:Decision)=>{
-    if (preview && d.revision!==await fetchRatingRevision(supabase,id)) throw new Error(copy('Results changed. Review again.','Kết quả đã thay đổi. Hãy xem lại.'))
+    if (preview && (
+      d.revision!==await fetchRatingRevision(supabase,id)
+      || (d.globalRevision != null && d.globalRevision !== await fetchGlobalRatingRevision(supabase))
+    )) throw new Error(copy('Results changed. Review again.','Kết quả đã thay đổi. Hãy xem lại.'))
     await confirmSeason(id,d)
   },onSuccess:async()=>{
     setDecision(undefined)

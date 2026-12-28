@@ -66,6 +66,7 @@ const viTiers = [
 ] as const
 
 const BRONZE_START = 1000
+const IRON_START = BRONZE_START - 200
 const MASTER_START = BRONZE_START + 6 * 200
 const GRANDMASTER_START = MASTER_START + 100
 const CHALLENGER_START = GRANDMASTER_START + 100
@@ -97,14 +98,19 @@ export function division(score: number, lang?: string) {
           : 9
   const name = lang?.startsWith('vi') ? viTiers[index]! : tiers[index]!
   const span = index === 7 || index === 8 ? 100 : 50
-  const next = index === 7
-    ? GRANDMASTER_START
-    : index === 8
-      ? CHALLENGER_START
-      : rp + 50 - ((rp % 50 + 50) % 50)
-  const label = index === 0 || index >= 7
+  const next = index === 0 && rp < IRON_START + 50
+    ? IRON_START + 50
+    : index === 7
+      ? GRANDMASTER_START
+      : index === 8
+        ? CHALLENGER_START
+        : rp + 50 - ((rp % 50 + 50) % 50)
+  const divIndex = index === 0
+    ? Math.max(0, Math.floor((rp - IRON_START) / 50))
+    : Math.floor((rp - BRONZE_START) / 50) % 4
+  const label = index >= 7
     ? name
-    : name + ' ' + ['IV', 'III', 'II', 'I'][Math.floor((rp - BRONZE_START) / 50) % 4]
+    : name + ' ' + ['IV', 'III', 'II', 'I'][divIndex]
   return { index, name, label, next, span, rp }
 }
 
@@ -112,8 +118,8 @@ export function getRankProgress(score: number, lang?: string) {
   const current = division(score, lang)
   if (current.index === tiers.length - 1) return null
 
-  const threshold = current.index === 0 ? BRONZE_START : current.next
-  const span = current.index === 0 ? BRONZE_START : current.span
+  const threshold = current.next
+  const span = current.span
   const remaining = threshold - current.rp
   return {
     nextRank: division(threshold, lang).label,
@@ -131,6 +137,8 @@ export interface Game {
   winners: string[]
   losers?: string[]
   resultRecordedAt?: string | null
+  /** Optional pre-match global TrueSkill win probability for the winning side. */
+  winProbability?: number | null
 }
 export interface Entry { pool_player_id: string; match_id: string; rating: number }
 export const PLACEMENTS = 5
@@ -347,7 +355,16 @@ export function ladder(pool: PoolPlayer[], history: Entry[], games: Game[], curr
           return prev !== undefined ? [[entry.pool_player_id, prev] as const] : []
         }))
       : null
-    const winProb = balanced && matchSkillBefore ? balancedWinProbability(game, matchSkillBefore, skills) : null
+    const winProb = balanced
+      ? (typeof game.winProbability === 'number'
+        && Number.isFinite(game.winProbability)
+        && game.winProbability >= 0
+        && game.winProbability <= 1
+        ? game.winProbability
+        : matchSkillBefore
+          ? balancedWinProbability(game, matchSkillBefore, skills)
+          : null)
+      : null
     for (const row of matchEntries) {
       const id = row.pool_player_id
       const state = states.get(id)

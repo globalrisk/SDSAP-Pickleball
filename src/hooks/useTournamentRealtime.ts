@@ -63,7 +63,12 @@ export function useTournamentRealtime(seasonId: string | undefined) {
         'postgres_changes',
         { event: 'UPDATE', schema: 'public', table: 'global_rating_state' },
         () => refreshAfterChange([
-          ['player-pool'], ['matches'], ['league-duel-draft'], ['flexible-duel-context'],
+          ['player-pool'],
+          ['matches'],
+          ['player-rankings'],
+          ['player-profile'],
+          ['league-duel-draft'],
+          ['flexible-duel-context'],
         ]),
       )
       .on(

@@ -377,7 +377,7 @@ export function LiveBoard({rows, honors}:{rows:PlayerRankingRow[]; honors?:Ranki
         : season?.scoring_version === CONVERGENCE_SCORING
           ? <p className="pb-3">{copy('Rank progression adjusts as your rank approaches your estimated skill. Glowing arrows beside your name signal a win-streak bonus.', 'Tiến độ leo hạng thay đổi khi hạng tiến gần đến trình độ ước tính. Mũi tên phát sáng bên cạnh tên báo hiệu thưởng chuỗi thắng.')}</p>
           : <p className="pb-3">{copy('The league administrator opens and closes each season. Your first 10 rated wins help you recover your rank.', 'Quản trị viên mở và kết thúc từng mùa. 10 trận thắng tính điểm đầu tiên giúp bạn lấy lại hạng.')}</p>}
-      <p className="pb-3">{copy('Only tournament finishes set records. Bronze through Diamond have four divisions each, from IV to I.', 'Chỉ kết quả cuối giải mới xác lập kỷ lục. Từ Đồng đến Kim Cương, mỗi bậc có bốn hạng từ IV đến I.')}</p>
+      <p className="pb-3">{copy('Only tournament finishes set records. Iron through Diamond have four divisions each, from IV to I.', 'Chỉ kết quả cuối giải mới xác lập kỷ lục. Từ Sắt đến Kim Cương, mỗi bậc có bốn hạng từ IV đến I.')}</p>
       <ul className="grid grid-cols-2 gap-x-3 pb-4 text-xs text-slate-200">{TIER_LEGEND_SCORES.map(n=><li key={n} className="flex items-center gap-1.5 border-b border-slate-800 py-1 font-bold"><RankedBadge className="w-10 shrink-0" score={n}/>{division(n, lang).name}</li>)}</ul>
     </details>
     <p className="mb-3 text-xs text-slate-400">{season?.ended_at ? copy('Final standings','Kết quả cuối mùa') : copy('Live standings','Bảng trực tiếp')}</p>

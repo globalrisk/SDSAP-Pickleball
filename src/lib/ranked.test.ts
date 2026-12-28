@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { balancedOpening, climbOpening, division, ladder, periodAt, type Game, type Entry, type RankedSeason } from './ranked'
+import { balancedOpening, climbOpening, division, getRankProgress, ladder, periodAt, type Game, type Entry, type RankedSeason } from './ranked'
 
 import { archivedRows, snapshot } from './rankedSeasons'
 vi.mock('./supabase',()=>({supabase:{}}))
@@ -296,11 +296,15 @@ describe('SDSAP ranked seasons',()=>{
     expect(final.ranked?.placements).toHaveLength(5)
     expect(ladder(pool,history.slice(0,-2),games.slice(0,-2),1)[0]!.rank).toBeNull()
   })
-  it('uses rounded LoL tier boundaries with 10 tiers and 100-RP Master/Grandmaster spans',()=>{
-    expect([945,1000,1200,1400,1599.49,1599.5,1800,2000,2200,2300,2400,2600].map(n=>division(n).label))
-      .toEqual(['Iron','Bronze IV','Silver IV','Gold IV','Gold I','Platinum IV','Emerald IV','Diamond IV','Master','Grandmaster','Challenger','Challenger'])
-    expect([945,1000,1200,1400,1599.49,1599.5,1800,2000,2200,2300,2400,2600].map(n=>division(n,'vi').label))
-      .toEqual(['Sắt','Đồng IV','Bạc IV','Vàng IV','Vàng I','Bạch Kim IV','Lục Bảo IV','Kim Cương IV','Cao Thủ','Đại Cao Thủ','Thách Đấu','Thách Đấu'])
+  it('uses rounded LoL tier boundaries with 10 tiers, Iron IV-I divisions, and 100-RP Master/Grandmaster spans',()=>{
+    expect([770,800,850,900,945,950,999,1000,1200,1400,1599.49,1599.5,1800,2000,2200,2300,2400,2600].map(n=>division(n).label))
+      .toEqual(['Iron IV','Iron IV','Iron III','Iron II','Iron II','Iron I','Iron I','Bronze IV','Silver IV','Gold IV','Gold I','Platinum IV','Emerald IV','Diamond IV','Master','Grandmaster','Challenger','Challenger'])
+    expect([770,850,945,950,1000,1200,1400,1599.49,1599.5,1800,2000,2200,2300,2400,2600].map(n=>division(n,'vi').label))
+      .toEqual(['Sắt IV','Sắt III','Sắt II','Sắt I','Đồng IV','Bạc IV','Vàng IV','Vàng I','Bạch Kim IV','Lục Bảo IV','Kim Cương IV','Cao Thủ','Đại Cao Thủ','Thách Đấu','Thách Đấu'])
+    expect(getRankProgress(770)).toEqual({ nextRank: 'Iron III', earned: 0, span: 50, remaining: 80 })
+    expect(getRankProgress(889)).toEqual({ nextRank: 'Iron II', earned: 39, span: 50, remaining: 11 })
+    expect(getRankProgress(945)).toEqual({ nextRank: 'Iron I', earned: 45, span: 50, remaining: 5 })
+    expect(getRankProgress(980)).toEqual({ nextRank: 'Bronze IV', earned: 30, span: 50, remaining: 20 })
     expect(division(2235)).toMatchObject({ name: 'Master', label: 'Master', next: 2300, span: 100 })
     expect(division(2350)).toMatchObject({ name: 'Grandmaster', label: 'Grandmaster', next: 2400, span: 100 })
     expect(division(2430)).toMatchObject({ name: 'Challenger', label: 'Challenger', next: 2450, span: 50 })
@@ -451,5 +455,39 @@ describe('balanced RP scoring', () => {
       game('first'),
     ], 1, [{ ...season, openings: {} }]).find(p => p.id === 'a')!.ranked!
     expect(late).toMatchObject({ openings: { 1: 1300 }, rp: 1327 })
+  })
+
+  it('prefers pre-match global winProbability over local skill odds while keeping local climb boost and drag', () => {
+    // Equal local skills (1500) as in a brand-new league, but global odds say 25% underdog vs 75% favorite.
+    const placementEntries: Entry[] = fourPool.map(p => ({ pool_player_id: p.id, match_id: 'p1', rating: 1500 }))
+    const upsetPlacement = ladder(
+      fourPool,
+      placementEntries,
+      [{ id: 'p1', event: 'e1', quarter: 1, finished: true, winners: ['a', 'b'], losers: ['c', 'd'], winProbability: 0.25 }],
+      1,
+      [season],
+    )
+    // Base = 36 * (1 - 0.25) = 27 -> placement win = 27 * 1.5 = +40.5, loss = -27 * 0.75 = -20.25
+    expect(upsetPlacement.find(r => r.id === 'a')!.ranked!.points.p1!.delta).toBeCloseTo(40.5)
+    expect(upsetPlacement.find(r => r.id === 'c')!.ranked!.points.p1!.delta).toBeCloseTo(-20.25)
+
+    // Post-placement: keep local climb boost anchored to local skill (1500) while using global winProbability (0.75).
+    const seedGames: Game[] = five.map(id => ({ id, event: id, quarter: 1, finished: true, winners: [] }))
+    const seedHistory: Entry[] = five.flatMap(id => fourPool.map(p => ({ pool_player_id: p.id, match_id: id, rating: 1500 })))
+    const postSeason: RankedSeason = { ...season, openings: { a: 1300, b: 1500, c: 1700, d: 1500 } }
+    const postRows = ladder(
+      fourPool,
+      [...seedHistory, ...fourPool.map(p => ({ pool_player_id: p.id, match_id: 'g6', rating: 1500 }))],
+      [...seedGames, { id: 'g6', event: 'g6', quarter: 1, finished: true, winners: ['a', 'b'], losers: ['c', 'd'], winProbability: 0.75 }],
+      1,
+      [postSeason],
+    )
+    // Global favorite win base = 36 * (1 - 0.75) = +9;
+    // a has local gap +200 (1500 - 1300) -> boost = min(8, 200, 9 * 0.45) = +4.05 -> +13.05
+    // b has local gap 0 -> pure +9
+    // c has local gap -200 (1500 - 1700, excess 100) -> rate = min(0.35, 100/200) = 0.35 -> drag = 9 * 0.35 = 3.15 -> -12.15
+    expect(postRows.find(r => r.id === 'a')!.ranked!.points.g6!.delta).toBeCloseTo(9 + 9 * 0.45)
+    expect(postRows.find(r => r.id === 'b')!.ranked!.points.g6!.delta).toBeCloseTo(9)
+    expect(postRows.find(r => r.id === 'c')!.ranked!.points.g6!.delta).toBeCloseTo(-9 - 9 * 0.35)
   })
 })
