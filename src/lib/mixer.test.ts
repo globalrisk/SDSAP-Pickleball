@@ -47,6 +47,14 @@ function makePlan(overrides: Partial<MixerPlan> = {}): MixerPlan {
 }
 
 describe('mixer scheduling helpers', () => {
+  it('counts overlapping rests and runs across scheduled rounds, including trailing rests', () => {
+    const plan = makePlan()
+    const games = [1, 2, 3, 4].map(round => ({ ...plan.games[round === 1 ? 1 : 0]!, round, id: round }))
+    const metrics = mixerMetrics({ ...plan, games }, makePool(5))
+    expect(metrics).toMatchObject({ longestRun: 4, longestRest: 3, doubleRests: 2 })
+    expect(metrics.players.find(p => p.id === 'p5')).toMatchObject({ longestRest: 3, longestRun: 1 })
+  })
+
   it('computes distribution and equal-time recommendations for odd and even rosters', () => {
     expect(mixerDistribution(11, 15)).toEqual({
       base: 5,

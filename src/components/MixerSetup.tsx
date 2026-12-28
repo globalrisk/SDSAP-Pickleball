@@ -24,12 +24,14 @@ function Schedule({ plan, pool, preview }: { plan: MixerPlan; pool: PoolPlayer[]
     {metrics && <>
       <dl className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
         {Object.entries({
+          uniquePartners: metrics.partners.size, uniqueOpponents: metrics.opponents.size,
+          longestRun: metrics.longestRun, longestRest: metrics.longestRest, doubleRests: metrics.doubleRests,
           avgTeammates: metrics.avgTeammates.toFixed(1), avgOpponents: metrics.avgOpponents.toFixed(1),
           average: percent(metrics.average), worst: percent(metrics.maxMatchProbability),
           totalGames: plan.games.length, rounds: metrics.rounds,
           utilization: percent(metrics.utilization), unused: metrics.unused,
         }).map(([key, value]) =>
-          <div key={key} className="rounded-xl border border-[#2B3D58] bg-[#0B1422] p-3">
+          <div key={key} className="min-w-0 rounded-xl border border-[#2B3D58] bg-[#0B1422] p-3 [overflow-wrap:anywhere]">
             <dt className="text-xs font-medium text-[#B6C2D4]">{t('mixer.' + key)}</dt>
             <dd className="mt-1 text-lg font-bold tabular-nums text-[#F8FAFC]">{value}</dd>
           </div>)}
@@ -63,9 +65,9 @@ interface Props {
 export function MixerSetup({ season, rosterIds, pool, editable, refresh }: Props) {
   const { t } = useTranslation()
   const size = rosterIds.length
-  const [settings, setSettings] = useState<MixerSettings>({
+  const [settings, setSettings] = useState<MixerSettings>(season.mixer_plan?.settings ?? {
     matchCount: size, courtCount: Math.min(season.live_court_count || 1, Math.floor(size / 4)),
-    maxPartnerMeetings: null, maxOpponentMeetings: null, maxMatchProbability: null, maxRatingDifference: null,
+    maxPartnerMeetings: null, maxOpponentMeetings: null, maxMatchProbability: 0.6, maxRatingDifference: null,
   })
   const generate = useMutation({ mutationFn: () => generateMixer(season, rosterIds, settings) })
   const save = useMutation({
@@ -134,12 +136,15 @@ export function MixerSetup({ season, rosterIds, pool, editable, refresh }: Props
           {t('mixer.distribution', { players: size - extra, games: base })}
           {extra > 0 && ' · ' + t('mixer.distribution', { players: extra, games: base + 1 })}
         </p>}
+        <p className="text-[#B6C2D4]">{t('mixer.activeCap', {
+          cap: settings.maxMatchProbability == null ? t('mixer.auto') : percent(settings.maxMatchProbability),
+        })}</p>
         <details className="rounded-xl border border-[#2B3D58] bg-[#0B1422] px-3.5 py-2">
           <summary className="min-h-11 cursor-pointer content-center font-semibold text-[#34D399]">{t('mixer.advanced')}</summary>
           <div className="grid gap-3 pb-2 pt-2 sm:grid-cols-2">{mixerLimits.map(key => {
             const probability = key === 'maxMatchProbability'
             const value = settings[key]
-            const help = key === 'maxPartnerMeetings' ? t('mixer.partnerHelp')
+            const help = probability ? t('mixer.capHelp') : key === 'maxPartnerMeetings' ? t('mixer.partnerHelp')
               : key === 'maxOpponentMeetings' ? t('mixer.opponentHelp') : null
             return <div key={key}>
               <label htmlFor={`mixer-limit-${key}`} className="block font-medium text-[#F8FAFC]">{t('mixer.' + key)}</label>
@@ -154,7 +159,7 @@ export function MixerSetup({ season, rosterIds, pool, editable, refresh }: Props
           })}</div>
         </details>
         {impossible && <p role="alert" className="text-amber-300">{t('mixer.impossible')}</p>}
-        <Button type="submit" variant={preview ? 'secondary' : 'primary'} disabled={invalid || impossible}>
+        <Button type="submit" variant={preview ? 'secondary' : 'primary'} disabled={invalid}>
           {t(generate.isPending ? 'mixer.searching' : result || error ? 'mixer.retry' : 'mixer.generate')}
         </Button>
       </fieldset>
@@ -163,13 +168,17 @@ export function MixerSetup({ season, rosterIds, pool, editable, refresh }: Props
       label={t('mixer.searching')} complete={!!preview} />}
     {errorKey && <p role="alert" className="text-amber-300">{t(errorKey)}</p>}
     {result && result.status !== 'OPTIMAL' && <p role="status" className="text-amber-300">{t('mixer.' + result.status)}</p>}
-    {result?.suggestions && <div className="flex flex-wrap gap-2">
-      {mixerLimits.map(key => {
-        const value = result.suggestions?.[key]
-        if (value === undefined) return null
-        return <Button type="button" variant="secondary" key={key}
-          onClick={() => change({ [key]: value })}>{t('mixer.apply')} · {t('mixer.' + key)} → {value == null ? t('mixer.auto') : key === 'maxMatchProbability' ? percent(value) : value}</Button>
-      })}
+    {result?.suggestions && <div className="space-y-2 text-sm">
+      <p>{t('mixer.suggestHelp')}</p>
+      <button type="button" className="min-h-11 w-full rounded-xl border border-[#64748B] p-3 text-left font-semibold text-[#34D399]"
+        onClick={() => change(result.suggestions!)}>
+        {t('mixer.apply')}
+        {mixerLimits.map(key => {
+          const value = result.suggestions?.[key]
+          if (value === undefined) return null
+          return <span className="block" key={key}>{t('mixer.' + key)} → {value == null ? t('mixer.auto') : key === 'maxMatchProbability' ? percent(value) : value}</span>
+        })}
+      </button>
     </div>}
     {preview && <>
       <Schedule plan={preview.plan} pool={pool} preview={preview} />

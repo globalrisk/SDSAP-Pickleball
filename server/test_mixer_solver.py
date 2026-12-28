@@ -9,7 +9,7 @@ from unittest.mock import patch
 from ortools.sat.python import cp_model
 
 from server.mixer_service import generate, load_context
-from server.mixer_solver import Game, refine, run, schedule_score, solve
+from server.mixer_solver import Game, order_rounds, refine, run, schedule_score, solve, streak_score
 from server.solver_common import ApiError
 from server.test_duel_service import Reader
 
@@ -67,7 +67,30 @@ class MixerTest(unittest.TestCase):
         result = solve(roster, pool, settings, {}, seed=1, deadline=time.perf_counter() + 1)
         self.assertEqual(result, {"status": "INFEASIBLE", "games": []})
 
-    def test_variety_then_balance_then_courts(self):
+    def test_rest_order_preserves_games_and_improves_overlapping_windows(self):
+        def game(ids):
+            return Game(tuple(ids[:2]), tuple(ids[2:]), 0, 0)
+
+        slots = [[game(ids)] for ids in ("0123", "0213", "0312", "4567", "4657", "4756")]
+        self.assertEqual(streak_score(slots)[3:], (16, 8, 8, 0))
+        self.assertEqual(order_rounds(slots, 5, 0), slots)
+        reordered = order_rounds(slots, 5, time.perf_counter() + 1)
+        self.assertCountEqual(reordered, slots)
+        self.assertEqual(streak_score(reordered)[0], 0)
+
+    def test_verified_combined_relaxation(self):
+        reader = MixerReader()
+        reader.ratings[0] = 1900
+        context = load_context(reader.preview(maxOpponentMeetings=1, maxMatchProbability=.5), "token", reader)
+        result = generate(context, time.perf_counter() + 3)
+        changes = result["suggestions"]
+        self.assertEqual(changes["maxOpponentMeetings"], 2)
+        self.assertGreater(changes["maxMatchProbability"], .5)
+        self.assertEqual(context["settings"]["maxMatchProbability"], .5)
+        updated = {**context, "settings": {**context["settings"], **changes}}
+        self.assertEqual(len(generate(updated, time.perf_counter() + 2)["games"]), 8)
+
+    def test_variety_then_courts_then_balance(self):
         def game(ids, imbalance=0):
             return Game(tuple(ids[:2]), tuple(ids[2:]), imbalance, 0)
 
@@ -86,7 +109,7 @@ class MixerTest(unittest.TestCase):
 
     def test_full_courts_allow_back_to_back_games(self):
         self.assertEqual(self.schedule(8, 12, 1), Counter({r: 2 for r in range(1, 7)}))
-        self.assertEqual(list(self.schedule(10, 7, 1).values()), [2, 2, 2, 1])
+        self.assertCountEqual(self.schedule(10, 7, 1).values(), [2, 2, 2, 1])
 
     def test_roster_bounds_and_fractional_distribution(self):
         for n in range(5, 17):

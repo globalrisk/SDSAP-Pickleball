@@ -43,7 +43,7 @@ def candidates(roster, pool, settings, history):
             yield Game(home, away, imbalance, penalty)
 
 
-def add_counts(model, roster, settings, counts, quality=False):
+def add_counts(model, roster, settings, counts, quality=False, peaks=None):
     total = settings["matchCount"]
     base, extra = divmod(total * 4, len(roster))
     appearances = defaultdict(list)
@@ -68,6 +68,8 @@ def add_counts(model, roster, settings, counts, quality=False):
         for occurrences in pairs.values():
             meetings = sum(occurrences)
             model.add(meetings <= maximum)
+            if peaks and key in peaks:
+                model.add(meetings <= peaks[key])
             if quality and maximum > 1:
                 # The third meeting costs twice as much as the second, and so on.
                 cost = model.new_int_var(0, maximum * (maximum - 1) // 2, "")
@@ -135,7 +137,7 @@ def packed_seed(roster, settings, eligible, randomizer, deadline):
     def rank(game):
         meetings = [partners[game.home], partners[game.away]]
         meetings.extend(opponents[frozenset(edge)] for edge in product(game.home, game.away))
-        return sum(n > 0 for n in meetings), sum(meetings), game.imbalance, game.history
+        return sum(n > 0 for n in meetings), sum(meetings), game.history, game.imbalance
 
     def ranked_choices(player, available):
         # Candidates are shuffled. Rank small batches so large rosters can
@@ -182,6 +184,55 @@ def packed_seed(roster, settings, eligible, randomizer, deadline):
     return schedule
 
 
+def streak_score(schedule):
+    """Count overlapping windows per player, including leading and trailing rests."""
+    players = {p for slot in schedule for game in slot for p in game.players}
+    doubles = triples = idle = fours = worst_rest = worst_run = 0
+    for player in players:
+        rest = run_length = 0
+        for slot in schedule:
+            if any(player in game.players for game in slot):
+                rest = 0
+                run_length += 1
+                triples += run_length >= 3
+                fours += run_length >= 4
+                worst_run = max(worst_run, run_length)
+            else:
+                run_length = 0
+                rest += 1
+                doubles += rest >= 2
+                idle += rest >= 3
+                worst_rest = max(worst_rest, rest)
+    return (2 * doubles + 5 * idle + triples + 3 * fours, worst_rest, worst_run,
+            doubles, idle, triples, fours)
+
+
+def order_rounds(schedule, seed, deadline):
+    """Keep fixtures intact. Reject improvements that worsen any window count."""
+    if len(schedule) < 3 or time.perf_counter() >= deadline:
+        return schedule
+    rng = random.Random(seed)
+    best = schedule
+    score = streak_score(best)
+    for step in range(1500):
+        if time.perf_counter() >= deadline or not score[0]:
+            break
+        candidate = best.copy()
+        i, j = sorted(rng.sample(range(len(best)), 2))
+        if step % 4 == 0:
+            candidate[i], candidate[j] = candidate[j], candidate[i]
+        elif step % 4 == 1:
+            candidate[i:j+1] = reversed(candidate[i:j+1])
+        elif step % 4 == 2:
+            candidate.insert(i, candidate.pop(j))
+        else:
+            rng.shuffle(candidate)
+        new = streak_score(candidate)
+        if new[:3] < score[:3] and all(a <= b for a, b in zip(new[3:], score[3:])):
+            best, score = candidate, new
+    return best
+
+
 def schedule_score(schedule):
     """Compare greedy and solver results in the same order, including timeouts."""
     pairs = Counter()
@@ -192,7 +243,37 @@ def schedule_score(schedule):
             pairs.update(("against", frozenset(pair)) for pair in product(game.home, game.away))
             balance += round(game.imbalance * 200)
             history += game.history
-    return (-len(pairs), sum(n * (n - 1) // 2 for n in pairs.values()), balance, history, len(schedule))
+    rest_cost, worst_rest, worst_run = streak_score(schedule)[:3]
+    return (-len(pairs), sum(n * (n - 1) // 2 for n in pairs.values()), len(schedule),
+            rest_cost, history, balance, worst_rest, worst_run)
+
+
+def diversify(roster, settings, eligible, incumbent, deadline, seed):
+    """Search fixture sets before the much larger round assignment model."""
+    chosen = {g for slot in incumbent for g in slot}
+    model = cp_model.CpModel()
+    counts = {}
+    for game in eligible:
+        counts[game] = model.new_bool_var("")
+        model.add_hint(counts[game], int(game in chosen))
+    penalties = add_counts(model, roster, settings, counts, quality=True)
+    model.minimize(sum((33 * settings["matchCount"] + 1) * repeat + cost
+                       for repeat, cost in penalties))
+    status, solver = run(model, deadline, seed)
+    if status not in (cp_model.OPTIMAL, cp_model.FEASIBLE):
+        return incumbent
+    games = [g for g, v in counts.items() if solver.value(v)]
+    rng = random.Random(seed)
+    best = incumbent
+    # A tiny packing search supplies a compact hint for the joint model.
+    for _ in range(32):
+        candidate = pack(games, settings["courtCount"])
+        if schedule_score(candidate) < schedule_score(best):
+            best = candidate
+        if time.perf_counter() >= deadline:
+            break
+        rng.shuffle(games)
+    return best
 
 
 def refine(roster, settings, eligible, incumbent, deadline, seed):
@@ -241,10 +322,29 @@ def refine(roster, settings, eligible, incumbent, deadline, seed):
     concentration = sum(cost for _, cost in penalties)
     balance = sum(round(game.imbalance * 200) * count for game, count in counts.items())
     history = sum(game.history * count for game, count in counts.items())
-    objective = repeats
-    for term, bound in ((concentration, 33 * total),
-                        (balance, 100 * total), (history, 6 * total), (sum(used), rounds)):
-        objective = objective * (bound + 1) + term
+    # A window ending in an unused slot does not count as a rest.
+    windows = []
+    for player in roster:
+        playing = [sum(appearances[player, r]) for r in range(rounds)]
+        for end in range(1, rounds):
+            for length, active, weight in ((2, False, 2), (3, False, 5),
+                                            (3, True, 1), (4, True, 3)):
+                if end + 1 < length:
+                    continue
+                count = sum(playing[end + 1 - length:end + 1])
+                flag = model.new_bool_var("")
+                model.add(flag >= (count - length + 1 if active else used[end] - count))
+                windows.append(weight * flag)
+
+    # Bound each aggregate separately so even the full candidate matrix
+    # cannot overflow CP-SAT's objective-domain checks.
+    objective = 0
+    for term, bound in ((repeats, 6 * total), (concentration, 33 * total),
+                        (sum(used), rounds), (sum(windows), 11 * len(roster) * rounds),
+                        (history, 6 * total), (balance, 100 * total)):
+        component = model.new_int_var(0, bound, "")
+        model.add(component == term)
+        objective = objective * (bound + 1) + component
     model.minimize(objective)
     status, solver = run(model, deadline, seed)
     if status not in (cp_model.OPTIMAL, cp_model.FEASIBLE):
@@ -267,7 +367,10 @@ def solve(roster, pool, settings, history, *, seed, deadline):
         return {"status": "INFEASIBLE", "games": []}
     randomizer.shuffle(options)
     # Try multiple full packings before falling back to a feasibility model.
-    seed_deadline = min(deadline - remaining * .8, time.perf_counter() + .3)
+    # Charge enumeration to the overall deadline, not the first packing.
+    # Short requests need enough time for at least one full greedy pass.
+    now = time.perf_counter()
+    seed_deadline = now + min(.3, (deadline - now) * .5)
     schedule = None
     for _ in range(8):
         if time.perf_counter() >= seed_deadline:
@@ -281,8 +384,16 @@ def solve(roster, pool, settings, history, *, seed, deadline):
         if not games:
             return {"status": status, "games": []}
         schedule = pack(games, settings["courtCount"])
-    schedule, proven = refine(roster, settings, options, schedule, deadline, seed)
-    schedule.sort(key=len, reverse=True)
+    reserve = min(1.0, remaining * .1)
+    budget = deadline - reserve - time.perf_counter()
+    if budget > .7 and len(options) <= 1200:
+        schedule = diversify(roster, settings, options, schedule,
+                             time.perf_counter() + budget * .3, seed)
+    if time.perf_counter() < deadline - reserve:
+        schedule, proven = refine(roster, settings, options, schedule, deadline - reserve, seed)
+    else:
+        proven = False
+    schedule = order_rounds(schedule, seed, min(deadline, time.perf_counter() + reserve))
     games_payload = []
     game_id = 1
     for r, slot in enumerate(schedule, 1):

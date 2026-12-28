@@ -76,12 +76,29 @@ export function mixerMetrics(plan: MixerPlan, pool: PoolPlayer[]) {
     for (const a of home) for (const b of away) meeting(opponents, a, b)
   }
   const rounds = Math.max(0, ...courts.keys())
-  const players = mixerPlayers(plan.rosterIds, plan.games)
+  const players = mixerPlayers(plan.rosterIds, plan.games).map(player => {
+    const played = appearances.get(player.id)!
+    let running = 0, resting = 0, longestRun = 0, longestRest = 0, doubleRests = 0
+    for (let round = 1; round <= rounds; round++) {
+      if (played.has(round)) {
+        resting = 0
+        longestRun = Math.max(longestRun, ++running)
+      } else {
+        running = 0
+        longestRest = Math.max(longestRest, ++resting)
+        if (resting >= 2) doubleRests++
+      }
+    }
+    return { ...player, longestRun, longestRest, doubleRests }
+  })
   const slots = rounds * plan.settings.courtCount
   const mean = (key: 'teammates' | 'opponents') =>
     players.reduce((sum, player) => sum + player[key].size, 0) / Math.max(1, players.length)
   return {
     players, rounds, favorites, spreads, partners, opponents,
+    longestRun: Math.max(0, ...players.map(p => p.longestRun)),
+    longestRest: Math.max(0, ...players.map(p => p.longestRest)),
+    doubleRests: players.reduce((total, p) => total + p.doubleRests, 0),
     maxCourts: Math.max(0, ...courts.values()),
     utilization: slots ? plan.games.length / slots : 0,
     unused: slots - plan.games.length,

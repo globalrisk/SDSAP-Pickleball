@@ -45,6 +45,15 @@
     "saving": "Creating fixtures…"
   },
   "mixer": {
+    "uniquePartners": "Distinct teammate pairs",
+    "uniqueOpponents": "Distinct opponent pairs",
+    "longestRun": "Most rounds played in a row",
+    "longestRest": "Most rounds rested in a row",
+    "doubleRests": "Back-to-back rests",
+    "playerStreaks": "Longest streaks · {{run}} playing · {{rest}} resting",
+    "activeCap": "Favorite win limit · {{cap}}",
+    "capHelp": "60% is recommended. Clear this field to allow any win probability.",
+    "suggestHelp": "These limits allow a schedule. Apply the changes together, then generate a new preview.",
     "title": "Free Style schedule",
     "roster": "Select and save 5–16 active players. Partners rotate each game.",
     "locked": "The roster is locked. Replace a player from the match card.",

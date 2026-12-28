@@ -144,7 +144,7 @@ describe('MixerSetup', () => {
   it('requires explicit confirmation on infeasible suggestions and handles timeout status', async () => {
     mocks.generateMixer.mockResolvedValueOnce({
       status: 'INFEASIBLE',
-      suggestions: { maxOpponentMeetings: 2 },
+      suggestions: { maxOpponentMeetings: 2, maxMatchProbability: 0.65 },
     })
     await renderSetup()
 
@@ -154,8 +154,13 @@ describe('MixerSetup', () => {
 
     expect(container.textContent).toContain(en.mixer.INFEASIBLE)
     const applyButton = [...container.querySelectorAll('button')].find(b => b.textContent?.includes(en.mixer.apply))!
+    const cap = container.querySelector<HTMLInputElement>('#mixer-limit-maxMatchProbability')!
+    expect(cap.value).toBe('60')
+    expect(applyButton.textContent).toContain('65.0%')
     expect(applyButton.textContent).toContain('2')
     await act(async () => { applyButton.click() })
+    expect(cap.value).toBe('65')
+    expect(container.querySelector<HTMLInputElement>('#mixer-limit-maxOpponentMeetings')!.value).toBe('2')
     expect(container.textContent).not.toContain(en.mixer.INFEASIBLE)
 
     mocks.generateMixer.mockResolvedValueOnce({ status: 'UNKNOWN' })
@@ -204,6 +209,7 @@ describe('MixerSetup', () => {
 
     expect(container.textContent).toContain(en.mixer.preview)
     expect([...container.querySelectorAll('dl dt')].map(label => label.textContent)).toEqual([
+      en.mixer.uniquePartners, en.mixer.uniqueOpponents, en.mixer.longestRun, en.mixer.longestRest, en.mixer.doubleRests,
       en.mixer.avgTeammates, en.mixer.avgOpponents, en.mixer.average, en.mixer.worst,
       en.mixer.totalGames, en.mixer.rounds, en.mixer.utilization, en.mixer.unused,
     ])

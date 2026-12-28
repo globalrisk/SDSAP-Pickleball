@@ -3,7 +3,7 @@ import type { mixerPlayers } from '../lib/mixerPlayers'
 
 interface Props {
   names: Map<string, string>
-  players: ReturnType<typeof mixerPlayers>
+  players: (ReturnType<typeof mixerPlayers>[number] & { longestRun?: number; longestRest?: number })[]
 }
 
 export function MixerPlayers({ names, players }: Props) {
@@ -18,6 +18,9 @@ export function MixerPlayers({ names, players }: Props) {
           <span className="mt-1 block text-xs text-[#B6C2D4]">
             {t('mixer.playerStats', { games: player.games, teammates: player.teammates.size, opponents: player.opponents.size })}
           </span>
+          {player.longestRun != null && <span className="mt-1 block text-xs text-[#B6C2D4]">
+            {t('mixer.playerStreaks', { run: player.longestRun, rest: player.longestRest })}
+          </span>}
         </summary>
         <div className="grid grid-cols-2 gap-4 pb-4">
           {(['teammates', 'opponents'] as const).map(key => (

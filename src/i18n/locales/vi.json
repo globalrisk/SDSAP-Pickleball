@@ -45,6 +45,15 @@
     "saving": "Đang tạo trận đấu…"
   },
   "mixer": {
+    "uniquePartners": "Cặp đồng đội khác nhau",
+    "uniqueOpponents": "Cặp đối thủ khác nhau",
+    "longestRun": "Số vòng chơi liên tiếp dài nhất",
+    "longestRest": "Số vòng nghỉ liên tiếp dài nhất",
+    "doubleRests": "Số lần nghỉ hai vòng liền",
+    "playerStreaks": "Chuỗi dài nhất · Chơi {{run}} vòng · Nghỉ {{rest}} vòng",
+    "activeCap": "Giới hạn khả năng thắng của đội mạnh hơn · {{cap}}",
+    "capHelp": "Nên đặt 60%. Xóa giá trị để bỏ giới hạn xác suất thắng.",
+    "suggestHelp": "Có thể xếp lịch với các giới hạn này. Áp dụng các thay đổi cùng lúc rồi tạo lại bản xem trước.",
     "title": "Lịch đấu Free Style",
     "roster": "Chọn và lưu 5–16 người chơi đang hoạt động. Đổi đồng đội sau mỗi trận.",
     "locked": "Danh sách đã khóa. Thay người trên thẻ trận đấu.",
