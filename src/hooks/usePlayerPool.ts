@@ -3,11 +3,11 @@ import { fetchAssignedPoolPlayerIds, fetchPlayerPool } from '../lib/api'
 import { useSeason } from '../context/SeasonContext'
 import { useLeague } from '../context/LeagueContext'
 
-export function usePlayerPool() {
+export function usePlayerPool(purpose: 'league' | 'balancing' = 'league') {
   const { league } = useLeague()
   return useQuery({
-    queryKey: ['player-pool', league.id],
-    queryFn: () => fetchPlayerPool(league.id),
+    queryKey: ['player-pool', league.id, purpose],
+    queryFn: () => fetchPlayerPool(league.id, purpose),
   })
 }
 

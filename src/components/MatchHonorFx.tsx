@@ -255,7 +255,7 @@ export function MatchPlayerRow({
 }) {
   const { t } = useTranslation()
   const { league, leaguePath } = useLeague()
-  const isRankedLeague = usesRanked(league.id)
+  const isRankedLeague = usesRanked(league)
   const theme = honor ? getExclusiveHonorTheme(honor) : null
 
   const avatarRing =

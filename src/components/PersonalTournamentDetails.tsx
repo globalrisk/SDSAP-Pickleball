@@ -17,7 +17,7 @@ export function PersonalTournamentDetails({ player, season, matches }: {
   const { t } = useTranslation()
   const { league } = useLeague()
   const profile = usePlayerProfile(player.id)
-  const showRatings = !usesRanked(league.id) && !profile.data?.ranked
+  const showRatings = !usesRanked(league) && !profile.data?.ranked
   const summary = buildPersonalTournament(player.id, season.id, matches, showRatings ? profile.data?.history ?? [] : [])
   const delta = summary.ratingDelta == null ? null : roundRating(summary.ratingDelta)
   const signedDelta = delta != null && delta > 0 ? `+${delta}` : String(delta)

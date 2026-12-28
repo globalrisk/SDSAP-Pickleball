@@ -71,6 +71,7 @@ const vite = await createServer({
             teams,
             matches,
             league_players: players.map((p) => ({ ...p, player_pool: p })),
+            'rpc/balancing_players': players.map((p) => ({ ...p, player_pool: p })),
             player_pool: players,
             'rpc/my_player_account':
               req.headers.authorization?.endsWith('linked-user') && !req.headers.authorization.endsWith('unlinked-user')

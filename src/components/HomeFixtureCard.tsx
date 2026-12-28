@@ -84,7 +84,7 @@ export function HomeFixtureCard({
       const name = names.get(id) ?? team.players?.find(p => p.pool_player_id === id)?.name ?? t('personal.unknownPlayer')
       const selected = id === playerId
       const rank = meta.rankingsById.get(id)
-      const progress = usesRanked(league.id) && rank?.rank != null && hasRank(rank.ranked) ? rank.ranked : undefined
+      const progress = usesRanked(league) && rank?.rank != null && hasRank(rank.ranked) ? rank.ranked : undefined
       return <li key={id} className={`flex min-w-0 items-center gap-2.5 ${right ? 'flex-row-reverse text-right' : ''}`}>
         <span className="relative shrink-0">
           <PlayerAvatar name={name} avatarUrl={players.get(id)?.avatar_url} size="sm" className={selected ? 'ring-2 ring-[#34D399]' : ''} />

@@ -326,7 +326,7 @@ function PoolPlayerRow({
             />
           </label>
           <ButtonLink to={leaguePath(`/players/${player.id}`)} variant="secondary">
-            {usesRanked(league.id) ? player.name : t('pool.ratingBadge', { rating: roundRating(player.rating) })}
+            {usesRanked(league) ? player.name : t('pool.ratingBadge', { rating: roundRating(player.rating) })}
           </ButtonLink>
           <div className="flex min-w-0 flex-col gap-1">
             <Button
@@ -566,7 +566,7 @@ export function SetupPage() {
   const { data: teams, isError, error, refetch: refetchTeams } = useTeamsWithPlayers()
   const selectedMatchesQuery = useMatches()
   const selectedMatches = selectedMatchesQuery.data
-  const { data: pool = [], isSuccess: membersReady, isError: poolError, error: poolQueryError, refetch: refetchPool } = usePlayerPool()
+  const { data: pool = [], isSuccess: membersReady, isError: poolError, error: poolQueryError, refetch: refetchPool } = usePlayerPool('balancing')
   const { data: assignedPoolIds = [] } = useAssignedPoolPlayerIds()
   const seasonRosterQuery = useQuery({
     queryKey: seasonRosterQueryKey(selectedSeason?.id),
@@ -1208,7 +1208,7 @@ export function SetupPage() {
         subtitle={t(isMixer && activeSection === 'teams' ? 'mixer.roster' : `workspace.descriptions.${activeSection}`)}
       />
 
-      {activeSection === 'overview' && usesRanked(league.id) && !seasonsLoading && !seasonsError && (
+      {activeSection === 'overview' && usesRanked(league) && !seasonsLoading && !seasonsError && (
         <RankedSeasonManager key={league.id} playing={!!activeSeason && (!activeSeasonMatches || (
           activeSeasonMatches.some(m=>m.status==='scheduled') &&
           activeSeasonMatches.some(m=>m.status==='completed' || m.live_status==='playing')
@@ -1334,7 +1334,7 @@ export function SetupPage() {
                   ))}
                 </Select>
               </label>
-              <label className="flex w-full flex-col gap-1 sm:w-36">
+              {!league.equal_ranked_start && <label className="flex w-full flex-col gap-1 sm:w-36">
                 <span className="text-xs font-medium text-[#B6C2D4]">{t('pool.ratingLabel')}</span>
                 <input
                   type="number"
@@ -1350,7 +1350,7 @@ export function SetupPage() {
                   required
                 />
                 {!validStartingRating(existingPoolRating) && <span id="existing-rating-error" className="text-xs text-[#F87171]">{t('pool.ratingInvalid')}</span>}
-              </label>
+              </label>}
               <Button
                 type="submit"
                 variant="primary"
@@ -1376,7 +1376,7 @@ export function SetupPage() {
             maxLength={120}
             required
           />
-          <label className="flex w-full flex-col gap-1 sm:w-36">
+          {!league.equal_ranked_start && <label className="flex w-full flex-col gap-1 sm:w-36">
             <span className="text-xs font-medium text-[#B6C2D4]">{t('pool.ratingLabel')}</span>
             <input
               type="number"
@@ -1392,7 +1392,7 @@ export function SetupPage() {
               required
             />
             {!validStartingRating(newPoolRating) && <span id="new-rating-error" className="text-xs text-[#F87171]">{t('pool.ratingInvalid')}</span>}
-          </label>
+          </label>}
           <Button
             type={matchingMembers.length ? 'button' : 'submit'}
             variant="primary"
@@ -1750,7 +1750,7 @@ export function SetupPage() {
             </h3>
             <p className="mt-1 text-sm text-[#B6C2D4]">{t('setup.balancedTeamsDescription')}</p>
             <BalancedTeamsBuilder
-              hideRatings={usesRanked(league.id)}
+              hideRatings={usesRanked(league)}
               key={activeUnassigned.map((player) => player.id).sort().join(':')}
               players={activeUnassigned}
               partnershipCounts={partnershipCounts}

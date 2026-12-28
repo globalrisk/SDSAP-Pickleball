@@ -47,7 +47,7 @@ export function MatchesPage() {
   const activeMember = pool.data?.some(player => player.id === playerId && player.status === 'active')
   const { activeSeason, selectedSeason, isSelectedSeasonActive } = useSeason()
   useTournamentRealtime(selectedSeason?.id)
-  useTournamentRealtime(activeSeason?.id !== selectedSeason?.id && usesRanked(league.id) ? activeSeason?.id : undefined)
+  useTournamentRealtime(activeSeason?.id !== selectedSeason?.id && usesRanked(league) ? activeSeason?.id : undefined)
   const isMixer = selectedSeason?.format === 'mixer'
   const isDuel = selectedSeason?.format === 'team_duel' || isMixer
 

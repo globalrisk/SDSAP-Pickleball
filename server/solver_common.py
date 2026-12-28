@@ -93,7 +93,7 @@ def load_season(body, token, reader, *, season_format, roster_sizes, stale_code)
         raise ApiError(stale_code, 409)
     with ThreadPoolExecutor(max_workers=4) as executor:
         roster_future = executor.submit(reader.request, "/rest/v1/season_roster", {"season_id": "eq." + season_id, "select": "pool_player_id"})
-        pool_future = executor.submit(reader.request, "/rest/v1/league_players", {"league_id": "eq." + league_id, "select": "pool_player_id,rating,rating_deviation,status"})
+        pool_future = executor.submit(reader.rpc, "balancing_players", {"p_league_id": league_id})
         fixtures_future = executor.submit(reader.request, "/rest/v1/matches", {"season_id": "eq." + season_id, "select": "id", "limit": "1"})
         history_future = executor.submit(reader.rpc, "league_duel_partner_history", {"p_season_id": season_id})
         roster, pool, fixtures, history = roster_future.result(), pool_future.result(), fixtures_future.result(), history_future.result()

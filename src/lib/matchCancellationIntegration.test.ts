@@ -34,7 +34,7 @@ describe('match cancellation for unplayed fixtures', () => {
     await recordResult(played.id, { winnerTeamId: played.home_team_id, homeScore: 11, awayScore: 6 })
     await api.db.query('UPDATE public.players SET is_present=true WHERE season_id=$1', [seasonId])
     await setMatchLiveStatus(absent.id, 'playing')
-    const rankings = await fetchPlayerRankings(leagueId)
+    const rankings = await fetchPlayerRankings({ id: leagueId })
     const history = (await api.db.query('SELECT * FROM public.rating_history ORDER BY id')).rows
     const revision = (await api.db.query('SELECT * FROM public.rating_state ORDER BY league_id')).rows
     const teams = await fetchTeamsWithPlayers(seasonId)
@@ -46,7 +46,7 @@ describe('match cancellation for unplayed fixtures', () => {
 
     const updated = await fetchMatches(seasonId, leagueId)
     expect(updated.find(m => m.id === absent.id)).toMatchObject({ status: 'cancelled', winner_team_id: null, home_score: null, away_score: null, result_recorded_at: null, live_status: 'available', live_court_number: null })
-    expect(await fetchPlayerRankings(leagueId)).toEqual(rankings)
+    expect(await fetchPlayerRankings({ id: leagueId })).toEqual(rankings)
     expect((await api.db.query('SELECT * FROM public.rating_history ORDER BY id')).rows).toEqual(history)
     expect((await api.db.query('SELECT * FROM public.rating_state ORDER BY league_id')).rows).toEqual(revision)
     expect(computeStandings(teams, updated)).toEqual(standings)

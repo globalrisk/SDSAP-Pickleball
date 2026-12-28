@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
-import { mkdir, readFile } from 'node:fs/promises'
+import { mkdir, readFile, readdir } from 'node:fs/promises'
 import { spawn } from 'node:child_process'
 import { createInterface } from 'node:readline'
 import { createServer } from 'vite'
@@ -24,7 +24,7 @@ solverLines.on('line', line => {
 })
 process.env.VITE_SUPABASE_URL = api.url
 process.env.VITE_SUPABASE_ANON_KEY = 'local-anon-key'
-const vite = await createServer({ server: { host: '127.0.0.1', port: 5174, strictPort: true, proxy: solverUrl ? { '/api/duel-solve': solverUrl } : undefined } })
+const vite = await createServer({ server: { host: '127.0.0.1', port: 5174, strictPort: true, hmr: false, proxy: solverUrl ? { '/api/duel-solve': solverUrl } : undefined } })
 let browser
 try {
   const { supabase } = await vite.ssrLoadModule('/src/lib/supabase.ts')
@@ -50,7 +50,10 @@ try {
   const oldDraft = await supabase.rpc('save_league_duel_plan_atomic', { p_season_id: seasonId, p_plan: oldPlan, p_names: ['Existing Alpha', 'Existing Beta'],
     p_expected_rating_revision: context.revision, p_expected_rating_fingerprint: context.fingerprint, p_expected_plan_hash: null, p_colors: ['#9333ea', '#0891b2'] })
   assert.equal(oldDraft.error, null)
-  await api.db.exec(await readFile(`supabase/migrations/${migration}`, 'utf8'))
+  for (const file of (await readdir('supabase/migrations')).filter(name => name.endsWith('.sql') && name >= migration).sort()) {
+    await api.db.exec(await readFile(`supabase/migrations/${file}`, 'utf8'))
+  }
+  await api.db.query('INSERT INTO public.global_skills SELECT pool_player_id, rating, rating_deviation FROM public.league_players WHERE league_id=$1', [leagueId])
   const row = () => api.db.query('SELECT duel_draft_plan,duel_draft_plan_hash FROM public.seasons WHERE id=$1', [seasonId]).then(r => r.rows[0])
   assert.equal((await fetch(solverUrl + '/api/duel-solve')).status, 200)
   assert.equal((await fetch(solverUrl + '/api/duel-solve', { method: 'POST', body: '{}' })).status, 401)
@@ -205,19 +208,22 @@ try {
   await page.getByRole('button', { name: 'Generate Teams and Matches', exact: true }).click()
   await ready()
   // A changed rating snapshot must reject the old preview, preserving storage.
-  await api.db.query('UPDATE public.league_players SET rating=rating+1 WHERE league_id=$1 AND pool_player_id=$2', [leagueId, players[0].id])
+  await api.db.query('UPDATE public.global_skills SET rating=rating+1 WHERE pool_player_id=$1', [players[0].id])
   await generate.click()
   await page.getByText('Ratings or roster changed. Run a fresh search before saving.', { exact: true }).waitFor()
   assert.equal((await api.db.query('SELECT count(*)::int n FROM public.matches WHERE season_id=$1', [seasonId])).rows[0].n, 0)
   await page.getByRole('button', { name: 'Generate Teams and Matches', exact: true }).click()
   await ready()
-  await page.setViewportSize({ width: 390, height: 844 })
+  // The mobile navigation keeps language settings off this screen.
   await page.getByRole('button', { name: 'VI', exact: true }).click()
+  await page.setViewportSize({ width: 390, height: 844 })
   await page.getByRole('region', { name: 'Xem trước lịch đấu', exact: true }).waitFor()
   assert.equal(await page.getByText(/^(Đa dạng hơn|Trận đấu cân bằng nhất|Đổi lịch đấu)$/).count(), 0)
   await page.screenshot({ path: 'artifacts.local/flexible-duel/mobile-vi.png', fullPage: true })
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, 'mobile page overflows')
+  await page.setViewportSize({ width: 1280, height: 1000 })
   await page.getByRole('button', { name: 'EN', exact: true }).click()
+  await page.setViewportSize({ width: 390, height: 844 })
   await generate.click()
   await page.getByText('Saved limits: partner 1; opponent 2; ranking-point difference 400.', { exact: true }).waitFor()
   const final = await row()

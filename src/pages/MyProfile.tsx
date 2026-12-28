@@ -130,7 +130,7 @@ function MemberProfile({ member, players, tab }: { member: PoolPlayer; players: 
   const profile = usePlayerProfile(member.id)
   const matches = useMatches()
   useTournamentRealtime(selectedSeason?.id)
-  useTournamentRealtime(activeSeason?.id !== selectedSeason?.id && usesRanked(league.id) ? activeSeason?.id : undefined)
+  useTournamentRealtime(activeSeason?.id !== selectedSeason?.id && usesRanked(league) ? activeSeason?.id : undefined)
   const [params, setParams] = useSearchParams()
   const names = useMemo(() => new Map(players.map(player => [player.id, player.name])), [players])
   const seasonStats = useMemo(() => profile.data && selectedSeason && matches.data
@@ -144,7 +144,7 @@ function MemberProfile({ member, players, tab }: { member: PoolPlayer; players: 
   if (profile.isError) return <Retry message={t('me.statsError')} onRetry={() => void profile.refetch()} />
   if (!profile.data) return null
   const data = profile.data
-  const isRankedLeague = usesRanked(league.id)
+  const isRankedLeague = usesRanked(league)
   const hasRankedSeason = isRankedLeague && Boolean(data.ranked)
   const scope = statsScope(params.get('scope'), hasRankedSeason)
   const seasonal = scope === 'season'

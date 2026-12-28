@@ -153,8 +153,8 @@ begin
     where league_id = '61000000-0000-4000-8000-000000000003'
       and pool_player_id = '63000000-0000-4000-8000-000000000001'
       and status = 'active'
-      and rating = 1600
-      and initial_rating = 1600
+      and rating = 1500
+      and initial_rating = 1500
   ) then
     raise exception 'existing player was not linked with an independent league rating';
   end if;
@@ -165,7 +165,7 @@ begin
     where league_id = '61000000-0000-4000-8000-000000000003'
       and pool_player_id = '63000000-0000-4000-8000-000000000001'
       and match_id is null
-      and rating = 1600
+      and rating = 1500
       and sequence = 0
   ) then
     raise exception 'existing player initial rating history was not created';

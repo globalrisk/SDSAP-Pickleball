@@ -50,7 +50,7 @@ function ReplacementForm({ match, onClose }: {
   const confirm = useConfirm()
   const client = useQueryClient()
   const teams = useTeamsWithPlayers()
-  const pool = usePlayerPool()
+  const pool = usePlayerPool('balancing')
   const seasonMatches = useMatches(match.season_id)
   const lineup = [...(match.home_team.players ?? []), ...(match.away_team.players ?? [])]
   const missing = lineup.filter((player) => !player.is_present)

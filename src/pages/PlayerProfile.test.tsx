@@ -11,7 +11,7 @@ import { PlayerProfilePage } from './PlayerProfile'
 const state = vi.hoisted(() => ({ leagueId: '', profile: null as PlayerProfile | null }))
 
 vi.mock('../context/LeagueContext', () => ({ useLeague: () => ({
-  league: { id: state.leagueId },
+  league: { id: state.leagueId, equal_ranked_start: state.leagueId === 'new-league' },
   leaguePath: (path: string) => `/leagues/current${path}`,
 }) }))
 vi.mock('../context/SeasonContext', () => ({ useSeason: () => ({ activeSeason: null }) }))
@@ -65,8 +65,8 @@ function renderHistory(leagueId: string, progress?: Ranked) {
 }
 
 describe('Public profile match history', () => {
-  it('shows results across seasons with the public player’s score, lineup and ranked changes', () => {
-    const history = renderHistory(rankedLeague, ranked)
+  it.each([rankedLeague, 'new-league'])('shows scores, lineups and ranked changes in %s', leagueId => {
+    const history = renderHistory(leagueId, ranked)
     expect(history).toContain('<details')
     expect(history).toContain('December Open · Round 3')
     expect(history.indexOf('December Open')).toBeLessThan(history.indexOf('November Open'))
@@ -80,11 +80,15 @@ describe('Public profile match history', () => {
     expect(history).not.toMatch(/1477 RP|1458 RP|You &amp;/)
   })
 
-  it('hides current placement RP and still shows scores and lineups', () => {
-    const history = renderHistory(rankedLeague, { ...ranked, placementRp: undefined, placements: ['L', 'W'] })
+  it.each([rankedLeague, 'new-league'])('hides placement RP and still shows scores in %s', leagueId => {
+    const history = renderHistory(leagueId, { ...ranked, placementRp: undefined, placements: ['L', 'W'] })
     expect(history).toContain(en.me.rankedHistory.rpUnavailable)
     expect(history).toContain('Mai Pham &amp; An Nguyen')
     expect(history).not.toMatch(/[+−-](19|12) RP/)
+  })
+
+  it('keeps ratings hidden before a new league opens its first ranked season', () => {
+    expect(renderHistory('new-league')).not.toMatch(/1512|\+32/)
   })
 
   it('keeps the rating change and post-match rating for standard leagues', () => {

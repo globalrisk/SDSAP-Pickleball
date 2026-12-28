@@ -83,11 +83,11 @@ describe('rated league duel through the application API and PostgreSQL', () => {
     expect(await canonical()).toEqual(allRatings)
     await recomputeAllRatings(leagueId)
     expect(await canonical()).toEqual(allRatings)
-    const rankings = await fetchPlayerRankings(leagueId)
+    const rankings = await fetchPlayerRankings({ id: leagueId })
     expect(rankings.every((p) => p.matchesPlayed === 6 && !p.provisional)).toBe(true)
-    const profile = await fetchPlayerProfile(leagueId, players[0]!.id)
+    const profile = await fetchPlayerProfile({ id: leagueId }, players[0]!.id)
     expect(profile?.played).toBe(6)
-    const awayProfile = await fetchPlayerProfile(leagueId, second.away_pool_player_ids![0]!)
+    const awayProfile = await fetchPlayerProfile({ id: leagueId }, second.away_pool_player_ids![0]!)
     expect(awayProfile.history.find((point) => point.matchId === second.id)).toMatchObject({
       result: 'W',
       matchScore: { player: 11, opponents: 6 },

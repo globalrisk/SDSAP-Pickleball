@@ -25,7 +25,7 @@ export function RankedSeasonManager({playing}:{playing:boolean}) {
   const review=useMutation({mutationFn:async()=>{
     const revision=await fetchRatingRevision(supabase,id)
     const pool=await fetchPlayerPool(id)
-    const final=closing?snapshot(await fetchPlayerRankings(id)):null
+    const final=closing?snapshot(await fetchPlayerRankings(league)):null
     setNames(Object.fromEntries(pool.map(p=>[p.id,p.name])))
     setDecision({number,revision,final,openings:Object.fromEntries(pool.map(p=>[p.id,climbOpening(p.rating)]))})
   }})

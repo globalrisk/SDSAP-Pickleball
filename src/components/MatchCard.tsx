@@ -220,7 +220,7 @@ function WinProbability({
   awayRating: number
 }) {
   const { t } = useTranslation()
-  const hidden = usesRanked(useLeague().league.id)
+  const hidden = usesRanked(useLeague().league)
   const homePercent = Math.round(homeProbability * 100)
   const awayPercent = 100 - homePercent
 

@@ -16,7 +16,7 @@ vi.mock('./supabase', () => ({
         select() { return query }, eq() { return query }, not() { return query }, order() { return query },
         single() { return query }, range(start: number, end: number) { from = start; to = end; return query },
         then(resolve: (value: unknown) => unknown) {
-          const data = table === 'rating_state'
+          const data = ['rating_state', 'global_rating_state'].includes(table)
             ? { revision: state.revision }
             : [...(state.tables[table] ?? [])].slice(from, to + 1)
           if (table === 'matches' && from === 0 && state.overlap) {
@@ -54,12 +54,13 @@ beforeEach(() => {
       id: 'first', season_id: 'season', status: 'completed',
       home_team_id: 'home', away_team_id: 'away', winner_team_id: 'home', home_score: 11, away_score: 7,
       home_pool_player_ids: ['a', 'b'], away_pool_player_ids: ['c', 'd'],
-      result_recorded_at: '2026-09-01T12:00:00Z', seasons: { starts_at: '2026-09-01T00:00:00Z' },
+      result_recorded_at: '2026-09-01T12:00:00Z', seasons: { league_id: 'league', starts_at: '2026-09-01T00:00:00Z' },
       home_team: { players: [] }, away_team: { players: [] },
     }],
     rating_history: [], teams: [], seasons: [], players: [],
   }
   const pool = state.tables.league_players
+  state.tables.global_rating_seeds = pool
   state.tables.rating_history = [
     ...pool.map((p, sequence) => ({ id: `seed-${sequence}`, pool_player_id: p.pool_player_id, match_id: null, sequence, rating: p.initial_rating, rating_deviation: 275 })),
     ...pool.map((p, i) => ({ id: `post-${i}`, pool_player_id: p.pool_player_id, match_id: 'first', sequence: i + 4, rating: p.rating, rating_deviation: 90 })),

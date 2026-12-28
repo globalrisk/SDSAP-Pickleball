@@ -61,6 +61,13 @@ export function useTournamentRealtime(seasonId: string | undefined) {
       .channel(`tournament-${seasonId}`)
       .on(
         'postgres_changes',
+        { event: 'UPDATE', schema: 'public', table: 'global_rating_state' },
+        () => refreshAfterChange([
+          ['player-pool'], ['matches'], ['league-duel-draft'], ['flexible-duel-context'],
+        ]),
+      )
+      .on(
+        'postgres_changes',
         {
           event: 'UPDATE',
           schema: 'public',

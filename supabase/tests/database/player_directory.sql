@@ -18,6 +18,9 @@ BEGIN
   PERFORM set_config('request.jwt.claims',jsonb_build_object('sub',actor,'app_metadata',jsonb_build_object('role','admin'))::text,true);
   PERFORM public.create_league_atomic(league,'directory-test','Directory',season,'Season',
     jsonb_build_array(jsonb_build_object('id',src,'name','Alex','is_new',true,'initial_rating',1610)), '[]','[]');
+  -- Reproduce a pre-migration membership with a custom prior to exercise merge preservation.
+  UPDATE public.league_players SET initial_rating=1610, rating=1610 WHERE pool_player_id=src;
+  UPDATE public.rating_history SET rating=1610 WHERE pool_player_id=src;
   PERFORM public.save_season_roster_atomic(season,ARRAY[src]);
   INSERT INTO public.player_pool(id,name,status) VALUES (dest,'Alex','active'),(spare,'Unused','active');
   BEGIN

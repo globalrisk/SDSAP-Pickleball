@@ -2,6 +2,9 @@ BEGIN;
 DO $$
 DECLARE
   league uuid := '11111111-1111-4111-8111-111111111111';
+  other uuid := gen_random_uuid();
+  founder uuid := gen_random_uuid();
+  entrant uuid := gen_random_uuid();
   rev bigint;
   finals jsonb;
 BEGIN
@@ -14,6 +17,23 @@ BEGIN
   EXCEPTION WHEN insufficient_privilege THEN NULL; END;
   PERFORM set_config('request.jwt.claims',jsonb_build_object('sub',gen_random_uuid(),'app_metadata',jsonb_build_object('role','admin'))::text,true);
   PERFORM public.manage_ranked_season(league,1,rev,null);
+  PERFORM public.create_league_atomic(other,'ranked-second','Second',gen_random_uuid(),'Season',
+    jsonb_build_array(jsonb_build_object('id',founder,'name','Founder','is_new',true,'initial_rating',1990)), '[]','[]');
+  IF NOT (SELECT equal_ranked_start FROM public.leagues WHERE id=other) THEN
+    RAISE EXCEPTION 'New league did not enable ranked mode';
+  END IF;
+  PERFORM public.manage_ranked_season(other,1,(SELECT revision FROM public.rating_state WHERE league_id=other),null);
+  INSERT INTO public.player_pool(id,name,status) VALUES (entrant,'Late entrant','active');
+  PERFORM public.add_existing_player_to_league(other,entrant,1950);
+  IF (SELECT count(*) FROM public.league_players lp JOIN public.rating_history h USING (league_id,pool_player_id)
+      WHERE lp.league_id=other AND lp.rating=1500 AND lp.initial_rating=1500 AND lp.rating_deviation=275
+        AND h.rating=1500 AND h.rating_deviation=275 AND h.match_id IS NULL) <> 2 THEN
+    RAISE EXCEPTION 'Founder and late entrant did not receive equal local priors';
+  END IF;
+  IF (SELECT (openings->>founder::text)::numeric FROM public.ranked_seasons
+      WHERE league_id=other AND number=1) IS DISTINCT FROM 1400 THEN
+    RAISE EXCEPTION 'New league opening was not 1400 RP';
+  END IF;
   BEGIN
     PERFORM public.manage_ranked_season(league,2,rev,null);
     RAISE EXCEPTION 'Overlapping seasons';
@@ -30,6 +50,8 @@ BEGIN
   END;
   PERFORM public.manage_ranked_season(league,1,rev,finals);
   PERFORM public.manage_ranked_season(league,2,rev,null);
+  IF NOT EXISTS(SELECT FROM public.ranked_seasons WHERE league_id=other AND number=1 AND ended_at IS NULL)
+    THEN RAISE EXCEPTION 'Other league season changed'; END IF;
   IF (SELECT scoring_version FROM public.ranked_seasons WHERE league_id=league AND number=2) IS DISTINCT FROM 'climb'
     THEN RAISE EXCEPTION 'New season did not receive the climb scoring version'; END IF;
   IF EXISTS (

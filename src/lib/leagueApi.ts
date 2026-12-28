@@ -230,7 +230,7 @@ export async function createLeagueWithSetup(
       id: player.id,
       name: player.name.trim(),
       is_new: player.isNew,
-      initial_rating: player.initialRating,
+      initial_rating: 1500,
     })),
     p_teams: teamsWithIds.map((team) => ({
       id: team.id,

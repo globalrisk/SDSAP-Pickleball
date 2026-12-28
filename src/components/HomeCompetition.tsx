@@ -36,7 +36,7 @@ export function HomeCompetition({ compact = false }: { compact?: boolean } = {})
   const { playerId } = usePlayerPreference()
   const [view, setView] = useState<View>('standings')
   const id = useId()
-  const rankedLabel = t(usesRanked(league.id) ? 'home.leagueRank' : 'rankings.title')
+  const rankedLabel = t(usesRanked(league) ? 'home.leagueRank' : 'rankings.title')
 
   if (compact) {
     return (
@@ -152,7 +152,7 @@ function HomeRankings({ playerId }: { playerId: string | null }) {
   const { t, i18n } = useTranslation()
   const { league, leaguePath } = useLeague()
   const rankings = usePlayerRankings()
-  const ranked = usesRanked(league.id)
+  const ranked = usesRanked(league)
   const number = new Intl.NumberFormat(i18n.language)
   if (rankings.isLoading) return <BoardMessage>{t('common.loading')}</BoardMessage>
   if (rankings.isError) {

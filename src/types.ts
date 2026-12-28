@@ -15,6 +15,7 @@ export interface League {
   logo_url: string | null
   status: LeagueStatus
   is_default: boolean
+  equal_ranked_start?: boolean
   created_at: string
   updated_at: string
   duel_games_per_fixture?: DuelGamesPerFixture

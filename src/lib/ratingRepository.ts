@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { replayRatings, type FinishedMatchForRatings } from './ratingReplay.ts'
+import { buildGlobalReplay } from './globalReplay.ts'
 import { fetchAllPages } from './pagination.ts'
 
 export interface PendingRatingMatch {
@@ -13,14 +14,13 @@ export interface PendingRatingMatch {
   resultRecordedAt?: string | null
 }
 
-export async function fetchCompletedMatchesForRatings(
+async function readMatches(
   db: SupabaseClient,
-  leagueId: string,
+  leagueId: string | null,
   pending?: PendingRatingMatch,
-): Promise<FinishedMatchForRatings[]> {
-  const { data, error } = await fetchAllPages((from, to) => db
-    .from('matches')
-    .select(`
+) {
+  const { data, error } = await fetchAllPages((from, to) => {
+    const query = db.from('matches').select(`
       id,
       status,
       season_id,
@@ -41,10 +41,11 @@ export async function fetchCompletedMatchesForRatings(
         players(pool_player_id)
       )
     `)
-    .eq('seasons.league_id', leagueId)
-    .order('id')
-    .range(from, to),
-  )
+    if (leagueId) query.eq('seasons.league_id', leagueId)
+    return query
+      .order('id')
+      .range(from, to)
+  })
 
   if (error) throw error
 
@@ -57,8 +58,8 @@ export async function fetchCompletedMatchesForRatings(
     const homeTeam = Array.isArray(row.home_team) ? row.home_team[0] : row.home_team
     const awayTeam = Array.isArray(row.away_team) ? row.away_team[0] : row.away_team
     const seasonJoin = row.seasons as
-      | { starts_at: string }
-      | { starts_at: string }[]
+      | { starts_at: string; league_id: string }
+      | { starts_at: string; league_id: string }[]
       | null
     const season = Array.isArray(seasonJoin) ? seasonJoin[0] : seasonJoin
 
@@ -68,6 +69,7 @@ export async function fetchCompletedMatchesForRatings(
         : null
     return {
       id: row.id,
+      league_id: season?.league_id,
       season_id: row.season_id,
       round_number: row.round_number,
       season_starts_at: season?.starts_at ?? '',
@@ -103,6 +105,12 @@ export async function fetchCompletedMatchesForRatings(
   return rows
 }
 
+export async function fetchCompletedMatchesForRatings(
+  db: SupabaseClient, leagueId: string, pending?: PendingRatingMatch,
+): Promise<FinishedMatchForRatings[]> {
+  return readMatches(db, leagueId, pending)
+}
+
 export async function buildRatingsReplacement(
   db: SupabaseClient,
   leagueId: string,
@@ -110,24 +118,33 @@ export async function buildRatingsReplacement(
 ) {
   // Any commit during the following reads must conflict with this earlier revision.
   const revisionResult = await fetchRatingRevision(db, leagueId)
-  const [{ data: pool, error: poolError }, finishedMatches] = await Promise.all([
+  const { data: state, error: stateError } = await db.from('global_rating_state')
+    .select('revision').eq('singleton', true).single()
+  if (stateError) throw stateError
+  const [{ data: pool, error: poolError }, allMatches, { data: seeds }] = await Promise.all([
     fetchAllPages((from, to) => db
       .from('league_players')
       .select('pool_player_id, initial_rating')
       .eq('league_id', leagueId)
       .order('pool_player_id').range(from, to)),
-    fetchCompletedMatchesForRatings(db, leagueId, pending),
+    readMatches(db, null, pending),
+    fetchAllPages((from, to) => db.from('global_rating_seeds')
+      .select('pool_player_id, initial_rating').order('pool_player_id').range(from, to)),
   ])
   if (poolError) throw poolError
   const now = new Date().toISOString()
   return {
     ...replayRatings({
       pool: (pool ?? []).map((row) => ({ id: row.pool_player_id, initial_rating: row.initial_rating })),
-      finishedMatches,
+      finishedMatches: allMatches.filter(match => match.league_id === leagueId),
       recordedAt: now,
       asOf: now,
     }),
     expectedRevision: revisionResult,
+    global: {
+      expectedRevision: state.revision as number,
+      ...buildGlobalReplay(seeds.map(row => ({ id: row.pool_player_id, initial_rating: row.initial_rating })), allMatches, now),
+    },
   }
 }
 

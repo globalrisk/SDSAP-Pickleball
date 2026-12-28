@@ -22,7 +22,7 @@ function RatingRankings() {
 
   if (rankings?.[0]?.ranked) return <LiveBoard rows={rankings} honors={honors} />
   if (isError) return <ErrorState message={(error as Error).message} />
-  if (usesRanked(league.id)) {
+  if (usesRanked(league)) {
     return isLoading
       ? <LoadingPanel label={t('common.loading')} />
       : <EmptyPanel title={i18n.language.startsWith('vi') ? 'Mùa xếp hạng chưa bắt đầu.' : 'Ranked Season 1 has not started yet.'} />
@@ -42,7 +42,7 @@ function RatingRankings() {
 export function RankingsPage() {
   const { t } = useTranslation()
   const { league } = useLeague()
-  const isRanked = usesRanked(league.id)
+  const isRanked = usesRanked(league)
   const [params, setParams] = useSearchParams()
   const selected = params.get('tab') === 'pickle' ? 'pickle' : 'rating'
   function selectTab(tab: 'rating' | 'pickle') {

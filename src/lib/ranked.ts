@@ -1,11 +1,15 @@
 import { buildRankingRows, PROVISIONAL_MATCH_COUNT } from './ratings'
 import { ratingActivityDate } from './ratingInactivity'
 import { toDoublesMatchPlayers, type FinishedMatchForRatings } from './ratingReplay'
-import type { PoolPlayer, PlayerRankingRow } from '../types'
+import type { League, PoolPlayer, PlayerRankingRow } from '../types'
 
 export const rankedLeague = import.meta.env.VITE_RANKED_LEAGUE_ID || '11111111-1111-4111-8111-111111111111'
-// Controls which league uses RP. Dates never activate or reset a season.
-export function usesRanked(id: string) { return id === rankedLeague }
+// Keep the original configured ladder and support every newly created league.
+// A ranked season still starts only after explicit admin confirmation.
+export type RankingScope = Pick<League, 'id' | 'equal_ranked_start'>
+export function usesRanked(league: RankingScope) {
+  return league.id === rankedLeague || league.equal_ranked_start === true
+}
 
 export interface RankedSeason {
   number: number

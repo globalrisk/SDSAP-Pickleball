@@ -6,6 +6,6 @@ export function usePlayerRankings() {
   const { league } = useLeague()
   return useQuery({
     queryKey: ['player-rankings', league.id],
-    queryFn: () => fetchPlayerRankings(league.id),
+    queryFn: () => fetchPlayerRankings(league),
   })
 }

@@ -1,6 +1,6 @@
 import { supabase } from './supabase'
 import { fetchAllPages } from './pagination'
-import { CLIMB_SCORING, hasRank, rankedPeriods, usesRanked, type RankedSeason } from './ranked'
+import { CLIMB_SCORING, hasRank, rankedPeriods, type RankedSeason } from './ranked'
 import type { PlayerRankingRow } from '../types'
 
 const key = (id:string) => 'sdsap-ranked-preview-v1:' + id
@@ -8,7 +8,6 @@ const key = (id:string) => 'sdsap-ranked-preview-v1:' + id
 export const preview = import.meta.env.DEV && !import.meta.env.TEST && import.meta.env.VITE_RANKED_SHARED !== 'true'
 
 export async function readSeasons(id:string): Promise<RankedSeason[]> {
-  if (!usesRanked(id)) return []
   if (preview) return JSON.parse(localStorage.getItem(key(id)) ?? '[]')
   const {data, error} = await fetchAllPages((from,to) => supabase.from('ranked_seasons')
     .select('number, started_at, ended_at, openings, final_rows, scoring_version')
@@ -53,7 +52,6 @@ export interface Decision {
 }
 
 export async function confirmSeason(id:string, decision:Decision) {
-  if (!usesRanked(id)) throw new Error('Ranked seasons are unavailable for this league.')
   const {number,revision,openings,final}=decision
   if (preview) {
     const seasons = await readSeasons(id)

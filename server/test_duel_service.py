@@ -27,14 +27,14 @@ class Reader:
             return [{"id": self.season, "league_id": self.league, "status": "active", "format": "team_duel"}]
         if path == "/rest/v1/season_roster":
             return [{"pool_player_id": p} for p in self.ids]
-        if path == "/rest/v1/league_players":
-            return [{"pool_player_id": p, "rating": r, "rating_deviation": rd, "status": "active"}
-                    for p, r, rd in zip(self.ids, self.ratings, self.deviations)]
         if path == "/rest/v1/matches":
             return [{"id": "fixture"}] if self.fixtures else []
         raise AssertionError(path)
 
     def rpc(self, name, body):
+        if name == "balancing_players":
+            return [{"pool_player_id": p, "rating": r, "rating_deviation": rd, "status": "active"}
+                    for p, r, rd in zip(self.ids, self.ratings, self.deviations)]
         if name == "league_duel_rating_snapshot":
             return self.snapshot
         if name == "league_duel_partner_history":

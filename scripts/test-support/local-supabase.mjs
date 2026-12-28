@@ -49,7 +49,12 @@ function matchesFilter(row, field, filter) {
 
 export async function startLocalSupabase({ port = 0, seed = true, beforeMigration } = {}) {
   const db = await createTestDatabase({ beforeMigration })
-  const tables = new Set((await db.query("SELECT tablename FROM pg_tables WHERE schemaname = 'public'")).rows.map((r) => r.tablename))
+  const tables = new Set()
+  async function loadRelations() {
+    const result = await db.query("SELECT table_name FROM information_schema.tables WHERE table_schema = 'public'")
+    for (const row of result.rows) tables.add(row.table_name)
+  }
+  await loadRelations()
   const claims = { sub: '90000000-0000-4000-8000-000000000001', app_metadata: { role: 'admin' }, role: 'authenticated', exp: Math.floor(Date.now() / 1000) + 86400 }
   const token = `${Buffer.from('{"alg":"HS256","typ":"JWT"}').toString('base64url')}.${Buffer.from(JSON.stringify(claims)).toString('base64url')}.test-only`
   const user = { id: claims.sub, email: 'admin@example.test', app_metadata: claims.app_metadata, user_metadata: {}, aud: 'authenticated', created_at: new Date().toISOString() }
@@ -68,7 +73,11 @@ export async function startLocalSupabase({ port = 0, seed = true, beforeMigratio
     const leagueId = randomUUID(), seasonId = randomUUID()
     const players = Array.from({ length: 14 }, (_, i) => ({ id: randomUUID(), name: `Test player ${String(i + 1).padStart(2, '0')}`, is_new: true, initial_rating: 1500 + (13 - i) * 8 }))
     await db.query("SELECT set_config('request.jwt.claims', $1, false)", [JSON.stringify(claims)])
+    // Preserve this legacy Duel fixture's varied starting skills and standard leaderboard.
+    const hasEqualStart = !beforeMigration || beforeMigration > '20261228110000_equal_ranked_start.sql'
+    if (hasEqualStart) await db.query('ALTER TABLE public.leagues ALTER COLUMN equal_ranked_start SET DEFAULT false')
     await db.query('SELECT public.create_league_atomic($1,$2,$3,$4,$5,$6,$7,$8)', [leagueId, 'duel-verification', 'Team Duel Verification', seasonId, 'Season 13 · Local verification', players, [], []])
+    if (hasEqualStart) await db.query('ALTER TABLE public.leagues ALTER COLUMN equal_ranked_start SET DEFAULT true')
     await db.query('SELECT public.save_season_roster_atomic($1,$2)', [seasonId, players.map((p) => p.id)])
     seeded = { leagueId, seasonId, players }
   }
@@ -115,7 +124,10 @@ export async function startLocalSupabase({ port = 0, seed = true, beforeMigratio
           const entries = Object.entries(body ?? {})
           const args = entries.map(([key], i) => `${identifier(key)} => $${i + 1}`).join(',')
           const returnsSet = (await db.query("SELECT bool_or(proretset) AS is_set FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname='public' AND p.proname=$1", [name])).rows[0]?.is_set
-          if (returnsSet) {
+          if (beforeMigration && name === 'balancing_players' && returnsSet == null) {
+            // The pre-global draft client used the local membership and player join.
+            result = (await db.query('SELECT lp.*, to_jsonb(p) player_pool FROM public.league_players lp JOIN public.player_pool p ON p.id=lp.pool_player_id WHERE lp.league_id=$1 ORDER BY lp.pool_player_id OFFSET $2', [body.p_league_id, Number(url.searchParams.get('offset') ?? 0)])).rows
+          } else if (returnsSet) {
             const order = (url.searchParams.get('order') ?? '').split(',').filter(Boolean).map((item) => {
               const [key, direction] = item.split('.')
               return `${identifier(key)} ${direction === 'desc' ? 'DESC' : 'ASC'}`
@@ -125,7 +137,11 @@ export async function startLocalSupabase({ port = 0, seed = true, beforeMigratio
             result = (await db.query(`SELECT * FROM public.${identifier(name)}(${args})${order ? ` ORDER BY ${order}` : ''} LIMIT ${limit} OFFSET ${offset}`, entries.map(([, value]) => value))).rows
           } else result = (await db.query(`SELECT public.${identifier(name)}(${args}) AS value`, entries.map(([, value]) => value))).rows[0]?.value ?? null
         } else {
-          const table = url.pathname.split('/').at(-1)
+          let table = url.pathname.split('/').at(-1)
+          // Historical migration tests add tables/views while the transport is running.
+          if (!tables.has(table) && beforeMigration) {
+            await loadRelations()
+          }
           if (!tables.has(table)) throw new Error('Unknown test table')
           if (['POST','PATCH','DELETE'].includes(req.method)) {
             const permission = { POST:'INSERT', PATCH:'UPDATE', DELETE:'DELETE' }[req.method]

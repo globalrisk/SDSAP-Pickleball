@@ -2,6 +2,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import { readFile, readdir } from 'node:fs/promises'
+import { saveLegacyDuelResult } from './legacyDuelFixture'
 import { randomUUID } from 'node:crypto'
 import { startLocalSupabase } from '../../scripts/test-support/local-supabase.mjs'
 
@@ -37,7 +38,7 @@ describe('tier migration over populated mirror history', () => {
       expect(generation.data).toBe(21)
       const fixtures = await fetchMatches(seasonId, leagueId)
       const first = fixtures[0]!
-      await recordResult(first.id, { winnerTeamId: first.home_team_id, homeScore: 11, awayScore: 7 })
+      await saveLegacyDuelResult(state.client!, leagueId, first, 11, 7)
 
       const otherLeague = randomUUID(), emptySeason = randomUUID()
       await api.db.query('SELECT public.create_league_atomic($1,$2,$3,$4,$5,$6,$7,$8)', [otherLeague, `empty-draft-${otherLeague}`, 'Empty draft', emptySeason, 'Season 13 fixture-free copy',

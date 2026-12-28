@@ -1,0 +1,101 @@
+import { createClient } from '@supabase/supabase-js'
+import { expect, it } from 'vitest'
+import { startLocalSupabase } from '../../scripts/test-support/local-supabase.mjs'
+import { buildRatingsReplacement } from './ratingRepository'
+
+it('keeps league ratings isolated and rejects competing global rebuilds without partial writes', async () => {
+  const api = await startLocalSupabase()
+  try {
+    const { leagueId, seasonId, players } = api.seeded!
+    const second = crypto.randomUUID()
+    const season = crypto.randomUUID()
+    const four = players.slice(0, 4)
+    const shared = four[0]!
+    const db = createClient(api.url, 'local-anon-key', {
+      global: { headers: { Authorization: `Bearer ${api.token}` } },
+      auth: { persistSession: false, autoRefreshToken: false },
+    })
+    await api.db.query('SELECT public.create_league_atomic($1,$2,$3,$4,$5,$6,$7,$8)', [
+      second, 'second-league', 'Second league', season, 'First season',
+      four.map(({ id, name }) => ({ id, name, is_new: false, initial_rating: 1500 })), [], [],
+    ])
+    async function fixture(id: string, daysAgo: number) {
+      const home = crypto.randomUUID()
+      const away = crypto.randomUUID()
+      const matchId = crypto.randomUUID()
+      await api.db.exec('BEGIN')
+      await api.db.query(`INSERT INTO public.teams (id, season_id, name, color)
+        VALUES ($1, $3, 'Home', '#008000'), ($2, $3, 'Away', '#0000ff')`, [home, away, id])
+      for (const [index, player] of four.entries()) {
+        await api.db.query('INSERT INTO public.players (season_id,team_id,pool_player_id,name) VALUES ($1,$2,$3,$4)',
+          [id, index < 2 ? home : away, player.id, player.name])
+      }
+      await api.db.query(`INSERT INTO public.matches
+        (id,season_id,home_team_id,away_team_id,round_number,home_pool_player_ids,away_pool_player_ids,
+         status,winner_team_id,home_score,away_score,result_recorded_at)
+        VALUES ($1,$2,$3,$4,1,$5,$6,'completed',$3,11,8,$7)`, [
+        matchId, id, home, away, four.slice(0, 2).map(p => p.id), four.slice(2).map(p => p.id),
+        new Date(Date.now() - daysAgo * 86400000).toISOString(),
+      ])
+      await api.db.exec('COMMIT')
+      return matchId
+    }
+    const firstMatch = await fixture(seasonId, 2)
+    const outside = await fixture(season, 1)
+    const replace = (league: string, result: Awaited<ReturnType<typeof buildRatingsReplacement>>, client = db) =>
+      client.rpc('replace_ratings_atomic', {
+        p_league_id: league, p_expected_revision: result.expectedRevision,
+        p_history_rows: result.historyRows,
+        p_player_ratings: { local: result.playerRatings, global: result.global },
+      })
+    const current = async (league: string) => (await api.db.query(
+      'SELECT pool_player_id, rating, rating_deviation FROM public.league_players WHERE league_id = $1 ORDER BY pool_player_id',
+      [league])).rows
+    const first = await buildRatingsReplacement(db, leagueId)
+    const stale = await buildRatingsReplacement(db, second)
+    expect(stale.global.historyRows.find(row => row.pool_player_id === shared.id)?.rating).toBe(shared.initial_rating)
+    expect(stale.historyRows.find(row => row.pool_player_id === shared.id)?.rating).toBe(1500)
+    expect(first.global.historyRows.filter(row => row.match_id).map(row => row.match_id))
+      .toEqual([...Array(4).fill(firstMatch), ...Array(4).fill(outside)])
+    expect(first.historyRows.filter(row => row.match_id).map(row => row.match_id)).toEqual(Array(4).fill(firstMatch))
+
+    const untouched = await current(second)
+    const account = await api.addAccount({ email: 'member@example.test', role: 'player' })
+    for (const token of [null, account.token]) {
+      const reader = createClient(api.url, 'local-anon-key', {
+        global: { headers: token ? { Authorization: `Bearer ${token}` } : {} },
+        auth: { persistSession: false, autoRefreshToken: false },
+      })
+      expect((await replace(leagueId, first, reader)).error).toBeTruthy()
+      expect((await reader.rpc('balancing_players', { p_league_id: leagueId })).error?.code).toBe('42501')
+      for (const table of ['global_rating_state', 'global_rating_seeds', 'global_skills', 'global_rating_history']) {
+        const response = await reader.from(table).select('*')
+        expect(response.error || response.data?.length === 0).toBeTruthy()
+      }
+      expect((await reader.from('league_players').select('pool_player_id')).data?.length).toBeGreaterThan(0)
+    }
+    expect((await replace(leagueId, first)).error).toBeNull()
+    const baseline = await current(leagueId)
+    expect((await replace(second, stale)).error?.code).toBe('40001')
+    expect(await current(second)).toEqual(untouched)
+    const retry = await buildRatingsReplacement(db, second)
+    expect(retry.expectedRevision).toBe(stale.expectedRevision)
+    expect(retry.global.expectedRevision).toBeGreaterThan(stale.global.expectedRevision)
+    expect((await replace(second, retry)).error).toBeNull()
+    expect(await current(second)).not.toEqual(untouched)
+
+    await api.db.query('UPDATE public.matches SET winner_team_id=away_team_id,home_score=8,away_score=11 WHERE id=$1', [outside])
+    const corrected = await buildRatingsReplacement(db, second)
+    expect((await replace(second, corrected)).error).toBeNull()
+    expect(await current(leagueId)).toEqual(baseline)
+    const rebuild = await buildRatingsReplacement(db, leagueId)
+    expect(rebuild.playerRatings).toEqual(first.playerRatings)
+    expect(rebuild.global.playerRatings).not.toEqual(first.global.playerRatings)
+    expect(rebuild.global.playerRatings).toEqual(corrected.global.playerRatings)
+    const stored = await api.db.query('SELECT rating, rating_deviation FROM public.global_skills WHERE pool_player_id=$1', [shared.id])
+    const expected = corrected.global.playerRatings.find(p => p.id === shared.id)!
+    expect(stored.rows[0]).toEqual({ rating: expected.rating, rating_deviation: expected.rating_deviation })
+  } finally {
+    await api.close()
+  }
+}, 60000)

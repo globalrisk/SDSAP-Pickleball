@@ -119,8 +119,26 @@ this saved text. Match results never generate or replace badges. Apply the
 
 ## Rating maintenance
 
-The app and maintenance script use the same league-scoped TrueSkill replay. Seeded
-players start with 275 points of uncertainty; decisive matches use zero draw probability.
+The app and maintenance script replay the selected league for RP and all leagues
+for team balancing. These estimates have separate uncertainty and inactivity
+clocks. Only the league replay feeds placements, climb boosts and season resets.
+New leagues start entrants at 1,500 local skill and 275 uncertainty. The first
+ranked season still needs an admin to start it. Global replay uses each player's
+earliest membership seed and orders eligible results by activity time and match
+ID. This can differ from league replay when seasons overlap or results arrive
+late. Both skill estimates and absolute RP stay hidden in ranked profiles.
+
+For rollout, pause score entry and take a database snapshot. Apply the three
+`20261228` migrations in timestamp order and release the matching client.
+Review any conflicting earliest seeds before proceeding. Preview the rebuild
+below, check local ratings against the previous replay at the same time, then
+apply once for SDSAP to populate global history before opening drafts. Verify
+the existing standings, saved lineups and global player count before resuming.
+After this first rebuild old clients cannot submit local-only results. If
+verification fails while writes are paused, restore the snapshot and previous
+client together. Never restore over subsequent live results.
+
+Seeded players start with 275 points of uncertainty. Decisive matches use zero draw probability.
 From 4 November 2026 at 14:25:39 UTC, current uncertainty has a minimum of ±100
 points. A dated transition changes uncertainty only; existing rating points and
 historical match updates retain the original policy. Results recorded from that
@@ -147,15 +165,16 @@ do not change merely because a page is opened; rebuild before drafting after a
 long league-wide break. Historical match probabilities include the pre-game
 uncertainty, without learning from later results.
 
-With Node.js 22.18+ (or 24+), preview a rebuild without changing the database:
+With Node.js 22.18+ (or 24+), provide admin credentials as described below to preview a rebuild without changing the database:
 
 ```bash
 npm run ratings:recompute -- --league sdsap
 ```
 
-Use a league slug or UUID. Add `--output <path>` to save the replacement payload for
-inspection. To apply it, provide `SUPABASE_ADMIN_EMAIL` and `SUPABASE_ADMIN_PASSWORD`
-in the shell environment, then add `--apply`. A server-only `SUPABASE_SERVICE_ROLE_KEY`
+Use a league slug or UUID. The output includes all leagues' rating history.
+Keep it private. Add `--output <path>` to save the replacement payload for
+inspection. For both preview and apply, provide `SUPABASE_ADMIN_EMAIL` and `SUPABASE_ADMIN_PASSWORD`
+in the shell environment. Add `--apply` only to write changes. A server-only `SUPABASE_SERVICE_ROLE_KEY`
 can be used instead. Never prefix these secrets with `VITE_` or commit them.
 Concurrent rating changes trigger a fresh read and retry rather than overwriting
 results from an older snapshot.

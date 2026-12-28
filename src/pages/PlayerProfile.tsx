@@ -45,7 +45,7 @@ export function PlayerProfilePage() {
     )
   }
 
-  const showRatings = !profile.ranked && !usesRanked(league.id)
+  const showRatings = !profile.ranked && !usesRanked(league)
   const delta = roundRating(profile.ratingDelta)
   const deltaLabel = formatDelta(profile.ratingDelta)
 

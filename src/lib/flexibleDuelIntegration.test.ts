@@ -12,7 +12,8 @@ const state = vi.hoisted(() => ({ client: null as SupabaseClient | null }))
 vi.mock('./supabase', () => ({ supabase: { from(table: string) { return state.client!.from(table) }, rpc(name: string, args: Record<string, unknown>) { return state.client!.rpc(name, args) } } }))
 import { clearUnplayedLeagueDuelFixtures, fetchFlexibleDuelContext, saveFlexibleDuelPlan, setSeasonFormat, renameLeagueDuelTeam, saveTeamAppearance, fetchLeagueDuelDraftPreview, saveLeagueDuelDraft, generateLeagueDuelSeasonMatches, replaceLeagueDuelMatchPlayer } from './leagueTeamDuelApi'
 import { DEFAULT_TEAM_COLORS } from './teamColors'
-import { archiveSeason, createPoolPlayer, fetchSeasons, fetchTeamsWithPlayers, fetchMatches, recordResult, setMatchLiveStatus } from './api'
+import { saveLegacyDuelResult } from './legacyDuelFixture'
+import { archiveSeason, createPoolPlayer, fetchPlayerPool, fetchSeasons, fetchTeamsWithPlayers, fetchMatches, recordResult, setMatchLiveStatus } from './api'
 import { saveSeasonRoster } from './seasonRosterApi'
 import { acceptBet, createBet, fetchWallet, linkPlayerAccount } from './betsApi'
 import { canReplaceDuelMatchPlayer } from './duelMatchReplacement'
@@ -47,6 +48,25 @@ function substitute(match: MatchWithTeams, outgoing: string, incoming: string) {
 }
 
 describe('flexible plans through PostgreSQL and application APIs', () => {
+  it('uses shared skill for predictions and rejects a stale draft without changing league ratings', async () => {
+    const { seasonId, leagueId, plan, context } = await prepare()
+    const player = plan.squads[0][0]!
+    await api.db.query('INSERT INTO public.global_skills(pool_player_id,rating,rating_deviation) VALUES ($1,1500,120)', [player])
+    const changed = await fetchFlexibleDuelContext(leagueId, seasonId)
+    expect(changed.revision).toEqual(context.revision)
+    expect(changed.fingerprint).not.toEqual(context.fingerprint)
+    expect(changed.pool.find(p => p.id === player)?.rating_deviation).toBe(120)
+    await expect(saveFlexibleDuelPlan(seasonId, plan, ['A', 'B'], context.revision, context.fingerprint, null, true))
+      .rejects.toMatchObject({ message: expect.stringContaining('DUEL_STALE_DRAFT') })
+    await api.db.query('UPDATE public.global_skills SET rating = 2500 WHERE pool_player_id = $1', [player])
+    const current = await fetchFlexibleDuelContext(leagueId, seasonId)
+    expect(current.pool.find(p => p.id === player)?.rating).toBe(2500)
+    expect((await fetchPlayerPool(leagueId)).find(p => p.id === player)).toMatchObject({ rating: 1500, rating_deviation: 90 })
+    await expect(saveFlexibleDuelPlan(seasonId, plan, ['A', 'B'], current.revision, current.fingerprint, null, true))
+      .rejects.toMatchObject({ message: expect.stringMatching(/probability|balance/i) })
+    expect(await fetchMatches(seasonId, leagueId)).toHaveLength(0)
+  }, 30000)
+
   it('uses the league default to generate and play two games per eight-player fixture', async () => {
     const { seasonId, leagueId, plan, context, squads } = await prepare()
     const getDefault = async () => (await fetchLeagues()).find(league => league.id === leagueId)?.duel_games_per_fixture
@@ -543,8 +563,8 @@ describe('flexible plans through PostgreSQL and application APIs', () => {
     expect((await api.db.query('SELECT to_jsonb(m) data FROM public.matches m WHERE season_id=$1 ORDER BY id', [s.seasonId])).rows).toEqual(before.rows)
     expect((await fetchSeasons(s.leagueId)).find(season => season.id === s.seasonId)!.duel_draft_plan).toEqual(s.plan)
     const first = (await fetchMatches(s.seasonId, s.leagueId))[0]!
-    await recordResult(first.id, { winnerTeamId: first.home_team_id, homeScore: 11, awayScore: 5 })
-    await recordResult(first.id, { winnerTeamId: first.away_team_id, homeScore: 7, awayScore: 11 })
+    await saveLegacyDuelResult(state.client!, s.leagueId, first, 11, 5)
+    await saveLegacyDuelResult(state.client!, s.leagueId, first, 7, 11)
     expect((await fetchSeasons(s.leagueId)).find(season => season.id === s.seasonId)!.duel_draft_plan).toEqual(s.plan)
     expect((await fetchMatches(s.seasonId, s.leagueId)).find(match => match.id === first.id)!.winner_team_id).toBe(first.away_team_id)
   }, 30000)

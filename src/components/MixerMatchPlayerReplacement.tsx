@@ -25,7 +25,7 @@ function Replacement({ match, season, close }: { match: MatchWithTeams; season: 
   const { t } = useTranslation()
   const confirm = useConfirm()
   const client = useQueryClient()
-  const pool = usePlayerPool()
+  const pool = usePlayerPool('balancing')
   const fixtures = useMatches(match.season_id)
   const plan = season.mixer_plan!
   const [from, setFrom] = useState('')

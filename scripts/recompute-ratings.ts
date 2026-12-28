@@ -17,11 +17,11 @@ const key = process.env.SUPABASE_SERVICE_ROLE_KEY ?? process.env.VITE_SUPABASE_A
 if (!url || !key) throw new Error('Supabase URL and API key are required.')
 const db = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } })
 
-if (values.apply && !process.env.SUPABASE_SERVICE_ROLE_KEY) {
+if (!process.env.SUPABASE_SERVICE_ROLE_KEY) {
   const email = process.env.SUPABASE_ADMIN_EMAIL
   const password = process.env.SUPABASE_ADMIN_PASSWORD
   if (!email || !password) {
-    throw new Error('Applying requires admin credentials or a server-only SUPABASE_SERVICE_ROLE_KEY.')
+    throw new Error('Replaying global ratings requires admin credentials or a server-only SUPABASE_SERVICE_ROLE_KEY.')
   }
   const { error } = await db.auth.signInWithPassword({ email, password })
   if (error) throw error
@@ -37,7 +37,7 @@ for (let attempt = 0; attempt < 3; attempt += 1) {
   const args = {
     p_league_id: league.id,
     p_history_rows: replacement.historyRows,
-    p_player_ratings: replacement.playerRatings,
+    p_player_ratings: { local: replacement.playerRatings, global: replacement.global },
     p_expected_revision: replacement.expectedRevision,
   }
   if (values.output) writeFileSync(values.output, JSON.stringify(args, null, 2) + '\n')

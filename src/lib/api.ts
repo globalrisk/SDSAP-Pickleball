@@ -1,4 +1,4 @@
-import { hasRank, ladder, usesRanked, type Entry } from './ranked'
+import { hasRank, ladder, usesRanked, type Entry, type RankingScope } from './ranked'
 import { readSeasons, archivedRows } from './rankedSeasons'
 import { rankedHistory, rankedGames } from './rankedHistory'
 import { supabase } from './supabase'
@@ -115,10 +115,11 @@ export async function archiveSeason(seasonId: string, fingerprint?: string): Pro
   return data.season as Season
 }
 
-export async function fetchPlayerRankings(leagueId: string): Promise<PlayerRankingRow[]> {
-  const seasons = await readSeasons(leagueId)
+export async function fetchPlayerRankings(league: RankingScope): Promise<PlayerRankingRow[]> {
+  const leagueId = league.id
+  const seasons = usesRanked(league) ? await readSeasons(leagueId) : []
   const active = seasons.at(-1)
-  if (usesRanked(leagueId) && !active) return []
+  if (usesRanked(league) && !active) return []
   if (active?.ended_at) {
     const rows = archivedRows(seasons)
     const ids = rows.map((row) => row.id)
@@ -185,9 +186,10 @@ export async function updatePlayerBadge(leagueId: string, playerId: string, labe
 }
 
 export async function fetchPlayerProfile(
-  leagueId: string,
+  league: RankingScope,
   poolPlayerId: string,
 ): Promise<PlayerProfile> {
+  const leagueId = league.id
   const { data: playerRow, error: playerError } = await supabase
     .from('league_players')
     .select('pool_player_id, status, rating, rating_deviation, volatility, initial_rating, created_at, player_pool!inner(id, name, avatar_url, created_at)')
@@ -197,7 +199,7 @@ export async function fetchPlayerProfile(
   if (playerError) throw playerError
   const player = mapLeaguePlayer(playerRow as unknown as LeaguePlayerRow)
 
-  const rankings = await fetchPlayerRankings(leagueId)
+  const rankings = await fetchPlayerRankings(league)
   const ranking = rankings.find((row) => row.id === poolPlayerId)
   const rank = ranking?.rank ?? null
   const title = ranking?.title ?? null
@@ -398,7 +400,7 @@ export async function fetchPlayerProfile(
   })
 
   const ranked = ranking?.ranked
-  const pending = usesRanked(leagueId) && !hasRank(ranked)
+  const pending = usesRanked(league) && !hasRank(ranked)
   const history = ranked ? rankedHistory(ranked,raw) : pending
     ? raw.filter(p=>p.matchId).map(p=>({...p,legacy:true,rating:0,ratingDeviation:0})) : raw
   const played = wins + losses
@@ -522,11 +524,11 @@ async function fetchTeamPoolPlayerIds(
 
 export async function recomputeAllRatings(leagueId: string): Promise<void> {
   for (let attempt = 0; attempt < 3; attempt += 1) {
-    const { historyRows, playerRatings, expectedRevision } = await buildRatingsReplacement(supabase, leagueId)
+    const { historyRows, playerRatings, expectedRevision, global } = await buildRatingsReplacement(supabase, leagueId)
     const rpcArgs = {
       p_league_id: leagueId,
       p_history_rows: historyRows,
-      p_player_ratings: playerRatings,
+      p_player_ratings: { local: playerRatings, global },
       p_expected_revision: expectedRevision,
     }
     const { error } = await supabase.rpc('replace_ratings_atomic', rpcArgs)
@@ -557,7 +559,7 @@ async function saveMatchAndRatingsAtomic(
   correction?: BetCorrection,
 ): Promise<void> {
   for (let attempt = 0; attempt < 3; attempt += 1) {
-    const { historyRows, playerRatings, expectedRevision } =
+    const { historyRows, playerRatings, expectedRevision, global } =
       await buildRatingsReplacement(supabase, leagueId, pending)
     const rpcArgs = {
       p_league_id: leagueId,
@@ -570,7 +572,7 @@ async function saveMatchAndRatingsAtomic(
       p_away_pool_player_ids: match.awayPoolPlayerIds,
       p_result_recorded_at: match.resultRecordedAt,
       p_history_rows: historyRows,
-      p_player_ratings: playerRatings,
+      p_player_ratings: { local: playerRatings, global },
       p_expected_revision: expectedRevision,
     }
     const { error } = await supabase.rpc(correction ? 'correct_pickle_match_result' : 'save_match_and_ratings_atomic', {
@@ -582,9 +584,11 @@ async function saveMatchAndRatingsAtomic(
   }
 }
 
-export async function fetchPlayerPool(leagueId: string): Promise<PoolPlayer[]> {
-  const { data, error } = await fetchAllPages((from, to) => supabase
-    .from('league_players')
+// Rankings and season openings must never inherit the matchmaking estimate.
+export async function fetchPlayerPool(leagueId: string, purpose: 'league' | 'balancing' = 'league'): Promise<PoolPlayer[]> {
+  const { data, error } = await fetchAllPages((from, to) => purpose === 'balancing'
+    ? supabase.rpc('balancing_players', { p_league_id: leagueId }).order('pool_player_id').range(from, to)
+    : supabase.from('league_players')
     .select('pool_player_id, status, rating, rating_deviation, volatility, initial_rating, created_at, player_pool!inner(id, name, avatar_url, created_at)')
     .eq('league_id', leagueId)
     .order('pool_player_id')

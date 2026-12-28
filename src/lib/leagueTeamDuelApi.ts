@@ -31,7 +31,7 @@ export async function replaceLeagueDuelMatchPlayer(
 export async function fetchFlexibleDuelContext(leagueId: string, seasonId: string) {
   for (let attempt = 0; attempt < 3; attempt++) {
     const context = await fetchLeagueDuelDraftContext(leagueId, seasonId)
-    const [pool, rosterIds] = await Promise.all([fetchPlayerPool(leagueId), fetchSeasonRosterIds(seasonId)])
+    const [pool, rosterIds] = await Promise.all([fetchPlayerPool(leagueId, 'balancing'), fetchSeasonRosterIds(seasonId)])
     const { data: after, error } = await supabase.rpc('league_duel_rating_snapshot', { p_league_id: leagueId })
     if (error) throw error
     if (after?.revision !== context.revision || after?.fingerprint !== context.fingerprint) continue
@@ -102,7 +102,7 @@ export async function fetchLeagueDuelDraftContext(leagueId: string, seasonId: st
 export async function fetchLeagueDuelDraftPreview(leagueId: string, seasonId: string, _rosterIds: string[]) {
   for (let attempt = 0; attempt < 3; attempt++) {
     const context = await fetchLeagueDuelDraftContext(leagueId, seasonId)
-    const [pool, rosterIds] = await Promise.all([fetchPlayerPool(leagueId), fetchSeasonRosterIds(seasonId)])
+    const [pool, rosterIds] = await Promise.all([fetchPlayerPool(leagueId, 'balancing'), fetchSeasonRosterIds(seasonId)])
     const { data: after, error } = await supabase.rpc('league_duel_rating_snapshot', { p_league_id: leagueId })
     if (error) throw error
     if (after?.revision !== context.revision || after?.fingerprint !== context.fingerprint) continue
@@ -147,7 +147,7 @@ export async function generateLeagueDuelSeasonMatches(seasonId: string): Promise
   if (snapshot.error) throw snapshot.error
   if (!snapshot.data) throw new Error('League rating state was not found')
   const [teams, pool, fixtures] = await Promise.all([
-    fetchTeamsWithPlayers(seasonId), fetchPlayerPool(season.data.league_id),
+    fetchTeamsWithPlayers(seasonId), fetchPlayerPool(season.data.league_id, 'balancing'),
     fetchAllPages((from, to) => supabase.from('matches').select('id').eq('season_id', seasonId).order('id').range(from, to)),
   ])
   if (fixtures.error) throw fixtures.error

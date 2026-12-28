@@ -6,7 +6,7 @@ export function usePlayerProfile(poolPlayerId: string | undefined) {
   const { league } = useLeague()
   return useQuery({
     queryKey: ['player-profile', league.id, poolPlayerId],
-    queryFn: () => fetchPlayerProfile(league.id, poolPlayerId!),
+    queryFn: () => fetchPlayerProfile(league, poolPlayerId!),
     enabled: Boolean(poolPlayerId),
   })
 }
