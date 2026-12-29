@@ -13,9 +13,37 @@
       rel="stylesheet"
     />
     <title>SDSAP Pickleball League</title>
+    <style>
+      html,body{margin:0;background:#060b14;color:#f4f1ea}
+      .boot-splash{min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;padding:48px 20px;background-color:#060b14;background-image:radial-gradient(ellipse 80% 42% at 50% 0%,rgba(200,170,110,.2),transparent 58%),radial-gradient(ellipse 58% 36% at 14% 24%,rgba(46,229,165,.11),transparent 56%),radial-gradient(ellipse 58% 36% at 86% 78%,rgba(200,170,110,.1),transparent 56%);font-family:'Chakra Petch','Be Vietnam Pro',system-ui,sans-serif;text-align:center}
+      .boot-ring{width:88px;height:88px;animation:boot-spin 2.2s linear infinite}
+      .boot-track{stroke:#1f314a}
+      .boot-arc{stroke:#2ee5a5}
+      .boot-dot{fill:#8cf5ce}
+      .boot-title{margin:0;font-size:18px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;background:linear-gradient(180deg,#fffdf8 0%,#f0e6d2 55%,#c8aa6e 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+      .boot-splash[data-boot-theme='christmas']{background-color:#120c10;background-image:radial-gradient(ellipse 75% 42% at 18% 0%,rgba(220,38,38,.34),transparent 58%),radial-gradient(ellipse 68% 38% at 84% 6%,rgba(246,201,86,.25),transparent 55%),radial-gradient(ellipse 80% 45% at 50% 68%,rgba(22,101,52,.28),transparent 65%)}
+      .boot-splash[data-boot-theme='christmas'] .boot-track{stroke:#28493b}
+      .boot-splash[data-boot-theme='christmas'] .boot-arc{stroke:#f6c956}
+      .boot-splash[data-boot-theme='christmas'] .boot-dot{fill:#ef4444}
+      .boot-splash[data-boot-theme='christmas'] .boot-title{background:linear-gradient(95deg,#fffdf7 0%,#fde68a 68%,#fca5a5 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+      @keyframes boot-spin{to{transform:rotate(360deg)}}
+      @media (prefers-reduced-motion:reduce){.boot-ring{animation:none}}
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div class="boot-splash" id="boot-splash" role="status" aria-label="Loading">
+        <svg class="boot-ring" viewBox="0 0 96 96" fill="none" aria-hidden="true">
+          <circle class="boot-track" cx="48" cy="48" r="35" stroke-width="2.5"/>
+          <circle class="boot-arc" cx="48" cy="48" r="35" stroke-width="3" stroke-linecap="round" stroke-dasharray="72 150"/>
+          <circle class="boot-dot" cx="48" cy="13" r="2.2"/>
+        </svg>
+        <p class="boot-title">SDSAP Pickleball</p>
+      </div>
+    </div>
+    <script>
+      (function(){try{var p=location.pathname;if(p.indexOf('/team-duel')===0||p.indexOf('/match-planner')!==-1)return;var t=localStorage.getItem('sdsap-active-holiday-theme-v1');var el=document.getElementById('boot-splash');if(t&&el)el.setAttribute('data-boot-theme',t);}catch(e){}})();
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

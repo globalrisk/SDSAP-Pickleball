@@ -1,7 +1,8 @@
 import type { ReactNode, Ref } from 'react'
 import { useTranslation } from 'react-i18next'
 import { isSupabaseConfigured } from '../lib/supabase'
-import { ButtonLink, ErrorPanel, LoadingPanel, NoticeBanner } from './ui'
+import { readCachedHolidayTheme } from '../features/holiday-theme/themeHint'
+import { AppLoadingScreen, ButtonLink, ErrorPanel, LoadingPanel, NoticeBanner } from './ui'
 
 export function SetupBanner() {
   const { t } = useTranslation()
@@ -17,6 +18,18 @@ export function SetupBanner() {
 export function LoadingState() {
   const { t } = useTranslation()
   return <LoadingPanel label={t('common.loading')} />
+}
+
+export function FullScreenLoadingState({
+  title,
+  useCachedTheme = false,
+}: {
+  title?: string
+  useCachedTheme?: boolean
+}) {
+  const { t } = useTranslation()
+  const themeId = useCachedTheme ? readCachedHolidayTheme() : null
+  return <AppLoadingScreen label={t('common.loading')} title={title} themeId={themeId} />
 }
 
 export function ErrorState({ message, action }: { message: string; action?: ReactNode }) {

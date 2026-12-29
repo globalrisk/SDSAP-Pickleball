@@ -26,6 +26,15 @@ export interface HolidayThemeNavIconProps {
   className?: string
 }
 
+export interface HolidayLoadingScreenProps {
+  label: string
+  title?: string
+}
+
+export interface HolidayLoadingPanelProps {
+  label: string
+}
+
 export interface HolidayThemeDefinition {
   id: HolidayThemeId
   labelKey: string
@@ -45,6 +54,10 @@ export interface HolidayThemeDefinition {
   AvatarAccessory?: ComponentType<{ size?: 'sm' | 'md' }>
   /** Optional theme-specific custom nav icons for bottom menu bar & desktop/More nav. */
   renderNavIcon?: (props: HolidayThemeNavIconProps) => ReactNode | null
+  /** Optional custom full-viewport loading screen for this theme. */
+  LoadingScreen?: ComponentType<HolidayLoadingScreenProps>
+  /** Optional custom in-page section loading panel for this theme. */
+  LoadingPanel?: ComponentType<HolidayLoadingPanelProps>
 }
 
 export interface PlayerHolidayThemeState {

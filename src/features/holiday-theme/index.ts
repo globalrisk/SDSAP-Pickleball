@@ -15,8 +15,15 @@ export {
   resolveAvailableHolidayThemes,
   resolveEffectiveHolidayTheme,
 } from './registry'
+export {
+  ACTIVE_HOLIDAY_THEME_STORAGE_KEY,
+  readCachedHolidayTheme,
+  writeCachedHolidayTheme,
+} from './themeHint'
 export type {
   AdminPlayerThemeGrantRow,
+  HolidayLoadingPanelProps,
+  HolidayLoadingScreenProps,
   HolidayNavIconSlot,
   HolidayThemeDefinition,
   HolidayThemeId,

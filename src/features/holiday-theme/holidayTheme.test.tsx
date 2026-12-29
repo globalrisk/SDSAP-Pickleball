@@ -6,7 +6,9 @@ import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import i18n from '../../i18n'
 import { ConfirmationProvider } from '../../components/ConfirmationProvider'
+import { AppLoadingScreen, LoadingPanel } from '../../components/ui'
 import {
+  ACTIVE_HOLIDAY_THEME_STORAGE_KEY,
   AdminHolidayThemesPage,
   HolidayAvatarAccessory,
   HolidayBottomNavTrim,
@@ -16,8 +18,10 @@ import {
   LeagueHolidayThemeProvider,
   PlayerThemeSettings,
   QuickThemeSwitcher,
+  readCachedHolidayTheme,
   resolveAvailableHolidayThemes,
   resolveEffectiveHolidayTheme,
+  writeCachedHolidayTheme,
 } from './index'
 import * as api from './api'
 
@@ -80,6 +84,7 @@ beforeEach(async () => {
     isAdmin: false,
   }
   delete document.documentElement.dataset.holidayTheme
+  window.localStorage.removeItem(ACTIVE_HOLIDAY_THEME_STORAGE_KEY)
 })
 
 afterEach(() => {
@@ -92,6 +97,7 @@ afterEach(() => {
     container = null
   }
   delete document.documentElement.dataset.holidayTheme
+  window.localStorage.removeItem(ACTIVE_HOLIDAY_THEME_STORAGE_KEY)
   vi.restoreAllMocks()
 })
 
@@ -323,5 +329,42 @@ describe('AdminHolidayThemesPage', () => {
     })
     await flush()
     expect(revokeSpy).toHaveBeenCalledWith('christmas', ['p-1'])
+  })
+})
+
+describe('Theme-aware loading screens and panels', () => {
+  it('renders bespoke Christmas LoadingPanel and AppLoadingScreen and persists cached theme hint', async () => {
+    vi.spyOn(api, 'fetchMyHolidayThemeState').mockResolvedValue({
+      playerId: 'p-1',
+      grantedThemes: ['christmas'],
+      activeTheme: 'christmas',
+      reducedEffects: false,
+    })
+
+    const el = mount(
+      <LeagueHolidayThemeProvider>
+        <LoadingPanel label="Loading rankings…" />
+        <AppLoadingScreen label="Loading…" />
+      </LeagueHolidayThemeProvider>,
+    )
+    await flush()
+
+    expect(el.querySelector('[data-holiday-loading="christmas-panel"]')).not.toBeNull()
+    expect(el.querySelector('[data-holiday-loading="christmas-screen"]')).not.toBeNull()
+    expect(el.textContent).toContain('Loading rankings…')
+    expect(readCachedHolidayTheme()).toBe('christmas')
+  })
+
+  it('uses explicit themeId on AppLoadingScreen before provider mounts and ignores unknown cached keys', () => {
+    window.localStorage.setItem(ACTIVE_HOLIDAY_THEME_STORAGE_KEY, 'removed-theme')
+    expect(readCachedHolidayTheme()).toBeNull()
+
+    writeCachedHolidayTheme('christmas')
+    expect(readCachedHolidayTheme()).toBe('christmas')
+
+    const el = mount(<AppLoadingScreen label="Loading…" themeId="christmas" />)
+    expect(el.querySelector('[data-holiday-loading="christmas-screen"]')).not.toBeNull()
+    expect(el.textContent).toContain('SDSAP Pickleball')
+    expect(el.textContent).toContain('Loading…')
   })
 })

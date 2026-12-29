@@ -28,8 +28,15 @@ export function GlobalLoadingOverlay() {
       aria-live="polite"
       aria-busy="true"
     >
-      <div className="h-1 w-full overflow-hidden bg-slate-800">
-        <div className="h-full w-1/3 animate-[loading-bar_1.1s_ease-in-out_infinite] rounded-full bg-emerald-400" />
+      <div className="h-[3px] w-full overflow-hidden bg-ds-header/90">
+        <div
+          className="ds-global-loading-bar ds-loading-sweep h-full w-2/5 rounded-full"
+          style={{
+            background:
+              'linear-gradient(90deg, transparent 0%, var(--color-ds-accent) 42%, var(--color-ds-gold-bright) 78%, transparent 100%)',
+            boxShadow: '0 0 12px rgba(46, 229, 165, 0.6)',
+          }}
+        />
       </div>
       <span className="sr-only">{t('common.refreshing')}</span>
     </div>

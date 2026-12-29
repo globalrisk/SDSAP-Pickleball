@@ -7,13 +7,17 @@ import {
   ChristmasLogoAccessory,
   renderChristmasNavIcon,
 } from './themes/christmas/ChristmasIcons'
+import {
+  ChristmasLoadingPanel,
+  ChristmasLoadingScreen,
+} from './themes/christmas/ChristmasLoading'
 import './surface-bridge.css'
 import './themes/christmas/christmas.css'
 
 /**
  * Central registry of holiday themes.
  * To add a future holiday (e.g. 'tet', 'halloween'), add a folder under `./themes/<id>/`,
- * import its stylesheet & optional icon/trim slots here, and append its definition to `HOLIDAY_THEMES`.
+ * import its stylesheet & optional icon/trim/loading slots here, and append its definition to `HOLIDAY_THEMES`.
  * Removing an entry safely falls back any saved preference to the default theme.
  */
 export const HOLIDAY_THEMES: readonly HolidayThemeDefinition[] = [
@@ -29,6 +33,8 @@ export const HOLIDAY_THEMES: readonly HolidayThemeDefinition[] = [
     LogoAccessory: ChristmasLogoAccessory,
     AvatarAccessory: ChristmasAvatarAccessory,
     renderNavIcon: renderChristmasNavIcon,
+    LoadingScreen: ChristmasLoadingScreen,
+    LoadingPanel: ChristmasLoadingPanel,
   },
 ] as const
 

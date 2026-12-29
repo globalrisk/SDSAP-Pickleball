@@ -4,12 +4,14 @@ import { createRoot, type Root } from 'react-dom/client'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
+  AppLoadingScreen,
   Button,
   ButtonLink,
   Card,
   CardLink,
   FormField,
   IconButton,
+  LoadingPanel,
   SectionHeader,
   SegmentedControl,
   StatusBadge,
@@ -131,5 +133,25 @@ describe('Dark Sports UI primitives', () => {
     const cardLink = el.querySelector('a[href="/standings"]')
     expect(cardLink).not.toBeNull()
     expect(cardLink?.querySelector('svg')).not.toBeNull()
+  })
+
+  it('renders LoadingPanel and full-viewport AppLoadingScreen with accessible status semantics', () => {
+    const el = render(
+      <div>
+        <LoadingPanel label="Loading standings…" />
+        <AppLoadingScreen label="Loading…" title="SDSAP Pickleball" />
+      </div>,
+    )
+    const statuses = Array.from(el.querySelectorAll('[role="status"]'))
+    expect(statuses).toHaveLength(2)
+    expect(statuses[0].getAttribute('aria-live')).toBe('polite')
+    expect(statuses[0].textContent).toContain('Loading standings…')
+    expect(statuses[0].className).toContain('ds-hex-frame')
+
+    expect(statuses[1].getAttribute('aria-live')).toBe('polite')
+    expect(statuses[1].className).toContain('min-h-dvh')
+    expect(statuses[1].className).toContain('ds-loading-canvas')
+    expect(statuses[1].textContent).toContain('SDSAP Pickleball')
+    expect(statuses[1].textContent).toContain('Loading…')
   })
 })

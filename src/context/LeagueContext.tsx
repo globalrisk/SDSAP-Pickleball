@@ -1,7 +1,7 @@
 import { createContext, useContext, useMemo, type ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Navigate, useParams } from 'react-router-dom'
-import { ErrorState, LoadingState } from '../components/Layout'
+import { ErrorState, FullScreenLoadingState } from '../components/Layout'
 import { NotFoundPage } from '../pages/NotFound'
 import { fetchLeagues } from '../lib/leagueApi'
 import type { League } from '../types'
@@ -14,13 +14,23 @@ interface LeagueContextValue {
 
 const LeagueContext = createContext<LeagueContextValue | null>(null)
 
+function RootErrorScreen({ message }: { message: string }) {
+  return (
+    <div className="ds-loading-canvas flex min-h-dvh w-full items-center justify-center px-4 py-10">
+      <div className="w-full max-w-md">
+        <ErrorState message={message} />
+      </div>
+    </div>
+  )
+}
+
 export function LeagueProvider({ children }: { children: ReactNode }) {
   const { leagueSlug } = useParams<{ leagueSlug: string }>()
   const leaguesQuery = useQuery({ queryKey: ['leagues'], queryFn: fetchLeagues })
 
-  if (leaguesQuery.isLoading) return <LoadingState />
+  if (leaguesQuery.isLoading) return <FullScreenLoadingState useCachedTheme />
   if (leaguesQuery.error) {
-    return <ErrorState message={(leaguesQuery.error as Error).message} />
+    return <RootErrorScreen message={(leaguesQuery.error as Error).message} />
   }
 
   const leagues = leaguesQuery.data ?? []
@@ -55,8 +65,8 @@ function ResolvedLeagueProvider({
 
 export function DefaultLeagueRedirect({ path = '' }: { path?: string }) {
   const leaguesQuery = useQuery({ queryKey: ['leagues'], queryFn: fetchLeagues })
-  if (leaguesQuery.isLoading) return <LoadingState />
-  if (leaguesQuery.error) return <ErrorState message={(leaguesQuery.error as Error).message} />
+  if (leaguesQuery.isLoading) return <FullScreenLoadingState useCachedTheme />
+  if (leaguesQuery.error) return <RootErrorScreen message={(leaguesQuery.error as Error).message} />
   const leagues = leaguesQuery.data ?? []
   const fallback = leagues.find((league) => league.is_default) ?? leagues[0]
   return fallback ? <Navigate to={`/leagues/${fallback.slug}${path}`} replace /> : null

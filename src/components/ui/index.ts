@@ -10,7 +10,7 @@ export {
 } from './SegmentedControl'
 export { StatusBadge, type StatusBadgeProps, type StatusTone } from './StatusBadge'
 export { FormField, TextInput, TextArea, type FormFieldProps, type TextInputProps, type TextAreaProps } from './FormField'
-export { LoadingPanel, EmptyPanel, ErrorPanel, NoticeBanner, type NoticeTone } from './StatePanel'
+export { AppLoadingScreen, LoadingPanel, EmptyPanel, ErrorPanel, NoticeBanner, type NoticeTone } from './StatePanel'
 export {
   buttonBaseClass,
   buttonSizeClasses,

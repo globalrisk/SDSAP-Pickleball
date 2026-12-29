@@ -15,6 +15,7 @@ import {
 } from './registry'
 import type { HolidayThemeDefinition, HolidayThemeId } from './types'
 import { useMyHolidayThemeQuery, useSaveMyHolidayTheme } from './useHolidayTheme'
+import { writeCachedHolidayTheme } from './themeHint'
 
 interface LeagueHolidayThemeContextValue {
   playerId: string | null
@@ -63,7 +64,7 @@ export function useLeagueHolidayTheme() {
 const EMPTY_GRANTS: readonly string[] = []
 
 export function LeagueHolidayThemeProvider({ children }: { children: ReactNode }) {
-  const { user, isAdmin } = useAuth()
+  const { user, isAdmin, isLoading: authLoading } = useAuth()
   const stateQuery = useMyHolidayThemeQuery()
   const saveMutation = useSaveMyHolidayTheme()
   const [adminPreviewTheme, setAdminPreviewThemeState] = useState<HolidayThemeId | null>(null)
@@ -89,6 +90,17 @@ export function LeagueHolidayThemeProvider({ children }: { children: ReactNode }
     [grantedThemes],
   )
   const reducedEffects = state?.reducedEffects ?? false
+
+  useEffect(() => {
+    if (authLoading) return
+    if (!user) {
+      writeCachedHolidayTheme(null)
+      return
+    }
+    if (stateQuery.isSuccess) {
+      writeCachedHolidayTheme(savedTheme)
+    }
+  }, [authLoading, user, stateQuery.isSuccess, savedTheme])
 
   useEffect(() => {
     const root = document.documentElement

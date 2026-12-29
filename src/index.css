@@ -486,6 +486,72 @@ body {
   }
 }
 
+@keyframes ds-hex-orbit {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes ds-hex-orbit-reverse {
+  from {
+    transform: rotate(360deg);
+  }
+  to {
+    transform: rotate(0deg);
+  }
+}
+
+@keyframes ds-hex-core-pulse {
+  0%,
+  100% {
+    opacity: 0.72;
+    transform: scale(0.96);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.04);
+  }
+}
+
+.ds-loading-canvas {
+  background-color: var(--color-ds-bg);
+  background-image:
+    radial-gradient(ellipse 80% 42% at 50% 0%, rgba(200, 170, 110, 0.2), transparent 58%),
+    radial-gradient(ellipse 58% 36% at 14% 24%, var(--ds-glow-1), transparent 56%),
+    radial-gradient(ellipse 58% 36% at 86% 78%, var(--ds-glow-2), transparent 56%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56'%3E%3Cpath d='M28 0L56 28L28 56L0 28Z' fill='none' stroke='%23c8aa6e' stroke-opacity='0.05' stroke-width='0.9'/%3E%3Ccircle cx='28' cy='28' r='1.1' fill='%23c8aa6e' fill-opacity='0.085'/%3E%3C/svg%3E");
+}
+
+.ds-loading-orbit {
+  animation: ds-hex-orbit 2.2s linear infinite;
+  transform-origin: center;
+}
+
+.ds-loading-orbit-slow {
+  animation: ds-hex-orbit-reverse 9s linear infinite;
+  transform-origin: center;
+}
+
+.ds-loading-core-glow {
+  animation: ds-hex-core-pulse 2.2s ease-in-out infinite;
+}
+
+@keyframes ds-hex-sweep {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(250%);
+  }
+}
+
+.ds-loading-sweep {
+  animation: ds-hex-sweep 1.35s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
 .themed-popover[data-state='open'] {
   animation: themed-popover-in 140ms ease-out;
 }
