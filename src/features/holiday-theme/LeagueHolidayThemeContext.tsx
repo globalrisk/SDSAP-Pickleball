@@ -3,6 +3,7 @@ import {
   Suspense,
   useContext,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useState,
   type ReactNode,
@@ -15,7 +16,7 @@ import {
 } from './registry'
 import type { HolidayThemeDefinition, HolidayThemeId } from './types'
 import { useMyHolidayThemeQuery, useSaveMyHolidayTheme } from './useHolidayTheme'
-import { writeCachedHolidayTheme } from './themeHint'
+import { readCachedHolidayTheme, writeCachedHolidayTheme } from './themeHint'
 
 interface LeagueHolidayThemeContextValue {
   playerId: string | null
@@ -68,10 +69,17 @@ export function LeagueHolidayThemeProvider({ children }: { children: ReactNode }
   const stateQuery = useMyHolidayThemeQuery()
   const saveMutation = useSaveMyHolidayTheme()
   const [adminPreviewTheme, setAdminPreviewThemeState] = useState<HolidayThemeId | null>(null)
+  const [cachedBootstrapTheme] = useState<HolidayThemeId | null>(() => readCachedHolidayTheme())
 
   useEffect(() => {
     if (!isAdmin) setAdminPreviewThemeState(null)
   }, [isAdmin])
+
+  const isQueryHydrating =
+    Boolean(user) && !stateQuery.isError && (stateQuery.isPending || stateQuery.isPlaceholderData)
+  const isThemeHydrating = Boolean(authLoading) || isQueryHydrating
+  const hasAuthoritativeState =
+    !authLoading && (!user || (stateQuery.isSuccess && !stateQuery.isPlaceholderData))
 
   const state = user ? stateQuery.data : undefined
   const grantedThemes = state?.grantedThemes ?? EMPTY_GRANTS
@@ -79,11 +87,14 @@ export function LeagueHolidayThemeProvider({ children }: { children: ReactNode }
     activeTheme: state?.activeTheme ?? null,
     grantedThemes,
   })
-  const effectiveTheme = resolveEffectiveHolidayTheme({
+  const resolvedTheme = resolveEffectiveHolidayTheme({
     activeTheme: state?.activeTheme ?? null,
     grantedThemes,
     adminPreviewTheme: isAdmin ? adminPreviewTheme : null,
   })
+  const effectiveTheme = isThemeHydrating
+    ? ((isAdmin ? adminPreviewTheme : null) ?? cachedBootstrapTheme)
+    : resolvedTheme
   const activeDefinition = getHolidayThemeDefinition(effectiveTheme)
   const availableThemes = useMemo(
     () => resolveAvailableHolidayThemes(grantedThemes),
@@ -92,17 +103,11 @@ export function LeagueHolidayThemeProvider({ children }: { children: ReactNode }
   const reducedEffects = state?.reducedEffects ?? false
 
   useEffect(() => {
-    if (authLoading) return
-    if (!user) {
-      writeCachedHolidayTheme(null)
-      return
-    }
-    if (stateQuery.isSuccess) {
-      writeCachedHolidayTheme(savedTheme)
-    }
-  }, [authLoading, user, stateQuery.isSuccess, savedTheme])
+    if (!hasAuthoritativeState) return
+    writeCachedHolidayTheme(user ? savedTheme : null)
+  }, [hasAuthoritativeState, user, savedTheme])
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const root = document.documentElement
     if (effectiveTheme) {
       root.dataset.holidayTheme = effectiveTheme
@@ -122,7 +127,7 @@ export function LeagueHolidayThemeProvider({ children }: { children: ReactNode }
       effectiveTheme,
       activeDefinition,
       reducedEffects,
-      isLoading: Boolean(user) && stateQuery.isPending,
+      isLoading: isThemeHydrating,
       isSaving: saveMutation.isPending,
       saveError: saveMutation.error instanceof Error ? saveMutation.error : null,
       adminPreviewTheme: isAdmin ? adminPreviewTheme : null,
@@ -149,8 +154,7 @@ export function LeagueHolidayThemeProvider({ children }: { children: ReactNode }
       effectiveTheme,
       activeDefinition,
       reducedEffects,
-      user,
-      stateQuery.isPending,
+      isThemeHydrating,
       saveMutation,
       isAdmin,
       adminPreviewTheme,

@@ -22,6 +22,7 @@ import {
   resolveAvailableHolidayThemes,
   resolveEffectiveHolidayTheme,
   writeCachedHolidayTheme,
+  type PlayerHolidayThemeState,
 } from './index'
 import * as api from './api'
 
@@ -366,5 +367,39 @@ describe('Theme-aware loading screens and panels', () => {
     expect(el.querySelector('[data-holiday-loading="christmas-screen"]')).not.toBeNull()
     expect(el.textContent).toContain('SDSAP Pickleball')
     expect(el.textContent).toContain('Loading…')
+  })
+
+  it('keeps cached Christmas theme and loader active during hydration without flashing default or wiping cache', async () => {
+    writeCachedHolidayTheme('christmas')
+
+    let resolveTheme!: (value: PlayerHolidayThemeState) => void
+    vi.spyOn(api, 'fetchMyHolidayThemeState').mockImplementation(
+      () => new Promise((resolve) => { resolveTheme = resolve }),
+    )
+
+    const el = mount(
+      <LeagueHolidayThemeProvider>
+        <LoadingPanel label="Loading matches…" />
+      </LeagueHolidayThemeProvider>,
+    )
+
+    // While fetchMyHolidayThemeState is still pending (placeholderData active),
+    // Christmas must stay applied and localStorage must NOT be cleared.
+    expect(document.documentElement.dataset.holidayTheme).toBe('christmas')
+    expect(el.querySelector('[data-holiday-loading="christmas-panel"]')).not.toBeNull()
+    expect(readCachedHolidayTheme()).toBe('christmas')
+
+    // Once authoritative server state arrives with no theme (e.g. revoked), cleanly revert and clear cache.
+    resolveTheme({
+      playerId: 'p-1',
+      grantedThemes: [],
+      activeTheme: null,
+      reducedEffects: false,
+    })
+    await flush()
+
+    expect(document.documentElement.dataset.holidayTheme).toBeUndefined()
+    expect(el.querySelector('[data-holiday-loading="christmas-panel"]')).toBeNull()
+    expect(readCachedHolidayTheme()).toBeNull()
   })
 })

@@ -42,7 +42,7 @@
       </div>
     </div>
     <script>
-      (function(){try{var p=location.pathname;if(p.indexOf('/team-duel')===0||p.indexOf('/match-planner')!==-1)return;var t=localStorage.getItem('sdsap-active-holiday-theme-v1');var el=document.getElementById('boot-splash');if(t&&el)el.setAttribute('data-boot-theme',t);}catch(e){}})();
+      (function(){try{var p=location.pathname;if(p.indexOf('/team-duel')===0||p.indexOf('/match-planner')!==-1)return;var t=localStorage.getItem('sdsap-active-holiday-theme-v1');if(!t||!/^[a-z0-9-]+$/.test(t))return;document.documentElement.dataset.holidayTheme=t;var el=document.getElementById('boot-splash');if(el)el.setAttribute('data-boot-theme',t);}catch(e){}})();
     </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
