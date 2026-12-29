@@ -1,3 +1,4 @@
+import { useRef } from 'react'
 import { Outlet } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useLeague } from '../context/LeagueContext'
@@ -16,29 +17,35 @@ export function Tables() {
   const account = useMyPlayerAccount()
   const matches = useMatches()
   const pool = usePlayerPool()
-  const { player } = usePersonalPlayer(
+  const containerRef = useRef<HTMLDivElement>(null)
+  const { player, playerId } = usePersonalPlayer(
     seasonMatchPlayers(matches.data ?? [], selectedSeason?.id, pool.data),
     account.data?.playerId,
   )
-  const selector = player ? '[data-members~="' + CSS.escape(player.id) + '"]' : null
+  const targetPlayerId = player?.id ?? playerId
+  const selector = targetPlayerId ? '[data-members~="' + CSS.escape(targetPlayerId) + '"]' : null
   function jump() {
     if (!selector) return
-    const target = Array.from(document.querySelectorAll<HTMLElement>(selector)).find(
+    const root = containerRef.current ?? document
+    const target = Array.from(root.querySelectorAll<HTMLElement>(selector)).find(
       (row) => row.getClientRects().length,
     )
     if (target) {
-      target.tabIndex = -1
+      if (target.tabIndex < 0) target.tabIndex = -1
       target.focus({ preventScroll: true })
-      target.scrollIntoView({ block: 'center' })
+      const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+      target.scrollIntoView({ block: 'center', behavior: reducedMotion ? 'auto' : 'smooth' })
     }
   }
   return (
-    <div className="tables space-y-5">
+    <div ref={containerRef} className="tables space-y-5">
       {selector && (
         <style>
           {'.tables ' +
             selector +
-            '{box-shadow:inset 4px 0 0 #34d399;outline:1px solid rgba(52,211,153,0.7);outline-offset:-1px;background-color:rgba(16,185,129,0.16)}.tables:has(' +
+            ':not([data-podium-card]){box-shadow:inset 4px 0 0 #34d399;outline:1px solid rgba(52,211,153,0.7);outline-offset:-1px;background-color:rgba(16,185,129,0.16)}.tables ' +
+            selector +
+            '[data-podium-card]:not([data-is-me="true"]){outline:2px solid rgba(52,211,153,0.85);outline-offset:2px}.tables:has(' +
             selector +
             ') .jump-position{display:inline-flex}'}
         </style>

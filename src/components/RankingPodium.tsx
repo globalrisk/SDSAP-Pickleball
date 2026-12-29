@@ -91,6 +91,10 @@ function PodiumCard({
     <Link
       ref={cardRef}
       to={to}
+      data-scroll-row={row.id}
+      data-members={row.id}
+      data-podium-card=""
+      data-is-me={isMe ? 'true' : undefined}
       data-podium-honor={honor?.podium?.kind}
       data-giant-slayer-honor={honor?.giantSlayer?.stage}
       data-frostbite-honor={honor?.frostbite?.stage}
