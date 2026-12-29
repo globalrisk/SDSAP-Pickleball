@@ -604,39 +604,29 @@ export async function fetchPlayerPool(leagueId: string, purpose: 'league' | 'bal
 export async function createPoolPlayer(
   leagueId: string,
   name: string,
-  initialRating: number = TRUESKILL_DEFAULTS.rating,
+  initialGlobalRating: number = TRUESKILL_DEFAULTS.rating,
 ): Promise<PoolPlayer> {
-  const rating = Math.round(
-    Math.min(2500, Math.max(800, Number.isFinite(initialRating) ? initialRating : 1500)),
+  const globalRating = Math.round(
+    Math.min(2500, Math.max(800, Number.isFinite(initialGlobalRating) ? initialGlobalRating : TRUESKILL_DEFAULTS.rating)),
   )
 
-  const { data, error } = await supabase
-    .from('player_pool')
-    .insert({
-      name: name.trim(),
-      status: 'active',
-      rating,
-      initial_rating: rating,
-      rating_deviation: TRUESKILL_DEFAULTS.rd,
-      volatility: TRUESKILL_DEFAULTS.volatility,
-    })
-    .select()
-    .single()
-
+  const { data, error } = await supabase.rpc('create_league_player', {
+    p_league_id: leagueId,
+    p_name: name.trim(),
+    p_global_initial_rating: globalRating,
+  })
   if (error) throw error
 
-  const { error: membershipError } = await supabase.rpc('add_existing_player_to_league', {
-    p_league_id: leagueId,
-    p_pool_player_id: data.id,
-    p_initial_rating: rating,
-  })
-  if (membershipError) throw membershipError
+  const created = data as { id: string; name: string; avatar_url?: string | null; created_at: string }
 
   return {
-    ...data,
+    id: created.id,
+    name: created.name,
+    avatar_url: created.avatar_url ?? null,
+    created_at: created.created_at,
     status: 'active',
-    rating,
-    initial_rating: rating,
+    rating: TRUESKILL_DEFAULTS.rating,
+    initial_rating: TRUESKILL_DEFAULTS.rating,
     rating_deviation: TRUESKILL_DEFAULTS.rd,
     volatility: TRUESKILL_DEFAULTS.volatility,
   }

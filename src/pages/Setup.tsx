@@ -26,7 +26,7 @@ import {
   updatePoolPlayerStatus,
 } from '../lib/api'
 import type { BalancedTeam } from '../lib/balanceTeams'
-import { roundRating } from '../lib/ratings'
+import { isValidStartingRating, MAX_STARTING_RATING, MIN_STARTING_RATING, roundRating } from '../lib/ratings'
 import { ArchivedSeasonBanner } from '../components/ArchivedSeasonBanner'
 import { BalancedTeamsBuilder } from '../components/BalancedTeamsBuilder'
 import { LeagueTeamDuelSetup } from '../components/LeagueTeamDuelSetup'
@@ -93,11 +93,6 @@ const selectClass =
   'min-h-11 w-full rounded-xl border border-[#64748B] bg-[#0B1422] px-3 py-2 text-base text-[#F8FAFC] sm:text-sm [&>span:first-child]:break-words [&>span:first-child]:whitespace-normal'
 const inputClass =
   'min-h-11 w-full rounded-xl border border-[#64748B] bg-[#0B1422] px-3 py-2 text-base text-[#F8FAFC] placeholder:text-[#94A3B8] outline-none focus-visible:border-[#34D399] focus-visible:ring-2 focus-visible:ring-[#34D399]/35 aria-invalid:border-[#F87171] sm:text-sm'
-
-function validStartingRating(value: string) {
-  const rating = Number(value)
-  return Number.isInteger(rating) && rating >= 800 && rating <= 2500
-}
 
 function LeagueDuelGamesSettings() {
   const { t } = useTranslation()
@@ -647,7 +642,6 @@ export function SetupPage() {
   const [newPoolName, setNewPoolName] = useState('')
   const [newPoolRating, setNewPoolRating] = useState('1500')
   const [existingPoolPlayerId, setExistingPoolPlayerId] = useState('')
-  const [existingPoolRating, setExistingPoolRating] = useState('1500')
   const [addPlayerMode, setAddPlayerMode] = useState<'existing' | 'new'>('existing')
   useEffect(() => {
     if (!memberParam) return
@@ -773,8 +767,8 @@ export function SetupPage() {
   })
 
   const addExistingPoolMutation = useMutation({
-    mutationFn: ({ playerId, rating }: { playerId: string; rating: number }) =>
-      addExistingPlayerToLeague(league.id, playerId, rating),
+    mutationFn: ({ playerId }: { playerId: string }) =>
+      addExistingPlayerToLeague(league.id, playerId),
     onSuccess: async (_data, variables) => {
       const playerName = sharedPlayerIdentities.find(
         (player) => player.id === variables.playerId,
@@ -790,7 +784,6 @@ export function SetupPage() {
         return next
       }, { replace: true })
       setExistingPoolPlayerId('')
-      setExistingPoolRating('1500')
       setShowAddPlayer(false)
       setFeedback({
         text: t('pool.addedExisting', { name: playerName ?? t('pool.existingPlayer') }),
@@ -1061,7 +1054,7 @@ export function SetupPage() {
     const name = newPoolName.trim()
     if (!name || addPoolMutation.isPending || sharedPlayersLoading || sharedPlayersError || (!allowMatchingName && matchingMembers.length)) return
     const rating = Number(newPoolRating)
-    if (!validStartingRating(newPoolRating)) {
+    if (!isValidStartingRating(newPoolRating)) {
       setFeedback({ text: t('pool.ratingInvalid'), tone: 'error' })
       return
     }
@@ -1084,12 +1077,7 @@ export function SetupPage() {
   function handleAddExistingPoolPlayer(e: React.FormEvent) {
     e.preventDefault()
     if (!membersReady || addExistingPoolMutation.isPending || !availableSharedPlayers.some(player => player.id === existingPoolPlayerId)) return
-    const rating = Number(existingPoolRating)
-    if (!validStartingRating(existingPoolRating)) {
-      setFeedback({ text: t('pool.ratingInvalid'), tone: 'error' })
-      return
-    }
-    addExistingPoolMutation.mutate({ playerId: existingPoolPlayerId, rating })
+    addExistingPoolMutation.mutate({ playerId: existingPoolPlayerId })
   }
 
   function handleCreateTeam(e: React.FormEvent) {
@@ -1334,27 +1322,10 @@ export function SetupPage() {
                   ))}
                 </Select>
               </label>
-              {!league.equal_ranked_start && <label className="flex w-full flex-col gap-1 sm:w-36">
-                <span className="text-xs font-medium text-[#B6C2D4]">{t('pool.ratingLabel')}</span>
-                <input
-                  type="number"
-                  min={800}
-                  max={2500}
-                  step={1}
-                  value={existingPoolRating}
-                  inputMode="numeric"
-                  aria-invalid={!validStartingRating(existingPoolRating) || undefined}
-                  aria-describedby={!validStartingRating(existingPoolRating) ? 'existing-rating-error' : undefined}
-                  onChange={(event) => setExistingPoolRating(event.target.value)}
-                  className={inputClass}
-                  required
-                />
-                {!validStartingRating(existingPoolRating) && <span id="existing-rating-error" className="text-xs text-[#F87171]">{t('pool.ratingInvalid')}</span>}
-              </label>}
               <Button
                 type="submit"
                 variant="primary"
-                disabled={addExistingPoolMutation.isPending || !validStartingRating(existingPoolRating) || !availableSharedPlayers.some(player => player.id === existingPoolPlayerId)}
+                disabled={addExistingPoolMutation.isPending || !availableSharedPlayers.some(player => player.id === existingPoolPlayerId)}
               >
                 {addExistingPoolMutation.isPending
                   ? t('pool.addingExisting')
@@ -1366,38 +1337,42 @@ export function SetupPage() {
           ) : (
           <div className="mt-4">
         <h3 className="text-sm font-bold text-[#F8FAFC]">{t('pool.addNewTitle')}</h3>
-        <form onSubmit={event => { event.preventDefault(); addPoolPlayer() }} className="mt-2 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
-          <input
-            value={newPoolName}
-            aria-label={t('pool.addPlaceholder')}
-            onChange={(e) => setNewPoolName(e.target.value)}
-            placeholder={t('pool.addPlaceholder')}
-            className={`min-w-0 flex-1 ${inputClass}`}
-            maxLength={120}
-            required
-          />
-          {!league.equal_ranked_start && <label className="flex w-full flex-col gap-1 sm:w-36">
-            <span className="text-xs font-medium text-[#B6C2D4]">{t('pool.ratingLabel')}</span>
+        <p className="mt-1 text-sm text-[#B6C2D4]">{t('pool.globalRatingHint')}</p>
+        <form onSubmit={event => { event.preventDefault(); addPoolPlayer() }} className="mt-3 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
+          <label className="flex min-w-0 flex-1 flex-col gap-1">
+            <span className="text-xs font-medium text-[#B6C2D4]">{t('pool.addPlaceholder')}</span>
+            <input
+              value={newPoolName}
+              aria-label={t('pool.addPlaceholder')}
+              onChange={(e) => setNewPoolName(e.target.value)}
+              placeholder={t('pool.addPlaceholder')}
+              className={inputClass}
+              maxLength={120}
+              required
+            />
+          </label>
+          <label className="flex w-full flex-col gap-1 sm:w-44">
+            <span className="text-xs font-medium text-[#B6C2D4]">{t('pool.globalRatingLabel')}</span>
             <input
               type="number"
-              min={800}
-              max={2500}
+              min={MIN_STARTING_RATING}
+              max={MAX_STARTING_RATING}
               step={1}
               value={newPoolRating}
               inputMode="numeric"
-              aria-invalid={!validStartingRating(newPoolRating) || undefined}
-              aria-describedby={!validStartingRating(newPoolRating) ? 'new-rating-error' : undefined}
+              aria-invalid={!isValidStartingRating(newPoolRating) || undefined}
+              aria-describedby={!isValidStartingRating(newPoolRating) ? 'new-rating-error' : undefined}
               onChange={(e) => setNewPoolRating(e.target.value)}
               className={inputClass}
               required
             />
-            {!validStartingRating(newPoolRating) && <span id="new-rating-error" className="text-xs text-[#F87171]">{t('pool.ratingInvalid')}</span>}
-          </label>}
+            {!isValidStartingRating(newPoolRating) && <span id="new-rating-error" className="text-xs text-[#F87171]">{t('pool.ratingInvalid')}</span>}
+          </label>
           <Button
             type={matchingMembers.length ? 'button' : 'submit'}
             variant="primary"
             onClick={matchingMembers.length ? () => addPoolPlayer(true) : undefined}
-            disabled={sharedPlayersLoading || sharedPlayersError || addPoolMutation.isPending || !validStartingRating(newPoolRating)}
+            disabled={sharedPlayersLoading || sharedPlayersError || addPoolMutation.isPending || !isValidStartingRating(newPoolRating)}
           >
             {addPoolMutation.isPending ? t('pool.adding') : t(matchingMembers.length ? 'players.createDifferent' : 'pool.addButton')}
           </Button>

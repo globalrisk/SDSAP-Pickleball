@@ -12,11 +12,12 @@ import { MatchingPlayers } from '../components/MatchingPlayers'
 import { PlayerAvatar } from '../components/PlayerAvatar'
 import { Select } from '../components/Select'
 import { useLeague } from '../context/LeagueContext'
+import { isValidStartingRating, MAX_STARTING_RATING, MIN_STARTING_RATING } from '../lib/ratings'
 import { Button, ButtonLink, StatusBadge } from '../components/ui'
 
 const sharedPlayersQueryKey = ['shared-player-identities'] as const
 const fieldClass =
-  'mt-1 min-h-11 w-full rounded-xl border border-[#64748B] bg-[#0B1422] px-3 text-base text-[#F8FAFC] placeholder:text-[#94A3B8] outline-none focus-visible:border-[#34D399] focus-visible:ring-2 focus-visible:ring-[#34D399]/35 sm:text-sm'
+  'mt-1 min-h-11 w-full rounded-xl border border-[#64748B] bg-[#0B1422] px-3 text-base text-[#F8FAFC] placeholder:text-[#94A3B8] outline-none focus-visible:border-[#34D399] focus-visible:ring-2 focus-visible:ring-[#34D399]/35 aria-invalid:border-[#F87171] sm:text-sm'
 
 export function PlayersPage() {
   const { t } = useTranslation()
@@ -31,18 +32,21 @@ export function PlayersPage() {
   const [membership, setMembership] = useState<{ playerId: string; leagueId: string } | null>(null)
   const directorySearch = useRef<HTMLInputElement>(null)
   const [name, setName] = useState('')
+  const [globalRating, setGlobalRating] = useState('1500')
   const [search, setSearch] = useState('')
   const [unassignedOnly, setUnassignedOnly] = useState(false)
   const [createdName, setCreatedName] = useState<string | null>(null)
   const playersQuery = useQuery({ queryKey: sharedPlayersQueryKey, queryFn: fetchSharedPlayerIdentities })
   const createMutation = useMutation({
-    mutationFn: createSharedPlayer,
-    onSuccess: async (_, playerName) => {
+    mutationFn: ({ name: playerName, rating }: { name: string; rating: number }) =>
+      createSharedPlayer(playerName, rating),
+    onSuccess: async (_, variables) => {
       setArchived(false)
       setUnassignedOnly(false)
       setName('')
-      setSearch(playerName)
-      setCreatedName(playerName)
+      setGlobalRating('1500')
+      setSearch(variables.name)
+      setCreatedName(variables.name)
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: sharedPlayersQueryKey }),
         queryClient.invalidateQueries({ queryKey: teamDuelPlayersQueryKey }),
@@ -88,9 +92,9 @@ export function PlayersPage() {
 
   function handleCreate(allowMatchingName = false) {
     const trimmedName = name.trim()
-    if (!trimmedName || trimmedName.length > 120 || !playersQuery.isSuccess || createMutation.isPending || (!allowMatchingName && matchingNames.length)) return
+    if (!trimmedName || trimmedName.length > 120 || !isValidStartingRating(globalRating) || !playersQuery.isSuccess || createMutation.isPending || (!allowMatchingName && matchingNames.length)) return
     setCreatedName(null)
-    createMutation.mutate(trimmedName)
+    createMutation.mutate({ name: trimmedName, rating: Number(globalRating) })
   }
 
   function findInDirectory(id: string) {
@@ -108,12 +112,15 @@ export function PlayersPage() {
     handleCreate()
   }
 
+  const validRating = isValidStartingRating(globalRating)
+
   return (
     <div className="space-y-6">
         <SetupBanner />
         <PageHeader title={t('players.title')} />
         <section className="rounded-2xl border border-[#2B3D58] bg-[#111C2E] p-5 shadow-md">
           <h2 className="ds-section-title text-[#F8FAFC]">{t('players.addTitle')}</h2>
+          <p className="mt-1 text-sm text-[#B6C2D4]">{t('pool.globalRatingHint')}</p>
           <form onSubmit={submitNewPlayer} className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-end">
             <label className="flex-1 text-sm font-semibold text-[#F8FAFC]">
               {t('players.name')}
@@ -125,11 +132,28 @@ export function PlayersPage() {
                 className={fieldClass}
               />
             </label>
+            <label className="flex w-full flex-col text-sm font-semibold text-[#F8FAFC] sm:w-44">
+              {t('pool.globalRatingLabel')}
+              <input
+                type="number"
+                min={MIN_STARTING_RATING}
+                max={MAX_STARTING_RATING}
+                step={1}
+                value={globalRating}
+                inputMode="numeric"
+                aria-invalid={!validRating || undefined}
+                aria-describedby={!validRating ? 'directory-rating-error' : undefined}
+                onChange={(event) => setGlobalRating(event.target.value)}
+                className={fieldClass}
+                required
+              />
+              {!validRating && <span id="directory-rating-error" className="mt-1 text-xs font-normal text-[#F87171]">{t('pool.ratingInvalid')}</span>}
+            </label>
             <Button
               type={matchingNames.length ? 'button' : 'submit'}
               variant="primary"
               onClick={matchingNames.length ? () => handleCreate(true) : undefined}
-              disabled={!name.trim() || !playersQuery.isSuccess || createMutation.isPending}
+              disabled={!name.trim() || !validRating || !playersQuery.isSuccess || createMutation.isPending}
             >
               {createMutation.isPending ? t('players.adding') : t(matchingNames.length ? 'players.createDifferent' : 'players.add')}
             </Button>

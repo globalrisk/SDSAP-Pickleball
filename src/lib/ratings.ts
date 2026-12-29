@@ -69,6 +69,16 @@ export const TRUESKILL_DEFAULTS: SkillRating = {
   volatility: 0,
 }
 
+export const MIN_STARTING_RATING = 800
+export const MAX_STARTING_RATING = 2500
+
+export function isValidStartingRating(value: string): boolean {
+  const trimmed = value.trim()
+  if (!trimmed) return false
+  const rating = Number(trimmed)
+  return Number.isInteger(rating) && rating >= MIN_STARTING_RATING && rating <= MAX_STARTING_RATING
+}
+
 export interface DoublesMatchPlayers {
   winnerPoolIds: [string, string]
   loserPoolIds: [string, string]

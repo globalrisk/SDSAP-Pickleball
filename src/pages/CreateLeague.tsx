@@ -16,6 +16,7 @@ import { DEFAULT_TEAM_COLORS } from '../lib/teamColors'
 import { findPlayersWithName, playerIdentityLabels } from '../lib/playerIdentity'
 import { MatchingPlayers } from '../components/MatchingPlayers'
 import { reconcileLeagueTeamDrafts, type TeamDraft } from '../lib/leagueTeamDraft'
+import { isValidStartingRating, MAX_STARTING_RATING, MIN_STARTING_RATING } from '../lib/ratings'
 import { Button } from '../components/ui'
 
 const TEAM_COLORS = [...DEFAULT_TEAM_COLORS, '#eab308', '#22c55e', '#a855f7', '#ec4899', '#14b8a6', '#ef4444']
@@ -38,6 +39,7 @@ export function CreateLeaguePage() {
   const [selectedIds, setSelectedIds] = useState<string[]>([])
   const [newPlayers, setNewPlayers] = useState<LeagueSetupPlayer[]>([])
   const [newPlayerName, setNewPlayerName] = useState('')
+  const [newPlayerRating, setNewPlayerRating] = useState('1500')
   const [teams, setTeams] = useState<TeamDraft[]>([])
   const [teamRoster, setTeamRoster] = useState<string[]>([])
   const [playerSearch, setPlayerSearch] = useState('')
@@ -111,17 +113,18 @@ export function CreateLeaguePage() {
 
   function addNewPlayer(allowMatchingName = false) {
     const trimmed = newPlayerName.trim()
-    if (!trimmed || trimmed.length > 120 || (!allowMatchingName && matchingPlayers.length)) return
+    if (!trimmed || trimmed.length > 120 || !isValidStartingRating(newPlayerRating) || (!allowMatchingName && matchingPlayers.length)) return
     setNewPlayers((current) => [
       ...current,
       {
         id: crypto.randomUUID(),
         name: trimmed,
         isNew: true,
-        initialRating: 1500,
+        initialRating: Number(newPlayerRating),
       },
     ])
     setNewPlayerName('')
+    setNewPlayerRating('1500')
   }
 
   function submitLeagueDetails(event: FormEvent<HTMLFormElement>) {
@@ -227,17 +230,41 @@ export function CreateLeaguePage() {
             </div>
             <div className="mt-5 rounded-2xl border border-[#2B3D58] bg-[#0B1422] p-4">
               <p className="text-sm font-bold text-[#F8FAFC]">{t('leagueCreate.addNewPlayer')}</p>
-              <div className="mt-2 grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
-                <input value={newPlayerName} aria-label={t('players.name')} maxLength={120} onChange={(event) => setNewPlayerName(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); addNewPlayer() } }} className="min-h-11 w-full min-w-0 rounded-xl border border-[#64748B] bg-[#111C2E] px-3 text-base text-[#F8FAFC] outline-none focus-visible:border-[#34D399] focus-visible:ring-2 focus-visible:ring-[#34D399]/35 sm:text-sm" />
-                <Button type="button" variant="secondary" onClick={() => addNewPlayer(matchingPlayers.length > 0)} disabled={!newPlayerName.trim()}>{t(matchingPlayers.length ? 'players.createDifferent' : 'common.add')}</Button>
+              <p className="mt-1 text-xs text-[#B6C2D4]">{t('pool.globalRatingHint')}</p>
+              <div className="mt-3 grid gap-2.5 sm:grid-cols-[minmax(0,1fr)_10rem_auto] sm:items-end">
+                <label className="flex min-w-0 flex-col gap-1">
+                  <span className="text-xs font-medium text-[#B6C2D4]">{t('players.name')}</span>
+                  <input value={newPlayerName} aria-label={t('players.name')} maxLength={120} onChange={(event) => setNewPlayerName(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); addNewPlayer() } }} className="min-h-11 w-full min-w-0 rounded-xl border border-[#64748B] bg-[#111C2E] px-3 text-base text-[#F8FAFC] outline-none focus-visible:border-[#34D399] focus-visible:ring-2 focus-visible:ring-[#34D399]/35 sm:text-sm" />
+                </label>
+                <label className="flex w-full flex-col gap-1">
+                  <span className="text-xs font-medium text-[#B6C2D4]">{t('pool.globalRatingLabel')}</span>
+                  <input
+                    type="number"
+                    min={MIN_STARTING_RATING}
+                    max={MAX_STARTING_RATING}
+                    step={1}
+                    value={newPlayerRating}
+                    inputMode="numeric"
+                    aria-invalid={!isValidStartingRating(newPlayerRating) || undefined}
+                    aria-describedby={!isValidStartingRating(newPlayerRating) ? 'create-league-rating-error' : undefined}
+                    onChange={(event) => setNewPlayerRating(event.target.value)}
+                    onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); addNewPlayer() } }}
+                    className="min-h-11 w-full min-w-0 rounded-xl border border-[#64748B] bg-[#111C2E] px-3 text-base text-[#F8FAFC] outline-none focus-visible:border-[#34D399] focus-visible:ring-2 focus-visible:ring-[#34D399]/35 aria-invalid:border-[#F87171] sm:text-sm"
+                  />
+                </label>
+                <Button type="button" variant="secondary" onClick={() => addNewPlayer(matchingPlayers.length > 0)} disabled={!newPlayerName.trim() || !isValidStartingRating(newPlayerRating)}>{t(matchingPlayers.length ? 'players.createDifferent' : 'common.add')}</Button>
               </div>
+              {!isValidStartingRating(newPlayerRating) && <p id="create-league-rating-error" className="mt-1.5 text-xs text-[#F87171]">{t('pool.ratingInvalid')}</p>}
               <MatchingPlayers matches={matchingPlayers} labels={labels}
                 actionLabel={id => t(selectedIds.includes(id) || newPlayers.some(player => player.id === id) ? 'players.alreadySelected' : 'pool.useExisting')}
                 onUse={useMatchingPlayer} />
               {newPlayers.length > 0 && <ul className="mt-3 space-y-1.5">
                 {newPlayers.map(player => (
-                  <li key={player.id} className="flex items-center justify-between gap-2 rounded-xl border border-[#2B3D58] bg-[#111C2E] px-3 py-1 text-sm font-semibold text-[#F8FAFC]">
-                    <span className="min-w-0 [overflow-wrap:anywhere]">{labels.get(player.id)}</span>
+                  <li key={player.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#2B3D58] bg-[#111C2E] px-3 py-1 text-sm font-semibold text-[#F8FAFC]">
+                    <span className="flex min-w-0 flex-wrap items-center gap-2">
+                      <span className="min-w-0 [overflow-wrap:anywhere]">{labels.get(player.id)}</span>
+                      <span className="rounded-md bg-[#19283D] px-2 py-0.5 text-xs font-medium text-[#B6C2D4]">{t('leagueCreate.newPlayerGlobalElo', { rating: player.initialRating })}</span>
+                    </span>
                     <Button type="button" variant="tertiary" onClick={() => setNewPlayers(current => current.filter(item => item.id !== player.id))}
                       aria-label={t('leagueCreate.removePlayer', { name: labels.get(player.id) })}>{t('common.remove')}</Button>
                   </li>

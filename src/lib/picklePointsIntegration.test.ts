@@ -48,7 +48,7 @@ describe('Pickle prizes through application APIs and real PostgreSQL', () => {
     expect(one.season.status).toBe('archived')
     expect((await fetchPicklePreview(seasonId)).awarded).toBe(true)
     const zeroMember = (await api.db.query<{ id: string }>("INSERT INTO public.player_pool(name) VALUES('Inactive zero points') RETURNING id")).rows[0]!
-    await addExistingPlayerToLeague(leagueId, zeroMember.id, 1500)
+    await addExistingPlayerToLeague(leagueId, zeroMember.id)
     await api.db.query("UPDATE public.league_players SET status='inactive' WHERE league_id=$1 AND pool_player_id=$2", [leagueId, zeroMember.id])
     const rankings = await fetchLeaguePickleLeaderboard(leagueId)
     expect(rankings).toHaveLength(players.length + 1)
@@ -67,7 +67,7 @@ describe('Pickle prizes through application APIs and real PostgreSQL', () => {
     // Joining another league starts this player's points at zero there.
     const defaultLeagueId = '11111111-1111-4111-8111-111111111111'
     const losingMember = reviewed.squads.find((squad) => squad.wins === 8)!.members[0]!
-    await addExistingPlayerToLeague(defaultLeagueId, losingMember.id, 1500)
+    await addExistingPlayerToLeague(defaultLeagueId, losingMember.id)
     await api.db.query("UPDATE public.league_players SET status='inactive' WHERE league_id=$1 AND pool_player_id=$2", [defaultLeagueId, losingMember.id])
     const otherRows = await fetchLeaguePickleLeaderboard(defaultLeagueId)
     expect(otherRows.find((row) => row.id === losingMember.id)).toMatchObject({ rank: 1, status: 'inactive', balance: '0' })
@@ -76,7 +76,7 @@ describe('Pickle prizes through application APIs and real PostgreSQL', () => {
     expect(await fetchPickleContributions(defaultLeagueId, losingMember.id)).toEqual([])
     // Award a second league, then verify both balances and histories independently.
     const otherPlayers = [losingMember.id, ...players.filter((player) => player.id !== losingMember.id).slice(0, 7).map((player) => player.id)]
-    for (const id of otherPlayers.filter((id) => id !== losingMember.id)) await addExistingPlayerToLeague(defaultLeagueId, id, 1500)
+    for (const id of otherPlayers.filter((id) => id !== losingMember.id)) await addExistingPlayerToLeague(defaultLeagueId, id)
     await api.db.query("UPDATE public.league_players SET status='active' WHERE league_id=$1 AND pool_player_id=$2", [defaultLeagueId, losingMember.id])
     const originalDefaultSeason = (await api.db.query<{ id: string }>("SELECT id FROM public.seasons WHERE league_id=$1 AND status='active'", [defaultLeagueId])).rows[0]!
     await archiveWithPicklePoints(originalDefaultSeason.id)

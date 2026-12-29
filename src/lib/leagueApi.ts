@@ -1,4 +1,5 @@
 import { validateLeagueLogo } from './leagueLogo'
+import { MAX_STARTING_RATING, MIN_STARTING_RATING, TRUESKILL_DEFAULTS } from './ratings'
 import { buildRoundRobinMatches } from './schedule'
 import { supabase } from './supabase'
 import type { DuelGamesPerFixture, League } from '../types'
@@ -16,6 +17,7 @@ export interface LeagueSetupPlayer {
   id: string
   name: string
   isNew: boolean
+  /** Initial Global TrueSkill seed for newly created players (800..2500). */
   initialRating: number
 }
 
@@ -86,27 +88,36 @@ export async function fetchSharedPlayerIdentities(): Promise<SharedPlayerIdentit
   }))
 }
 
-export async function createSharedPlayer(name: string): Promise<void> {
+export async function createSharedPlayer(
+  name: string,
+  initialGlobalRating: number = TRUESKILL_DEFAULTS.rating,
+): Promise<string> {
   const trimmedName = name.trim()
   if (!trimmedName || trimmedName.length > 120) {
     throw new Error('Player name must contain between 1 and 120 characters.')
   }
-  const { error } = await supabase.from('player_pool').insert({
-    name: trimmedName,
-    status: 'active',
+  const rating = Math.round(
+    Math.min(
+      MAX_STARTING_RATING,
+      Math.max(MIN_STARTING_RATING, Number.isFinite(initialGlobalRating) ? initialGlobalRating : TRUESKILL_DEFAULTS.rating),
+    ),
+  )
+  const { data, error } = await supabase.rpc('create_shared_player', {
+    p_name: trimmedName,
+    p_global_initial_rating: rating,
   })
   if (error) throw error
+  return data as string
 }
 
 export async function addExistingPlayerToLeague(
   leagueId: string,
   poolPlayerId: string,
-  initialRating: number,
 ): Promise<void> {
   const { error } = await supabase.rpc('add_existing_player_to_league', {
     p_league_id: leagueId,
     p_pool_player_id: poolPlayerId,
-    p_initial_rating: initialRating,
+    p_initial_rating: TRUESKILL_DEFAULTS.rating,
   })
   if (error) throw error
 }
@@ -230,7 +241,20 @@ export async function createLeagueWithSetup(
       id: player.id,
       name: player.name.trim(),
       is_new: player.isNew,
-      initial_rating: 1500,
+      initial_rating: TRUESKILL_DEFAULTS.rating,
+      ...(player.isNew
+        ? {
+            global_initial_rating: Math.round(
+              Math.min(
+                MAX_STARTING_RATING,
+                Math.max(
+                  MIN_STARTING_RATING,
+                  Number.isFinite(player.initialRating) ? player.initialRating : TRUESKILL_DEFAULTS.rating,
+                ),
+              ),
+            ),
+          }
+        : {}),
     })),
     p_teams: teamsWithIds.map((team) => ({
       id: team.id,
