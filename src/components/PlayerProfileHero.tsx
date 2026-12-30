@@ -10,6 +10,7 @@ import {
 } from '../lib/rankingHonors'
 import { usePlayerRankings } from '../hooks/usePlayerRankings'
 import { useRankingHonors } from '../hooks/useRankingHonors'
+import { useLeagueHolidayTheme } from '../features/holiday-theme/LeagueHolidayThemeContext'
 import type { PlayerTitle } from '../types'
 import { ExecutionerBackdrop } from './ExecutionerBackdrop'
 import { PlayerAvatar } from './PlayerAvatar'
@@ -195,6 +196,7 @@ function PlayerProfileHeroContent({
   honor,
 }: Omit<PlayerProfileHeroProps, 'playerId' | 'honorOverride'> & { honor?: PlayerHonorEntry }) {
   const { t, i18n } = useTranslation()
+  const { quietHonors } = useLeagueHolidayTheme()
   const copy = useCopy()
   const [executionerSelected, setExecutionerSelected] = useState(false)
   const showExecutioner = executionerStage && (executionerSelected || !honor)
@@ -216,36 +218,40 @@ function PlayerProfileHeroContent({
       data-streak-honor={honor?.streak?.stage}
       data-betting-honor={betting?.stage}
       data-executioner-honor={executionerStage}
-      className={`relative isolate mb-3 flex flex-col justify-between gap-6 overflow-hidden rounded-2xl border bg-[#0b111e] p-4 text-slate-100 sm:p-6 ${progress && (honor || executionerStage) ? 'min-h-[min(346px,calc(100vw-32px))]' : ''} ${showExecutioner ? 'border-violet-400/55' : heroBorderClass(honor)}`}
-      style={theme ? ({
+      className={
+        quietHonors
+          ? 'relative isolate mb-3 flex flex-col justify-between gap-4 overflow-hidden rounded-xl border border-ds-border-subtle bg-ds-surface p-4 text-ds-text sm:p-5'
+          : `relative isolate mb-3 flex flex-col justify-between gap-6 overflow-hidden rounded-2xl border bg-[#0b111e] p-4 text-slate-100 sm:p-6 ${progress && (honor || executionerStage) ? 'min-h-[min(346px,calc(100vw-32px))]' : ''} ${showExecutioner ? 'border-violet-400/55' : heroBorderClass(honor)}`
+      }
+      style={!quietHonors && theme ? ({
         backgroundImage: theme.fallbackBg,
         '--gleam-dur': theme.gleamDur,
       } as CSSProperties) : undefined}
     >
-      {showExecutioner && executionerStage
+      {!quietHonors && (showExecutioner && executionerStage
         ? <ExecutionerBackdrop stage={executionerStage} fire={honor?.streak?.stage} variant="hero" />
-        : honor && <ExclusiveShaderBackdrop entry={honor} variant="hero" />}
-      {(honor || executionerStage) && <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(90deg,#02091099,transparent_68%),linear-gradient(transparent_59%,#040911b5_90%)]" />}
-      {honor && theme && !showExecutioner && <ExclusiveHairlineFrame theme={theme} />}
+        : honor && <ExclusiveShaderBackdrop entry={honor} variant="hero" />)}
+      {!quietHonors && (honor || executionerStage) && <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(90deg,#02091099,transparent_68%),linear-gradient(transparent_59%,#040911b5_90%)]" />}
+      {!quietHonors && honor && theme && !showExecutioner && <ExclusiveHairlineFrame theme={theme} />}
 
       <div className="relative z-20">
         <div className="flex items-center gap-3">
-          <PlayerAvatar name={name} avatarUrl={avatarUrl} size="lg" tone="dark" className={avatarRingClass(honor)} />
+          <PlayerAvatar name={name} avatarUrl={avatarUrl} size="lg" tone="dark" className={quietHonors ? '' : avatarRingClass(honor)} />
           <div className="min-w-0">
-            <h1 tabIndex={-1} className="flex items-center gap-2 text-xl font-black tracking-tight text-white drop-shadow-lg sm:text-2xl"><span className="min-w-0 break-words">{name}</span><RankedStreak ranked={ranked} /></h1>
+            <h1 tabIndex={-1} className={`flex items-center gap-2 text-xl font-bold tracking-tight sm:text-2xl ${quietHonors ? 'text-ds-text' : 'font-black text-white drop-shadow-lg'}`}><span className="min-w-0 break-words">{name}</span><RankedStreak ranked={ranked} /></h1>
             {title && <PlayerTitleBadge title={title} tone="dark" />}
           </div>
         </div>
         {ranked && live ? (
-          <div className={'mt-4 flex w-fit items-center gap-2 ' + (ranked.finish?.reveal ? 'rank-rise' : '')}>
-            <RankedBadge className="w-12 shrink-0 drop-shadow-xl sm:w-14" score={ranked.rp} />
-            <div className="font-bold drop-shadow-lg">
-              <p style={{ color: tierColor }}>{live.label}</p>
-              {rank != null && <p className="text-xs">{copy('Rank', 'Hạng')} #{rank}</p>}
+          <div className={'mt-4 flex w-fit items-center gap-2 ' + (!quietHonors && ranked.finish?.reveal ? 'rank-rise' : '')}>
+            <RankedBadge className={`w-12 shrink-0 sm:w-14 ${quietHonors ? '' : 'drop-shadow-xl'}`} score={ranked.rp} />
+            <div className={quietHonors ? 'font-bold' : 'font-bold drop-shadow-lg'}>
+              <p style={{ color: quietHonors ? 'var(--color-ds-text)' : tierColor }}>{live.label}</p>
+              {rank != null && <p className={`text-xs ${quietHonors ? 'text-ds-muted' : ''}`}>{copy('Rank', 'Hạng')} #{rank}</p>}
             </div>
           </div>
         ) : (
-          <p className="mt-3 text-sm font-semibold text-emerald-200 drop-shadow-lg">{ranked ? copy('Unranked', 'Chưa xếp hạng') : subtitle}</p>
+          <p className={`mt-3 text-sm font-semibold ${quietHonors ? 'text-ds-muted' : 'text-emerald-200 drop-shadow-lg'}`}>{ranked ? copy('Unranked', 'Chưa xếp hạng') : subtitle}</p>
         )}
         {extraActions && <div className="mt-2">{extraActions}</div>}
       </div>
@@ -253,7 +259,17 @@ function PlayerProfileHeroContent({
       {(honor || executionerStage || progress) && <div className="relative z-20">
         {(honor || executionerStage) && <div className="flex flex-wrap items-start gap-1.5">
           {honor && <ExclusiveHonorTags entry={honor} />}
-          {executionerStage && (honor ? (
+          {executionerStage && (quietHonors ? (
+            <span
+              data-honor-kind="executioner"
+              data-honor-stage={executionerStage}
+              data-honor-subtle="true"
+              className="inline-flex max-w-full flex-wrap items-baseline gap-x-1 rounded-md border border-ds-border-subtle bg-ds-elevated/80 px-2 py-0.5 text-xs leading-snug text-ds-muted"
+            >
+              <span className="font-medium text-ds-text/90">{executionerLabel}</span>
+              {executionerDetail ? <span className="font-normal text-ds-muted">· {executionerDetail}</span> : null}
+            </span>
+          ) : honor ? (
             <button type="button" aria-pressed={Boolean(showExecutioner)} title={copy('Switch honor animation', 'Đổi hiệu ứng danh hiệu')} onClick={() => setExecutionerSelected((selected) => !selected)}
               className="inline-flex max-w-full flex-col items-start gap-0.5 rounded-[4px] border border-violet-400/75 bg-violet-950/90 px-2 py-1 text-left text-violet-100 focus-visible:ring-2 focus-visible:ring-white aria-pressed:bg-violet-800">
               <span className="font-serif-crest text-[11px] font-bold leading-tight tracking-[0.09em] uppercase">{executionerLabel}</span>
@@ -268,7 +284,7 @@ function PlayerProfileHeroContent({
         </div>}
         {progress && <div className="mt-3">
           {hasRank(progress)
-            ? <RatedProgress ranked={progress} accentColor={showExecutioner ? '#b374ea' : theme?.trimColor} />
+            ? <RatedProgress ranked={progress} accentColor={quietHonors ? 'var(--color-ds-accent)' : showExecutioner ? '#b374ea' : theme?.trimColor} />
             : <PlacementProgress ranked={progress} />}
         </div>}
       </div>}

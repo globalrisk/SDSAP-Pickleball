@@ -24,6 +24,7 @@ interface LeagueHolidayThemeContextValue {
   savedTheme: HolidayThemeId | null
   effectiveTheme: HolidayThemeId | null
   activeDefinition: HolidayThemeDefinition | null
+  quietHonors: boolean
   reducedEffects: boolean
   isLoading: boolean
   isSaving: boolean
@@ -40,6 +41,7 @@ const DEFAULT_CONTEXT: LeagueHolidayThemeContextValue = {
   savedTheme: null,
   effectiveTheme: null,
   activeDefinition: null,
+  quietHonors: false,
   reducedEffects: false,
   isLoading: false,
   isSaving: false,
@@ -96,6 +98,7 @@ export function LeagueHolidayThemeProvider({ children }: { children: ReactNode }
     ? ((isAdmin ? adminPreviewTheme : null) ?? cachedBootstrapTheme)
     : resolvedTheme
   const activeDefinition = getHolidayThemeDefinition(effectiveTheme)
+  const quietHonors = Boolean(activeDefinition?.quietHonors)
   const availableThemes = useMemo(
     () => resolveAvailableHolidayThemes(grantedThemes),
     [grantedThemes],
@@ -126,6 +129,7 @@ export function LeagueHolidayThemeProvider({ children }: { children: ReactNode }
       savedTheme,
       effectiveTheme,
       activeDefinition,
+      quietHonors,
       reducedEffects,
       isLoading: isThemeHydrating,
       isSaving: saveMutation.isPending,
@@ -153,6 +157,7 @@ export function LeagueHolidayThemeProvider({ children }: { children: ReactNode }
       savedTheme,
       effectiveTheme,
       activeDefinition,
+      quietHonors,
       reducedEffects,
       isThemeHydrating,
       saveMutation,

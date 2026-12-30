@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useLeague } from '../context/LeagueContext'
 import { useSeason } from '../context/SeasonContext'
+import { useLeagueHolidayTheme } from '../features/holiday-theme/LeagueHolidayThemeContext'
 import { usePlayerPreference } from '../hooks/usePlayerPreference'
 import { usePlayerRankings } from '../hooks/usePlayerRankings'
 import { resolveSideHonor, useMatchPlayerMeta } from '../hooks/useMatchPlayerMeta'
@@ -204,6 +205,7 @@ function HomeBoard({ rows, firstColumn, valueColumn, centerValue = false, roster
   moreLink?: ReactNode
 }) {
   const { t } = useTranslation()
+  const { quietHonors } = useLeagueHolidayTheme()
   const selectedId = useId()
   const { honors } = useMatchPlayerMeta()
   const showRecord = !roster && rows[0]?.record != null
@@ -250,7 +252,7 @@ function HomeBoard({ rows, firstColumn, valueColumn, centerValue = false, roster
                     {row.rank ?? '—'}
                   </td>
                   <th scope="row" className="relative isolate overflow-hidden border-t border-[#2B3D58] px-2.5 py-2 font-semibold text-[#F8FAFC]">
-                    {portraits.length > 0 && (
+                    {!quietHonors && portraits.length > 0 && (
                       <div aria-hidden="true" className="pointer-events-none absolute inset-0 flex opacity-75">
                         {portraits.map(portrait => (
                           <div key={portrait.kind} className="relative flex-1 overflow-hidden">
@@ -259,8 +261,8 @@ function HomeBoard({ rows, firstColumn, valueColumn, centerValue = false, roster
                         ))}
                       </div>
                     )}
-                    {fireStage !== 0 && <HonorAnimation fire={fireStage} overPortrait={portraits.length > 0} />}
-                    <div className="relative z-20 flex min-w-0 items-center gap-2 text-shadow-md text-shadow-black">
+                    {!quietHonors && fireStage !== 0 && <HonorAnimation fire={fireStage} overPortrait={portraits.length > 0} />}
+                    <div className={`relative z-20 flex min-w-0 items-center gap-2 ${quietHonors ? '' : 'text-shadow-md text-shadow-black'}`}>
                       {row.avatar}
                       {row.route ? (
                         <Link

@@ -1,6 +1,6 @@
 import type { ComponentType, LazyExoticComponent, ReactNode } from 'react'
 
-export type HolidayThemeId = 'christmas'
+export type HolidayThemeId = 'christmas' | 'minimalist'
 
 export type HolidayNavIconSlot =
   | '/'
@@ -42,8 +42,10 @@ export interface HolidayThemeDefinition {
   emoji: string
   /** Swatch hexes shown in the player switcher & admin picker [bg, surface, accent, secondaryAccent]. */
   swatches: readonly [string, string, string, string]
-  /** Lazy-loaded full-viewport ambient effects (snowfall, blossoms, lanterns, etc.). */
-  Decorations: LazyExoticComponent<ComponentType<HolidayThemeDecorationsProps>>
+  /** When true, replaces animated honor shaders, gleams, and ornate badges with subtle text labels. */
+  quietHonors?: boolean
+  /** Optional lazy-loaded full-viewport ambient effects (snowfall, blossoms, lanterns, etc.). */
+  Decorations?: LazyExoticComponent<ComponentType<HolidayThemeDecorationsProps>>
   /** Optional decorative trim attached to the bottom edge of the sticky league header. */
   HeaderTrim?: ComponentType
   /** Optional decorative trim attached to the top edge of the mobile bottom navigation bar. */

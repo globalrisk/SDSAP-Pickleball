@@ -8,6 +8,7 @@ import { useTranslation } from 'react-i18next'
 import type { MatchWithTeams } from '../types'
 import { useStandings } from '../hooks/useStandings'
 import { useSeason } from '../context/SeasonContext'
+import { useLeagueHolidayTheme } from '../features/holiday-theme/LeagueHolidayThemeContext'
 import { matchFeed, matchSides } from '../lib/matchFeed'
 
 interface Props {
@@ -25,12 +26,13 @@ interface Props {
 
 function CompactMatchRow({ match, feed }: { match: MatchWithTeams; feed: Props }) {
   const { t } = useTranslation()
+  const { quietHonors } = useLeagueHolidayTheme()
   const { left, right, personal } = matchSides(match, feed.playerId)
   const expanded = feed.open === match.id
   const live = match.live_status === 'playing' && match.status === 'scheduled'
   const leftHonor = resolveSideHonor(left.ids, feed.honors)
   const rightHonor = resolveSideHonor(right.ids, feed.honors)
-  const decorated = !expanded && (leftHonor.hasHonor || rightHonor.hasHonor)
+  const decorated = !expanded && !quietHonors && (leftHonor.hasHonor || rightHonor.hasHonor)
   const highlight = live || match.live_status === 'up_next'
   const result = personal && match.winner_team_id && match.status !== 'cancelled'
     ? left.won ? 'win' : 'loss' : null

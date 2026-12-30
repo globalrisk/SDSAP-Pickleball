@@ -1,0 +1,356 @@
+/*
+ * Minimalist Dark Theme (Calm Graphite & Matte Slate)
+ * Scoped strictly to :root[data-holiday-theme='minimalist'].
+ * Strips decorative wallpaper, metallic borders, gold glows, display-font shouting,
+ * and continuous ambient animations while keeping high contrast and full data visibility.
+ */
+:root[data-holiday-theme='minimalist'] {
+  --font-display: var(--font-sans);
+
+  --color-ds-bg: #0b0d10;
+  --color-ds-header: #0b0d10;
+  --color-ds-surface: #13161c;
+  --color-ds-elevated: #191d25;
+  --color-ds-secondary: #1e232d;
+  --color-ds-secondary-hover: #262c38;
+  --color-ds-secondary-active: #1a1f28;
+  --color-ds-border: #323948;
+  --color-ds-border-subtle: #232833;
+  --color-ds-border-elevated: #2e3543;
+  --color-ds-gold: #8b94a5;
+  --color-ds-gold-bright: #f1f3f5;
+  --color-ds-gold-dim: #525b6c;
+  --color-ds-gold-surface: #161920;
+  --color-ds-accent: #22c55e;
+  --color-ds-accent-hover: #34d399;
+  --color-ds-accent-active: #16a34a;
+  --color-ds-accent-soft: #4ade80;
+  --color-ds-accent-ink: #052e16;
+  --color-ds-accent-surface: #0f1c16;
+  --color-ds-text: #f1f3f5;
+  --color-ds-muted: #8b94a5;
+  --color-ds-danger: #f87171;
+
+  --ds-bg: var(--color-ds-bg);
+  --ds-surface: var(--color-ds-surface);
+  --ds-elevated: var(--color-ds-elevated);
+  --ds-secondary: var(--color-ds-secondary);
+  --ds-border: var(--color-ds-border);
+  --ds-border-subtle: var(--color-ds-border-subtle);
+  --ds-gold: var(--color-ds-gold);
+  --ds-gold-bright: var(--color-ds-gold-bright);
+  --ds-gold-dim: var(--color-ds-gold-dim);
+  --ds-accent: var(--color-ds-accent);
+  --ds-accent-ink: var(--color-ds-accent-ink);
+  --ds-text: var(--color-ds-text);
+  --ds-muted: var(--color-ds-muted);
+
+  --ds-glow-1: transparent;
+  --ds-glow-2: transparent;
+  --ds-progress-track: #1e232d;
+  --radius-control: 0.625rem;
+  --radius-card: 0.75rem;
+  --shadow-card: none;
+  --shadow-elevated: 0 12px 32px -12px rgba(0, 0, 0, 0.58);
+  --shadow-primary: none;
+  --shadow-secondary: none;
+}
+
+/* Flat matte graphite canvas — no wallpaper or radial glows */
+:root[data-holiday-theme='minimalist'] .league-app {
+  background-color: var(--color-ds-bg);
+  background-image: none !important;
+}
+
+/* Calm hairline sticky header & mobile bottom navigation */
+:root[data-holiday-theme='minimalist'] [data-holiday-header] {
+  background: rgba(11, 13, 16, 0.94);
+  border-bottom: 1px solid var(--color-ds-border-subtle);
+  box-shadow: none;
+}
+
+:root[data-holiday-theme='minimalist'] [data-holiday-bottom-nav] {
+  background: rgba(11, 13, 16, 0.96);
+  border-top: 1px solid var(--color-ds-border-subtle);
+  box-shadow: none;
+}
+
+/* Clean flat active & inactive nav tabs (desktop + mobile) */
+:root[data-holiday-theme='minimalist'] [data-holiday-header] [data-holiday-nav-item='active'] {
+  background: var(--color-ds-secondary) !important;
+  border-color: var(--color-ds-border-subtle) !important;
+  color: var(--color-ds-accent-soft) !important;
+  box-shadow: none !important;
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+:root[data-holiday-theme='minimalist'] [data-holiday-header] [data-holiday-nav-item='inactive'] {
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+:root[data-holiday-theme='minimalist'] [data-holiday-bottom-nav] [data-holiday-nav-item='active'] {
+  background: transparent !important;
+  box-shadow: inset 0 2px 0 var(--color-ds-accent) !important;
+  color: var(--color-ds-accent-soft) !important;
+}
+
+:root[data-holiday-theme='minimalist'] [data-holiday-bottom-nav] [data-holiday-nav-item='inactive'] {
+  color: var(--color-ds-muted);
+}
+
+/* Replace angular hex shield logo with a clean rounded square monogram */
+:root[data-holiday-theme='minimalist'] .ds-hex-shield {
+  clip-path: none !important;
+  border-radius: 0.5rem;
+  background: var(--color-ds-secondary) !important;
+  filter: none !important;
+}
+
+:root[data-holiday-theme='minimalist'] .ds-hex-shield > .ds-hex-shield {
+  border-radius: calc(0.5rem - 1px);
+  border: 1px solid var(--color-ds-border-subtle);
+  background: var(--color-ds-surface) !important;
+  color: var(--color-ds-text);
+}
+
+/* Plain, high-contrast page titles */
+:root[data-holiday-theme='minimalist'] .league-app .ds-page-title {
+  background: none;
+  -webkit-background-clip: border-box;
+  background-clip: border-box;
+  color: var(--color-ds-text);
+  text-transform: none;
+  letter-spacing: -0.02em;
+  filter: none;
+}
+
+/* Flat surfaces, crisp 1px borders, no inset metallic bevels or corner brackets */
+:root[data-holiday-theme='minimalist'] .ds-card-surface,
+:root[data-holiday-theme='minimalist'] .ds-card-elevated {
+  background-image: none;
+  box-shadow: none;
+  border-color: var(--color-ds-border-subtle);
+  border-radius: 0.75rem;
+}
+
+:root[data-holiday-theme='minimalist'] .themed-dialog.ds-card-elevated,
+:root[data-holiday-theme='minimalist'] .themed-popover.ds-card-elevated {
+  background-color: var(--color-ds-elevated);
+  border-color: var(--color-ds-border);
+  box-shadow: var(--shadow-elevated);
+}
+
+:root[data-holiday-theme='minimalist'] .ds-hex-frame {
+  border-color: var(--color-ds-border-subtle);
+  box-shadow: none;
+}
+
+/* Flat, legible primary & secondary buttons */
+:root[data-holiday-theme='minimalist'] .ds-btn-primary {
+  background-image: none;
+  background-color: var(--color-ds-accent);
+  border-color: transparent;
+  color: var(--color-ds-accent-ink);
+  box-shadow: none;
+  border-radius: 0.625rem;
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+:root[data-holiday-theme='minimalist'] .ds-btn-primary:hover {
+  background-color: var(--color-ds-accent-hover);
+  border-color: transparent;
+  box-shadow: none;
+}
+
+:root[data-holiday-theme='minimalist'] .ds-btn-secondary {
+  background-image: none;
+  background-color: var(--color-ds-secondary);
+  border-color: var(--color-ds-border-subtle);
+  color: var(--color-ds-text);
+  box-shadow: none;
+  border-radius: 0.625rem;
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+:root[data-holiday-theme='minimalist'] .ds-btn-secondary:hover {
+  background-color: var(--color-ds-secondary-hover);
+  border-color: var(--color-ds-border);
+}
+
+/* Quiet VS medallion and stat tiles */
+:root[data-holiday-theme='minimalist'] .ds-hex-vs {
+  background: var(--color-ds-elevated);
+  border: 1px solid var(--color-ds-border-subtle);
+  border-radius: 9999px;
+  color: var(--color-ds-muted);
+  box-shadow: none;
+  letter-spacing: 0.02em;
+  text-transform: lowercase;
+}
+
+:root[data-holiday-theme='minimalist'] .ds-hex-stat-tile {
+  background: var(--color-ds-bg);
+  border-color: var(--color-ds-border-subtle);
+  border-radius: 0.5rem;
+  box-shadow: none;
+}
+
+/* Segmented controls & active tabs: replace navy gradient + gold diamond with flat matte pill */
+:root[data-holiday-theme='minimalist'] .league-app [role='tablist'],
+:root[data-holiday-theme='minimalist'] .league-app nav[aria-label] > a.bg-gradient-to-b {
+  box-shadow: none;
+}
+
+:root[data-holiday-theme='minimalist'] .league-app .bg-gradient-to-b.from-\[\#1e314e\] {
+  background-image: none !important;
+  background-color: var(--color-ds-elevated) !important;
+  border-color: var(--color-ds-border) !important;
+  box-shadow: none !important;
+  color: var(--color-ds-text) !important;
+}
+
+:root[data-holiday-theme='minimalist'] .league-app .rotate-45.bg-ds-gold-bright {
+  transform: none;
+  border-radius: 9999px;
+  background-color: var(--color-ds-accent);
+  box-shadow: none;
+}
+
+/* Tournament progress bar & player story strip */
+:root[data-holiday-theme='minimalist'] [data-holiday-progress-fill] {
+  background: var(--color-ds-accent) !important;
+  box-shadow: none !important;
+}
+
+:root[data-holiday-theme='minimalist'] [data-holiday-progress-pct] {
+  color: var(--color-ds-accent-soft) !important;
+}
+
+:root[data-holiday-theme='minimalist'] [data-holiday-story-strip] {
+  background: rgba(11, 13, 16, 0.94) !important;
+  border-color: var(--color-ds-border-subtle) !important;
+}
+
+:root[data-holiday-theme='minimalist'] [data-holiday-story-strip] button[aria-pressed='true'] > span:first-child {
+  background: var(--color-ds-accent) !important;
+  box-shadow: none !important;
+}
+
+:root[data-holiday-theme='minimalist'] [data-holiday-story-strip] button[aria-pressed='false'] > span:first-child {
+  background: var(--color-ds-border-subtle) !important;
+}
+
+:root[data-holiday-theme='minimalist'] [data-holiday-story-strip] button[aria-pressed='true'] .rotate-45 {
+  display: none;
+}
+
+/* Tournament recap banner: flat surface, no court watermark SVG, quiet rank pill */
+:root[data-holiday-theme='minimalist'] [data-holiday-recap-banner] {
+  background: var(--color-ds-surface) !important;
+  border-bottom: 1px solid var(--color-ds-border-subtle);
+}
+
+:root[data-holiday-theme='minimalist'] [data-holiday-recap-banner] > svg {
+  display: none;
+}
+
+:root[data-holiday-theme='minimalist'] [data-holiday-recap-rank] {
+  background: var(--color-ds-elevated) !important;
+  border-color: var(--color-ds-border-subtle) !important;
+  color: var(--color-ds-text) !important;
+  box-shadow: none !important;
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+/* Expanded compact match row */
+:root[data-holiday-theme='minimalist'] [data-expanded='true'] {
+  border-color: var(--color-ds-border) !important;
+  box-shadow: none !important;
+  --tw-ring-color: transparent !important;
+}
+
+/* Flatten HomeFixtureCard & StandingsTable hardcoded gradients and dark recess boxes */
+:root[data-holiday-theme='minimalist'] .league-app [data-home-match-side] {
+  background-image: none !important;
+  background-color: var(--color-ds-surface);
+}
+
+:root[data-holiday-theme='minimalist'] .league-app .bg-\[\#050a14\],
+:root[data-holiday-theme='minimalist'] .league-app .bg-\[\#060c17\],
+:root[data-holiday-theme='minimalist'] .league-app .bg-\[\#060c17\]\/90,
+:root[data-holiday-theme='minimalist'] .league-app .bg-\[\#060c17\]\/95,
+:root[data-holiday-theme='minimalist'] .league-app .bg-\[\#08101e\],
+:root[data-holiday-theme='minimalist'] .league-app .bg-\[\#0D1626\],
+:root[data-holiday-theme='minimalist'] .league-app .bg-\[\#0E1828\],
+:root[data-holiday-theme='minimalist'] .league-app .bg-\[\#0b111e\],
+:root[data-holiday-theme='minimalist'] .league-app .bg-\[\#090b10\],
+:root[data-holiday-theme='minimalist'] .league-app .bg-\[\#070c0d\] {
+  background-color: var(--color-ds-surface);
+}
+
+:root[data-holiday-theme='minimalist'] .league-app [data-scroll-row].bg-gradient-to-r {
+  background-image: none !important;
+  background-color: var(--color-ds-surface);
+  border-color: var(--color-ds-border-subtle);
+}
+
+:root[data-holiday-theme='minimalist'] .league-app [data-live-tone='playing'] > div:first-child,
+:root[data-holiday-theme='minimalist'] .league-app [data-live-tone='next'] > div:first-child {
+  background-image: none !important;
+  background-color: var(--color-ds-elevated);
+  border-color: var(--color-ds-border-subtle);
+}
+
+/* Strip decorative honor animations, glowing shadows, and text drop shadows */
+:root[data-holiday-theme='minimalist'] .honor-crest-storm,
+:root[data-holiday-theme='minimalist'] .honor-crest-fire,
+:root[data-holiday-theme='minimalist'] .honor-crest-gold,
+:root[data-holiday-theme='minimalist'] .honor-crest-jade,
+:root[data-holiday-theme='minimalist'] .honor-crest-reaper,
+:root[data-holiday-theme='minimalist'] .honor-crest-frost,
+:root[data-holiday-theme='minimalist'] .honor-crest-silver {
+  animation: none !important;
+  filter: none !important;
+}
+
+:root[data-holiday-theme='minimalist'] .honor-edge-gleam,
+:root[data-holiday-theme='minimalist'] .fixture-sheen {
+  display: none !important;
+  animation: none !important;
+}
+
+:root[data-holiday-theme='minimalist'] .league-app [data-match-player-name] {
+  filter: none;
+}
+
+/* Quiet global top loading sweep bar */
+:root[data-holiday-theme='minimalist'] .ds-global-loading-bar {
+  background: var(--color-ds-accent) !important;
+  box-shadow: none !important;
+}
+
+/* Minimalist loader surfaces */
+.minimalist-loading-canvas {
+  background-color: #0b0d10;
+}
+
+.minimalist-spinner {
+  animation: minimalist-spin 0.9s linear infinite;
+}
+
+@keyframes minimalist-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .minimalist-spinner {
+    animation: none;
+  }
+}

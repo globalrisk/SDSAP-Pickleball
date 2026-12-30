@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, type CSSProperties } from 'react'
+import { useLeagueHolidayTheme } from '../features/holiday-theme/LeagueHolidayThemeContext'
 import {
   paintHonorPortrait,
   paintOnFire,
@@ -24,6 +25,7 @@ export function HonorAnimation({
   portraitFocus?: number
   clipPath?: string
 }) {
+  const { quietHonors } = useLeagueHolidayTheme()
   const portraitCanvasRef = useRef<HTMLCanvasElement>(null)
   const fireCanvasRef = useRef<HTMLCanvasElement>(null)
   const kind = portrait?.kind
@@ -32,6 +34,7 @@ export function HonorAnimation({
   const hasPortraitBehindFire = overPortrait ?? Boolean(scene)
 
   useEffect(() => {
+    if (quietHonors) return
     const portraitTarget = portraitCanvasRef.current?.getContext('2d')
     const fireTarget = fireCanvasRef.current?.getContext('2d')
     const canvas = portraitTarget?.canvas ?? fireTarget?.canvas
@@ -99,9 +102,9 @@ export function HonorAnimation({
       if (portraitTarget) clear(portraitTarget)
       if (fireTarget) clear(fireTarget)
     }
-  }, [scene, fire, hasPortraitBehindFire, variant, portraitFocus])
+  }, [quietHonors, scene, fire, hasPortraitBehindFire, variant, portraitFocus])
 
-  if (!portrait && !fire) return null
+  if (quietHonors || (!portrait && !fire)) return null
   const match = variant === 'home' || variant === 'away'
   const backdrop: CSSProperties | undefined = portrait ? {
     backgroundImage: `linear-gradient(90deg, rgba(8,12,21,${match ? '.86' : '.95'}), rgba(8,12,21,${match ? '.24' : '.16'}) 56%, rgba(8,12,21,.08) 100%), url("${portraitArt[portrait.kind]}")`,

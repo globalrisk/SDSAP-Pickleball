@@ -3,6 +3,7 @@ import { RankedStreak } from './RankedStreak'
 import { type CSSProperties } from 'react'
 import { Link } from 'react-router-dom'
 import { useLeague } from '../context/LeagueContext'
+import { useLeagueHolidayTheme } from '../features/holiday-theme/LeagueHolidayThemeContext'
 import { usesRanked } from '../lib/ranked'
 import {
   getExclusiveHonorTheme,
@@ -50,7 +51,8 @@ export function MatchSideBackdrop({
   side: 'home' | 'away'
   compact?: boolean
 }) {
-  if (!honor.hasHonor) return null
+  const { quietHonors } = useLeagueHolidayTheme()
+  if (quietHonors || !honor.hasHonor) return null
 
   const variant = compact ? 'row' : side
   const [first, second] = honor.portraits
@@ -124,6 +126,9 @@ export function MatchSideBackdrop({
 }
 
 export function MatchHonorBackdrop({ left, right, inline = false }: { left: SideHonorSummary; right: SideHonorSummary; inline?: boolean }) {
+  const { quietHonors } = useLeagueHolidayTheme()
+  if (quietHonors) return null
+
   return (
     <div aria-hidden="true" className={`pointer-events-none absolute inset-0 ${inline ? '-z-10' : 'hidden sm:block'}`}>
       <div className="grid h-full w-full grid-cols-2">
@@ -149,6 +154,9 @@ export function MatchCardTrim({
   left: SideHonorSummary
   right: SideHonorSummary
 }) {
+  const { quietHonors } = useLeagueHolidayTheme()
+  if (quietHonors) return null
+
   const lTop = sideTopTrimHex(left)
   const rTop = sideTopTrimHex(right)
   if (!lTop && !rTop) return null
@@ -206,11 +214,23 @@ function PlayerHonors({ entry, executioner, compact }: {
   executioner?: RankingHonors['executioner']
 }) {
   const { t } = useTranslation()
+  const { quietHonors } = useLeagueHolidayTheme()
   const betting = visibleBettingHonor(entry)
 
   function caption(kind: keyof typeof honorStyles, stage = 1, count?: number) {
     const [icon, color] = honorStyles[kind]
     const level = stage > 1 ? ' ' + ['I', 'II', 'III', 'IV', 'V'][stage - 1] : ''
+    if (quietHonors) {
+      const detail = !compact ? t(`matchHonors.${kind}.detail`, { count, season: betting?.latestSeasonName }) : null
+      return (
+        <span data-honor-kind={kind} data-honor-subtle="true" className="block w-full text-xs leading-snug font-normal text-ds-muted [overflow-wrap:anywhere]">
+          <span className="font-medium text-ds-muted">
+            {t(`matchHonors.${kind}.title`)}{level}
+          </span>
+          {detail ? ` · ${detail}` : null}
+        </span>
+      )
+    }
     return (
       <span data-honor-kind={kind} className="block w-full text-xs leading-4 text-slate-200 [overflow-wrap:anywhere] [text-shadow:0_1px_4px_black,0_0_6px_black]">
         <span className={`block text-[11px] font-extrabold tracking-wide uppercase ${color}`}>
@@ -255,11 +275,13 @@ export function MatchPlayerRow({
 }) {
   const { t } = useTranslation()
   const { league, leaguePath } = useLeague()
+  const { quietHonors } = useLeagueHolidayTheme()
   const isRankedLeague = usesRanked(league)
-  const theme = honor ? getExclusiveHonorTheme(honor) : null
+  const theme = !quietHonors && honor ? getExclusiveHonorTheme(honor) : null
 
-  const avatarRing =
-    honor?.podium?.kind === 'top1'
+  const avatarRing = quietHonors
+    ? ''
+    : honor?.podium?.kind === 'top1'
       ? 'ring-1 ring-amber-300/85'
       : honor?.podium?.kind === 'top2'
         ? 'ring-1 ring-[#d86e58]/80'
@@ -287,7 +309,10 @@ export function MatchPlayerRow({
             className={`inline-flex shrink-0 items-center justify-center ${theme?.crestClass ?? ''}`}
             style={theme?.crestStyle as CSSProperties | undefined}
           >
-            <RankedBadge className="w-5.5 drop-shadow-[0_2px_4px_rgba(0,0,0,0.95)] sm:w-7" score={ranking.ranked.rp} />
+            <RankedBadge
+              className={quietHonors ? 'w-5.5 sm:w-6.5' : 'w-5.5 drop-shadow-[0_2px_4px_rgba(0,0,0,0.95)] sm:w-7'}
+              score={ranking.ranked.rp}
+            />
           </span>
         )
       }
@@ -302,8 +327,9 @@ export function MatchPlayerRow({
     }
 
     if (!isRankedLeague && ranking && ranking.rank !== null) {
-      const rankPillClass =
-        ranking.rank === 1
+      const rankPillClass = quietHonors
+        ? 'border-ds-border-subtle bg-ds-elevated text-ds-muted'
+        : ranking.rank === 1
           ? 'border-amber-300/75 bg-amber-950/90 text-amber-100'
           : ranking.rank === 2
             ? 'border-[#d86e58]/70 bg-[#1a150b]/90 text-[#ffc6b6]'
@@ -313,7 +339,7 @@ export function MatchPlayerRow({
       return (
         <span
           aria-hidden="true"
-          className={`font-serif-crest grid size-5 shrink-0 place-items-center rounded-full border text-[10px] font-bold sm:size-6 ${rankPillClass}`}
+          className={`${quietHonors ? 'font-sans' : 'font-serif-crest'} grid size-5 shrink-0 place-items-center rounded-full border text-[10px] font-bold sm:size-6 ${rankPillClass}`}
         >
           {ranking.rank}
         </span>
@@ -331,7 +357,9 @@ export function MatchPlayerRow({
         data-player-presence={presence}
         className={`size-2 shrink-0 rounded-full ${
           presence === 'present'
-            ? 'bg-[#34D399] shadow-[0_0_6px_rgba(52,211,153,0.75)]'
+            ? quietHonors
+              ? 'bg-ds-accent'
+              : 'bg-[#34D399] shadow-[0_0_6px_rgba(52,211,153,0.75)]'
             : 'bg-[#F87171] ring-2 ring-[#F87171]/30'
         }`}
       />
@@ -345,7 +373,7 @@ export function MatchPlayerRow({
         <PlayerAvatar
           name={name}
           avatarUrl={ranking?.avatarUrl}
-          size={honor || executioner ? 'md' : 'sm'}
+          size={!quietHonors && (honor || executioner) ? 'md' : 'sm'}
           tone="dark"
           className={avatarRing}
         />
@@ -353,7 +381,12 @@ export function MatchPlayerRow({
       <span className={`flex min-w-0 flex-1 flex-wrap items-center gap-x-1.5 gap-y-0.5 ${alignEnd ? 'sm:justify-end' : ''}`}>
         <span className={`flex min-w-0 items-center gap-1.5 ${alignEnd ? 'sm:flex-row-reverse' : ''}`}>
           {presenceDot}
-          <span data-match-player-name className="min-w-0 text-[15px] leading-snug font-bold text-[#F8FAFC] [overflow-wrap:anywhere] drop-shadow-[0_1px_5px_rgba(0,0,0,.98)] sm:truncate">
+          <span
+            data-match-player-name
+            className={`min-w-0 text-[15px] leading-snug font-bold [overflow-wrap:anywhere] sm:truncate ${
+              quietHonors ? 'text-ds-text' : 'text-[#F8FAFC] drop-shadow-[0_1px_5px_rgba(0,0,0,.98)]'
+            }`}
+          >
             {name}
           </span>
           <RankedStreak ranked={ranking?.ranked} />

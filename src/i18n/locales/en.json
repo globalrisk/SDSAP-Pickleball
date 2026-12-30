@@ -1942,6 +1942,10 @@
       "christmas": {
         "name": "Christmas",
         "description": "Deep evergreen surfaces, warm gold accents, holiday lights, and gentle snowfall."
+      },
+      "minimalist": {
+        "name": "Minimalist",
+        "description": "Clean matte dark surfaces, crisp hairlines, and subtle text honors without animations."
       }
     },
     "admin": {

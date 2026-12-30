@@ -15,6 +15,7 @@ import {
 import { useSeason } from '../context/SeasonContext'
 import { useAuth } from '../context/AuthContext'
 import { useLeague } from '../context/LeagueContext'
+import { useLeagueHolidayTheme } from '../features/holiday-theme/LeagueHolidayThemeContext'
 import { formatMatchDate } from '../lib/formatDate'
 import { resolveMatchProbability } from '../lib/matchProbability'
 import { canReplaceDuelMatchPlayer } from '../lib/duelMatchReplacement'
@@ -64,6 +65,7 @@ export function MatchCard({ match, focusPlayer, showForm = true, waitingForFirst
   const { t, i18n } = useTranslation()
   const { isAdmin } = useAuth()
   const { league } = useLeague()
+  const { quietHonors } = useLeagueHolidayTheme()
   const { isSelectedSeasonActive, selectedSeason } = useSeason()
   const { rankingsById, honors } = useMatchPlayerMeta()
   const [editing, setEditing] = useState(false)
@@ -87,24 +89,25 @@ export function MatchCard({ match, focusPlayer, showForm = true, waitingForFirst
   const leftHonor = resolveSideHonor(homeIds, honors)
   const rightHonor = resolveSideHonor(awayIds, honors)
   const hasHonor = leftHonor.hasHonor || rightHonor.hasHonor
+  const showHonorChrome = !quietHonors && hasHonor
   const hasSupreme = leftHonor.podiumMode === 1 || rightHonor.podiumMode === 1
   const hasReaper = leftHonor.giantSlayerStage > 0 || rightHonor.giantSlayerStage > 0
   const hasFrostbite = leftHonor.frostbiteStage > 0 || rightHonor.frostbiteStage > 0
   const hasExecutioner = leftHonor.executionerStage > 0 || rightHonor.executionerStage > 0
   const hasOracle = Boolean(leftHonor.primaryEntry?.betting || rightHonor.primaryEntry?.betting)
-  const borderClass = hasSupreme
-    ? 'border-amber-300/55'
-    : hasReaper
-      ? 'border-red-400/55'
-      : hasFrostbite
-        ? 'border-sky-400/55'
-        : hasExecutioner
-          ? 'border-violet-400/55'
-          : hasOracle
-            ? 'border-[#34D399]/60'
-            : hasHonor
-              ? 'border-[#c8aa6e]/50'
-              : 'border-[#2B3D58]'
+  const borderClass = !showHonorChrome
+    ? 'border-[#2B3D58]'
+    : hasSupreme
+      ? 'border-amber-300/55'
+      : hasReaper
+        ? 'border-red-400/55'
+        : hasFrostbite
+          ? 'border-sky-400/55'
+          : hasExecutioner
+            ? 'border-violet-400/55'
+            : hasOracle
+              ? 'border-[#34D399]/60'
+              : 'border-[#c8aa6e]/50'
 
   const hasFooterControls = Boolean(
     probability ||
@@ -120,17 +123,17 @@ export function MatchCard({ match, focusPlayer, showForm = true, waitingForFirst
   return (
     <div
       ref={cardRef}
-      data-match-honor={hasHonor ? 'true' : undefined}
+      data-match-honor={showHonorChrome ? 'true' : undefined}
       className={`relative isolate overflow-hidden rounded-2xl border bg-[#111C2E] text-[#F8FAFC] ${borderClass}`}
       style={
-        hasHonor
+        showHonorChrome
           ? ({
               '--gleam-dur': hasSupreme ? '3.2s' : '4.6s',
             } as CSSProperties)
           : undefined
       }
     >
-      {hasHonor ? <MatchCardTrim left={leftHonor} right={rightHonor} /> : null}
+      {showHonorChrome ? <MatchCardTrim left={leftHonor} right={rightHonor} /> : null}
 
       <div className="relative z-20 flex items-center justify-between gap-3 border-b border-[#2B3D58] bg-[#19283D]/85 px-4 py-2.5">
         <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">

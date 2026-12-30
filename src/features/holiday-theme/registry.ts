@@ -11,12 +11,17 @@ import {
   ChristmasLoadingPanel,
   ChristmasLoadingScreen,
 } from './themes/christmas/ChristmasLoading'
+import {
+  MinimalistLoadingPanel,
+  MinimalistLoadingScreen,
+} from './themes/minimalist/MinimalistLoading'
 import './surface-bridge.css'
 import './themes/christmas/christmas.css'
+import './themes/minimalist/minimalist.css'
 
 /**
  * Central registry of holiday themes.
- * To add a future holiday (e.g. 'tet', 'halloween'), add a folder under `./themes/<id>/`,
+ * To add a future theme (e.g. 'tet', 'halloween'), add a folder under `./themes/<id>/`,
  * import its stylesheet & optional icon/trim/loading slots here, and append its definition to `HOLIDAY_THEMES`.
  * Removing an entry safely falls back any saved preference to the default theme.
  */
@@ -35,6 +40,16 @@ export const HOLIDAY_THEMES: readonly HolidayThemeDefinition[] = [
     renderNavIcon: renderChristmasNavIcon,
     LoadingScreen: ChristmasLoadingScreen,
     LoadingPanel: ChristmasLoadingPanel,
+  },
+  {
+    id: 'minimalist',
+    labelKey: 'holidayThemes.themes.minimalist.name',
+    descriptionKey: 'holidayThemes.themes.minimalist.description',
+    emoji: '◐',
+    swatches: ['#0B0D10', '#13161C', '#22C55E', '#8B94A5'],
+    quietHonors: true,
+    LoadingScreen: MinimalistLoadingScreen,
+    LoadingPanel: MinimalistLoadingPanel,
   },
 ] as const
 

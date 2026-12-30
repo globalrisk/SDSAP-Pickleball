@@ -2,6 +2,7 @@ import { RankedStreak } from './RankedStreak'
 import { useRef, type CSSProperties } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
+import { useLeagueHolidayTheme } from '../features/holiday-theme/LeagueHolidayThemeContext'
 import { division, PLACEMENTS } from '../lib/ranked'
 import { roundRating } from '../lib/ratings'
 import {
@@ -47,6 +48,7 @@ function PodiumCard({
   totalPodium: number
 }) {
   const { t, i18n } = useTranslation()
+  const { quietHonors } = useLeagueHolidayTheme()
   const cardRef = useRef<HTMLAnchorElement>(null)
 
   const rank =
@@ -75,17 +77,23 @@ function PodiumCard({
           : 'sm:order-3'
       : ''
 
-  const cardChromeClass = isFirst
-    ? 'border-amber-300/75 px-4 pt-5 pb-4 shadow-[0_14px_38px_rgba(113,63,18,0.42)] sm:pt-6 sm:pb-5'
-    : isSecond
-      ? 'border-[#d86e58]/65 px-3 pt-4 pb-3.5 shadow-[0_10px_28px_rgba(0,0,0,0.45)] sm:px-3.5 sm:pt-4 sm:pb-4'
-      : 'border-[#84aecc]/45 px-3 pt-3.5 pb-3 shadow-[0_8px_22px_rgba(0,0,0,0.38)] sm:px-3.5'
+  const cardChromeClass = quietHonors
+    ? isFirst
+      ? 'border-ds-accent/55 px-4 py-4 sm:py-5'
+      : 'border-ds-border-subtle px-3 py-3.5 sm:px-3.5 sm:py-4'
+    : isFirst
+      ? 'border-amber-300/75 px-4 pt-5 pb-4 shadow-[0_14px_38px_rgba(113,63,18,0.42)] sm:pt-6 sm:pb-5'
+      : isSecond
+        ? 'border-[#d86e58]/65 px-3 pt-4 pb-3.5 shadow-[0_10px_28px_rgba(0,0,0,0.45)] sm:px-3.5 sm:pt-4 sm:pb-4'
+        : 'border-[#84aecc]/45 px-3 pt-3.5 pb-3 shadow-[0_8px_22px_rgba(0,0,0,0.38)] sm:px-3.5'
 
-  const avatarRingClass = isFirst
-    ? 'ring-2 ring-amber-200/85 shadow-[0_0_16px_rgba(245,180,72,0.55)]'
-    : isSecond
-      ? 'ring-2 ring-[#d86e58]/80 shadow-[0_0_10px_rgba(180,63,50,0.35)]'
-      : 'ring-1 ring-[#84aecc]/65'
+  const avatarRingClass = quietHonors
+    ? ''
+    : isFirst
+      ? 'ring-2 ring-amber-200/85 shadow-[0_0_16px_rgba(245,180,72,0.55)]'
+      : isSecond
+        ? 'ring-2 ring-[#d86e58]/80 shadow-[0_0_10px_rgba(180,63,50,0.35)]'
+        : 'ring-1 ring-[#84aecc]/65'
 
   return (
     <Link
@@ -101,18 +109,24 @@ function PodiumCard({
       data-streak-honor={honor?.streak?.stage}
       data-betting-honor={visibleBettingHonor(honor)?.stage}
       aria-label={t('rankings.viewProfile', { name: row.name })}
-      className={`group relative isolate flex flex-col items-center overflow-hidden rounded-2xl border bg-[#090b10] text-center transition-transform duration-150 hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 ${gridOrderClass} ${cardChromeClass} ${
+      className={`group relative isolate flex flex-col items-center overflow-hidden border text-center transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 ${
+        quietHonors
+          ? 'rounded-xl bg-ds-surface hover:bg-ds-elevated'
+          : 'rounded-2xl bg-[#090b10] transition-transform hover:-translate-y-0.5'
+      } ${gridOrderClass} ${cardChromeClass} ${
         isMe ? 'ring-2 ring-emerald-400/80 ring-offset-2 ring-offset-[#090e1a]' : ''
       }`}
       style={
-        {
-          backgroundColor: '#090b10',
-          backgroundImage: theme.fallbackBg,
-          '--gleam-dur': theme.gleamDur,
-        } as CSSProperties
+        quietHonors
+          ? undefined
+          : ({
+              backgroundColor: '#090b10',
+              backgroundImage: theme.fallbackBg,
+              '--gleam-dur': theme.gleamDur,
+            } as CSSProperties)
       }
     >
-      {honor || executionerStage ? (
+      {!quietHonors && (honor || executionerStage) ? (
         <ExclusiveShaderBackdrop
           entry={honor ?? { podium: null, streak: null }}
           executionerStage={executionerStage}
@@ -121,41 +135,57 @@ function PodiumCard({
       ) : null}
 
       {/* Sculpted top metallic hairline + gleam */}
-      <span
-        aria-hidden="true"
-        className={`pointer-events-none absolute inset-x-0 top-0 z-20 ${isFirst ? 'h-[2px]' : 'h-px'}`}
-        style={{
-          background: isFirst
-            ? `linear-gradient(90deg, ${theme.trimColor}33, ${theme.trimColor}ee 20%, ${theme.trimAccent} 50%, ${theme.trimColor}ee 80%, ${theme.trimColor}33)`
-            : `linear-gradient(90deg, transparent, ${theme.trimColor}cc 30%, ${theme.trimAccent} 50%, ${theme.trimColor}cc 70%, transparent)`,
-        }}
-      />
-      {honor && theme.frameLevel !== 'quiet' ? (
-        <span
-          aria-hidden="true"
-          className={`honor-edge-gleam pointer-events-none absolute top-0 left-0 z-20 ${
-            isFirst ? 'h-[2px] w-2/5' : 'h-px w-1/3'
-          }`}
-          style={{
-            background: `linear-gradient(90deg, transparent, #ffffff, ${theme.trimAccent}, transparent)`,
-          }}
-        />
+      {!quietHonors ? (
+        <>
+          <span
+            aria-hidden="true"
+            className={`pointer-events-none absolute inset-x-0 top-0 z-20 ${isFirst ? 'h-[2px]' : 'h-px'}`}
+            style={{
+              background: isFirst
+                ? `linear-gradient(90deg, ${theme.trimColor}33, ${theme.trimColor}ee 20%, ${theme.trimAccent} 50%, ${theme.trimColor}ee 80%, ${theme.trimColor}33)`
+                : `linear-gradient(90deg, transparent, ${theme.trimColor}cc 30%, ${theme.trimAccent} 50%, ${theme.trimColor}cc 70%, transparent)`,
+            }}
+          />
+          {honor && theme.frameLevel !== 'quiet' ? (
+            <span
+              aria-hidden="true"
+              className={`honor-edge-gleam pointer-events-none absolute top-0 left-0 z-20 ${
+                isFirst ? 'h-[2px] w-2/5' : 'h-px w-1/3'
+              }`}
+              style={{
+                background: `linear-gradient(90deg, transparent, #ffffff, ${theme.trimAccent}, transparent)`,
+              }}
+            />
+          ) : null}
+        </>
       ) : null}
 
       {/* Rank header */}
       <div className="relative z-20 flex items-center justify-center gap-1.5">
         <span
-          className={`font-serif-crest tracking-wider uppercase drop-shadow-[0_1px_4px_rgba(0,0,0,0.95)] ${
-            isFirst ? 'text-sm font-black' : 'text-xs font-bold'
-          }`}
-          style={{ color: theme.rankTint }}
+          className={
+            quietHonors
+              ? `text-xs font-bold tabular-nums ${isFirst ? 'text-ds-accent-soft' : 'text-ds-muted'}`
+              : `font-serif-crest tracking-wider uppercase drop-shadow-[0_1px_4px_rgba(0,0,0,0.95)] ${
+                  isFirst ? 'text-sm font-black' : 'text-xs font-bold'
+                }`
+          }
+          style={quietHonors ? undefined : { color: theme.rankTint }}
         >
           #{rank}
         </span>
         {rankedState && rankedState.movement !== 0 ? (
           <span
-            className="text-[11px] font-bold drop-shadow-[0_1px_4px_rgba(0,0,0,0.95)]"
-            style={{ color: rankedState.movement > 0 ? theme.trimAccent : '#fda4af' }}
+            className={`text-[11px] font-bold ${quietHonors ? '' : 'drop-shadow-[0_1px_4px_rgba(0,0,0,0.95)]'}`}
+            style={{
+              color: quietHonors
+                ? rankedState.movement > 0
+                  ? 'var(--color-ds-accent-soft)'
+                  : 'var(--color-ds-danger)'
+                : rankedState.movement > 0
+                  ? theme.trimAccent
+                  : '#fda4af',
+            }}
           >
             {rankedState.movement > 0 ? '↑' : '↓'}
             {Math.abs(rankedState.movement)}
@@ -170,7 +200,10 @@ function PodiumCard({
         }`}
       >
         {mode === 'ranked' && rankedState ? (
-          <span className={`inline-flex ${theme.crestClass}`} style={theme.crestStyle}>
+          <span
+            className={`inline-flex ${quietHonors ? '' : theme.crestClass}`}
+            style={quietHonors ? undefined : theme.crestStyle}
+          >
             <RankedBadge
               className={isFirst ? 'w-14 sm:w-16' : isSecond ? 'w-12 sm:w-13' : 'w-11 sm:w-12'}
               score={rankedState.rp}
@@ -195,12 +228,16 @@ function PodiumCard({
       {/* Player name & custom badge */}
       <div className="relative z-20 w-full min-w-0">
         <div
-          className={`flex items-center justify-center gap-1 drop-shadow-[0_1px_6px_rgba(0,0,0,0.98)] ${
-            isFirst
-              ? 'text-base font-extrabold tracking-tight text-white sm:text-[17px]'
-              : isSecond
-                ? 'text-sm font-bold tracking-tight text-[#f4ecdc] sm:text-[15px]'
-                : 'text-sm font-semibold tracking-tight text-[#e5eef6]'
+          className={`flex items-center justify-center gap-1 ${
+            quietHonors
+              ? 'text-sm font-bold tracking-tight text-ds-text sm:text-base'
+              : `drop-shadow-[0_1px_6px_rgba(0,0,0,0.98)] ${
+                  isFirst
+                    ? 'text-base font-extrabold tracking-tight text-white sm:text-[17px]'
+                    : isSecond
+                      ? 'text-sm font-bold tracking-tight text-[#f4ecdc] sm:text-[15px]'
+                      : 'text-sm font-semibold tracking-tight text-[#e5eef6]'
+                }`
           }`}
         >
           <span className="truncate">{row.name}</span>
@@ -218,36 +255,40 @@ function PodiumCard({
         {mode === 'ranked' && rankedState && div ? (
           <>
             <span
-              className={`${isFirst ? 'text-sm font-black' : 'text-xs font-extrabold'} drop-shadow-[0_1px_4px_rgba(0,0,0,0.98)]`}
-              style={{ color: rimColor }}
+              className={`${isFirst ? 'text-sm font-bold' : 'text-xs font-bold'} ${quietHonors ? '' : 'drop-shadow-[0_1px_4px_rgba(0,0,0,0.98)]'}`}
+              style={{ color: quietHonors ? 'var(--color-ds-text)' : rimColor }}
             >
               {div.label}
             </span>
-            <span className="mt-0.5 text-[11px] text-slate-300/85 drop-shadow-[0_1px_4px_rgba(0,0,0,0.98)]">
+            <span className={`mt-0.5 text-[11px] ${quietHonors ? 'text-ds-muted' : 'text-slate-300/85 drop-shadow-[0_1px_4px_rgba(0,0,0,0.98)]'}`}>
               {t('rankings.ratedMatches', { count: row.matchesPlayed })}
             </span>
           </>
         ) : mode === 'ranked' && row.provisional ? (
           <span
-            className="text-xs font-semibold drop-shadow-[0_1px_4px_rgba(0,0,0,0.98)]"
-            style={{ color: theme.deltaTint }}
+            className={`text-xs font-semibold ${quietHonors ? 'text-ds-muted' : 'drop-shadow-[0_1px_4px_rgba(0,0,0,0.98)]'}`}
+            style={quietHonors ? undefined : { color: theme.deltaTint }}
           >
             {i18n.language.startsWith('vi') ? 'Phân hạng' : 'Placement'} {row.ranked?.placements?.length ?? 0}/{PLACEMENTS}
           </span>
         ) : mode === 'ranked' ? (
-          <span className="text-[11px] text-slate-300/85">
+          <span className={`text-[11px] ${quietHonors ? 'text-ds-muted' : 'text-slate-300/85'}`}>
             {t('rankings.ratedMatches', { count: row.matchesPlayed })}
           </span>
         ) : (
           <>
             <span
-              className={`tabular-nums drop-shadow-[0_1px_5px_rgba(0,0,0,0.98)] ${
-                isFirst ? 'text-lg font-black text-white' : 'text-base font-extrabold text-[#f4f4f8]'
+              className={`tabular-nums ${
+                quietHonors
+                  ? 'text-base font-bold text-ds-text'
+                  : `drop-shadow-[0_1px_5px_rgba(0,0,0,0.98)] ${
+                      isFirst ? 'text-lg font-black text-white' : 'text-base font-extrabold text-[#f4f4f8]'
+                    }`
               }`}
             >
               {roundRating(row.rating)}
             </span>
-            <span className="text-[11px] text-slate-300/85 drop-shadow-[0_1px_4px_rgba(0,0,0,0.98)]">
+            <span className={`text-[11px] ${quietHonors ? 'text-ds-muted' : 'text-slate-300/85 drop-shadow-[0_1px_4px_rgba(0,0,0,0.98)]'}`}>
               {t('rankings.ratedMatches', { count: row.matchesPlayed })}
             </span>
           </>

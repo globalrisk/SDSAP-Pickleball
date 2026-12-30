@@ -1,3 +1,4 @@
+import { useLeagueHolidayTheme } from '../features/holiday-theme/LeagueHolidayThemeContext'
 import type { PlayerTitle } from '../types'
 
 interface PlayerTitleBadgeProps {
@@ -11,8 +12,10 @@ export function PlayerTitleBadge({
   size = 'sm',
   tone = 'dark',
 }: PlayerTitleBadgeProps) {
-  const toneClass =
-    tone === 'dark'
+  const { quietHonors } = useLeagueHolidayTheme()
+  const toneClass = quietHonors
+    ? 'border border-ds-border-subtle bg-ds-elevated text-ds-muted'
+    : tone === 'dark'
       ? 'border border-amber-400/35 bg-amber-500/15 text-amber-200'
       : 'bg-amber-100 text-amber-900'
 

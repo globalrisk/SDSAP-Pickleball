@@ -22,6 +22,7 @@ import {
 } from '../lib/rankingHonors'
 import type { PlayerRankingRow } from '../types'
 import { useLeague } from '../context/LeagueContext'
+import { useLeagueHolidayTheme } from '../features/holiday-theme/LeagueHolidayThemeContext'
 
 interface PlayerRankingsTableProps {
   rows: PlayerRankingRow[]
@@ -42,6 +43,7 @@ function ExclusiveTableRow({
   executionerCount?: number
 }) {
   const { t } = useTranslation()
+  const { quietHonors } = useLeagueHolidayTheme()
   const rowRef = useRef<HTMLAnchorElement>(null)
   const hasEntryVisual = Boolean(
     entry.podium || entry.giantSlayer || entry.frostbite || visibleBettingHonor(entry) || entry.streak,
@@ -54,7 +56,11 @@ function ExclusiveTableRow({
   const isQuiet = theme.frameLevel === 'quiet'
 
   return (
-    <tr data-scroll-row={row.id} data-members={row.id} className="block w-full border-b border-black/80 last:border-0">
+    <tr
+      data-scroll-row={row.id}
+      data-members={row.id}
+      className={`block w-full border-b last:border-0 ${quietHonors ? 'border-ds-border-subtle' : 'border-black/80'}`}
+    >
       <td className="block w-full p-0">
         <Link
           ref={rowRef}
@@ -65,29 +71,41 @@ function ExclusiveTableRow({
           data-executioner-honor={executionerStage}
           data-streak-honor={entry.streak?.stage}
           data-betting-honor={visibleBettingHonor(entry)?.stage}
-          className={`relative isolate flex items-center gap-0 overflow-hidden bg-[#090b10] ${
-            isSupreme ? 'min-h-16' : isQuiet ? 'min-h-12' : 'min-h-14'
-          }`}
+          className={
+            quietHonors
+              ? 'ds-interactive group relative isolate flex min-h-14 items-center gap-0 overflow-hidden bg-ds-surface hover:bg-ds-elevated'
+              : `relative isolate flex items-center gap-0 overflow-hidden bg-[#090b10] ${
+                  isSupreme ? 'min-h-16' : isQuiet ? 'min-h-12' : 'min-h-14'
+                }`
+          }
           style={
-            {
-              backgroundColor: '#090b10',
-              backgroundImage: theme.fallbackBg,
-              '--gleam-dur': theme.gleamDur,
-            } as CSSProperties
+            quietHonors
+              ? undefined
+              : ({
+                  backgroundColor: '#090b10',
+                  backgroundImage: theme.fallbackBg,
+                  '--gleam-dur': theme.gleamDur,
+                } as CSSProperties)
           }
           aria-label={t('rankings.viewProfile', { name: row.name })}
         >
           <ExclusiveShaderBackdrop entry={entry} executionerStage={executionerStage} />
           <ExclusiveHairlineFrame theme={theme} />
 
-          <span className={`relative z-20 flex w-12 shrink-0 justify-center px-1.5 sm:w-16 sm:px-4 ${theme.padYClass}`}>
+          <span className={`relative z-20 flex w-12 shrink-0 justify-center px-1.5 sm:w-16 sm:px-4 ${quietHonors ? 'py-3 sm:justify-start' : theme.padYClass}`}>
             <ExclusiveRankMedallion rank={row.rank} entry={entry} executionerStage={executionerStage} />
           </span>
 
-          <span className={`relative z-20 flex min-w-0 flex-1 items-center gap-2 px-1.5 font-semibold sm:gap-2.5 sm:px-4 ${theme.padYClass}`}>
+          <span className={`relative z-20 flex min-w-0 flex-1 items-center gap-2 px-1.5 font-semibold sm:gap-2.5 sm:px-4 ${quietHonors ? 'py-3' : theme.padYClass}`}>
             <PlayerAvatar name={row.name} avatarUrl={row.avatarUrl} size="sm" tone="dark" className="shrink-0" />
             <span className="min-w-0 flex-1">
-              <span className={`block truncate drop-shadow-[0_1px_5px_rgba(0,0,0,0.98)] ${theme.nameTextClass}`}>
+              <span
+                className={
+                  quietHonors
+                    ? 'block truncate font-bold text-ds-text group-hover:text-ds-accent'
+                    : `block truncate drop-shadow-[0_1px_5px_rgba(0,0,0,0.98)] ${theme.nameTextClass}`
+                }
+              >
                 {row.name}
               </span>
               <span className="mt-1 flex flex-wrap items-start gap-1.5">
@@ -99,8 +117,8 @@ function ExclusiveTableRow({
               </span>
               {row.provisional ? (
                 <span
-                  className="mt-0.5 block text-xs font-normal drop-shadow-[0_1px_4px_rgba(0,0,0,0.98)]"
-                  style={{ color: theme.deltaTint }}
+                  className={`mt-0.5 block text-xs font-normal ${quietHonors ? 'text-ds-muted' : 'drop-shadow-[0_1px_4px_rgba(0,0,0,0.98)]'}`}
+                  style={quietHonors ? undefined : { color: theme.deltaTint }}
                 >
                   {t('rankings.provisional', { count: row.matchesPlayed })}
                 </span>
@@ -113,25 +131,25 @@ function ExclusiveTableRow({
           </span>
 
           <span className="relative z-20 w-[4.75rem] shrink-0 px-1.5 py-3 text-right sm:w-24 sm:px-4">
-            <span className="block font-bold tabular-nums text-[#f4f4f8] drop-shadow-[0_1px_5px_rgba(0,0,0,0.98)]">
+            <span className={`block font-bold tabular-nums ${quietHonors ? 'text-ds-text' : 'text-[#f4f4f8] drop-shadow-[0_1px_5px_rgba(0,0,0,0.98)]'}`}>
               {roundRating(row.rating)}
             </span>
             <span
-              className="mt-0.5 block truncate text-[11px] font-medium tabular-nums text-[#b8b6c4] sm:hidden"
+              className={`mt-0.5 block truncate text-[11px] font-medium tabular-nums sm:hidden ${quietHonors ? 'text-ds-muted' : 'text-[#b8b6c4]'}`}
               title={t('rankings.ratedMatches', { count: row.matchesPlayed })}
             >
               {row.matchesPlayed} {t('rankings.matchesPlayed').toLowerCase()}
             </span>
           </span>
           <span
-            className="relative z-20 hidden shrink-0 px-2 py-3 text-right tabular-nums text-[#b8b6c4] drop-shadow-[0_1px_4px_rgba(0,0,0,0.98)] sm:inline-block sm:w-24 sm:px-4"
+            className={`relative z-20 hidden shrink-0 px-2 py-3 text-right tabular-nums sm:inline-block sm:w-24 sm:px-4 ${quietHonors ? 'text-ds-muted' : 'text-[#b8b6c4] drop-shadow-[0_1px_4px_rgba(0,0,0,0.98)]'}`}
             title={t('rankings.ratedMatches', { count: row.matchesPlayed })}
           >
             {row.matchesPlayed}
           </span>
           <span
-            className="relative z-20 flex w-6 shrink-0 justify-center px-1 py-3 sm:w-9 sm:px-2"
-            style={{ color: theme.trimAccent }}
+            className={`relative z-20 flex w-6 shrink-0 justify-center px-1 py-3 sm:w-9 sm:px-2 ${quietHonors ? 'text-ds-muted' : ''}`}
+            style={quietHonors ? undefined : { color: theme.trimAccent }}
             aria-hidden
           >
             <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>

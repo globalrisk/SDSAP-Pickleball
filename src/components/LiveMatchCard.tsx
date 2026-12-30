@@ -12,6 +12,7 @@ import {
 import { canReplaceDuelMatchPlayer } from '../lib/duelMatchReplacement'
 import { duelFixtureGameLabel } from '../lib/duelFixtureGames'
 import { useSeason } from '../context/SeasonContext'
+import { useLeagueHolidayTheme } from '../features/holiday-theme/LeagueHolidayThemeContext'
 import type { MatchWithTeams } from '../types'
 
 interface LiveMatchCardProps {
@@ -49,6 +50,7 @@ export function LiveMatchCard({
 }: LiveMatchCardProps) {
   const { t } = useTranslation()
   const { selectedSeason } = useSeason()
+  const { quietHonors } = useLeagueHolidayTheme()
   const { rankingsById, honors } = useMatchPlayerMeta()
   const cardRef = useRef<HTMLElement>(null)
   const gameLabel = duelFixtureGameLabel(t, match, selectedSeason?.duel_draft_plan?.settings.gamesPerFixture)
@@ -58,7 +60,7 @@ export function LiveMatchCard({
   const awayPlayers = match.away_team.players ?? []
   const leftHonor = resolveSideHonor(homePlayers.map((p) => p.pool_player_id), honors)
   const rightHonor = resolveSideHonor(awayPlayers.map((p) => p.pool_player_id), honors)
-  const hasHonor = !isWaiting && (leftHonor.hasHonor || rightHonor.hasHonor)
+  const hasHonor = !isWaiting && !quietHonors && (leftHonor.hasHonor || rightHonor.hasHonor)
 
   const hasFooter = Boolean(
     actions ||

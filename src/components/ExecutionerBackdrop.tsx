@@ -1,3 +1,4 @@
+import { useLeagueHolidayTheme } from '../features/holiday-theme/LeagueHolidayThemeContext'
 import type { BackdropVariant } from '../lib/honorBackdropRenderer'
 import type { HonorStage } from '../lib/rankingHonors'
 import { HonorAnimation } from './HonorAnimation'
@@ -11,6 +12,9 @@ export function ExecutionerBackdrop({
   fire?: HonorStage | null
   variant?: BackdropVariant
 }) {
+  const { quietHonors } = useLeagueHolidayTheme()
+  if (quietHonors) return null
+
   return (
     <div
       aria-hidden="true"

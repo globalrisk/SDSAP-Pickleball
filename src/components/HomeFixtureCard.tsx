@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { useAuth } from '../context/AuthContext'
 import { useLeague } from '../context/LeagueContext'
 import { useSeason } from '../context/SeasonContext'
+import { useLeagueHolidayTheme } from '../features/holiday-theme/LeagueHolidayThemeContext'
 import type { useBetData } from '../hooks/useBets'
 import type { usePlayerPool } from '../hooks/usePlayerPool'
 import { resolveSideHonor, type useMatchPlayerMeta } from '../hooks/useMatchPlayerMeta'
@@ -217,6 +218,8 @@ export function HomeSideEffects({ honor, right, highlight, status }: {
   highlight: boolean
   status: MatchWithTeams['status']
 }) {
+  const { quietHonors } = useLeagueHolidayTheme()
+  if (quietHonors) return null
   const portrait = honor.portraits[0]
   const upcoming = status === 'scheduled'
   return (

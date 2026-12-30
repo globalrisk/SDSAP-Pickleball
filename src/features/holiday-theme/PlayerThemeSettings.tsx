@@ -109,7 +109,7 @@ export function PlayerThemeSettings() {
         })}
       </div>
 
-      {savedTheme !== null ? (
+      {availableThemes.find((theme) => theme.id === savedTheme)?.Decorations ? (
         <div className="flex items-center justify-between gap-3 rounded-xl border border-ds-border-subtle bg-ds-bg/60 px-3.5 py-2.5">
           <div className="min-w-0">
             <p className="text-sm font-semibold text-ds-text">{t('holidayThemes.effectsLabel')}</p>

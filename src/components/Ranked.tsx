@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useMyPlayerAccount } from '../hooks/useBets'
 import { useLeague } from '../context/LeagueContext'
+import { useLeagueHolidayTheme } from '../features/holiday-theme/LeagueHolidayThemeContext'
 import { CONVERGENCE_SCORING, division, hasRank, PLACEMENTS, TIER_LEGEND_SCORES, usesClimbBoost, usesRoundedRp, type Ranked } from '../lib/ranked'
 import {
   getExecutionerTheme,
@@ -174,6 +175,7 @@ function ExclusiveRankedRow({
   executionerCount?: number
 }) {
   const { t, i18n } = useTranslation()
+  const { quietHonors } = useLeagueHolidayTheme()
   const rowRef = useRef<HTMLAnchorElement>(null)
   const s = p.ranked!
   const div = division(s.rp, i18n.language)
@@ -196,26 +198,45 @@ function ExclusiveRankedRow({
       data-executioner-honor={executionerStage}
       data-streak-honor={entry.streak?.stage}
       data-betting-honor={visibleBettingHonor(entry)?.stage}
-      className={`relative isolate flex items-center gap-1.5 overflow-hidden border-b border-black/80 bg-[#090b10] px-2.5 text-sm tabular-nums last:border-0 min-[420px]:gap-3 min-[420px]:px-3.5 ${theme.padYClass}`}
+      className={
+        quietHonors
+          ? `ds-interactive group relative isolate flex min-h-14 items-center gap-2 overflow-hidden border-b border-ds-border-subtle bg-ds-surface px-3 py-3 text-sm tabular-nums last:border-0 hover:bg-ds-elevated min-[420px]:gap-3 ${isMe ? 'bg-ds-accent-surface shadow-[inset_3px_0_0_var(--color-ds-accent)]' : ''}`
+          : `relative isolate flex items-center gap-1.5 overflow-hidden border-b border-black/80 bg-[#090b10] px-2.5 text-sm tabular-nums last:border-0 min-[420px]:gap-3 min-[420px]:px-3.5 ${theme.padYClass}`
+      }
       style={
-        {
-          backgroundColor: '#090b10',
-          backgroundImage: theme.fallbackBg,
-          '--gleam-dur': theme.gleamDur,
-          ...(isMe ? { boxShadow: 'inset 3px 0 0 #10b981' } : {}),
-        } as CSSProperties
+        quietHonors
+          ? undefined
+          : ({
+              backgroundColor: '#090b10',
+              backgroundImage: theme.fallbackBg,
+              '--gleam-dur': theme.gleamDur,
+              ...(isMe ? { boxShadow: 'inset 3px 0 0 #10b981' } : {}),
+            } as CSSProperties)
       }
     >
       <ExclusiveShaderBackdrop entry={entry} executionerStage={executionerStage} />
       <ExclusiveHairlineFrame theme={theme} />
 
       <div
-        className={`font-serif-crest relative z-20 w-6 shrink-0 text-center drop-shadow-[0_1px_4px_rgba(0,0,0,0.95)] ${theme.rankTextClass}`}
-        style={{ color: theme.rankTint }}
+        className={
+          quietHonors
+            ? 'relative z-20 w-7 shrink-0 text-center font-bold text-ds-text'
+            : `font-serif-crest relative z-20 w-6 shrink-0 text-center drop-shadow-[0_1px_4px_rgba(0,0,0,0.95)] ${theme.rankTextClass}`
+        }
+        style={quietHonors ? undefined : { color: theme.rankTint }}
       >
         {p.rank ?? '—'}
         {s.movement !== 0 && (
-          <div className="font-sans text-xs font-semibold" style={{ color: theme.trimAccent }}>
+          <div
+            className="font-sans text-xs font-semibold"
+            style={{
+              color: quietHonors
+                ? s.movement > 0
+                  ? 'var(--color-ds-accent-soft)'
+                  : 'var(--color-ds-danger)'
+                : theme.trimAccent,
+            }}
+          >
             {s.movement > 0 ? '↑' : '↓'}
             {Math.abs(s.movement)}
           </div>
@@ -226,8 +247,11 @@ function ExclusiveRankedRow({
         <div
           className="relative z-20 flex shrink-0 items-center justify-center"
         >
-          <span className={`inline-flex ${theme.crestClass}`} style={theme.crestStyle}>
-            <RankedBadge className={theme.crestSizeClass} score={s.rp} />
+          <span
+            className={`inline-flex ${quietHonors ? '' : theme.crestClass}`}
+            style={quietHonors ? undefined : theme.crestStyle}
+          >
+            <RankedBadge className={quietHonors ? 'w-11 min-[420px]:w-13' : theme.crestSizeClass} score={s.rp} />
           </span>
         </div>
       )}
@@ -237,7 +261,11 @@ function ExclusiveRankedRow({
       <div className="relative z-20 min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-1.5">
           <span
-            className={`truncate drop-shadow-[0_1px_5px_rgba(0,0,0,0.98)] ${theme.nameTextClass}`}
+            className={
+              quietHonors
+                ? 'truncate font-bold text-ds-text group-hover:text-ds-accent'
+                : `truncate drop-shadow-[0_1px_5px_rgba(0,0,0,0.98)] ${theme.nameTextClass}`
+            }
           >
             {p.name}
           </span>
@@ -246,13 +274,13 @@ function ExclusiveRankedRow({
         {p.title && <PlayerTitleBadge title={p.title} tone="dark" />}
         <div>
           <span
-            className="text-xs font-bold drop-shadow-[0_1px_4px_rgba(0,0,0,0.98)]"
-            style={{ color: rimColor }}
+            className={`text-xs font-bold ${quietHonors ? '' : 'drop-shadow-[0_1px_4px_rgba(0,0,0,0.98)]'}`}
+            style={{ color: quietHonors ? 'var(--color-ds-text)' : rimColor }}
           >
             {div.label}
           </span>
           {!p.provisional && (
-            <span className="text-xs text-[#b8b6c4] drop-shadow-[0_1px_4px_rgba(0,0,0,0.98)]">
+            <span className={`text-xs ${quietHonors ? 'text-ds-muted' : 'text-[#b8b6c4] drop-shadow-[0_1px_4px_rgba(0,0,0,0.98)]'}`}>
               {' '}
               · {t('rankings.ratedMatches', { count: p.matchesPlayed })}
             </span>
@@ -286,6 +314,7 @@ function ExclusivePlacementRow({
   executionerCount?: number
 }) {
   const copy = useCopy()
+  const { quietHonors } = useLeagueHolidayTheme()
   const rowRef = useRef<HTMLAnchorElement>(null)
   const hasEntryVisual = Boolean(
     entry.podium || entry.giantSlayer || entry.frostbite || visibleBettingHonor(entry) || entry.streak,
@@ -305,14 +334,20 @@ function ExclusivePlacementRow({
       data-executioner-honor={executionerStage}
       data-streak-honor={entry.streak?.stage}
       data-betting-honor={visibleBettingHonor(entry)?.stage}
-      className={`relative isolate flex items-center gap-3 overflow-hidden border-b border-black/80 bg-[#090b10] px-4 text-sm last:border-0 ${theme.padYClass}`}
+      className={
+        quietHonors
+          ? `ds-interactive group relative isolate flex min-h-14 items-center gap-3 overflow-hidden border-b border-ds-border-subtle bg-ds-surface px-4 py-3 text-sm last:border-0 hover:bg-ds-elevated ${isMe ? 'bg-ds-accent-surface shadow-[inset_3px_0_0_var(--color-ds-accent)]' : ''}`
+          : `relative isolate flex items-center gap-3 overflow-hidden border-b border-black/80 bg-[#090b10] px-4 text-sm last:border-0 ${theme.padYClass}`
+      }
       style={
-        {
-          backgroundColor: '#090b10',
-          backgroundImage: theme.fallbackBg,
-          '--gleam-dur': theme.gleamDur,
-          ...(isMe ? { boxShadow: 'inset 3px 0 0 #10b981' } : {}),
-        } as CSSProperties
+        quietHonors
+          ? undefined
+          : ({
+              backgroundColor: '#090b10',
+              backgroundImage: theme.fallbackBg,
+              '--gleam-dur': theme.gleamDur,
+              ...(isMe ? { boxShadow: 'inset 3px 0 0 #10b981' } : {}),
+            } as CSSProperties)
       }
     >
       <ExclusiveShaderBackdrop entry={entry} executionerStage={executionerStage} />
@@ -327,7 +362,11 @@ function ExclusivePlacementRow({
       <span className="relative z-20 min-w-0 flex-1">
         <span className="flex flex-wrap items-center gap-1.5">
           <span
-            className={`truncate drop-shadow-[0_1px_5px_rgba(0,0,0,0.98)] ${theme.nameTextClass}`}
+            className={
+              quietHonors
+                ? 'truncate font-bold text-ds-text group-hover:text-ds-accent'
+                : `truncate drop-shadow-[0_1px_5px_rgba(0,0,0,0.98)] ${theme.nameTextClass}`
+            }
           >
             {p.name}
           </span>
@@ -343,8 +382,8 @@ function ExclusivePlacementRow({
       </span>
 
       <span
-        className="relative z-20 shrink-0 text-xs font-semibold drop-shadow-[0_1px_4px_rgba(0,0,0,0.98)]"
-        style={{ color: theme.deltaTint }}
+        className={`relative z-20 shrink-0 text-xs font-semibold ${quietHonors ? 'text-ds-muted' : 'drop-shadow-[0_1px_4px_rgba(0,0,0,0.98)]'}`}
+        style={quietHonors ? undefined : { color: theme.deltaTint }}
       >
         {copy('Placement', 'Phân hạng')} {p.ranked?.placements?.length ?? 0}/{PLACEMENTS}
       </span>

@@ -6,7 +6,17 @@ import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import i18n from '../../i18n'
 import { ConfirmationProvider } from '../../components/ConfirmationProvider'
+import {
+  BettingKingEmblem,
+  ExclusiveHairlineFrame,
+  ExclusiveHonorTags,
+  ExclusiveRankMedallion,
+  ExclusiveShaderBackdrop,
+} from '../../components/ExclusiveHonorFx'
+import { MatchCardTrim, MatchHonorBackdrop, MatchPlayerRow } from '../../components/MatchHonorFx'
+import { PlayerProfileHero } from '../../components/PlayerProfileHero'
 import { AppLoadingScreen, LoadingPanel } from '../../components/ui'
+import { getExclusiveHonorTheme } from '../../lib/rankingHonors'
 import {
   ACTIVE_HOLIDAY_THEME_STORAGE_KEY,
   AdminHolidayThemesPage,
@@ -403,3 +413,148 @@ describe('Theme-aware loading screens and panels', () => {
     expect(readCachedHolidayTheme()).toBeNull()
   })
 })
+
+describe('Minimalist dark theme', () => {
+  it('resolves minimalist when granted and falls back to null when ungranted', () => {
+    const available = resolveAvailableHolidayThemes(['christmas', 'minimalist', 'minimalist'])
+    expect(available.map((item) => item.id)).toEqual(['christmas', 'minimalist'])
+    expect(resolveEffectiveHolidayTheme({ activeTheme: 'minimalist', grantedThemes: [] })).toBeNull()
+    expect(resolveEffectiveHolidayTheme({ activeTheme: 'minimalist', grantedThemes: ['minimalist'] })).toBe('minimalist')
+  })
+
+  it('applies minimalist theme, renders calm loaders, hides festive animation toggle, and replaces honor shaders with subtle text', async () => {
+    vi.spyOn(api, 'fetchMyHolidayThemeState').mockResolvedValue({
+      playerId: 'p-1',
+      grantedThemes: ['minimalist'],
+      activeTheme: 'minimalist',
+      reducedEffects: false,
+    })
+
+    const honorEntry = {
+      podium: { kind: 'top1' as const, count: 2, stage: 2 as const },
+      streak: { count: 4, stage: 2 as const },
+    }
+    const honorTheme = getExclusiveHonorTheme(honorEntry)
+    const sideHonor = {
+      hasHonor: true,
+      hasSplit: false,
+      podiumMode: 1 as const,
+      podiumStage: 2 as const,
+      topPodiumMode: 1 as const,
+      bottomPodiumMode: 0 as const,
+      giantSlayerStage: 0 as const,
+      frostbiteStage: 0 as const,
+      executionerStage: 0 as const,
+      fireStage: 2 as const,
+      portraits: [{ kind: 'top1' as const, stage: 2 as const }],
+      primaryEntry: honorEntry,
+    }
+
+    const el = mount(
+      <LeagueHolidayThemeProvider>
+        <PlayerThemeSettings />
+        <LoadingPanel label="Loading matches…" />
+        <AppLoadingScreen label="Loading…" />
+        <ExclusiveShaderBackdrop entry={honorEntry} />
+        <ExclusiveHairlineFrame theme={honorTheme} />
+        <ExclusiveHonorTags entry={honorEntry} />
+        <ExclusiveRankMedallion rank={1} entry={honorEntry} />
+        <BettingKingEmblem stage={3} />
+        <MatchHonorBackdrop left={sideHonor} right={sideHonor} />
+        <MatchCardTrim left={sideHonor} right={sideHonor} />
+        <MatchPlayerRow name="Alice" honor={honorEntry} />
+        <PlayerProfileHero
+          name="Alice"
+          subtitle="#1 · Gold"
+          honorOverride={honorEntry}
+          executionerStage={2}
+          executionerCount={3}
+        />
+      </LeagueHolidayThemeProvider>,
+    )
+    await flush()
+
+    expect(document.documentElement.dataset.holidayTheme).toBe('minimalist')
+    expect(readCachedHolidayTheme()).toBe('minimalist')
+
+    // Calm minimalist loading states without festive toggle
+    expect(el.querySelector('[data-holiday-loading="minimalist-panel"]')).not.toBeNull()
+    expect(el.querySelector('[data-holiday-loading="minimalist-screen"]')).not.toBeNull()
+    expect(el.querySelector('[role="switch"]')).toBeNull()
+
+    // Shader canvases, portrait backdrops, gleams, and BettingKingEmblem are suppressed
+    expect(el.querySelector('[data-honor-portrait]')).toBeNull()
+    expect(el.querySelector('[data-on-fire-stage]')).toBeNull()
+    expect(el.querySelector('.honor-edge-gleam')).toBeNull()
+    expect(el.querySelector('canvas')).toBeNull()
+
+    // Honors remain readable as subtle text tags
+    const subtleHonors = el.querySelectorAll('[data-honor-subtle="true"]')
+    expect(subtleHonors.length).toBeGreaterThanOrEqual(4)
+    expect(el.textContent).toContain('Alice')
+    expect(el.querySelector('button[title="Switch honor animation"]')).toBeNull()
+  })
+
+  it('allows admins to select, preview, and grant minimalist on AdminHolidayThemesPage', async () => {
+    mockAuth = {
+      user: { id: 'admin-1', email: 'admin@example.test' },
+      isAdmin: true,
+    }
+    vi.spyOn(api, 'fetchMyHolidayThemeState').mockResolvedValue({
+      playerId: null,
+      grantedThemes: [],
+      activeTheme: null,
+      reducedEffects: false,
+    })
+    vi.spyOn(api, 'fetchAdminHolidayThemeGrants').mockResolvedValue([
+      {
+        playerId: 'p-1',
+        name: 'Alice',
+        status: 'active',
+        avatarUrl: null,
+        hasAccount: true,
+        leagueIds: ['league-1'],
+        grantedThemes: [],
+        activeTheme: null,
+      },
+    ])
+    const grantSpy = vi.spyOn(api, 'grantHolidayThemeToPlayers').mockResolvedValue(1)
+
+    const el = mount(
+      <LeagueHolidayThemeProvider>
+        <AdminHolidayThemesPage />
+      </LeagueHolidayThemeProvider>,
+    )
+    await flush()
+
+    const minimalistPicker = Array.from(el.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('Minimalist'),
+    )
+    expect(minimalistPicker).toBeDefined()
+    await act(async () => {
+      minimalistPicker!.click()
+    })
+    await flush()
+
+    const previewBtn = Array.from(el.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('Preview theme'),
+    )
+    expect(previewBtn).toBeDefined()
+    await act(async () => {
+      previewBtn!.click()
+    })
+    await flush()
+    expect(document.documentElement.dataset.holidayTheme).toBe('minimalist')
+
+    const grantBtn = Array.from(el.querySelectorAll('button')).find((b) =>
+      b.textContent?.trim() === 'Grant',
+    )
+    expect(grantBtn).toBeDefined()
+    await act(async () => {
+      grantBtn!.click()
+    })
+    await flush()
+    expect(grantSpy).toHaveBeenCalledWith('minimalist', ['p-1'])
+  })
+})
+

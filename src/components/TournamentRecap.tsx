@@ -12,8 +12,10 @@ import {
   type RankingHonors,
 } from '../lib/rankingHonors'
 import { HonorAnimation } from './HonorAnimation'
+import { ExclusiveHonorTags } from './ExclusiveHonorFx'
 import { PlayerAvatar } from './PlayerAvatar'
 import { HolidayAvatarAccessory } from '../features/holiday-theme'
+import { useLeagueHolidayTheme } from '../features/holiday-theme/LeagueHolidayThemeContext'
 
 type RecordStats = Pick<ReturnType<typeof buildPersonalTournament>, 'wins' | 'losses' | 'played'>
 
@@ -39,17 +41,20 @@ interface RecapProps {
 export function TournamentRecap({ player, avatarUrl, honors, rank, teamRank, stats, personal }: RecapProps) {
   const { t } = useTranslation()
   const { leaguePath } = useLeague()
+  const { quietHonors } = useLeagueHolidayTheme()
   const rate = stats.played ? Math.round(stats.wins * 100 / stats.played) + '%' : '—'
   const honorEntry = honors?.byPlayerId[player.id]
-  const executionerStage = honors?.executioner?.playerId === player.id ? honors.executioner.stage : undefined
+  const executioner = honors?.executioner?.playerId === player.id ? honors.executioner : undefined
+  const executionerStage = executioner?.stage
   const sideHonor = honors ? resolveSideHonor([player.id], honors) : null
   const portrait = sideHonor?.portraits[0] ?? null
   const fireStage = sideHonor?.fireStage || null
   const hasHonor = Boolean(portrait || fireStage)
+  const showHonorBackdrop = !quietHonors && hasHonor
   const hasEntryVisual = Boolean(
     honorEntry && (honorEntry.podium || honorEntry.giantSlayer || honorEntry.frostbite || visibleBettingHonor(honorEntry) || honorEntry.streak),
   )
-  const honorTheme = !hasHonor
+  const honorTheme = !showHonorBackdrop
     ? null
     : !hasEntryVisual && executionerStage
       ? getExecutionerTheme(executionerStage)
@@ -66,14 +71,14 @@ export function TournamentRecap({ player, avatarUrl, honors, rank, teamRank, sta
   return (
     <section aria-live="polite" className="ds-card-surface ds-hex-frame overflow-hidden rounded-2xl border border-ds-border-elevated/80 bg-ds-surface">
       <div
-        data-holiday-recap-banner={hasHonor ? undefined : ''}
-        data-recap-honor={hasHonor ? 'true' : undefined}
+        data-holiday-recap-banner={showHonorBackdrop ? undefined : ''}
+        data-recap-honor={showHonorBackdrop ? 'true' : undefined}
         className={`relative isolate flex items-center justify-between gap-2 overflow-hidden px-3.5 py-3 ${
-          hasHonor ? 'bg-[#090b10]' : 'ds-hex-recap-banner'
+          showHonorBackdrop ? 'bg-[#090b10]' : 'ds-hex-recap-banner'
         }`}
         style={bannerStyle}
       >
-        {hasHonor ? (
+        {showHonorBackdrop ? (
           <>
             {portrait ? (
               <div
@@ -108,11 +113,41 @@ export function TournamentRecap({ player, avatarUrl, honors, rank, teamRank, sta
         )}
         <Link to={leaguePath('/players/' + player.id)} className="ds-interactive relative z-20 flex min-h-11 min-w-0 items-center gap-2.5 rounded-md hover:text-ds-gold-bright">
           <span className="relative shrink-0">
-            <PlayerAvatar size="md" name={player.name} avatarUrl={avatarUrl} className="ring-2 ring-ds-gold/85 shadow-[0_0_12px_rgba(200,170,110,0.45)]" />
+            <PlayerAvatar
+              size="md"
+              name={player.name}
+              avatarUrl={avatarUrl}
+              className={quietHonors ? '' : 'ring-2 ring-ds-gold/85 shadow-[0_0_12px_rgba(200,170,110,0.45)]'}
+            />
             <HolidayAvatarAccessory size="md" />
           </span>
-          <h2 className={`min-w-0 wrap-anywhere font-[var(--font-display)] text-lg leading-tight font-bold tracking-wide ${hasHonor ? 'text-white drop-shadow-[0_1px_5px_rgba(0,0,0,0.98)]' : 'text-ds-gold-bright drop-shadow-[0_1px_4px_rgba(0,0,0,0.8)]'}`}>{player.name}</h2>
-          <span aria-hidden="true" className={`text-lg ${hasHonor ? 'text-slate-200 drop-shadow-[0_1px_4px_rgba(0,0,0,0.95)]' : 'text-ds-gold'}`}>›</span>
+          <span className="min-w-0">
+            <span className="flex items-center gap-1.5">
+              <h2 className={`min-w-0 wrap-anywhere font-[var(--font-display)] text-lg leading-tight font-bold tracking-wide ${
+                quietHonors
+                  ? 'text-ds-text'
+                  : showHonorBackdrop
+                    ? 'text-white drop-shadow-[0_1px_5px_rgba(0,0,0,0.98)]'
+                    : 'text-ds-gold-bright drop-shadow-[0_1px_4px_rgba(0,0,0,0.8)]'
+              }`}>{player.name}</h2>
+              <span aria-hidden="true" className={`text-lg ${
+                quietHonors
+                  ? 'text-ds-muted'
+                  : showHonorBackdrop
+                    ? 'text-slate-200 drop-shadow-[0_1px_4px_rgba(0,0,0,0.95)]'
+                    : 'text-ds-gold'
+              }`}>›</span>
+            </span>
+            {quietHonors && (honorEntry || executionerStage) ? (
+              <span className="mt-1 flex flex-wrap items-center gap-1">
+                <ExclusiveHonorTags
+                  entry={honorEntry ?? { podium: null, streak: null }}
+                  executionerStage={executionerStage}
+                  executionerCount={executioner?.count}
+                />
+              </span>
+            ) : null}
+          </span>
         </Link>
         <Link to={leaguePath('/standings')} className="ds-interactive relative z-20 flex min-h-11 shrink-0 items-center rounded-md">
           <span data-holiday-recap-rank="" className="flex items-center gap-1.5 rounded-md border border-ds-gold/75 bg-gradient-to-b from-[#251f15] via-[#131722] to-[#0a0f1a] px-3 py-1.5 font-[var(--font-display)] text-xs font-bold tracking-wider uppercase text-ds-gold-bright shadow-[0_6px_14px_-4px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(240,230,210,0.3)] hover:border-ds-gold-bright">

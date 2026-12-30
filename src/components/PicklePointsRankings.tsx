@@ -21,6 +21,7 @@ import { ErrorState } from './Layout'
 import { PlayerAvatar } from './PlayerAvatar'
 import { useLeague } from '../context/LeagueContext'
 import { useAuth } from '../context/AuthContext'
+import { useLeagueHolidayTheme } from '../features/holiday-theme/LeagueHolidayThemeContext'
 import { PicklePayoutForm } from './PicklePayoutForm'
 import { PicklePayoutHistory } from './PicklePayoutHistory'
 import { Button, EmptyPanel, LoadingPanel, SegmentedControl } from './ui'
@@ -59,12 +60,14 @@ function BettingKingPickleRow({
   details: ReactNode
 }) {
   const { t } = useTranslation()
+  const { quietHonors } = useLeagueHolidayTheme()
   const rowRef = useRef<HTMLLIElement>(null)
   const entry: PlayerHonorEntry = { podium: null, streak: null, betting }
   const theme = getExclusiveHonorTheme(entry)
   const s = betting.stage
-  const avatarRing =
-    s >= 5
+  const avatarRing = quietHonors
+    ? ''
+    : s >= 5
       ? 'ring-2 ring-yellow-100 shadow-[0_0_18px_rgba(253,224,71,0.75)]'
       : s >= 4
         ? 'ring-2 ring-yellow-300 shadow-[0_0_16px_rgba(52,211,153,0.75)]'
@@ -78,13 +81,19 @@ function BettingKingPickleRow({
       data-members={player.id}
       ref={rowRef}
       data-betting-honor={betting.stage}
-      className={`relative isolate overflow-hidden border-b border-black/80 bg-[#070c0d] px-4 last:border-0 ${theme.padYClass}`}
+      className={
+        quietHonors
+          ? 'relative isolate overflow-hidden border-b border-ds-border-subtle bg-ds-surface px-4 py-3 last:border-0'
+          : `relative isolate overflow-hidden border-b border-black/80 bg-[#070c0d] px-4 last:border-0 ${theme.padYClass}`
+      }
       style={
-        {
-          backgroundColor: '#070c0d',
-          backgroundImage: theme.fallbackBg,
-          '--gleam-dur': theme.gleamDur,
-        } as CSSProperties
+        quietHonors
+          ? undefined
+          : ({
+              backgroundColor: '#070c0d',
+              backgroundImage: theme.fallbackBg,
+              '--gleam-dur': theme.gleamDur,
+            } as CSSProperties)
       }
     >
       <ExclusiveShaderBackdrop entry={entry} />
@@ -98,17 +107,23 @@ function BettingKingPickleRow({
         className="ds-interactive relative z-20 flex min-h-12 w-full items-center gap-2.5 rounded-xl text-left hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#34D399] sm:gap-3"
       >
         <span
-          className={`font-serif-crest min-w-7 shrink-0 drop-shadow-[0_1px_5px_rgba(0,0,0,0.96)] ${theme.rankTextClass}`}
-          style={{ color: theme.rankTint }}
+          className={
+            quietHonors
+              ? 'min-w-7 shrink-0 text-sm font-bold text-ds-muted tabular-nums'
+              : `font-serif-crest min-w-7 shrink-0 drop-shadow-[0_1px_5px_rgba(0,0,0,0.96)] ${theme.rankTextClass}`
+          }
+          style={quietHonors ? undefined : { color: theme.rankTint }}
         >
           #{player.rank}
         </span>
-        <span
-          className={`inline-flex shrink-0 items-center justify-center ${theme.crestClass}`}
-          style={theme.crestStyle}
-        >
-          <BettingKingEmblem stage={betting.stage} className="h-8 w-8 sm:h-9 sm:w-9" />
-        </span>
+        {!quietHonors ? (
+          <span
+            className={`inline-flex shrink-0 items-center justify-center ${theme.crestClass}`}
+            style={theme.crestStyle}
+          >
+            <BettingKingEmblem stage={betting.stage} className="h-8 w-8 sm:h-9 sm:w-9" />
+          </span>
+        ) : null}
         <PlayerAvatar
           name={player.name}
           avatarUrl={avatarUrl}
@@ -118,7 +133,13 @@ function BettingKingPickleRow({
         />
         <span className="min-w-0 flex-1">
           <span className="flex flex-wrap items-center gap-1.5">
-            <span className={`break-words drop-shadow-[0_1px_5px_rgba(0,0,0,0.98)] ${theme.nameTextClass}`}>
+            <span
+              className={
+                quietHonors
+                  ? 'break-words font-bold text-ds-text'
+                  : `break-words drop-shadow-[0_1px_5px_rgba(0,0,0,0.98)] ${theme.nameTextClass}`
+              }
+            >
               {player.name}
             </span>
             <ExclusiveHonorTags entry={entry} />
@@ -126,7 +147,11 @@ function BettingKingPickleRow({
               <span className="text-xs font-normal text-[#B6C2D4]">{t('rankings.inactive')}</span>
             ) : null}
           </span>
-          <span className="mt-0.5 block text-xs font-medium text-emerald-200/90 drop-shadow-[0_1px_4px_rgba(0,0,0,0.96)]">
+          <span
+            className={`mt-0.5 block text-xs font-medium ${
+              quietHonors ? 'text-ds-muted' : 'text-emerald-200/90 drop-shadow-[0_1px_4px_rgba(0,0,0,0.96)]'
+            }`}
+          >
             {betting.latestSeasonName
               ? t('pickle.betKingProfit', {
                   profit: formatPicklePoints(betting.latestNetProfit),
@@ -136,8 +161,10 @@ function BettingKingPickleRow({
           </span>
         </span>
         <span
-          className="shrink-0 text-sm font-extrabold tabular-nums drop-shadow-[0_1px_5px_rgba(0,0,0,0.98)] sm:text-base"
-          style={{ color: theme.deltaTint }}
+          className={`shrink-0 text-sm font-extrabold tabular-nums sm:text-base ${
+            quietHonors ? 'text-ds-accent-soft' : 'drop-shadow-[0_1px_5px_rgba(0,0,0,0.98)]'
+          }`}
+          style={quietHonors ? undefined : { color: theme.deltaTint }}
         >
           {formatPicklePoints(player.balance)}
         </span>

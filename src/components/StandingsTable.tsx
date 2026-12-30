@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next'
+import { useLeagueHolidayTheme } from '../features/holiday-theme/LeagueHolidayThemeContext'
 import { TeamNameWithPlayers } from './TeamNameWithPlayers'
 import type { StandingRow } from '../types'
 import { EmptyPanel } from './ui'
@@ -8,11 +9,20 @@ interface StandingsTableProps {
   compact?: boolean
 }
 
-function getPodiumStyles(rank: number, points: number) {
+function getPodiumStyles(rank: number, points: number, quiet = false) {
   if (points <= 0) {
     return {
       row: '',
       rankBadge: 'border border-ds-border-elevated bg-ds-elevated text-ds-muted',
+    }
+  }
+  if (quiet) {
+    return {
+      row: rank === 1 ? 'border-ds-accent/50' : '',
+      rankBadge:
+        rank === 1
+          ? 'border border-ds-accent/55 bg-ds-elevated text-ds-accent-soft'
+          : 'border border-ds-border-subtle bg-ds-elevated text-ds-text',
     }
   }
   if (rank === 1) {
@@ -47,7 +57,8 @@ function StandingCard({
   compact: boolean
 }) {
   const { t } = useTranslation()
-  const podium = getPodiumStyles(row.rank, row.points)
+  const { quietHonors } = useLeagueHolidayTheme()
+  const podium = getPodiumStyles(row.rank, row.points, quietHonors)
 
   return (
     <div

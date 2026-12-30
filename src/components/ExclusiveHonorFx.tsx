@@ -1,5 +1,6 @@
 import { useId, type CSSProperties, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useLeagueHolidayTheme } from '../features/holiday-theme/LeagueHolidayThemeContext'
 import {
   getExecutionerTheme,
   getExclusiveHonorTheme,
@@ -26,6 +27,9 @@ export function ExclusiveShaderBackdrop({
   executionerStage?: HonorStage
   variant?: 'row' | 'hero'
 }) {
+  const { quietHonors } = useLeagueHolidayTheme()
+  if (quietHonors) return null
+
   const portrait = getHonorPortrait(entry)
   if (!portrait && executionerStage) {
     return (
@@ -41,6 +45,9 @@ export function ExclusiveShaderBackdrop({
 }
 
 export function ExclusiveHairlineFrame({ theme }: { theme: ExclusiveHonorTheme }) {
+  const { quietHonors } = useLeagueHolidayTheme()
+  if (quietHonors) return null
+
   if (theme.frameLevel === 'quiet') {
     return (
       <>
@@ -187,6 +194,26 @@ function HonorPill({
   style: CSSProperties
   align?: 'start' | 'center'
 }) {
+  const { quietHonors } = useLeagueHolidayTheme()
+
+  if (quietHonors) {
+    return (
+      <span
+        data-honor-kind={kind}
+        data-honor-stage={stage}
+        data-honor-subtle="true"
+        className={`inline-flex max-w-full flex-wrap items-baseline gap-x-1 rounded-md border border-ds-border-subtle bg-ds-elevated/80 px-2 py-0.5 text-xs leading-snug text-ds-muted ${align === 'center' ? 'justify-center text-center' : 'justify-start text-left'}`}
+      >
+        <span className="font-medium text-ds-text/90">{title}</span>
+        {detail ? (
+          <span className="font-normal text-ds-muted [overflow-wrap:anywhere]">
+            · {detail}
+          </span>
+        ) : null}
+      </span>
+    )
+  }
+
   return (
     <span
       data-honor-kind={kind}
@@ -364,7 +391,9 @@ export function BettingKingEmblem({
   stage: HonorStage
   className?: string
 }) {
+  const { quietHonors } = useLeagueHolidayTheme()
   const uid = useId().replace(/:/g, '')
+  if (quietHonors) return null
   const rim = stage >= 3 ? '#fde047' : '#6ee7b7'
   const core = stage >= 4 ? '#fef9c3' : '#34d399'
   const dark = '#062620'
@@ -598,6 +627,16 @@ export function ExclusiveRankMedallion({
   entry: PlayerHonorEntry
   executionerStage?: HonorStage
 }) {
+  const { quietHonors } = useLeagueHolidayTheme()
+
+  if (quietHonors) {
+    return (
+      <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg border border-ds-border-subtle bg-ds-elevated text-xs font-bold tabular-nums text-ds-text">
+        {label ?? rank ?? '—'}
+      </span>
+    )
+  }
+
   const hasEntryVisual = Boolean(
     entry.podium || entry.giantSlayer || entry.frostbite || entry.betting || entry.streak,
   )

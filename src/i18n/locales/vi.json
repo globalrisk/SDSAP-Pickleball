@@ -1936,6 +1936,10 @@
       "christmas": {
         "name": "Giáng sinh",
         "description": "Nền xanh thông trầm ấm, điểm nhấn vàng kim, đèn nhấp nháy và tuyết rơi nhẹ."
+      },
+      "minimalist": {
+        "name": "Tối giản",
+        "description": "Nền tối phẳng gọn gàng, đường viền mảnh và danh hiệu dạng chữ nhẹ, không hiệu ứng động."
       }
     },
     "admin": {

@@ -1,5 +1,6 @@
 import { SquadButton } from './SquadLineups'
 import { useSeason } from '../context/SeasonContext'
+import { useLeagueHolidayTheme } from '../features/holiday-theme/LeagueHolidayThemeContext'
 import { Fragment, type CSSProperties } from 'react'
 import { useTranslation } from 'react-i18next'
 import { matchCardFallbackBg, type SideHonorSummary } from '../hooks/useMatchPlayerMeta'
@@ -30,7 +31,8 @@ export function MatchTeams({
 }: MatchTeamsProps) {
   const { t } = useTranslation()
   const { selectedSeason } = useSeason()
-  const themed = !muted && (left.hasHonor || right.hasHonor)
+  const { quietHonors } = useLeagueHolidayTheme()
+  const themed = !muted && !quietHonors && (left.hasHonor || right.hasHonor)
   const homeScore = match.home_score ?? '–'
   const awayScore = match.away_score ?? '–'
 
@@ -74,10 +76,12 @@ export function MatchTeams({
                   : { borderLeftColor: accentColor, borderRightColor: accentColor }
               }
             >
-              {!muted ? <MatchSideBackdrop honor={home ? left : right} side={side} compact /> : null}
-              <div className={`relative z-10 min-w-0 flex-1 ${!muted && (home ? left : right).hasHonor ? 'max-w-[65%] sm:max-w-none' : ''}`}>
+              {!muted && !quietHonors ? <MatchSideBackdrop honor={home ? left : right} side={side} compact /> : null}
+              <div className={`relative z-10 min-w-0 flex-1 ${!muted && !quietHonors && (home ? left : right).hasHonor ? 'max-w-[65%] sm:max-w-none' : ''}`}>
                 {match.mixer_sequence_number == null && <div
-                  className={`mb-1.5 flex items-center gap-1.5 text-xs font-extrabold tracking-wider uppercase [overflow-wrap:anywhere] drop-shadow-[0_1px_5px_rgba(0,0,0,0.95)] ${
+                  className={`mb-1.5 flex items-center gap-1.5 text-xs font-extrabold tracking-wider uppercase [overflow-wrap:anywhere] ${
+                    quietHonors ? '' : 'drop-shadow-[0_1px_5px_rgba(0,0,0,0.95)]'
+                  } ${
                     !home ? 'sm:justify-end' : ''
                   } ${winner ? 'text-[#34D399]' : 'text-[#B6C2D4]'}`}
                 >
@@ -130,9 +134,11 @@ export function MatchTeams({
                 aria-hidden="true"
                 className="relative z-20 flex h-px items-center justify-center sm:hidden"
                 style={{
-                  background: themed
-                    ? 'linear-gradient(90deg, rgba(148,163,184,0.16), rgba(234,183,106,0.72) 50%, rgba(148,163,184,0.16))'
-                    : 'linear-gradient(90deg, rgba(200,170,110,0.08), rgba(200,170,110,0.48) 50%, rgba(200,170,110,0.08))',
+                  background: quietHonors
+                    ? 'var(--color-ds-border-subtle)'
+                    : themed
+                      ? 'linear-gradient(90deg, rgba(148,163,184,0.16), rgba(234,183,106,0.72) 50%, rgba(148,163,184,0.16))'
+                      : 'linear-gradient(90deg, rgba(200,170,110,0.08), rgba(200,170,110,0.48) 50%, rgba(200,170,110,0.08))',
                 }}
               >
                 {!showScore ? (
@@ -148,8 +154,12 @@ export function MatchTeams({
 
       {showScore ? (
         <div
-          className={`ds-score relative z-20 hidden rounded-md border bg-[#060c17]/95 px-4 py-2 text-center text-ds-gold-bright shadow-[0_6px_18px_-4px_rgba(0,0,0,0.9),inset_0_1px_0_rgba(240,230,210,0.22)] sm:col-start-2 sm:row-start-1 sm:block ${
-            themed ? 'border-[#eab76a]/75' : 'border-ds-gold/55'
+          className={`ds-score relative z-20 hidden rounded-md border px-4 py-2 text-center sm:col-start-2 sm:row-start-1 sm:block ${
+            quietHonors
+              ? 'border-ds-border-subtle bg-ds-elevated text-ds-text'
+              : `bg-[#060c17]/95 text-ds-gold-bright shadow-[0_6px_18px_-4px_rgba(0,0,0,0.9),inset_0_1px_0_rgba(240,230,210,0.22)] ${
+                  themed ? 'border-[#eab76a]/75' : 'border-ds-gold/55'
+                }`
           }`}
         >
           {homeScore} : {awayScore}
