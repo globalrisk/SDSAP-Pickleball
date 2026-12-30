@@ -128,7 +128,7 @@ it('renders player profile pictures on both honor and standard rows when set', (
   expect(html).toContain('player-avatars/p4/avatar?v=2')
 })
 
-it('does not expose a raw score when a Ranked podium row has no rank state', () => {
+it('does not expose a raw score or rated matches count when a Ranked podium row has no rank state', () => {
   const row = sampleRows[0]!
   const html = renderToStaticMarkup(
     <MemoryRouter>
@@ -137,6 +137,6 @@ it('does not expose a raw score when a Ranked podium row has no rank state', () 
   )
 
   expect(html).toContain(row.name)
-  expect(html).toContain('rankings.ratedMatches')
+  expect(html).not.toContain('rankings.ratedMatches')
   expect(html).not.toContain(`>${row.rating}<`)
 })

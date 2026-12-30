@@ -251,32 +251,23 @@ function PodiumCard({
       </div>
 
       {/* Division / Rating & Score */}
-      <div className="relative z-20 mt-1.5 flex flex-col items-center">
-        {mode === 'ranked' && rankedState && div ? (
-          <>
+      {(mode === 'ranked' && ((rankedState && div) || row.provisional)) || mode === 'rating' ? (
+        <div className="relative z-20 mt-1.5 flex flex-col items-center">
+          {mode === 'ranked' && rankedState && div ? (
             <span
               className={`${isFirst ? 'text-sm font-bold' : 'text-xs font-bold'} ${quietHonors ? '' : 'drop-shadow-[0_1px_4px_rgba(0,0,0,0.98)]'}`}
               style={{ color: quietHonors ? 'var(--color-ds-text)' : rimColor }}
             >
               {div.label}
             </span>
-            <span className={`mt-0.5 text-[11px] ${quietHonors ? 'text-ds-muted' : 'text-slate-300/85 drop-shadow-[0_1px_4px_rgba(0,0,0,0.98)]'}`}>
-              {t('rankings.ratedMatches', { count: row.matchesPlayed })}
+          ) : mode === 'ranked' && row.provisional ? (
+            <span
+              className={`text-xs font-semibold ${quietHonors ? 'text-ds-muted' : 'drop-shadow-[0_1px_4px_rgba(0,0,0,0.98)]'}`}
+              style={quietHonors ? undefined : { color: theme.deltaTint }}
+            >
+              {i18n.language.startsWith('vi') ? 'Phân hạng' : 'Placement'} {row.ranked?.placements?.length ?? 0}/{PLACEMENTS}
             </span>
-          </>
-        ) : mode === 'ranked' && row.provisional ? (
-          <span
-            className={`text-xs font-semibold ${quietHonors ? 'text-ds-muted' : 'drop-shadow-[0_1px_4px_rgba(0,0,0,0.98)]'}`}
-            style={quietHonors ? undefined : { color: theme.deltaTint }}
-          >
-            {i18n.language.startsWith('vi') ? 'Phân hạng' : 'Placement'} {row.ranked?.placements?.length ?? 0}/{PLACEMENTS}
-          </span>
-        ) : mode === 'ranked' ? (
-          <span className={`text-[11px] ${quietHonors ? 'text-ds-muted' : 'text-slate-300/85'}`}>
-            {t('rankings.ratedMatches', { count: row.matchesPlayed })}
-          </span>
-        ) : (
-          <>
+          ) : (
             <span
               className={`tabular-nums ${
                 quietHonors
@@ -288,12 +279,9 @@ function PodiumCard({
             >
               {roundRating(row.rating)}
             </span>
-            <span className={`text-[11px] ${quietHonors ? 'text-ds-muted' : 'text-slate-300/85 drop-shadow-[0_1px_4px_rgba(0,0,0,0.98)]'}`}>
-              {t('rankings.ratedMatches', { count: row.matchesPlayed })}
-            </span>
-          </>
-        )}
-      </div>
+          )}
+        </div>
+      ) : null}
 
       {/* Honor tags */}
       {honor || executionerStage ? (

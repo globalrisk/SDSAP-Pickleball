@@ -27,6 +27,7 @@ it('shows the current tier publicly while keeping RP in personal progress only',
   account.playerId=''
   const publicView=render()
   expect(publicView).toContain('Gold I')
+  expect(publicView).not.toContain('rankings.ratedMatches')
   expect(publicView).not.toContain('Silver I')
   expect(publicView).not.toContain('1553 RP')
   expect(publicView).not.toContain('Projected')

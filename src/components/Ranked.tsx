@@ -174,7 +174,7 @@ function ExclusiveRankedRow({
   executionerStage?: HonorStage
   executionerCount?: number
 }) {
-  const { t, i18n } = useTranslation()
+  const { i18n } = useTranslation()
   const { quietHonors } = useLeagueHolidayTheme()
   const rowRef = useRef<HTMLAnchorElement>(null)
   const s = p.ranked!
@@ -279,12 +279,6 @@ function ExclusiveRankedRow({
           >
             {div.label}
           </span>
-          {!p.provisional && (
-            <span className={`text-xs ${quietHonors ? 'text-ds-muted' : 'text-[#b8b6c4] drop-shadow-[0_1px_4px_rgba(0,0,0,0.98)]'}`}>
-              {' '}
-              · {t('rankings.ratedMatches', { count: p.matchesPlayed })}
-            </span>
-          )}
         </div>
         <div className="mt-1.5 flex flex-wrap items-start gap-1.5">
           <ExclusiveHonorTags
@@ -395,7 +389,7 @@ export function LiveBoard({rows, honors}:{rows:PlayerRankingRow[]; honors?:Ranki
   const account = useMyPlayerAccount()
   const {leaguePath} = useLeague()
   const copy = useCopy()
-  const {t, i18n} = useTranslation()
+  const {i18n} = useTranslation()
   const lang = i18n.language
   const season = rows[0]?.ranked?.periods?.at(-1)
   const me = rows.find(p=>p.id===account.data?.playerId && p.status==='active')
@@ -492,7 +486,6 @@ export function LiveBoard({rows, honors}:{rows:PlayerRankingRow[]; honors?:Ranki
                 </div>
                 {p.title && <PlayerTitleBadge title={p.title} tone="dark" />}
                 <span className="text-xs font-bold" style={{ color: finishes[division(s.rp).index]![0] }}>{division(s.rp, lang).label}</span>
-                {!p.provisional && <span className="text-xs text-[#B6C2D4]"> · {t('rankings.ratedMatches', { count: p.matchesPlayed })}</span>}
               </div>
               <svg aria-hidden="true" className="size-4 shrink-0 text-[#B6C2D4] group-hover:text-[#34D399]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.25}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
