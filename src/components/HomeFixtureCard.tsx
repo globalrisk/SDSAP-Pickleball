@@ -168,8 +168,10 @@ export function HomeFixtureCard({
             >
               <HomeSideEffects honor={honor} right={right} highlight={highlight} status={match.status} />
               {personal && playerId === viewerId ? <span className="sr-only">{t(right ? 'personal.opponents' : 'personal.yourPair')}</span> : null}
-              {!mixer ? <p className="wrap-anywhere font-[var(--font-display)] text-xs font-bold tracking-wider text-ds-gold/90 uppercase">{side.team.name}</p> : null}
-              {lineup(side, right)}
+              <div className="flex flex-1 flex-col justify-center gap-2">
+                {!mixer ? <p className="wrap-anywhere font-[var(--font-display)] text-xs font-bold tracking-wider text-ds-gold/90 uppercase">{side.team.name}</p> : null}
+                {lineup(side, right)}
+              </div>
               {scored ? (
                 <p
                   aria-label={t('matches.teamScore', { name: side.team.name, score: side.score })}

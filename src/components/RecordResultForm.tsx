@@ -341,7 +341,7 @@ export function RecordResultForm({
         {(awayFirst ? ['away', 'home'] : ['home', 'away']).map(side => {
           const home = side === 'home'
           const invalid = home ? homeInvalid : awayInvalid
-          return <label key={side} className="min-w-0">
+          return <label key={side} className="flex min-w-0 flex-col justify-end">
             <span className="mb-1.5 block wrap-anywhere text-xs font-semibold text-[#F8FAFC]">
               {home ? match.home_team.name : match.away_team.name}
             </span>

@@ -91,7 +91,7 @@ function CompactMatchRow({ match, feed }: { match: MatchWithTeams; feed: Props }
             ? live ? <span className="rounded border border-ds-accent/55 bg-emerald-950/80 px-2 py-0.5 text-[11px] font-bold tracking-wide text-ds-accent-soft uppercase shadow-[0_0_10px_rgba(46,229,165,0.3)]">{t('personal.playing')} {match.live_court_number != null && t('live.court', { number: match.live_court_number })}</span>
               : <span className="ds-hex-vs px-2.5 py-0.5 text-[10px]">vs</span>
             : match.status === 'completed' && left.score != null && right.score != null ? (
-              <span className="rounded border border-ds-gold/30 bg-[#060c17]/90 px-2 py-0.5 text-sm leading-tight shadow-[inset_0_1px_4px_rgba(0,0,0,0.75)]">
+              <span className="whitespace-nowrap rounded border border-ds-gold/30 bg-[#060c17]/90 px-2 py-0.5 text-sm leading-tight shadow-[inset_0_1px_4px_rgba(0,0,0,0.75)]">
                 {left.score} – {right.score}
               </span>
             ) : t('status.' + match.status)}

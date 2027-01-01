@@ -118,7 +118,7 @@ export function MatchTeams({
                 <span
                   data-match-team-score
                   aria-label={t('matches.teamScore', { name: team.name, score })}
-                  className={`ds-score relative z-10 min-w-13 shrink-0 rounded-xl border bg-[#080D16]/90 px-3 py-2 text-center backdrop-blur-[3px] sm:hidden ${
+                  className={`ds-score relative z-10 min-w-16 shrink-0 rounded-xl border bg-[#080D16]/90 px-3 py-2 text-center backdrop-blur-[3px] sm:hidden ${
                     winner
                       ? 'border-[#34D399]/70 text-[#34D399]'
                       : 'border-[#64748B]/70 text-[#F8FAFC]'
